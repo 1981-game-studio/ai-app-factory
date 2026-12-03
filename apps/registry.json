@@ -386,8 +386,8 @@
       "description": "Offline snake encyclopedia, optional 500-entry edition, fictional creator and touch-controlled snake playground.",
       "platform": "android",
       "applicationId": "com.factory.snakekit",
-      "versionName": "1.7.0",
-      "versionCode": 8,
+      "versionName": "1.8.0",
+      "versionCode": 9,
       "category": "education",
       "status": "testing",
       "supportedLanguages": [

@@ -35,3 +35,7 @@ Existing saved snake designs, land/water, speed, touch and directional controls 
 ## 1.7 chase challenge
 
 Revealed prey move and flee at different speeds, frog hops, manual timed strike and automatic pursuit, non-graphic lunge and score effects, combo and five-prey missions, three difficulty levels. Existing offline designs and catalog remain. Device checks pending.
+
+## 1.8 expanded licensed photo collection
+
+Attempts every catalog taxon by scientific name. Preserves six pinned Commons files. Adds exact-species research-grade iNaturalist photos from its open-data host, with a conservative exact-category/title Commons fallback. Only CC0/CC BY/CC BY-SA JPEG files with attribution; no guessed or other-species substitutions. Files and coverage manifest stay in APK assets; no runtime network. Counts and missing IDs reported; photo build fails below 50% coverage rather than delivering a near-empty photo edition. Automatic checks do not guarantee every photograph is visually suitable or correctly identified; adult visual review remains required. No changes to stored designs.

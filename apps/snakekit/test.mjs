@@ -44,3 +44,29 @@ assert.ok(run('(()=>{let h=huntStart();huntMission(h,"water",()=>.5);return h.go
 assert.ok(run('(()=>{let h=huntStart(),s=simStart({});huntAdd(h,"mouse",180,120);huntStrike(h,s);for(let i=0;i<25;i++)huntTick(h,s,.05,false);huntAdd(h,"bird",180,120);huntStrike(h,s);return h.combo===2&&h.points===420})()'));
 assert.ok(run('(()=>{let h=huntStart(),s=simStart({});huntAdd(h,"bird",338,218);let f=h.foods[0];f.seen=true;for(let i=0;i<400;i++)huntMove(f,s,.05,"fast","water","hard");return f.x>=22&&f.x<=338&&f.y>=22&&f.y<=218})()'));
 console.log('SnakeKit chase: escaping prey, manual strike, miss, cooldown, combo, mission and boundaries checks passed');
+
+const coveragePath='app/src/main/assets/photo-coverage.json';
+const {existsSync}=await import('node:fs');
+const {createHash}=await import('node:crypto');
+if(existsSync(coveragePath)){
+ const coverage=JSON.parse(readFileSync(coveragePath,'utf8'));
+ const extra=JSON.parse(run('JSON.stringify(EXTRA_PHOTO_DATA)'));
+ const curated=JSON.parse(run('JSON.stringify(PHOTO_DATA)'));
+ const species=JSON.parse(run('JSON.stringify(SNAKES)'));
+ assert.equal(coverage.total,species.length);
+ assert.equal(coverage.photographed,Object.keys(curated).length+Object.keys(extra).length);
+ assert.equal(coverage.photographed+coverage.missing.length,coverage.total);
+ assert.ok(coverage.photographed>=Math.ceil(coverage.total*.5));
+ const sources=new Set();
+ for(const [id,p] of Object.entries(extra)){
+  assert.equal(species.find(s=>s.id===id)?.scientific,p.scientific);
+  assert.equal(p.data,'species-photos/'+id+'.jpg');
+  assert.ok(p.credit&&p.source&&p.license.startsWith('https://creativecommons.org/'));
+  assert.ok(!sources.has(p.source));sources.add(p.source);
+  const bytes=readFileSync('app/src/main/assets/'+p.data);
+  assert.equal(bytes[0],255);assert.equal(bytes[1],216);assert.equal(createHash('sha256').update(bytes).digest('hex'),p.sha256);
+ }
+ assert.deepEqual(coverage.missing.map(x=>x.id).sort(),species.filter(s=>!curated[s.id]&&!extra[s.id]).map(s=>s.id).sort());
+ console.log('Verified offline photo coverage: '+coverage.photographed+'/'+coverage.total);
+}
+assert.equal(run('photoFor("not-a-species")'),null);
