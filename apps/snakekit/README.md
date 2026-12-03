@@ -46,4 +46,4 @@ Offline educational procedural 3D geometry projected onto Canvas, four generaliz
 
 ## 1.9.1 cleaner anatomy view
 
-Replaces numbered overlays with small unlabeled touch markers; keeps existing generous hit radius and named part controls. No change to anatomy data, photo catalog, permissions, or signing. Device visual validation pending.
+Numbered anatomy overlays are hidden by default on opening the lab. An accessible checkbox switch enables or disables them; named part controls always work. No invisible touch targets when disabled. No change to anatomy data, photo catalog, permissions, or signing. Device visual validation pending.

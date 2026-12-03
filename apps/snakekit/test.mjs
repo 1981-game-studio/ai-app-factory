@@ -87,10 +87,13 @@ assert.ok(run('labMesh("rattle","fang",0).faces.length===labMesh("rattle","fang"
 assert.ok(run('labProject([1,2,3],NaN,Infinity,NaN).every(Number.isFinite)'));
 console.log('SnakeKit anatomy: four models, six layers, geometry, projection, teeth and organs checks passed');
 
-// Anatomy markers remain touchable without numeric overlays.
+// Anatomy number overlays are opt-in, with named controls always available.
 const labHtml=readFileSync('app/src/main/assets/index.html','utf8');
-assert.ok(labHtml.includes("ctx.arc(m.p[0],m.p[1],3,0,Math.PI*2)"));
-assert.ok(!labHtml.includes("ctx.fillText(m.n"));
-assert.ok(labHtml.includes("hit.d<16"));
-assert.ok(labHtml.includes("작은 점 또는 아래 부위 이름"));
-console.log('SnakeKit anatomy: minimal touch markers, original touch target retained');
+assert.ok(labHtml.includes('showNumbers=false'));
+assert.ok(labHtml.includes('markerToggle.checked=false'));
+assert.ok(labHtml.includes('hotspots=showNumbers?mesh.marks.map'));
+assert.ok(labHtml.includes('showNumbers=markerToggle.checked'));
+assert.ok(labHtml.includes('ctx.fillText(m.n'));
+assert.ok(labHtml.includes('hit.d<16'));
+assert.ok(labHtml.includes("parts.append(btn(LAB_PARTS[m.id][0]"));
+console.log('SnakeKit anatomy: number overlay off by default, opt-in switch and named controls retained');
