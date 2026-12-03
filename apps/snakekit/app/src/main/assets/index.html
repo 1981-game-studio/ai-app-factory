@@ -538,7 +538,7 @@ function lab3d(){
  function paint(){if(!mesh)return;ctx.fillStyle='#142f2d';ctx.fillRect(0,0,360,256);ctx.strokeStyle='#2f4f49';ctx.lineWidth=.7;for(let x=0;x<360;x+=24){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,256);ctx.stroke()}for(let y=0;y<256;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(360,y);ctx.stroke()}
  const projected=mesh.faces.map(f=>{const p=f.p.map(v=>labProject(v,yaw,pitch,zoom));return {...f,p,z:p.reduce((a,b)=>a+b[2],0)/p.length}}).sort((a,b)=>a.z-b.z);
  for(const f of projected){ctx.globalAlpha=f.alpha;ctx.beginPath();f.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(f.width){ctx.strokeStyle=f.color;ctx.lineWidth=f.width*zoom;ctx.stroke()}else{ctx.closePath();ctx.fillStyle=f.color;ctx.fill()}}
- ctx.globalAlpha=1;hotspots=mesh.marks.map((m,i)=>({id:m.id,p:labProject(m.p,yaw,pitch,zoom),n:i+1}));for(const m of hotspots){if(m.p[0]<9||m.p[0]>351||m.p[1]<9||m.p[1]>247)continue;ctx.fillStyle='#183c35';ctx.strokeStyle='#f5dfa2';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(m.p[0],m.p[1],9,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff3cb';ctx.fillText(m.n,m.p[0],m.p[1])}}
+ ctx.globalAlpha=1;hotspots=mesh.marks.map(m=>({id:m.id,p:labProject(m.p,yaw,pitch,zoom)}));for(const m of hotspots){if(m.p[0]<5||m.p[0]>355||m.p[1]<5||m.p[1]>251)continue;ctx.fillStyle='#f5dfa2';ctx.strokeStyle='#183c35';ctx.lineWidth=1;ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(m.p[0],m.p[1],3,0,Math.PI*2);ctx.fill();ctx.stroke()}ctx.globalAlpha=1}
  function stopAnimation(){if(labFrame!==null){cancelAnimationFrame(labFrame);labFrame=null}}
  function animate(fn,ms){stopAnimation();if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){fn(1);return}let start=null;function step(now){labFrame=null;if(screen!=='lab3d'||document.hidden)return;if(start===null)start=now;const t=Math.min(1,(now-start)/ms);fn(t);if(t<1)labFrame=requestAnimationFrame(step)}labFrame=requestAnimationFrame(step)}
  const open=btn('입 벌리기 / 닫기',()=>{if(mode!=='fang')selectMode('fang');const from=mouth,to=mouth>.5?0:1;animate(t=>{mouth=from+(to-from)*t;mesh=labMesh(kind,mode,mouth,digest);paint()},550);explain(LAB_SPECIES[kind].venom?'fang':'teeth')});
@@ -552,7 +552,7 @@ function lab3d(){
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
  const onHide=()=>{if(document.hidden)stopAnimation()};document.addEventListener('visibilitychange',onHide);labCleanup=()=>document.removeEventListener('visibilitychange',onHide);
  panel.append(controls,layers);const actions=node('div',undefined,'filters');actions.append(open,swallow,reset);
- root.append(panel,canvas,node('p','손가락으로 돌리기 · 두 손가락으로 확대 · 번호를 눌러 설명 보기','lab-caption'),actions,parts,info,node('p','피나 절개 없는 교육용 입체 개념 모형이에요. 장기의 위치·크기와 뼈 개수는 실제 종과 정확히 일치하지 않아요. 실제 동물을 해부하거나 만지지 마세요.','safety'));
+ root.append(panel,canvas,node('p','손가락으로 돌리기 · 두 손가락으로 확대 · 작은 점 또는 아래 부위 이름을 눌러 설명 보기','lab-caption'),actions,parts,info,node('p','피나 절개 없는 교육용 입체 개념 모형이에요. 장기의 위치·크기와 뼈 개수는 실제 종과 정확히 일치하지 않아요. 실제 동물을 해부하거나 만지지 마세요.','safety'));
  rebuild();paint();
 }
 

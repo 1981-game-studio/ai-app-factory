@@ -43,3 +43,7 @@ Attempts every catalog taxon by scientific name. Preserves six pinned Commons fi
 ## 1.9 anatomy lab
 
 Offline educational procedural 3D geometry projected onto Canvas, four generalized snake models (cobra, python, rattlesnake, sea snake), six views (skin, muscle, skeleton, organs, teeth/venom glands, translucent overview), drag/pinch and sliders, selectable hotspots, jaw and swallowing-path animations. Simplified illustrative proportions and rib counts are not species-specific anatomical measurements. No blood, dissection instructions, new permissions, dependencies, storage changes or external assets. Reduced motion supported; animation stops on leaving or hiding. CI and device visual checks pending. Existing catalog and playground retained.
+
+## 1.9.1 cleaner anatomy view
+
+Replaces numbered overlays with small unlabeled touch markers; keeps existing generous hit radius and named part controls. No change to anatomy data, photo catalog, permissions, or signing. Device visual validation pending.
