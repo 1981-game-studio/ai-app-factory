@@ -148,13 +148,38 @@ const MAKER_LIMIT=30;
 const SIM_WIDTH=360,SIM_HEIGHT=240;
 const SIM_SPEED={slow:36,normal:68,fast:108};
 
-const HUNT_TYPES={mouse:{label:'쥐',icon:'🐁',value:22},bird:{label:'새',icon:'🐦',value:23},frog:{label:'개구리',icon:'🐸',value:17},fish:{label:'물고기',icon:'🐟',value:18},snake:{label:'작은 뱀',icon:'🐍',value:25}};
+const HUNT_TYPES={mouse:{label:'쥐',icon:'🐁',value:22,speed:.57,points:100},bird:{label:'새',icon:'🐦',value:23,speed:.78,points:160},frog:{label:'개구리',icon:'🐸',value:17,speed:.68,points:130},fish:{label:'물고기',icon:'🐟',value:18,speed:.73,points:140},snake:{label:'작은 뱀',icon:'🐍',value:25,speed:.65,points:150}};
 const HUNT_HIDE=[{x:48,y:43},{x:180,y:43},{x:312,y:43},{x:48,y:120},{x:312,y:120},{x:48,y:197},{x:180,y:197},{x:312,y:197}];
-function huntStart(){return {foods:[],score:0,full:0,eating:0,rest:false,waypoint:0}}
-function huntAdd(h,type,x,y){if(!Object.hasOwn(HUNT_TYPES,type)||h.foods.length>=30)return false;h.foods.push({...simTarget(x,y),type,seen:false});return true}
+function huntStart(){return {foods:[],score:0,points:0,combo:0,comboTime:0,full:0,eating:0,rest:false,waypoint:0,cooldown:0,flash:0,hit:null,goal:0,time:0}}
+function huntAdd(h,type,x,y){if(!Object.hasOwn(HUNT_TYPES,type)||h.foods.length>=30)return false;h.foods.push({...simTarget(x,y),type,seen:false,angle:(h.foods.length+1)*2.4,age:0});return true}
 function huntDistance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
-function huntTarget(h,s){if(h.rest||h.eating>0)return simTarget(s.x,s.y);const nearby=h.foods.filter(f=>huntDistance(f,s)<=80).sort((a,b)=>huntDistance(a,s)-huntDistance(b,s))[0];if(nearby)return nearby;let p=HUNT_HIDE[h.waypoint%HUNT_HIDE.length];if(huntDistance(p,s)<3){h.waypoint++;p=HUNT_HIDE[h.waypoint%HUNT_HIDE.length]}return p}
-function huntTick(h,s,dt){dt=Math.max(0,Math.min(.05,Number.isFinite(dt)?dt:0));h.full=Math.max(0,h.full-dt*1.5);if(h.rest&&h.full<70)h.rest=false;for(const f of h.foods)if(huntDistance(f,s)<=47)f.seen=true;if(h.eating>0){h.eating=Math.max(0,h.eating-dt);return null}if(h.rest)return null;const i=h.foods.findIndex(f=>huntDistance(f,s)<=12);if(i<0)return null;const f=h.foods.splice(i,1)[0];h.score++;h.full=Math.min(100,h.full+HUNT_TYPES[f.type].value);h.eating=1.1;h.rest=h.full>=90;return f.type}
+function huntNearest(h,s,r){return h.foods.filter(f=>huntDistance(f,s)<=r).sort((a,b)=>huntDistance(a,s)-huntDistance(b,s))[0]}
+function huntTarget(h,s){if(h.rest||h.eating>0)return simTarget(s.x,s.y);const nearby=huntNearest(h,s,90);if(nearby)return nearby;let p=HUNT_HIDE[h.waypoint%HUNT_HIDE.length];if(huntDistance(p,s)<3){h.waypoint++;p=HUNT_HIDE[h.waypoint%HUNT_HIDE.length]}return p}
+function huntMove(f,s,dt,speed,terrain,difficulty){
+ f.age+=dt;const distance=huntDistance(f,s);if(distance<=55)f.seen=true;if(!f.seen)return;
+ const escaping=distance<70,dx=f.x-s.x,dy=f.y-s.y;
+ if(escaping&&distance>0.01)f.angle=Math.atan2(dy,dx);else f.angle+=dt*.9;
+ const rate=(SIM_SPEED[speed]||SIM_SPEED.normal)*(terrain==='water'?.78:1)*HUNT_TYPES[f.type].speed*(difficulty==='easy'?.62:difficulty==='hard'?1.13:.88)*(escaping?1:.36)*(f.type==='frog'?(Math.sin(f.age*8)>-.2?1:.25):1);
+ let vx=Math.cos(f.angle)*rate,vy=Math.sin(f.angle)*rate;
+ if((f.x<=23&&vx<0)||(f.x>=337&&vx>0)){vx=-vx;vy=(f.y<120?1:-1)*Math.max(Math.abs(vy),rate*.7)}
+ if((f.y<=23&&vy<0)||(f.y>=217&&vy>0)){vy=-vy;vx=(f.x<180?1:-1)*Math.max(Math.abs(vx),rate*.7)}
+ const p=simTarget(f.x+vx*dt,f.y+vy*dt);f.x=p.x;f.y=p.y;if(rate>0)f.angle=Math.atan2(vy,vx);
+}
+function huntStrike(h,s,range=30){
+ if(h.rest||h.eating>0||h.cooldown>0)return null;
+ const f=huntNearest(h,s,range);h.cooldown=.75;h.flash=.28;
+ if(!f){h.hit=null;h.combo=0;h.comboTime=0;return false}
+ h.hit={x:f.x,y:f.y,type:f.type};h.foods.splice(h.foods.indexOf(f),1);h.score++;h.combo=h.comboTime>0?h.combo+1:1;h.comboTime=12;
+ h.points+=HUNT_TYPES[f.type].points*Math.min(h.combo,5);h.full=Math.min(100,h.full+HUNT_TYPES[f.type].value);h.eating=.85;h.rest=h.full>=90;return f.type;
+}
+function huntTick(h,s,dt,automatic=true,speed='normal',terrain='land',difficulty='normal'){
+ dt=Math.max(0,Math.min(.05,Number.isFinite(dt)?dt:0));h.time+=dt;h.full=Math.max(0,h.full-dt*4);if(h.rest&&h.full<70)h.rest=false;
+ h.cooldown=Math.max(0,h.cooldown-dt);h.flash=Math.max(0,h.flash-dt);h.comboTime=Math.max(0,h.comboTime-dt);if(!h.comboTime)h.combo=0;
+ for(const f of h.foods){if(huntDistance(f,s)<=55)f.seen=true;huntMove(f,s,dt,speed,terrain,difficulty)}
+ if(h.eating>0){h.eating=Math.max(0,h.eating-dt);return null}if(h.rest)return null;
+ if(automatic&&huntNearest(h,s,18))return huntStrike(h,s,24)||null;return null;
+}
+function huntMission(h,terrain,random=Math.random){Object.assign(h,huntStart());h.goal=5;const types=terrain==='water'?['fish','fish','frog','fish','snake']:['mouse','bird','frog','snake','mouse'];const spots=HUNT_HIDE.map(p=>({...p}));for(const type of types){const i=Math.min(spots.length-1,Math.floor(random()*spots.length));const p=spots.splice(i,1)[0];huntAdd(h,type,p.x,p.y)}return h}
 
 function simTarget(x,y){return {x:Math.max(22,Math.min(SIM_WIDTH-22,Number.isFinite(x)?x:180)),y:Math.max(22,Math.min(SIM_HEIGHT-22,Number.isFinite(y)?y:120))}}
 function simStart(config){const v=makerNormalize(config),count=12+Math.round(v.length*2);return {x:180,y:120,angle:0,phase:0,trail:Array.from({length:count},(_,i)=>({x:180-i*3,y:120}))}}
@@ -360,16 +385,23 @@ function simulator(){
  const status=node('p','놀이터를 누르거나 방향 버튼으로 이동해 보세요.','sim-status');status.setAttribute('role','status');
  let hunt=huntStart(),automatic=false,placing=false;
  const stats=node('p','', 'sim-location');
+ const missionStatus=node('p','자유 사냥 · 먹이를 직접 숨기거나 미션을 시작하세요.','sim-location');
+ const difficulty=node('select');difficulty.setAttribute('aria-label','사냥 난이도');for(const [value,label] of [['easy','쉬움'],['normal','보통'],['hard','어려움']]){const o=node('option',label);o.value=value;difficulty.append(o)}difficulty.value='normal';
+ function reportCatch(caught){if(caught){status.textContent=HUNT_TYPES[caught].icon+' 사냥 성공! '+(hunt.combo>1?'연속 '+hunt.combo+'회!':'');if(hunt.goal&&hunt.score>=hunt.goal){pause('🏆 사냥 미션 성공! '+hunt.points+'점');return true}}else if(caught===false)status.textContent='앗, 놓쳤어요! 더 가까이 다가가세요.';return false}
+ const strike=btn('⚡ 덮치기',()=>{if(automatic)setControl(false);if(!running){status.textContent='시작을 누른 후 사냥하세요.';return}reportCatch(huntStrike(hunt,state));paint()},'primary');
+ const mission=btn('🎯 먹이 5마리 사냥',()=>{pause();huntMission(hunt,terrain.value);state=simStart(config);target=simTarget(state.x,state.y);placing=false;place.setAttribute('aria-pressed','false');status.textContent='먹이를 찾아 덮쳐 보세요! 시작을 누르세요.';paint()});
  const food=node('select');food.setAttribute('aria-label','먹이 종류');for(const [key,item] of Object.entries(HUNT_TYPES)){const o=node('option',item.icon+' '+item.label);o.value=key;food.append(o)}
  const manual=btn('🕹 수동',()=>setControl(false)),auto=btn('🤖 자동',()=>setControl(true));
  manual.setAttribute('aria-pressed','true');auto.setAttribute('aria-pressed','false');
- function setControl(value){automatic=value;placing=false;place.setAttribute('aria-pressed','false');manual.setAttribute('aria-pressed',String(!value));auto.setAttribute('aria-pressed',String(value));target=simTarget(state.x,state.y);status.textContent=value?'시작을 누르면 스스로 먹이를 찾아요.':'직접 움직여 보세요.';if(running)scheduleFrame();paint()}
- function updateStats(){const value='잡은 먹이 '+hunt.score+'마리 · 남은 먹이 '+hunt.foods.length+'마리 · 포만감 '+Math.round(hunt.full)+'%';if(stats.textContent!==value)stats.textContent=value}
+ function setControl(value){automatic=value;placing=false;place.setAttribute('aria-pressed','false');manual.setAttribute('aria-pressed',String(!value));auto.setAttribute('aria-pressed',String(value));target=simTarget(state.x,state.y);status.textContent=value?'시작을 누르면 스스로 추격하고 덮쳐요.':'먹이 가까이에서 덮치기 버튼을 누르세요.';if(running)scheduleFrame();paint()}
+ function updateStats(){const value='⭐ '+hunt.points+'점 · '+hunt.score+'마리 포획 · 남은 '+hunt.foods.length+' · 포만감 '+Math.round(hunt.full)+'%'+(hunt.combo>1?' · x'+hunt.combo+' 콤보':'');if(stats.textContent!==value)stats.textContent=value;
+ const m=hunt.goal?'미션 '+Math.min(hunt.score,hunt.goal)+' / '+hunt.goal+' · '+Math.floor(hunt.time)+'초':'자유 사냥 · 먹이를 직접 숨기거나 미션을 시작하세요.';if(missionStatus.textContent!==m)missionStatus.textContent=m;
+ strike.disabled=!running||hunt.rest||hunt.eating>0||hunt.cooldown>0;strike.textContent=hunt.eating>0?'🍖 삼키는 중':hunt.rest?'💤 휴식 중':hunt.cooldown>0?'⚡ 준비 중':'⚡ 덮치기';}
  const place=btn('📍 직접 숨기기',()=>{placing=!placing;place.setAttribute('aria-pressed',String(placing));status.textContent=placing?'먹이를 숨길 위치를 누르세요.':'먹이 배치를 취소했어요.';paint()});place.setAttribute('aria-pressed','false');
  function hideFood(x,y){const ok=huntAdd(hunt,food.value,x,y);status.textContent=ok?'먹이를 숨겼어요!':'먹이는 최대 30마리예요.';if(running)scheduleFrame();paint()}
  const random=btn('🌿 랜덤 숨기기',()=>{const p=HUNT_HIDE[Math.floor(Math.random()*HUNT_HIDE.length)];hideFood(p.x+(Math.random()-.5)*20,p.y+(Math.random()-.5)*20)});
  const clear=btn('먹이 지우기',()=>{hunt.foods=[];status.textContent='남은 먹이를 지웠어요.';paint()});
- const huntPanel=node('div',undefined,'sim-setup');const modeRow=node('div',undefined,'filters');modeRow.append(manual,auto);const foodRow=node('div',undefined,'filters');foodRow.append(place,random,clear);huntPanel.append(node('h3','먹이 사냥'),stats,modeRow,food,foodRow);
+ const huntPanel=node('div',undefined,'sim-setup');const modeRow=node('div',undefined,'filters');modeRow.append(manual,auto);const foodRow=node('div',undefined,'filters');foodRow.append(place,random,clear);huntPanel.append(node('h3','먹이 사냥'),stats,missionStatus,modeRow,mission,difficulty,food,foodRow);
  function paint(){
   const water=terrain.value==='water', background=ctx.createLinearGradient(0,0,360,240);
   background.addColorStop(0,water?'#bde9ea':'#f5e9ba');background.addColorStop(1,water?'#80babf':'#b5cf8d');
@@ -377,8 +409,9 @@ function simulator(){
   ctx.strokeStyle=terrain.value==='water'?'#83b8c6':'#a7bf89';ctx.lineWidth=2;
   for(let y=25;y<240;y+=42){for(let x=12;x<360;x+=58){ctx.beginPath();ctx.moveTo(x,y);if(terrain.value==='water')ctx.quadraticCurveTo(x+9,y-8,x+22,y);else ctx.quadraticCurveTo(x+5,y-11,x+10,y-2);ctx.stroke()}}
   for(const p of HUNT_HIDE){ctx.fillStyle=water?'#438b8b':'#699353';for(let j=0;j<5;j++){const a=j*2.4;ctx.beginPath();ctx.ellipse(p.x+Math.cos(a)*9,p.y+Math.sin(a)*6,11,7,0,0,Math.PI*2);ctx.fill()}}
-  ctx.font='18px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';for(const f of hunt.foods){if(f.seen||placing)ctx.fillText(HUNT_TYPES[f.type].icon,f.x,f.y)}
+  ctx.font='18px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';for(const f of hunt.foods){if(f.seen||placing){ctx.save();ctx.translate(f.x,f.y);ctx.fillStyle='#ffffffbb';ctx.beginPath();ctx.ellipse(0,3,9,4,0,0,Math.PI*2);ctx.fill();if(f.seen&&huntDistance(f,state)<70){ctx.fillStyle='#b96f21';ctx.font='bold 10px system-ui';ctx.fillText('!',0,-13)}ctx.font='18px system-ui';ctx.fillText(HUNT_TYPES[f.type].icon,0,f.type==='frog'?Math.min(0,-Math.sin(f.age*8)*5):0);ctx.restore()}}
   if(automatic&&running&&!hunt.rest){ctx.strokeStyle='#496e6680';ctx.lineWidth=1;ctx.setLineDash([3,5]);ctx.beginPath();ctx.arc(state.x,state.y,80,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+  if(running&&!automatic&&!hunt.rest&&hunt.eating<=0){ctx.strokeStyle=huntNearest(hunt,state,30)?'#f1a02a':'#ffffff80';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(state.x,state.y,30,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
   updateStats();
   const pts=state.trail.map((p,i)=>({x:p.x+Math.sin(state.phase-i*.48)*Math.sin(i/state.trail.length*Math.PI)*4,y:p.y+Math.cos(state.phase-i*.48)*Math.sin(i/state.trail.length*Math.PI)*4}));
   const w=config.thickness*.48;ctx.lineCap='round';ctx.lineJoin='round';
@@ -392,20 +425,24 @@ function simulator(){
   else if(config.tail==='paddle'||config.tail==='blunt'||config.tail==='lure'){ctx.beginPath();ctx.ellipse(4,0,config.tail==='paddle'?10:5,config.tail==='paddle'?5:config.tail==='lure'?2.5:4,0,0,Math.PI*2);ctx.fill();ctx.stroke()}
   else{ctx.beginPath();ctx.moveTo(-2,-w*.35);ctx.lineTo(12,0);ctx.lineTo(-2,w*.35);ctx.closePath();ctx.fill()}
   ctx.restore();
-  ctx.save();ctx.translate(state.x,state.y);ctx.rotate(state.angle);ctx.fillStyle=config.color;ctx.strokeStyle=config.accent;ctx.lineWidth=1.2;ctx.beginPath();
+  const lunge=hunt.flash>0&&hunt.hit?Math.sin(Math.PI*hunt.flash/.28)*.7:0;const headX=state.x+(hunt.hit?(hunt.hit.x-state.x)*lunge:0),headY=state.y+(hunt.hit?(hunt.hit.y-state.y)*lunge:0);
+  if(lunge>0){ctx.strokeStyle=config.color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(state.x,state.y);ctx.lineTo(headX,headY);ctx.stroke()}
+  ctx.save();ctx.translate(headX,headY);ctx.rotate(lunge>0?Math.atan2(hunt.hit.y-state.y,hunt.hit.x-state.x):state.angle);ctx.fillStyle=config.color;ctx.strokeStyle=config.accent;ctx.lineWidth=1.2;ctx.beginPath();
   if(config.head==='triangle'){ctx.moveTo(-w*.65,-w*.6);ctx.lineTo(w*.85,0);ctx.lineTo(-w*.65,w*.6);ctx.closePath()}else if(config.head==='upturned'){ctx.moveTo(-w*.5,-w*.48);ctx.quadraticCurveTo(w*.55,-w*.55,w*.9,-w*.22);ctx.quadraticCurveTo(w*1.2,w*.3,w*.25,w*.5);ctx.lineTo(-w*.5,w*.5);ctx.closePath()}else ctx.ellipse(1,0,w*.78,config.head==='wide'?w*.72:w*.55,0,0,Math.PI*2);
-  ctx.fill();ctx.stroke();if(hunt.eating>0){ctx.fillStyle='#374333';ctx.beginPath();ctx.ellipse(w*.65,0,Math.max(2,w*.25),Math.max(2,w*.32)*Math.sin(Math.PI*hunt.eating/1.1),0,0,Math.PI*2);ctx.fill()}ctx.fillStyle=config.eye;for(const y of [-1,1]){ctx.beginPath();ctx.arc(w*.3,y*w*.32,1.8,0,Math.PI*2);ctx.fill()}ctx.restore();
+  ctx.fill();ctx.stroke();if(hunt.eating>0){ctx.fillStyle='#374333';ctx.beginPath();ctx.ellipse(w*.65,0,Math.max(2,w*.25),Math.max(2,w*.32)*Math.sin(Math.PI*hunt.eating/.85),0,0,Math.PI*2);ctx.fill()}ctx.fillStyle=config.eye;for(const y of [-1,1]){ctx.beginPath();ctx.arc(w*.3,y*w*.32,1.8,0,Math.PI*2);ctx.fill()}ctx.restore();
+  if(hunt.flash>0){ctx.strokeStyle=hunt.hit?'#f5ad27':'#f1f1dc';ctx.lineWidth=2;ctx.beginPath();ctx.arc(state.x,state.y,12+24*(1-hunt.flash/.28),0,Math.PI*2);ctx.stroke()}
+  if(hunt.eating>0&&hunt.hit){ctx.font='bold 13px system-ui';ctx.fillStyle='#244330';ctx.fillText('+'+HUNT_TYPES[hunt.hit.type].points*Math.min(hunt.combo,5),state.x,Math.max(12,state.y-22))}
   if(running&&!automatic&&Math.hypot(state.x-target.x,state.y-target.y)>3){ctx.strokeStyle='#466a62';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(target.x,target.y,6,0,Math.PI*2);ctx.stroke()}
  }
  function scheduleFrame(){if(simFrame===null)simFrame=requestAnimationFrame(frame)}
  function frame(now){
   simFrame=null;
   if(!running||screen!=='simulator'){last=null;return}
-  if(last!==null){const dt=(now-last)/1000;if(automatic)target=huntTarget(hunt,state);if(hunt.eating<=0&&!hunt.rest)state=simStep(state,target,speed.value,terrain.value,dt);const caught=huntTick(hunt,state,dt);if(caught)status.textContent=HUNT_TYPES[caught].icon+' '+HUNT_TYPES[caught].label+' 사냥 성공!';else if(hunt.rest)status.textContent='배가 불러 쉬는 중이에요.';else if(automatic&&hunt.eating<=0)status.textContent=hunt.foods.some(f=>huntDistance(f,state)<=80)?'먹이 냄새를 따라가는 중…':'주변을 탐색하는 중…'}
+  if(last!==null){const dt=(now-last)/1000;if(automatic)target=huntTarget(hunt,state);if(hunt.eating<=0&&!hunt.rest)state=simStep(state,target,speed.value,terrain.value,dt);const caught=huntTick(hunt,state,dt,automatic,speed.value,terrain.value,difficulty.value);if(caught){if(reportCatch(caught))return}else if(hunt.rest)status.textContent='배가 불러 쉬는 중이에요.';else if(automatic&&hunt.eating<=0){const msg=hunt.foods.some(f=>huntDistance(f,state)<=90)?'도망가는 먹이 추격 중…':'주변을 탐색하는 중…';if(status.textContent!==msg)status.textContent=msg}}
   paint();last=now;scheduleFrame();
  }
  function pause(message){running=false;last=null;if(simFrame!==null){cancelAnimationFrame(simFrame);simFrame=null}start.textContent='시작';status.textContent=message||'잠시 쉬고 있어요.';paint()}
- function startRun(){if(running)return;running=true;last=null;start.textContent='잠시 정지';status.textContent=automatic?'자동 사냥 시작!':'움직이고 싶은 곳을 누르세요.';scheduleFrame()}
+ function startRun(){if(running)return;running=true;last=null;start.textContent='잠시 정지';status.textContent=automatic?'자동 사냥 시작!':'먹이 가까이에서 덮치기를 누르세요.';scheduleFrame()}
  const start=btn('시작',()=>running?pause():startRun(),'primary');
  const reset=btn('처음 위치',()=>{pause();state=simStart(config);target=simTarget(state.x,state.y);hunt=huntStart();placing=false;place.setAttribute('aria-pressed','false');paint()});
  function aim(x,y){if(automatic)setControl(false);target=simTarget(x,y);if(!running){if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){status.textContent='시작을 눌러 움직여 보세요.';return}startRun()}else scheduleFrame();paint()}
@@ -418,7 +455,7 @@ function simulator(){
  const board=node('div',undefined,'sim-board');board.tabIndex=0;board.setAttribute('role','group');board.setAttribute('aria-label','놀이터 · 방향키로 이동');
  const location=node('p','숲속 육지','sim-location');board.append(canvas,location);
  board.addEventListener('keydown',e=>{
-  const direction=directions.find(([key])=>key===e.key);
+  if(e.key===' '||e.key==='Enter'){if(e.target===board){e.preventDefault();if(!strike.disabled)strike.click()}return}const direction=directions.find(([key])=>key===e.key);
   if(direction){e.preventDefault();aim(state.x+direction[3],state.y+direction[4]);}
  });
  select.onchange=()=>{pause();config=makerNormalize(choices.find(c=>c.id===select.value).config);state=simStart(config);target=simTarget(state.x,state.y);hunt=huntStart();placing=false;place.setAttribute('aria-pressed','false');paint()};
@@ -427,7 +464,7 @@ function simulator(){
  document.addEventListener('visibilitychange',onHide);
  simCleanup=()=>{running=false;document.removeEventListener('visibilitychange',onHide)};
  const layout=node('div',undefined,'sim-layout'),sidebar=node('div',undefined,'sim-sidebar'),actions=node('div',undefined,'sim-actions');
- actions.append(start,reset);sidebar.append(status,actions,dirs,huntPanel,controls,btn('새 뱀 만들기',()=>maker()));layout.append(board,sidebar);
+ actions.append(start,strike,reset);sidebar.append(status,actions,dirs,huntPanel,controls,btn('새 뱀 만들기',()=>maker()));layout.append(board,sidebar);
  root.append(layout,node('p','상상 속 뱀의 사냥 놀이예요. 실제 뱀의 먹이, 속도나 수영 능력을 나타내는 모형은 아니에요. 실제 동물에게 따라 하지 마세요.','safety sim-help'));paint();
 }
 

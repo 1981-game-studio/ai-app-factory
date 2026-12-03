@@ -31,3 +31,7 @@ Select any locally saved fictional snake or the built-in design, explore land or
 ## 1.6 fictional hunting playground
 
 Existing saved snake designs, land/water, speed, touch and directional controls remain. Adds manual and automatic hunting, five fictional food types, tap or random hiding, proximity discovery, bounded patrol, capture animation, session count, fullness and rest. No actual animal care claims, permissions, network or changes to saved designs. Device and CI verification required.
+
+## 1.7 chase challenge
+
+Revealed prey move and flee at different speeds, frog hops, manual timed strike and automatic pursuit, non-graphic lunge and score effects, combo and five-prey missions, three difficulty levels. Existing offline designs and catalog remain. Device checks pending.
