@@ -86,3 +86,14 @@ assert.ok(run('labMesh("cobra","organs").marks.some(m=>m.id==="lung")'));
 assert.ok(run('labMesh("rattle","fang",0).faces.length===labMesh("rattle","fang",1).faces.length&&JSON.stringify(labMesh("rattle","fang",0))!==JSON.stringify(labMesh("rattle","fang",1))'));
 assert.ok(run('labProject([1,2,3],NaN,Infinity,NaN).every(Number.isFinite)'));
 console.log('SnakeKit anatomy: four models, six layers, geometry, projection, teeth and organs checks passed');
+
+// Anatomy number overlays are opt-in, with named controls always available.
+const labHtml=readFileSync('app/src/main/assets/index.html','utf8');
+assert.ok(labHtml.includes('showNumbers=false'));
+assert.ok(labHtml.includes('markerToggle.checked=false'));
+assert.ok(labHtml.includes('hotspots=showNumbers?mesh.marks.map'));
+assert.ok(labHtml.includes('showNumbers=markerToggle.checked'));
+assert.ok(labHtml.includes('ctx.fillText(m.n'));
+assert.ok(labHtml.includes('hit.d<16'));
+assert.ok(labHtml.includes("parts.append(btn(LAB_PARTS[m.id][0]"));
+console.log('SnakeKit anatomy: number overlay off by default, opt-in switch and named controls retained');
