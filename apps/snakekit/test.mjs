@@ -75,3 +75,14 @@ assert.equal(run('photoFor("not-a-species")'),null);
 const {spawnSync}=await import('node:child_process');
 const photoSyntax=spawnSync(process.execPath,['--check','prepare-photos.mjs'],{encoding:'utf8'});
 assert.equal(photoSyntax.status,0,photoSyntax.stderr||'photo collector syntax check failed');
+
+assert.equal(run('Object.keys(LAB_SPECIES).length'),4);
+assert.equal(run('Object.keys(LAB_MODES).length'),6);
+assert.equal(run('LAB_SPECIES.python.venom'),false);
+assert.ok(run('(()=>{for(const kind of Object.keys(LAB_SPECIES))for(const mode of Object.keys(LAB_MODES)){const m=labMesh(kind,mode,.5,.3);if(!m.faces.length||!m.marks.every(x=>LAB_PARTS[x.id])||!m.faces.every(f=>f.p.every(p=>p.length===3&&p.every(Number.isFinite))))return false;}return true})()'));
+assert.ok(run('JSON.stringify(labProject([100,0,30],0,30))!==JSON.stringify(labProject([100,0,30],90,30))'));
+assert.ok(run('labMesh("python","fang",1).marks.some(m=>m.id==="teeth")&&!labMesh("python","fang",1).marks.some(m=>m.id==="fang")'));
+assert.ok(run('labMesh("cobra","organs").marks.some(m=>m.id==="lung")'));
+assert.ok(run('labMesh("rattle","fang",0).faces.length===labMesh("rattle","fang",1).faces.length&&JSON.stringify(labMesh("rattle","fang",0))!==JSON.stringify(labMesh("rattle","fang",1))'));
+assert.ok(run('labProject([1,2,3],NaN,Infinity,NaN).every(Number.isFinite)'));
+console.log('SnakeKit anatomy: four models, six layers, geometry, projection, teeth and organs checks passed');
