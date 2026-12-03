@@ -59,7 +59,7 @@ async function nat(s,name){
  for(const o of j.results||[]){if(!acceptedNat(o,name))continue;
   for(const p of o.photos||[]){const license=licenses[p.license_code],author=clean(p.attribution);if(!license||!author||!Number.isSafeInteger(p.id)||!p.url)continue;
    let u;try{u=new URL(p.url)}catch{continue}
-   if(!natHosts.includes(u.hostname)||!new RegExp('^/photos/'+p.id+'/square\\.jpe?g
+   if(!natHosts.includes(u.hostname)||!new RegExp('^/photos/'+p.id+'/square\\.jpe?g$','i').test(u.pathname))continue;
    for(const resolution of ['medium','small']){try{u.pathname=u.pathname.replace(/\/(?:square|medium|small)(\.jpe?g)$/i,'/'+resolution+'$1');const bytes=await jpeg(u,natHosts);const source='https://www.inaturalist.org/photos/'+p.id;return {bytes,source,license,credit:author+' · iNaturalist · '+source+' · '+license}}catch{}}
   }
  }
@@ -126,43 +126,3 @@ console.log('PHOTO COVERAGE '+count+'/'+entries.length+'; missing '+missing.leng
 const minimum=entries.length===500?249:50;
 if(count<minimum)throw Error('Photo preview below minimum '+minimum+'; actual '+count);
 console.log('Installable photo preview: '+count+'/'+entries.length+' (partial coverage explicitly reported)');
-,'i').test(u.pathname))continue;
-   for(const resolution of ['medium','small']){try{u.pathname='/photos/'+p.id+'/'+resolution+'.jpg';const bytes=await jpeg(u,['inaturalist-open-data.s3.amazonaws.com']);const source='https://www.inaturalist.org/photos/'+p.id;return {bytes,source,license,credit:author+' · iNaturalist · '+source+' · '+license}}catch{}}
-  }
- }
- return null;
-}
-async function commons(s,name){
- const q=new URL('https://commons.wikimedia.org/w/api.php');q.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',generator:'categorymembers',gcmtitle:'Category:'+name,gcmtype:'file',gcmlimit:'12',prop:'imageinfo',iiprop:'url|mime|size|extmetadata',iiurlwidth:'500',iiextmetadatafilter:'Artist|LicenseShortName|Categories'});
- const j=await(await request(q,['commons.wikimedia.org'],1100)).json();
- for(const p of j.query?.pages||[]){const i=p.imageinfo?.[0],m=i?.extmetadata,title=String(p.title||'');if(!i||i.mime!=='image/jpeg'||bad.test(title)||!title.toLowerCase().replaceAll('_',' ').includes(name.toLowerCase())||!String(m?.Categories?.value||'').split('|').includes(name))continue;
-  const author=clean(m.Artist?.value),license=commonsLicenses.get(m.LicenseShortName?.value);if(!author||!license)continue;
-  try{const bytes=await jpeg(i.size<=320000?i.url:i.thumburl,['upload.wikimedia.org']);const source='https://commons.wikimedia.org/wiki/'+encodeURIComponent(title.replaceAll(' ','_'));return {bytes,source,license,credit:author+' · '+m.LicenseShortName.value+' · Wikimedia Commons · '+source+' · '+license}}catch{}
- }
- return null;
-}
-const used=new Set();
-const queue=entries.filter(s=>!data[s.id]);
-let index=0;
-async function worker(){
- for(;;){const s=queue[index++];if(!s)return;
-  const name=canonical(s.scientific);if(!/^[A-Z][a-z]+ [a-z][a-z-]+$/.test(name)||Date.now()>deadline)continue;
-  let photo=null;try{photo=await nat(s,name)}catch(e){console.log('iNaturalist unavailable '+s.id+': '+e.message)}
-  if(!photo)try{photo=await commons(s,name)}catch(e){console.log('Commons unavailable '+s.id+': '+e.message)}
-  if(!photo||used.has(photo.source)){console.log('No verified photo '+s.id+' '+name);continue}
-  used.add(photo.source);if(!/^[a-z0-9-]+$/.test(s.id))throw Error('Invalid species ID');
-  const file=s.id+'.jpg',sha256=createHash('sha256').update(photo.bytes).digest('hex');
-  writeFileSync(new URL(file,assets),photo.bytes);
-  extra[s.id]={data:'species-photos/'+file,scientific:s.scientific,source:photo.source,license:photo.license,credit:photo.credit,sha256};
-  console.log('Photo '+s.id+' '+name+' '+photo.source);
- }
-}
-await Promise.all([worker(),worker(),worker()]);
-const count=Object.keys(data).length+Object.keys(extra).length;
-const missing=entries.filter(s=>!data[s.id]&&!extra[s.id]).map(s=>({id:s.id,scientific:s.scientific}));
-writeFileSync(new URL('app/src/main/assets/photo-coverage.json',root),JSON.stringify({total:entries.length,photographed:count,curated:Object.keys(data).length,missing},null,2));
-if(!html.includes('const PHOTO_DATA={};')||!html.includes('const EXTRA_PHOTO_DATA={};'))throw Error('Unexpected photo placeholders');
-const encode=x=>JSON.stringify(x).replaceAll('<','\u005cu003c');
-writeFileSync(htmlPath,html.replace('const PHOTO_DATA={};','const PHOTO_DATA='+encode(data)+';').replace('const EXTRA_PHOTO_DATA={};','const EXTRA_PHOTO_DATA='+encode(extra)+';'));
-console.log('PHOTO COVERAGE '+count+'/'+entries.length+'; missing '+missing.length+'; no species substitutions');
-if(count<Math.ceil(entries.length*.5))throw Error('Photo coverage below 50%; refusing near-empty photo edition');

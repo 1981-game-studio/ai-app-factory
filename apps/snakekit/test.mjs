@@ -70,3 +70,8 @@ if(existsSync(coveragePath)){
  console.log('Verified offline photo coverage: '+coverage.photographed+'/'+coverage.total);
 }
 assert.equal(run('photoFor("not-a-species")'),null);
+
+// Check build-time photo collector syntax even in the network-free app test.
+const {spawnSync}=await import('node:child_process');
+const photoSyntax=spawnSync(process.execPath,['--check','prepare-photos.mjs'],{encoding:'utf8'});
+assert.equal(photoSyntax.status,0,photoSyntax.stderr||'photo collector syntax check failed');
