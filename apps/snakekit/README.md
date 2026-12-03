@@ -27,3 +27,7 @@ Separate fictional snake creator, with live procedural SVG illustration, length/
 ## 1.5 imaginary snake playground
 
 Select any locally saved fictional snake or the built-in design, explore land or water using touch or direction buttons, adjust simulated speed, pause and reset. Canvas renders the selected colors, head, tail, pattern, length and thickness with a bounded trail animation. No real animal behavior, speed or swimming claim; this is an explicitly fictional toy. Stops animation when navigating away or hiding the app, never auto-resumes after hiding. No network or new permissions. Regression tests for deterministic movement, bounds, time step, speed, terrain and trail. On-device usability still requires validation.
+
+## 1.6 fictional hunting playground
+
+Existing saved snake designs, land/water, speed, touch and directional controls remain. Adds manual and automatic hunting, five fictional food types, tap or random hiding, proximity discovery, bounded patrol, capture animation, session count, fullness and rest. No actual animal care claims, permissions, network or changes to saved designs. Device and CI verification required.

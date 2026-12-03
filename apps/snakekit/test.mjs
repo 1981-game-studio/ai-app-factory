@@ -27,3 +27,12 @@ assert.ok(run('simStep(simStart({}),{x:300,y:120},"normal","land",.05).x>simStep
 assert.equal(run('simStep(simStart({}),{x:300,y:120},"normal","land",999).x'),run('simStep(simStart({}),{x:300,y:120},"normal","land",.05).x'));
 assert.ok(run('(()=>{let s=simStart({length:15});for(let i=0;i<200;i++)s=simStep(s,{x:999,y:-999},"fast","water",.05);return s.x<=338&&s.y>=22&&s.trail.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))})()'));
 console.log('SnakeKit simulator: movement limits, terrain, speed and trail checks passed');
+
+assert.equal(run('Object.keys(HUNT_TYPES).length'),5);
+assert.ok(run('(()=>{let h=huntStart();return huntAdd(h,"mouse",0,999)&&h.foods[0].x===22&&h.foods[0].y===218&&!h.foods[0].seen})()'));
+assert.ok(run('(()=>{let h=huntStart();for(let i=0;i<30;i++)huntAdd(h,"bird",180,120);return !huntAdd(h,"bird",180,120)&&!huntAdd(h,"invalid",180,120)&&h.foods.length===30})()'));
+assert.ok(run('(()=>{let h=huntStart(),s=simStart({});huntAdd(h,"mouse",200,120);return huntTarget(h,s).x===200&&huntTick(h,s,.05)===null&&h.foods[0].seen})()'));
+assert.ok(run('(()=>{let h=huntStart(),s=simStart({});huntAdd(h,"mouse",180,120);huntAdd(h,"bird",180,120);return huntTick(h,s,.05)==="mouse"&&huntTick(h,s,.05)===null&&h.score===1&&h.foods.length===1})()'));
+assert.ok(run('(()=>{let h=huntStart(),s=simStart({});h.full=85;huntAdd(h,"mouse",180,120);huntTick(h,s,.05);return h.rest&&h.full===100&&huntTarget(h,s).x===s.x})()'));
+assert.ok(run('(()=>{let h=huntStart(),s=simStart({});huntAdd(h,"fish",22,22);for(let i=0;i<3000&&!h.score;i++){s=simStep(s,huntTarget(h,s),"normal","water",.05);huntTick(h,s,.05)}return h.score===1})()'));
+console.log('SnakeKit hunting: hiding, sensing, automatic search, capture, cooldown, fullness and capacity checks passed');
