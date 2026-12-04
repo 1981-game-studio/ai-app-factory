@@ -56,7 +56,8 @@ if(existsSync(coveragePath)){
  assert.equal(coverage.total,species.length);
  assert.equal(coverage.photographed,Object.keys(curated).length+Object.keys(extra).length);
  assert.equal(coverage.photographed+coverage.missing.length,coverage.total);
- assert.ok(coverage.photographed>=(coverage.total===500?249:50));
+ assert.equal(coverage.total,500);
+ assert.ok(coverage.photographed>=249);
  const sources=new Set();
  for(const [id,p] of Object.entries(extra)){
   assert.equal(species.find(s=>s.id===id)?.scientific,p.scientific);
@@ -97,3 +98,29 @@ assert.ok(labHtml.includes('ctx.fillText(m.n'));
 assert.ok(labHtml.includes('hit.d<16'));
 assert.ok(labHtml.includes("parts.append(btn(LAB_PARTS[m.id][0]"));
 console.log('SnakeKit anatomy: number overlay off by default, opt-in switch and named controls retained');
+
+assert.equal(run('faceNormalize({eyeSize:999,color:"bad"}).eyeSize'),27);
+assert.equal(run('faceNormalize({color:"bad"}).color'),faceColorDefault());
+function faceColorDefault(){return run('faceDefault().color')}
+assert.equal(run('faceNormalize({strokes:[{points:[[999,-5],[NaN,3]],width:99,mirror:true,erase:true}]}).strokes[0].points.join(",")'),'300,0');
+assert.equal(run('faceNormalize({strokes:Array.from({length:50},()=>({points:[[1,2]]}))}).strokes.length'),40);
+assert.equal(run('faceNormalize({strokes:[{points:Array.from({length:150},()=>[1,2])}]}).strokes[0].points.length'),100);
+assert.ok(run('!Object.hasOwn(makerNormalize({name:"old"}),"face")'));
+assert.ok(run('makerRead(JSON.parse(JSON.stringify(makerUpsert([],"snake-face",{name:"얼굴",face:{nose:"horn",strokes:[{points:[[10,20]],mirror:true}]}}))))[0].config.face.strokes[0].mirror'));
+assert.equal(run('makerNormalize({face:{nose:"horn"}}).face.nose'),'horn');
+assert.ok(run('(()=>{const s={points:[]};return faceAddPoint(s,1,2)&&!faceAddPoint(s,1,2)&&faceAddPoint(s,8,9)})()'));
+assert.ok(html.includes('faceSprite=config.face?faceImage(config.face):null'));
+assert.ok(html.includes('simulator(id)'));
+console.log('SnakeKit face studio: bounded drawing, symmetry flags, legacy storage, maker round-trip and playground integration checks passed');
+
+// Distribution remains a single 500-species photo edition; offline source tests may use the 100-entry seed.
+const photoWorkflow=readFileSync('../../.github/workflows/build-snakekit-photos.yml','utf8');
+assert.ok(!photoWorkflow.includes('matrix.edition'));
+assert.ok(photoWorkflow.includes("SNAKEKIT_EXTENDED: 'true'"));
+assert.ok(photoWorkflow.includes('const expected=500;'));
+assert.ok(photoWorkflow.includes('snakekit-500-OFFLINE-PHOTO-APK'));
+const genericWorkflow=readFileSync('../../.github/workflows/build-android.yml','utf8');
+assert.ok(genericWorkflow.includes("- name: Build, lint and verify API 36\n        if: matrix.appId != 'snakekit'"));
+assert.ok(readFileSync('app/build.gradle','utf8').includes('dependsOn(verifyStandardCatalog)'));
+assert.ok(readFileSync('../../scripts/build-app.mjs','utf8').includes("['prepare-catalog.mjs']"));
+console.log('SnakeKit distribution: extended-only photo workflow verified');
