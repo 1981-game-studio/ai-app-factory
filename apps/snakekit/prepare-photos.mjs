@@ -5,6 +5,7 @@ const photos=JSON.parse(readFileSync(new URL('photos.json',root),'utf8'));
 const htmlPath=new URL('app/src/main/assets/index.html',root);
 const html=readFileSync(htmlPath,'utf8');
 const entries=JSON.parse(html.match(/const SNAKES=(\[.*?\]);\nconst GROUPS/s)[1]);
+if(entries.length!==500)throw Error('SnakeKit photo edition requires exactly 500 catalog species');
 const data={};
 const headers={'User-Agent':'SnakeKit educational offline photo build (https://github.com/sdchoi1981/ai-app-factory)'};
 async function get(url,host){
@@ -123,6 +124,6 @@ if(!html.includes('const PHOTO_DATA={};')||!html.includes('const EXTRA_PHOTO_DAT
 const encode=x=>JSON.stringify(x).replaceAll('<','\u005cu003c');
 writeFileSync(htmlPath,html.replace('const PHOTO_DATA={};','const PHOTO_DATA='+encode(data)+';').replace('const EXTRA_PHOTO_DATA={};','const EXTRA_PHOTO_DATA='+encode(extra)+';'));
 console.log('PHOTO COVERAGE '+count+'/'+entries.length+'; missing '+missing.length+'; no species substitutions');
-const minimum=entries.length===500?249:50;
+const minimum=249;
 if(count<minimum)throw Error('Photo preview below minimum '+minimum+'; actual '+count);
 console.log('Installable photo preview: '+count+'/'+entries.length+' (partial coverage explicitly reported)');

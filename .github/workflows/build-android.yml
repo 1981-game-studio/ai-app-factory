@@ -73,13 +73,16 @@ jobs:
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
             "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep -F "targetSdkVersion:'36'"
           } 2>&1 | tee build-android.log
+      # SnakeKit download artifacts are produced only by its verified 500-species workflow.
       - uses: actions/upload-artifact@v4
+        if: matrix.appId != 'snakekit'
         with:
           name: ${{ matrix.appId }}-${{ matrix.appName }}-${{ matrix.versionName }}-debug-APK
           path: ${{ matrix.path }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
+        if: matrix.appId != 'snakekit'
         with:
           name: ${{ matrix.appId }}-${{ matrix.appName }}-${{ matrix.versionName }}-unsigned-release-AAB
           path: ${{ matrix.path }}/app/build/outputs/bundle/release/app-release.aab

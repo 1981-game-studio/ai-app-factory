@@ -51,3 +51,7 @@ Numbered anatomy overlays are hidden by default on opening the lab. An accessibl
 ## 2.0 face studio
 
 Home and maker entry, four fictional face presets, configurable outline, pupils, nose, horns, mouth, teeth, tongue, hood, scales and colors. Touch drawing with symmetric strokes, brush width/color, ink-only eraser, undo and confirmed clear. Bounded vector strokes (40 x 100 points per face), validated colors and options, saved as optional field in existing maker record; old records unchanged. Maker and playground share a locally rasterized face, cached per selection for gameplay. No network, dependencies, external image data, permissions or signing changes. CI and physical touch/visual testing pending.
+
+## 2.0 single download edition
+
+Owner requested removal of the separate 100-species edition. The photo workflow now always expands the 100-entry seed to 500 unique species, fetches verified photos, tests and uploads one extended APK. Photo collection rejects other catalog sizes and retains the 249 verified-photo minimum. The shared Android build still compiles and checks SnakeKit but does not publish its seed APK/AAB; logs remain available. Earlier 100-entry source-based tests and historical artifacts are retained. No release/signing changes. Actual photo counts depend on upstream availability.
