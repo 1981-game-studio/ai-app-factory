@@ -43,25 +43,34 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        if: matrix.appId != 'snakekit'
         with:
           persist-credentials: false
       - uses: actions/setup-java@v4
+        if: matrix.appId != 'snakekit'
         with:
           distribution: temurin
           java-version: '17'
       - uses: actions/setup-node@v4
+        if: matrix.appId != 'snakekit'
         with:
           node-version: '22'
       - uses: gradle/actions/setup-gradle@v4
+        if: matrix.appId != 'snakekit'
         with:
           gradle-version: '8.13'
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v3
+        if: matrix.appId != 'snakekit'
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: 'false'
+      - name: SnakeKit build delegated to 500-species workflow
+        if: matrix.appId == 'snakekit'
+        run: echo 'SnakeKit uses its dedicated 500-species APK workflow; no seed APK is assembled here.'
       - name: Build, lint and verify API 36
+        if: matrix.appId != 'snakekit'
         env:
           APP_ID: ${{ matrix.appId }}
           APP_PATH: ${{ matrix.path }}
@@ -89,7 +98,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.appId != 'snakekit'
         with:
           name: ${{ matrix.appId }}-${{ matrix.appName }}-${{ matrix.versionName }}-android-logs
           path: |

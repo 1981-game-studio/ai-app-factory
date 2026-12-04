@@ -21,3 +21,19 @@ android {
         }
     }
 }
+
+/* Never package the internal 100-entry seed as an APK or AAB. */
+def verifyStandardCatalog = tasks.register('verifyStandardCatalog') {
+    inputs.file('src/main/assets/index.html')
+    doLast {
+        def html = file('src/main/assets/index.html').getText('UTF-8')
+        def start = html.indexOf('const SNAKES=')
+        def end = html.indexOf(';\nconst GROUPS', start)
+        if (start < 0 || end < 0) throw new GradleException('SnakeKit catalog is missing')
+        def entries = new groovy.json.JsonSlurper().parseText(html.substring(start + 'const SNAKES='.length(), end))
+        if (entries.size() != 500 || entries.collect { it.id }.toSet().size() != 500 || entries.collect { it.scientific }.toSet().size() != 500) {
+            throw new GradleException('SnakeKit APK/AAB requires exactly 500 unique species. Run node apps/snakekit/prepare-catalog.mjs first.')
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn(verifyStandardCatalog) }

@@ -5,7 +5,12 @@ const html=readFileSync(file,'utf8');
 const match=html.match(/const SNAKES=(\[.*?\]);\nconst GROUPS/s);
 if(!match)throw Error('Missing catalog');
 const existing=JSON.parse(match[1]);
-if(existing.length!==100)throw Error('Expected 100 base entries');
+if(existing.length===500){
+ if(new Set(existing.map(s=>s.id)).size!==500||new Set(existing.map(s=>s.scientific)).size!==500)throw Error('Duplicate entries in prepared 500-species catalog');
+ console.log('Verified existing 500-species catalog; no additional fetch needed');
+ process.exit(0);
+}
+if(existing.length!==100)throw Error('Expected a 100-entry seed or prepared 500-species catalog');
 const names=new Set(existing.map(s=>s.scientific.replace(/ \(.*\)$/,'').toLowerCase()));
 const ids=new Set(existing.map(s=>s.id));
 const backbone='d7dddbf4-2cf0-4f39-9b2a-bb099caae36c';

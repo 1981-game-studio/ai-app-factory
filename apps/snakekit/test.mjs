@@ -118,5 +118,9 @@ const photoWorkflow=readFileSync('../../.github/workflows/build-snakekit-photos.
 assert.ok(!photoWorkflow.includes('matrix.edition'));
 assert.ok(photoWorkflow.includes("SNAKEKIT_EXTENDED: 'true'"));
 assert.ok(photoWorkflow.includes('const expected=500;'));
-assert.ok(photoWorkflow.includes('snakekit-extended-OFFLINE-PHOTO-APK'));
+assert.ok(photoWorkflow.includes('snakekit-500-OFFLINE-PHOTO-APK'));
+const genericWorkflow=readFileSync('../../.github/workflows/build-android.yml','utf8');
+assert.ok(genericWorkflow.includes("- name: Build, lint and verify API 36\n        if: matrix.appId != 'snakekit'"));
+assert.ok(readFileSync('app/build.gradle','utf8').includes('dependsOn(verifyStandardCatalog)'));
+assert.ok(readFileSync('../../scripts/build-app.mjs','utf8').includes("['prepare-catalog.mjs']"));
 console.log('SnakeKit distribution: extended-only photo workflow verified');

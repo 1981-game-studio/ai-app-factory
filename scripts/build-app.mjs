@@ -24,6 +24,10 @@ function copyPublic(source, destination) {
 }
 
 if (app.platform === 'android') {
+  // Factory gate and local CLI also build only the standard 500-species SnakeKit.
+  if (app.appId === 'snakekit') {
+    execFileSync(process.execPath, ['prepare-catalog.mjs'], { cwd: directory, stdio: 'inherit' });
+  }
   execFileSync('gradle', [
     '--no-daemon', '--max-workers=4', ':app:assembleDebug', ':app:lintDebug', ':app:bundleRelease'
   ], { cwd: directory, stdio: 'inherit' });
