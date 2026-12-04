@@ -97,3 +97,17 @@ assert.ok(labHtml.includes('ctx.fillText(m.n'));
 assert.ok(labHtml.includes('hit.d<16'));
 assert.ok(labHtml.includes("parts.append(btn(LAB_PARTS[m.id][0]"));
 console.log('SnakeKit anatomy: number overlay off by default, opt-in switch and named controls retained');
+
+assert.equal(run('faceNormalize({eyeSize:999,color:"bad"}).eyeSize'),27);
+assert.equal(run('faceNormalize({color:"bad"}).color'),faceColorDefault());
+function faceColorDefault(){return run('faceDefault().color')}
+assert.equal(run('faceNormalize({strokes:[{points:[[999,-5],[NaN,3]],width:99,mirror:true,erase:true}]}).strokes[0].points.join(",")'),'300,0');
+assert.equal(run('faceNormalize({strokes:Array.from({length:50},()=>({points:[[1,2]]}))}).strokes.length'),40);
+assert.equal(run('faceNormalize({strokes:[{points:Array.from({length:150},()=>[1,2])}]}).strokes[0].points.length'),100);
+assert.ok(run('!Object.hasOwn(makerNormalize({name:"old"}),"face")'));
+assert.ok(run('makerRead(JSON.parse(JSON.stringify(makerUpsert([],"snake-face",{name:"얼굴",face:{nose:"horn",strokes:[{points:[[10,20]],mirror:true}]}}))))[0].config.face.strokes[0].mirror'));
+assert.equal(run('makerNormalize({face:{nose:"horn"}}).face.nose'),'horn');
+assert.ok(run('(()=>{const s={points:[]};return faceAddPoint(s,1,2)&&!faceAddPoint(s,1,2)&&faceAddPoint(s,8,9)})()'));
+assert.ok(html.includes('faceSprite=config.face?faceImage(config.face):null'));
+assert.ok(html.includes('simulator(id)'));
+console.log('SnakeKit face studio: bounded drawing, symmetry flags, legacy storage, maker round-trip and playground integration checks passed');

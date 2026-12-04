@@ -47,3 +47,7 @@ Offline educational procedural 3D geometry projected onto Canvas, four generaliz
 ## 1.9.1 cleaner anatomy view
 
 Numbered anatomy overlays are hidden by default on opening the lab. An accessible checkbox switch enables or disables them; named part controls always work. No invisible touch targets when disabled. No change to anatomy data, photo catalog, permissions, or signing. Device visual validation pending.
+
+## 2.0 face studio
+
+Home and maker entry, four fictional face presets, configurable outline, pupils, nose, horns, mouth, teeth, tongue, hood, scales and colors. Touch drawing with symmetric strokes, brush width/color, ink-only eraser, undo and confirmed clear. Bounded vector strokes (40 x 100 points per face), validated colors and options, saved as optional field in existing maker record; old records unchanged. Maker and playground share a locally rasterized face, cached per selection for gameplay. No network, dependencies, external image data, permissions or signing changes. CI and physical touch/visual testing pending.
