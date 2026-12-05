@@ -102,6 +102,12 @@ async function build() {
   await copyFile(new URL('dashboard.css', root), new URL('dashboard.css', output));
   await copyFile(new URL('dashboard.mjs', root), new URL('dashboard.mjs', output));
   await writeFile(new URL('data.json', output), JSON.stringify(data, null, 2) + '\n');
+  // Publish only the reviewed static developer-site assets, not source notes or tests.
+  const developer = new URL('developer/', output);
+  await mkdir(new URL('passportkit/', developer), {recursive:true});
+  for (const file of ['index.html','support.html','site.css','app-ads.txt','passportkit/privacy.html']) {
+    await copyFile(new URL('../developer-site/'+file,root),new URL(file,developer));
+  }
   console.log(`대시보드 빌드 완료 · 앱 ${data.apps.length}개 · ${fileURLToPath(output)}`);
 }
 
