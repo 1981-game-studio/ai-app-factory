@@ -1,6 +1,6 @@
 # PassportKit 여권사진 — 개인정보처리방침 (광고 포함 버전 검토 초안)
 
-**공개 전 확인 필요:** 운영자 표시명, 개인정보 문의 연락처, 시행일 및 실제 출시 빌드 검증. 이 초안은 무광고 버전과 구별되며 아직 공개된 정책이 아닙니다.
+**공개 전 확인 필요:** 시행일 및 실제 출시 빌드 검증. 운영자명과 문의 이메일은 확정되었습니다. 이 초안은 무광고 버전과 구별되며 아직 공개된 정책이 아닙니다.
 
 ## 사진과 기기 권한
 PassportKit은 사용자가 촬영하거나 선택한 사진을 기기 내에서 편집하고, 얼굴 위치 및 구도 안내와 인쇄용 JPG/PDF 생성에 이용합니다. 얼굴 위치 분석은 신원 확인을 위한 것이 아닙니다. 앱은 사진이나 얼굴 분석 결과를 광고 요청에 첨부하지 않도록 설계되어 있습니다. 카메라 권한은 촬영 시, Android 8–9 저장소 쓰기 권한은 JPG 저장 시 요청합니다. 임시 촬영 파일은 처리 후 제거하며, 저장한 결과는 사용자가 삭제할 때까지 선택한 저장 위치에 남습니다. 외부 카메라, 문서 제공자 또는 공유 대상은 해당 서비스의 정책을 따릅니다.
@@ -12,16 +12,16 @@ Google 개인정보처리방침: https://policies.google.com/privacy
 Google 파트너 서비스 데이터 사용: https://policies.google.com/technologies/partner-sites
 
 ## 보관 및 삭제
-사진은 사용자가 갤러리 또는 문서 저장 위치에서 삭제할 수 있습니다. 앱에 대한 별도 사용자 계정은 현재 제공하지 않습니다. Google의 광고 관련 데이터 보관 및 삭제는 Google의 정책과 제공되는 개인정보 제어를 따릅니다. 운영자 문의 채널을 통해 개인정보 관련 요청을 접수할 수 있도록 공개 전에 연락처를 확정합니다.
+사진은 사용자가 갤러리 또는 문서 저장 위치에서 삭제할 수 있습니다. 앱에 대한 별도 사용자 계정은 현재 제공하지 않습니다. Google의 광고 관련 데이터 보관 및 삭제는 Google의 정책과 제공되는 개인정보 제어를 따릅니다. 개인정보 관련 요청은 아래 운영자 이메일로 접수할 수 있습니다.
 
 ## 운영자 및 문의
-- 운영자: [공개 전 확정]
-- 문의 이메일: [공개 전 확정]
+- 운영자: AI App Factory
+- 문의 이메일: sdchoi1981@gmail.com
 - 시행일: [공개 전 확정]
 
 # English draft — PassportKit Privacy Policy
 
-Not for publication until operator, contact, effective date and final release behavior are confirmed.
+Not for publication until the effective date and final release behavior are confirmed. The operator and privacy contact have been supplied.
 
 PassportKit processes selected or captured photographs on-device for framing, face-position guidance and JPEG/PDF exports. Face analysis is not used for identity recognition. The app is designed not to include photos or face-analysis results in ad requests. Camera permission supports capture; Android 8–9 storage permission supports saving JPEGs. Temporary capture files are removed after processing. Saved outputs remain at the selected location until deleted. External camera apps, document providers and share targets have their own policies.
 
@@ -30,8 +30,8 @@ The ad-supported variant uses Google AdMob and User Messaging Platform. Google m
 Google privacy policy: https://policies.google.com/privacy
 Partner data use: https://policies.google.com/technologies/partner-sites
 
-Users can delete saved photographs at their storage location. The app does not currently offer a user account. Google's advertising-data retention and deletion follow its policies and privacy controls. A developer privacy contact must be confirmed before publication.
+Users can delete saved photographs at their storage location. The app does not currently offer a user account. Google's advertising-data retention and deletion follow its policies and privacy controls. Privacy requests may be sent to the developer contact below.
 
-Operator: [confirm before publication]
-Privacy contact: [confirm before publication]
+Operator: AI App Factory
+Privacy contact: sdchoi1981@gmail.com
 Effective date: [confirm before publication]
