@@ -5,15 +5,20 @@ import { access, copyFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { appDirectory, appIdPattern, getApp, root } from './registry.mjs';
+import { androidReleaseProfile } from './android-release-profile.mjs';
 const fail = message => { throw new Error(message); };
 const tracks = ['internal', 'closed', 'production'];
 const signing = ['ANDROID_KEYSTORE_PATH', 'ANDROID_STORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD'];
 
-function build(appId) {
+function build(appId, profile = 'offline') {
   const env = { ...process.env };
   for (const name of [...signing, 'GOOGLE_APPLICATION_CREDENTIALS', 'SUPPLY_JSON_KEY', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) {
     delete env[name];
   }
+  // Only the reviewed release profile can select the integrated ad build.
+  delete env.ORG_GRADLE_PROJECT_factoryPassportAds;
+  delete env.ORG_GRADLE_PROJECT_factoryTestAds;
+  if (profile === 'passport-ads') env.ORG_GRADLE_PROJECT_factoryPassportAds = 'true';
   run(process.execPath, ['scripts/build-app.mjs', appId], env);
 }
 
@@ -51,7 +56,7 @@ async function requiredFile(path, message) {
   }
 }
 
-async function publishAndroid(app, path, track, rollout, approved) {
+async function publishAndroid(app, path, track, rollout, approved, profile) {
   requireEnv(signing);
   await requiredFile(process.env.ANDROID_KEYSTORE_PATH, 'Android keystore file is unreadable.');
   const credentials = process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.SUPPLY_JSON_KEY;
@@ -62,7 +67,7 @@ async function publishAndroid(app, path, track, rollout, approved) {
     await requiredFile(join(metadata, 'en-US/title.txt'), 'Generate and review English store metadata first.');
   }
 
-  build(app.appId);
+  build(app.appId, profile);
   const temporary = await mkdtemp(join(tmpdir(), 'factory-play-'));
   try {
     const bundle = join(temporary, 'app-release.aab');
@@ -137,7 +142,8 @@ async function main() {
     if (rollout && (track !== 'production' || !/^0\.\d+$/.test(rollout) || !(Number(rollout) > 0 && Number(rollout) < 1))) {
       fail('Rollout must be a fraction between zero and one and requires the production track.');
     }
-    console.log(JSON.stringify({ appId: app.appId, platform: app.platform, track, versionCode: app.versionCode, rollout: rollout ?? null, apply, enabled: release.enabled === true }));
+    const profile = androidReleaseProfile(app);
+    console.log(JSON.stringify({ appId: app.appId, platform: app.platform, track, versionCode: app.versionCode, rollout: rollout ?? null, apply, enabled: release.enabled === true, profile, privacyPolicyConfigured: Boolean(app.privacyPolicyUrl) }));
     if (!apply) return;
     const closed = release.closedTrack ?? 'beta';
     if (!/^[A-Za-z0-9:_-]{1,80}$/.test(closed) || /(?:^|:)production$|(?:^|:)internal$/i.test(closed)) {
@@ -146,7 +152,7 @@ async function main() {
     const effectiveTrack = track === 'closed' ? closed : track;
     const approved = options['--production-approved'] === true;
     if (effectiveTrack === 'production' && !approved) fail('Production requires explicit owner approval.');
-    await publishAndroid(app, appPath, effectiveTrack, rollout, approved);
+    await publishAndroid(app, appPath, effectiveTrack, rollout, approved, profile);
     return;
   }
   if (app.platform !== 'web' || options['--track'] || options['--rollout']) fail('Web deployment uses --environment preview|production.');
