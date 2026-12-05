@@ -3,8 +3,10 @@
 This is preparation, not a completed declaration or a deployed website.
 
 - [ ] PR #41 integrated banner CI and required merge gate pass; confirm the exact signed artifact and 16 KB compatibility.
-- [ ] Test Google sample banner, consent, privacy options, offline usage, no ad on photo editing/capture/export, on a physical device; never click live test ads.
-- [ ] Confirm operator, privacy contact and effective date; review the bilingual monetized policy and publish to public HTTPS.
+- [x] Owner-reported test banner visible on physical device (2026-12-06 KST; PR #41).
+- [ ] Verify consent, privacy options, offline usage and no ad on photo editing/capture/export on a physical device; never click live ads in testing.
+- [x] Confirm operator (AI App Factory) and privacy/support email (sdchoi1981@gmail.com).
+- [ ] Confirm effective date; review the bilingual monetized policy and publish to public HTTPS.
 - [ ] Confirm exact SDK versions and final manifest. Google disclosure currently describes 25.5.0; PR #41 uses 25.4.0. Confirm version-specific behavior; consider upgrading only after separate build verification.
 - [ ] Play Data safety draft: assess approximate location (IP), app interactions, diagnostics, device/other IDs and SDK collection/sharing; assess encryption, processing purposes, deletion and optionality against actual build. Do not use the old no-data declaration.
 - [ ] Play App content: contains ads = Yes for monetized release; verify target audience, content rating and permissions. Do not infer AD_ID usage from presence of ads; verify final merged manifest and SDK configuration.
