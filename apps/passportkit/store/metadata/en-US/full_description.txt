@@ -1,0 +1,13 @@
+PassportKit helps you prepare passport and ID photo layouts on your Android device.
+
+• Capture a photo or import a JPEG
+• Adjust crop and face-position guides
+• Prepare Korean passport photo layouts and US or Japanese print layouts
+• Save JPEGs or export print-ready PDFs
+• Process photos on your device
+
+Photos are designed not to be attached to advertising requests. This version includes banner advertising.
+
+PassportKit is an independent tool and is not affiliated with any government. It does not guarantee acceptance or passport issuance. Check the issuing authority's current requirements before applying.
+
+Support: sdchoi1981@gmail.com
