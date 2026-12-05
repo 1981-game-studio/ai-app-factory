@@ -6,6 +6,10 @@ on:
         description: Android app ID
         required: true
         type: string
+      passport-ads:
+        description: Build PassportKit with approved production banner IDs
+        type: boolean
+        default: false
       owner-approved:
         description: Confirm signing authorization and PUBLIC artifact visibility
         type: boolean
@@ -54,7 +58,13 @@ jobs:
       - name: Test and build without secrets
         env:
           APP: ${{ steps.validate.outputs.app }}
+          PASSPORT_ADS: ${{ inputs.passport-ads }}
         run: |
+          set -euo pipefail
+          if [[ "$PASSPORT_ADS" == true ]]; then
+            [[ "$APP" == passportkit ]]
+            export ORG_GRADLE_PROJECT_factoryPassportAds=true
+          fi
           node scripts/test-app.mjs "$APP"
           node scripts/build-app.mjs "$APP"
       - uses: actions/upload-artifact@v4
