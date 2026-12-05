@@ -52,3 +52,5 @@ test('rejects invalid, foreign or duplicate app and run references', () => {
 
 // Include collector regression tests in the existing required merge gate.
 import './collect-actions.test.mjs';
+
+import '../developer-site/site.test.mjs';
