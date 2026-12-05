@@ -143,3 +143,5 @@ test('Factory CLI scaffolds, validates, tests, builds and selects apps', t => {
 
 // Signing fixture uses a disposable key only; no production credentials.
 import './sign-aab.test.mjs';
+
+import './android-release-profile.test.mjs';
