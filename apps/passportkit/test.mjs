@@ -5,7 +5,7 @@ const launchManifest=readFileSync('app/src/main/AndroidManifest.xml','utf8');ass
 
 assert.ok(!readFileSync(root+'values/passport_splash.xml','utf8').includes('android:windowLightNavigationBar'));assert.ok(readFileSync(root+'values-v31/passport_splash.xml','utf8').includes('android:windowLightNavigationBar'));
 
-assert.match(activity,/SPLASH_MIN_MS=1500L/);assert.match(activity,/!firstActivityCreated&&saved==null/);assert.match(activity,/holdSplashUntil\(scroll,startedAt\+SPLASH_MIN_MS\)/);assert.match(activity,/uptimeMillis\(\)<deadline\)return false/);assert.match(activity,/splashHandler\.postAtTime\(releaseSplash,deadline\)/);assert.match(activity,/onPause\(\)\{releaseSplashGate\(\);super\.onPause\(\);\}/);assert.match(activity,/onDestroy\(\)\{releaseSplashGate\(\);/);assert.doesNotMatch(activity,/Thread\.sleep\(/);console.log('Cold-start splash timing and lifecycle wiring verified');
+assert.match(activity,/SPLASH_MIN_MS=1500L/);assert.match(activity,/!firstActivityCreated&&saved==null/);assert.match(activity,/holdSplashUntil\(scroll,startedAt\+SPLASH_MIN_MS\)/);assert.match(activity,/uptimeMillis\(\)<deadline\)return false/);assert.match(activity,/splashHandler\.postAtTime\(releaseSplash,deadline\)/);assert.match(activity,/onPause\(\)\{releaseSplashGate\(\);[^\n]*super\.onPause\(\);\}/);assert.match(activity,/onDestroy\(\)\{releaseSplashGate\(\);/);assert.doesNotMatch(activity,/Thread\.sleep\(/);console.log('Cold-start splash timing and lifecycle wiring verified');
 
 assert.match(activity,/showStage\(1\)/);assert.match(activity,/class PrintPreview extends View/);assert.match(activity,/if\(next!=0&&source==null\)next=0/);assert.match(activity,/FLAG_SECURE/);console.log('Stage wiring, preview and privacy controls verified');
 

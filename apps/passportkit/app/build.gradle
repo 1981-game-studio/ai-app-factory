@@ -33,3 +33,37 @@ if (providers.gradleProperty('factoryTestAds').orElse('false').get() == 'true') 
     android.sourceSets.main.manifest.srcFile 'src/adtest/AndroidManifest.xml'
     android.sourceSets.debug.java.srcDir 'src/adtest/java'
 }
+
+// Monetized PassportKit is explicitly selected; the offline and isolated ad-test builds remain available.
+def passportAds = providers.gradleProperty('factoryPassportAds').orElse('false').get()
+if (!(passportAds in ['true','false'])) throw new GradleException('Invalid factoryPassportAds')
+if (passportAds == 'true' && providers.gradleProperty('factoryTestAds').orElse('false').get() == 'true') {
+    throw new GradleException('Choose integrated ads or isolated test ads, not both')
+}
+android {
+    sourceSets.main.java.srcDir passportAds == 'true' ? 'src/monetized/java' : 'src/offline/java'
+    if (passportAds == 'true') {
+        buildFeatures { buildConfig true }
+        buildTypes {
+            debug {
+                applicationIdSuffix '.bannerpreview'
+                manifestPlaceholders = [passportAdAppId: 'ca-app-pub-3940256099942544~3347511713']
+                buildConfigField 'String', 'PASSPORT_BANNER_ID', '"ca-app-pub-3940256099942544/9214589741"'
+            }
+            release {
+                manifestPlaceholders = [passportAdAppId: 'ca-app-pub-5463928766941402~6768798642']
+                buildConfigField 'String', 'PASSPORT_BANNER_ID', '"ca-app-pub-5463928766941402/9667645910"'
+            }
+        }
+        sourceSets {
+            debug.manifest.srcFile 'src/monetized/AndroidManifest.xml'
+            release.manifest.srcFile 'src/monetized/AndroidManifest.xml'
+        }
+    }
+}
+if (passportAds == 'true') {
+    dependencies {
+        implementation 'com.google.android.gms:play-services-ads:25.4.0'
+        implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    }
+}

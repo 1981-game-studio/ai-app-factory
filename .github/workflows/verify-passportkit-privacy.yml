@@ -80,9 +80,29 @@ jobs:
                       raise SystemExit(f"{name}: ELF LOAD alignment below 16 KB")
                   print(f"{name}: ELF LOAD segments aligned to at least 16 KB")
           PYTHON
+      - name: Build integrated banner preview and production bundle
+        working-directory: apps/passportkit
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/passportkit-offline.apk"
+          gradle --no-daemon --max-workers=4 -PfactoryPassportAds=true :app:assembleDebug :app:lintDebug :app:assembleRelease :app:bundleRelease
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep -F "package: name='com.factory.passportkit.bannerpreview'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions "$apk" | tee "$RUNNER_TEMP/banner-permissions.txt"
+          grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/banner-permissions.txt"
+          if grep -E 'com.google.android.gms.permission.AD_ID|android.permission.(ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|READ_MEDIA_IMAGES|READ_EXTERNAL_STORAGE)' "$RUNNER_TEMP/banner-permissions.txt"; then exit 1; fi
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 app/build/outputs/apk/release/app-release-unsigned.apk
+          cp "$apk" "$RUNNER_TEMP/passportkit-banner-preview.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: passportkit-BANNER-PREVIEW-APK
+          path: ${{ runner.temp }}/passportkit-banner-preview.apk
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: passportkit-PRIVACY-VERIFIED-APK
-          path: apps/passportkit/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ runner.temp }}/passportkit-offline.apk
           if-no-files-found: error
           retention-days: 14

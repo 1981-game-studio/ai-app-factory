@@ -57,6 +57,7 @@ public final class MainActivity extends Activity {
  private Button cropTab,guideTab;
  private boolean guideSelected;
  private int toolbarStage=-1;
+ private PassportBanner banner;
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  private TextView label(String s,int size){TextView t=ui.text(s,size,size>=18);content.addView(t,ui.space(-2,0,2));return t;}
  private Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);ui.button(b,false);b.setOnClickListener(v->r.run());content.addView(b,ui.space(-2,3,4));return b;}
@@ -69,6 +70,7 @@ public final class MainActivity extends Activity {
   editPanel.setVisibility(stage==1?View.VISIBLE:View.GONE);
   exportPanel.setVisibility(stage==2?View.VISIBLE:View.GONE);
   refreshWorkflowActions();
+  refreshBanner();
   if(printPreview!=null)printPreview.invalidate();
   if(changed){
    screen.scrollTo(0,0);
@@ -131,6 +133,7 @@ public final class MainActivity extends Activity {
   menu.getMenu().add(0,1,0,R.string.pk_029).setEnabled(source!=null&&!exportBlocked());
   menu.getMenu().add(0,2,1,R.string.studio_references);
   menu.getMenu().add(0,3,2,R.string.pk_030);
+  if(banner!=null&&banner.privacyRequired())menu.getMenu().add(0,4,3,banner.privacyTitle());
   menu.setOnMenuItemClickListener(item->{
    switch(item.getItemId()){
     case 1: clear(); return true;
@@ -143,6 +146,7 @@ public final class MainActivity extends Activity {
      new android.app.AlertDialog.Builder(this).setTitle(R.string.pk_030)
       .setMessage(R.string.pk_031).setPositiveButton(android.R.string.ok,null).show();
      return true;
+    case 4: if(banner!=null)banner.showPrivacy(); return true;
     default: return false;
    }
   });
@@ -310,6 +314,7 @@ public final class MainActivity extends Activity {
   ui.button(importPhoto,true);
   ui.button(advance,true);
   ui.button(jpg,true);
+  banner=new PassportBanner(this,root);
   showGuideTools(false);
   showStage(0);
   if(holdSplash)holdSplashUntil(scroll,startedAt+SPLASH_MIN_MS);
@@ -336,7 +341,9 @@ public final class MainActivity extends Activity {
   }
   splashGateView=null;splashGate=null;
  }
- @Override protected void onPause(){releaseSplashGate();super.onPause();}
+ private void refreshBanner(){if(banner!=null)banner.setEligible(stage==0&&source==null&&!busy&&pendingCamera==null);}
+ @Override protected void onResume(){super.onResume();if(banner!=null){refreshBanner();banner.resume();}}
+ @Override protected void onPause(){releaseSplashGate();if(banner!=null)banner.pause();super.onPause();}
  @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);if(pendingCamera!=null)out.putString("capture",pendingCamera.getName());}
  private void pick(){if(busy||pendingExport!=null)return;try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/jpeg");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK);}catch(RuntimeException e){message(getString(R.string.pk_034));}}
  private void guided(){
@@ -409,7 +416,7 @@ public final class MainActivity extends Activity {
   status.setText(s);
   status.setVisibility(s.isEmpty()?View.GONE:View.VISIBLE);
  }
- private void load(Uri uri,boolean capture){if(busy)return;busy=true;generation++;updateMeasurement();message(getString(R.string.pk_042));
+ private void load(Uri uri,boolean capture){if(busy)return;busy=true;refreshBanner();generation++;updateMeasurement();message(getString(R.string.pk_042));
   worker.execute(()->{Bitmap b=null;try{b=decode(uri);}catch(Exception|OutOfMemoryError ignored){}Bitmap decoded=b;runOnUiThread(()->{
    if(capture)removeCapture();if(closed){if(decoded!=null)decoded.recycle();return;}busy=false;
    if(decoded==null){message(getString(R.string.pk_043));updateMeasurement();return;}
@@ -439,7 +446,7 @@ public final class MainActivity extends Activity {
   if(exportBlocked())exportStatus.setText(R.string.export_in_progress);
   else if(!ready)exportStatus.setText(R.string.export_disabled);
   else if(exportStatus.getText().toString().equals(getString(R.string.export_in_progress))||
-    exportStatus.getText().toString().equals(getString(R.string.export_disabled)))exportStatus.setText("");check.setEnabled(source!=null&&!busy);jpg.setEnabled(ready);pdf.setEnabled(ready);sheet.setEnabled(ready);background.setEnabled(source!=null&&!busy);resetBackground.setEnabled(source!=null&&!busy);refreshWorkflowActions();preview.invalidate();if(printPreview!=null)printPreview.invalidate();
+    exportStatus.getText().toString().equals(getString(R.string.export_disabled)))exportStatus.setText("");check.setEnabled(source!=null&&!busy);jpg.setEnabled(ready);pdf.setEnabled(ready);sheet.setEnabled(ready);background.setEnabled(source!=null&&!busy);resetBackground.setEnabled(source!=null&&!busy);refreshWorkflowActions();refreshBanner();preview.invalidate();if(printPreview!=null)printPreview.invalidate();
  }
  private void inspect(){if(cropped==null||busy)return;int ticket=++generation;busy=true;updateMeasurement();quality.setText(getString(R.string.pk_058));
   Bitmap snapshot=cropped.copy(Bitmap.Config.ARGB_8888,false);String hint=qualityHint(snapshot);
@@ -557,7 +564,7 @@ public final class MainActivity extends Activity {
  }
  private static byte[] makeSheet(Bitmap image,PhotoRules.Profile profile,int pos)throws IOException{int w=pos==0?1200:pos==1?1500:2480,h=pos==0?1800:pos==1?2100:3508;int pw=PhotoRules.pixels(profile.mmW),ph=PhotoRules.pixels(profile.mmH),gap=PhotoRules.pixels(3),margin=PhotoRules.pixels(4),cols=(w-2*margin+gap)/(pw+gap),rows=(h-2*margin+gap)/(ph+gap);Bitmap bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);try{Canvas c=new Canvas(bitmap);c.drawColor(Color.WHITE);int left=(w-cols*pw-(cols-1)*gap)/2,top=(h-rows*ph-(rows-1)*gap)/2;Paint p=new Paint(Paint.FILTER_BITMAP_FLAG);for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){int xx=left+x*(pw+gap),yy=top+y*(ph+gap);c.drawBitmap(image,null,new Rect(xx,yy,xx+pw,yy+ph),p);}ByteArrayOutputStream out=new ByteArrayOutputStream();if(!bitmap.compress(Bitmap.CompressFormat.JPEG,95,out))throw new IOException();return out.toByteArray();}finally{bitmap.recycle();}}
  private void clear(){if(exportBlocked())return;generation++;if(source!=null){source.recycle();source=null;}if(cropped!=null){cropped.recycle();cropped=null;}savedGalleryImage=null;refreshGalleryActions();confirmed.setChecked(false);quality.setText("");message(getString(R.string.pk_072));updateMeasurement();showStage(0);}
- @Override protected void onDestroy(){releaseSplashGate();closed=true;generation++;worker.shutdown();if(detector!=null)detector.close();if(source!=null)source.recycle();if(cropped!=null)cropped.recycle();pendingExport=null;if(isFinishing())removeCapture();super.onDestroy();}
+ @Override protected void onDestroy(){releaseSplashGate();if(banner!=null)banner.destroy();closed=true;generation++;worker.shutdown();if(detector!=null)detector.close();if(source!=null)source.recycle();if(cropped!=null)cropped.recycle();pendingExport=null;if(isFinishing())removeCapture();super.onDestroy();}
  private final class PassportArtwork extends View {
   private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
   PassportArtwork(){super(MainActivity.this);}
