@@ -887,6 +887,43 @@
         "dataCollected": [],
         "notes": "Offline only. Local settings or game progress where applicable; no accounts, ads, analytics or network. Family-friendly content."
       }
+    },
+    {
+      "appId": "splitkit",
+      "appName": "SplitKit",
+      "description": "Offline group expense sharing and exact settlement in one currency per group.",
+      "platform": "android",
+      "applicationId": "com.factory.splitkit",
+      "versionName": "1.0.0",
+      "versionCode": 1,
+      "category": "finance",
+      "status": "development",
+      "supportedLanguages": [
+        "ko",
+        "en",
+        "ja"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false
+      },
+      "buildConfiguration": {
+        "path": "apps/splitkit",
+        "testFile": "test.mjs",
+        "sharedPackages": [
+          "core",
+          "ui"
+        ]
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Expense names and amounts stay in private local preferences. No network, advertising, analytics, or automatic external sharing. User can reset the group."
+      }
     }
   ]
 }

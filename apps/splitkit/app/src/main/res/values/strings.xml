@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">SplitKit</string>
+    <string name="subtitle">Share group expenses offline</string>
+    <string name="group">New group</string>
+    <string name="names_hint">Participant names, one per line (2–20)</string>
+    <string name="currency">Currency</string>
+    <string name="create">Create group</string>
+    <string name="invalid_names">Enter 2–20 different names, up to 40 characters each.</string>
+    <string name="group_summary">%1$d people · %2$s</string>
+    <string name="total">Total spent</string>
+    <string name="expenses">Expenses</string>
+    <string name="empty">No expenses yet.</string>
+    <string name="delete">Delete expense</string>
+    <string name="confirm_delete">Delete this expense?</string>
+    <string name="add">Add expense</string>
+    <string name="settlement">Settlement</string>
+    <string name="settled">Everyone is settled.</string>
+    <string name="rounding">Each expense is split equally. Leftover smallest currency units go to participants in list order. Use one currency per group.</string>
+    <string name="reset">Reset group</string>
+    <string name="confirm_reset">Delete all participants and expenses?</string>
+    <string name="limit">200 expenses maximum.</string>
+    <string name="payer">Paid by</string>
+    <string name="amount">Amount (use a decimal point if needed)</string>
+    <string name="note">Description (optional)</string>
+    <string name="invalid_amount">Enter a positive amount within the limit, using the selected currency precision.</string>
+    <string name="save_error">Could not save group.</string>
+</resources>

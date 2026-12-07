@@ -1,0 +1,149 @@
+package com.factory.splitkit;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.os.Bundle;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.view.View;
+import android.widget.*;
+import factory.ui.SystemInsets;
+import java.math.BigDecimal;
+import java.util.*;
+import org.json.*;
+
+public final class MainActivity extends Activity {
+    private final String[] currencies = {"KRW","USD","EUR","JPY"};
+    private final List<String> names = new ArrayList<>();
+    private final List<Settlement.Expense> expenses = new ArrayList<>();
+    private final List<String> notes = new ArrayList<>();
+    private LinearLayout body;
+    private int currency = 0;
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private int digits() { return currency == 1 || currency == 2 ? 2 : 0; }
+    private String money(long amount) {
+        return currencies[currency] + " " + BigDecimal.valueOf(amount, digits()).toPlainString();
+    }
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        load();
+        render();
+    }
+    private void load() {
+        names.clear(); expenses.clear(); notes.clear();
+        try {
+            String raw = getPreferences(MODE_PRIVATE).getString("group", "");
+            if (raw.isEmpty()) return;
+            JSONObject data = new JSONObject(raw);
+            int c = data.getInt("currency");
+            if (c < 0 || c >= currencies.length) throw new IllegalArgumentException();
+            JSONArray n = data.getJSONArray("names"), e = data.getJSONArray("expenses");
+            if(n.length()<2 || n.length()>20 || e.length()>200) throw new IllegalArgumentException();
+            for(int i=0;i<n.length();i++) {
+                String name=n.getString(i);
+                if(name.trim().isEmpty() || name.length()>40 || names.contains(name)) throw new IllegalArgumentException();
+                names.add(name);
+            }
+            for(int i=0;i<e.length();i++) {
+                JSONObject item=e.getJSONObject(i);
+                expenses.add(new Settlement.Expense(item.getInt("payer"),item.getLong("amount")));
+                String note=item.getString("note");
+                if(note.length()>80) throw new IllegalArgumentException();
+                notes.add(note);
+            }
+            Settlement.balances(names.size(),expenses);
+            currency=c;
+        } catch(Exception ex) { names.clear(); expenses.clear(); notes.clear(); currency=0; }
+    }
+    private void save() {
+        try {
+            JSONObject data=new JSONObject(); data.put("currency",currency); data.put("names",new JSONArray(names));
+            JSONArray arr=new JSONArray();
+            for(int i=0;i<expenses.size();i++) {
+                Settlement.Expense e=expenses.get(i);
+                arr.put(new JSONObject().put("payer",e.payer()).put("amount",e.amount()).put("note",notes.get(i)));
+            }
+            data.put("expenses",arr);
+            getPreferences(MODE_PRIVATE).edit().putString("group",data.toString()).apply();
+        } catch(JSONException ex) { Toast.makeText(this,R.string.save_error,Toast.LENGTH_LONG).show(); }
+    }
+    private TextView label(String s,int size) {
+        TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setPadding(0,dp(6),0,dp(6)); body.addView(t); return t;
+    }
+    private void heading(int id) {
+        TextView t=label(getString(id),22); t.setPadding(0,dp(20),0,dp(8));
+        if(android.os.Build.VERSION.SDK_INT>=28)t.setAccessibilityHeading(true);
+    }
+    private void button(int id,Runnable action) {
+        Button b=new Button(this); b.setAllCaps(false); b.setText(id); b.setMinHeight(dp(48)); b.setOnClickListener(v->action.run()); body.addView(b);
+    }
+    private EditText field(int id,int max,int type) {
+        EditText e=new EditText(this); e.setHint(id); e.setContentDescription(getString(id)); e.setInputType(type);
+        e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)}); return e;
+    }
+    private Spinner spinner(String[] values) {
+        Spinner s=new Spinner(this);
+        ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,values);
+        a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item); s.setAdapter(a); return s;
+    }
+    private void render() {
+        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
+        body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(20),dp(18),dp(20),dp(28)); scroll.addView(body);
+        label("SplitKit",32); label(getString(R.string.subtitle),16);
+        if(names.isEmpty()) {
+            heading(R.string.group); label(getString(R.string.names_hint),14);
+            EditText input=field(R.string.names_hint,850,InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            input.setMinLines(4); body.addView(input);
+            label(getString(R.string.currency),16); Spinner cur=spinner(currencies); body.addView(cur);
+            button(R.string.create,()->{
+                List<String> proposed=new ArrayList<>();
+                for(String line:input.getText().toString().split("\\n")) {
+                    String n=line.trim(); if(n.isEmpty())continue;
+                    if(n.length()>40 || proposed.contains(n)) { input.setError(getString(R.string.invalid_names)); return; }
+                    proposed.add(n);
+                }
+                if(proposed.size()<2||proposed.size()>20){input.setError(getString(R.string.invalid_names));return;}
+                names.addAll(proposed); currency=cur.getSelectedItemPosition(); save(); render();
+            });
+        } else {
+            long total=0; for(Settlement.Expense e:expenses)total+=e.amount();
+            label(getString(R.string.group_summary,names.size(),currencies[currency]),16);
+            heading(R.string.total); label(money(total),34);
+            heading(R.string.expenses);
+            if(expenses.isEmpty()) label(getString(R.string.empty),16);
+            for(int i=0;i<expenses.size();i++){
+                final int index=i; Settlement.Expense e=expenses.get(i);
+                String name=names.get(e.payer());
+                label((notes.get(i).isEmpty()?"":notes.get(i)+" · ")+name+" · "+money(e.amount()),17);
+                button(R.string.delete,()->new AlertDialog.Builder(this).setMessage(R.string.confirm_delete)
+                    .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{expenses.remove(index);notes.remove(index);save();render();}).show());
+            }
+            button(R.string.add,()->addExpense());
+            heading(R.string.settlement);
+            List<Settlement.Transfer> transfers=Settlement.settle(names.size(),expenses);
+            if(transfers.isEmpty())label(getString(R.string.settled),17);
+            for(Settlement.Transfer t:transfers)label(names.get(t.from())+" → "+names.get(t.to())+"\n"+money(t.amount()),20);
+            label(getString(R.string.rounding),14);
+            button(R.string.reset,()->new AlertDialog.Builder(this).setMessage(R.string.confirm_reset)
+                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{names.clear();expenses.clear();notes.clear();getPreferences(MODE_PRIVATE).edit().remove("group").apply();render();}).show());
+        }
+        setContentView(scroll); SystemInsets.apply(this,body);
+    }
+    private void addExpense() {
+        if(expenses.size()>=200){Toast.makeText(this,R.string.limit,Toast.LENGTH_LONG).show();return;}
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(20),dp(12),dp(20),0);
+        TextView payerLabel=new TextView(this);payerLabel.setText(R.string.payer);form.addView(payerLabel);
+        Spinner payer=spinner(names.toArray(new String[0]));payer.setContentDescription(getString(R.string.payer));form.addView(payer);
+        EditText amount=field(R.string.amount,16,InputType.TYPE_CLASS_NUMBER|(digits()==2?InputType.TYPE_NUMBER_FLAG_DECIMAL:0));form.addView(amount);
+        EditText note=field(R.string.note,80,InputType.TYPE_CLASS_TEXT);form.addView(note);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.add).setView(form).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            try {
+                long a=Settlement.parse(amount.getText().toString(),digits());
+                expenses.add(new Settlement.Expense(payer.getSelectedItemPosition(),a));notes.add(note.getText().toString().trim());
+                save();dialog.dismiss();render();
+            } catch(RuntimeException ex){amount.setError(getString(R.string.invalid_amount));}
+        })); dialog.show();
+    }
+}

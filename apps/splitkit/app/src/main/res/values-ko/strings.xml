@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">SplitKit</string>
+    <string name="subtitle">오프라인 모임 비용 정산</string>
+    <string name="group">새 모임</string>
+    <string name="names_hint">참여자 이름을 한 줄에 한 명씩 입력 (2~20명)</string>
+    <string name="currency">통화</string>
+    <string name="create">모임 만들기</string>
+    <string name="invalid_names">서로 다른 이름 2~20개를 입력하세요. 이름은 최대 40자입니다.</string>
+    <string name="group_summary">%1$d명 · %2$s</string>
+    <string name="total">전체 지출</string>
+    <string name="expenses">지출 내역</string>
+    <string name="empty">아직 지출이 없습니다.</string>
+    <string name="delete">지출 삭제</string>
+    <string name="confirm_delete">이 지출을 삭제할까요?</string>
+    <string name="add">지출 추가</string>
+    <string name="settlement">정산 결과</string>
+    <string name="settled">정산할 금액이 없습니다.</string>
+    <string name="rounding">모든 지출은 균등 분배하며 남는 최소 통화 단위는 참여자 순서대로 배분합니다. 모임당 한 가지 통화를 사용하세요.</string>
+    <string name="reset">모임 초기화</string>
+    <string name="confirm_reset">모든 참여자와 지출을 삭제할까요?</string>
+    <string name="limit">지출은 최대 200건입니다.</string>
+    <string name="payer">결제한 사람</string>
+    <string name="amount">금액 (소수점이 필요한 경우 점 사용)</string>
+    <string name="note">메모 (선택)</string>
+    <string name="invalid_amount">선택한 통화 단위에 맞는 양수 금액을 입력하세요.</string>
+    <string name="save_error">모임을 저장하지 못했습니다.</string>
+</resources>
