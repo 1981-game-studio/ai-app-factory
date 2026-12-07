@@ -1,0 +1,20 @@
+<resources>
+<string name="app_name">ShiftKit</string>
+<string name="subtitle">Your repeating shift calendar</string>
+<string name="previous">Previous month</string>
+<string name="next">Next month</string>
+<string name="today">Today</string>
+<string name="day">Day</string>
+<string name="evening">Evening</string>
+<string name="night">Night</string>
+<string name="off">Off</string>
+<string name="month_summary">Monthly summary</string>
+<string name="days">%1$d days</string>
+<string name="settings">Shift settings</string>
+<string name="anchor">Cycle starts: %1$s</string>
+<string name="change_anchor">Change start date</string>
+<string name="current_cycle">Cycle: %1$s</string>
+<string name="change_cycle">Edit cycle</string>
+<string name="explanation">D = day, E = evening, N = night, O = off. Enter 1–60 codes (spaces or commas allowed). The first code applies to the start date.</string>
+<string name="invalid_cycle">Use 1–60 D, E, N or O codes.</string>
+</resources>

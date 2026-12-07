@@ -1,0 +1,20 @@
+<resources>
+<string name="app_name">ShiftKit</string>
+<string name="subtitle">나만의 반복 교대근무 캘린더</string>
+<string name="previous">이전 달</string>
+<string name="next">다음 달</string>
+<string name="today">오늘</string>
+<string name="day">주간</string>
+<string name="evening">오후</string>
+<string name="night">야간</string>
+<string name="off">휴무</string>
+<string name="month_summary">월간 근무 통계</string>
+<string name="days">%1$d일</string>
+<string name="settings">근무 설정</string>
+<string name="anchor">반복 시작일: %1$s</string>
+<string name="change_anchor">시작일 변경</string>
+<string name="current_cycle">근무 패턴: %1$s</string>
+<string name="change_cycle">패턴 수정</string>
+<string name="explanation">D = 주간, E = 오후, N = 야간, O = 휴무. 1~60개 코드를 입력하세요 (공백 또는 쉼표 허용). 첫 번째 코드는 시작일에 적용됩니다.</string>
+<string name="invalid_cycle">D, E, N, O 코드 1~60개를 입력하세요.</string>
+</resources>
