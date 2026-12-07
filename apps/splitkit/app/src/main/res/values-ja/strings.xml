@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">SplitKit</string>
+    <string name="subtitle">オフラインでグループの費用を精算</string>
+    <string name="group">新しいグループ</string>
+    <string name="names_hint">参加者の名前を1行に1人ずつ入力 (2～20人)</string>
+    <string name="currency">通貨</string>
+    <string name="create">グループを作成</string>
+    <string name="invalid_names">異なる名前を2～20件入力してください。各名前は40文字以内です。</string>
+    <string name="group_summary">%1$d人 · %2$s</string>
+    <string name="total">支出合計</string>
+    <string name="expenses">支出一覧</string>
+    <string name="empty">支出はまだありません。</string>
+    <string name="delete">支出を削除</string>
+    <string name="confirm_delete">この支出を削除しますか？</string>
+    <string name="add">支出を追加</string>
+    <string name="settlement">精算結果</string>
+    <string name="settled">精算は完了しています。</string>
+    <string name="rounding">支出は均等に分け、端数は参加者の順番に配分します。グループ内では同じ通貨を使用してください。</string>
+    <string name="reset">グループをリセット</string>
+    <string name="confirm_reset">参加者と支出をすべて削除しますか？</string>
+    <string name="limit">支出は最大200件です。</string>
+    <string name="payer">支払った人</string>
+    <string name="amount">金額 (必要に応じて小数点を使用)</string>
+    <string name="note">メモ (任意)</string>
+    <string name="invalid_amount">通貨の小数桁に合った正の金額を入力してください。</string>
+    <string name="save_error">グループを保存できませんでした。</string>
+</resources>
