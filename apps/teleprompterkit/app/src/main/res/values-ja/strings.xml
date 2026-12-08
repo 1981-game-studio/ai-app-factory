@@ -1,0 +1,17 @@
+<resources>
+<string name="app_name">TeleprompterKit</string>
+<string name="script">台本</string>
+<string name="read">台本を読む</string>
+<string name="invalid">台本を入力してください。</string>
+<string name="offline">オフライン · 台本は端末内に保存</string>
+<string name="play">再生</string>
+<string name="pause">一時停止</string>
+<string name="reset">最初から</string>
+<string name="edit">編集</string>
+<string name="speed">速度: %1$d dp/秒</string>
+<string name="size">文字: %1$d sp</string>
+<string name="mirror">左右反転</string>
+<string name="paused">一時停止中</string>
+<string name="playing">再生中</string>
+<string name="display_settings">表示設定</string>
+</resources>
