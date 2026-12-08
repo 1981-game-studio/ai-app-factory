@@ -29,10 +29,11 @@ public final class MainActivity extends Activity {
   if(!running||prompt==null)return;
   long now=SystemClock.elapsedRealtime();
   int max=Math.max(0,prompt.getChildAt(0).getHeight()-prompt.getHeight());
-  position=PromptMath.advance(position,speed*1.0,Math.min(100,Math.max(0,now-last)),(int)(max/getResources().getDisplayMetrics().density));
+  int maxDp=(int)Math.ceil(max/getResources().getDisplayMetrics().density);
+  position=PromptMath.advance(position,speed*1.0,Math.min(100,Math.max(0,now-last)),maxDp);
   prompt.scrollTo(0,Math.round((float)(position*getResources().getDisplayMetrics().density)));
   last=now;
-  if(position>=max/getResources().getDisplayMetrics().density){stop();return;}
+  if(position>=maxDp){stop();return;}
   handler.postDelayed(this,16);
  }};
  @Override public void onCreate(Bundle state){
