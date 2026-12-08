@@ -68,7 +68,7 @@ public final class MainActivity extends Activity {
         } catch(JSONException ex) { Toast.makeText(this,R.string.save_error,Toast.LENGTH_LONG).show(); }
     }
     private TextView label(String s,int size) {
-        TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setPadding(0,dp(6),0,dp(6)); body.addView(t); return t;
+        TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setPadding(0,dp(6),0,dp(6)); body.addView(t,KitUi.margin(this,-1,-2)); return t;
     }
     private void heading(int id) {
         TextView t=label(getString(id),22); t.setPadding(0,dp(20),0,dp(8));
@@ -124,7 +124,7 @@ public final class MainActivity extends Activity {
                 LinearLayout row=new LinearLayout(this);row.setGravity(android.view.Gravity.CENTER_VERTICAL);
                 TextView entry=new TextView(this);entry.setTextSize(16);entry.setText((notes.get(i).isEmpty()?"":notes.get(i)+"\n")+name+" · "+money(e.amount()));KitUi.tile(entry);
                 row.addView(entry,new LinearLayout.LayoutParams(0,-2,1));
-                Button delete=new Button(this);delete.setText(R.string.delete);KitUi.secondary(delete);delete.setOnClickListener(v->()->new AlertDialog.Builder(this).setMessage(R.string.confirm_delete)
+                Button delete=new Button(this);delete.setText(R.string.delete);KitUi.secondary(delete);delete.setOnClickListener(v->new AlertDialog.Builder(this).setMessage(R.string.confirm_delete)
                     .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{expenses.remove(index);notes.remove(index);save();render();}).show());
                 LinearLayout.LayoutParams action=new LinearLayout.LayoutParams(-2,-2);action.setMarginStart(dp(8));row.addView(delete,action);body.addView(row,KitUi.margin(this,-1,-2));
             }
