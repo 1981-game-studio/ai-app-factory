@@ -17,4 +17,9 @@
 <string name="change_cycle">パターンを編集</string>
 <string name="explanation">D = 日勤、E = 準夜勤、N = 夜勤、O = 休日。1～60文字を入力 (空白・カンマ可)。最初の文字は開始日に適用されます。</string>
 <string name="invalid_cycle">D、E、N、O を1～60文字入力してください。</string>
+<string name="presets">勤務パターンのプリセット</string>
+<string name="follow_cycle">繰り返しパターンに従う</string>
+<string name="changed_day">変更済みの日</string>
+<string name="edit_day_hint">日付をタップして勤務を変更します。* は個別変更を示します。</string>
+<string name="save_error">勤務を保存できませんでした。</string>
 </resources>

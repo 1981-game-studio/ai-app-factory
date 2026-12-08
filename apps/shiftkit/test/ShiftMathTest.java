@@ -18,6 +18,15 @@ public class ShiftMathTest {
     check(Arrays.stream(counts).sum()==month.lengthOfMonth());
   }
   for(int i=-2000;i<=2000;i++)check(ShiftMath.shift(a,"DENO",a.plusDays(i))=="DENO".charAt(Math.floorMod(i,4)));
-  System.out.println("ShiftKit calendar checks passed");
+  var edits=new java.util.HashMap<LocalDate,Character>();
+  edits.put(a,'O');edits.put(a.plusDays(1),'N');
+  check(ShiftMath.effectiveShift(a,"DENO",a,edits)=='O');
+  check(ShiftMath.effectiveShift(a,"DENO",a.plusDays(1),edits)=='N');
+  check(Arrays.equals(ShiftMath.counts(a,"DENO",YearMonth.of(2024,2),edits),new int[]{7,7,7,8}));
+  edits.remove(a);
+  check(ShiftMath.effectiveShift(a,"DENO",a,edits)=='D');
+  edits.put(a,'X');
+  try{ShiftMath.effectiveShift(a,"DENO",a,edits);throw new AssertionError();}catch(IllegalArgumentException expected){}
+  System.out.println("ShiftKit calendar and override checks passed");
  }
 }
