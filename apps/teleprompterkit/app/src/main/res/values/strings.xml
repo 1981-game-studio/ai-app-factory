@@ -1,0 +1,16 @@
+<resources>
+<string name="app_name">TeleprompterKit</string>
+<string name="script">Script</string>
+<string name="read">Read script</string>
+<string name="invalid">Enter a nonempty script.</string>
+<string name="offline">Offline · script stays on this device</string>
+<string name="play">Play</string>
+<string name="pause">Pause</string>
+<string name="reset">Restart</string>
+<string name="edit">Edit</string>
+<string name="speed">Speed: %1$d dp/s</string>
+<string name="size">Text: %1$d sp</string>
+<string name="mirror">Mirror text</string>
+<string name="paused">Paused</string>
+<string name="playing">Playing</string>
+</resources>

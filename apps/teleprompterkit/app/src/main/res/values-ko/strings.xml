@@ -1,0 +1,16 @@
+<resources>
+<string name="app_name">TeleprompterKit</string>
+<string name="script">대본</string>
+<string name="read">대본 읽기</string>
+<string name="invalid">대본을 입력하세요.</string>
+<string name="offline">오프라인 · 대본은 기기에만 저장됩니다.</string>
+<string name="play">재생</string>
+<string name="pause">일시정지</string>
+<string name="reset">처음부터</string>
+<string name="edit">편집</string>
+<string name="speed">속도: %1$d dp/초</string>
+<string name="size">글자 크기: %1$d sp</string>
+<string name="mirror">좌우 반전</string>
+<string name="paused">일시정지</string>
+<string name="playing">재생 중</string>
+</resources>
