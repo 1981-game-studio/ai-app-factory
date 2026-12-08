@@ -924,6 +924,43 @@
         "dataCollected": [],
         "notes": "Expense names and amounts stay in private local preferences. No network, advertising, analytics, or automatic external sharing. User can reset the group."
       }
+    },
+    {
+      "appId": "shiftkit",
+      "appName": "ShiftKit",
+      "description": "Offline repeating shift calendar with monthly counts and customizable day/evening/night/off cycle.",
+      "platform": "android",
+      "applicationId": "com.factory.shiftkit",
+      "versionName": "1.0.0",
+      "versionCode": 1,
+      "category": "productivity",
+      "status": "development",
+      "supportedLanguages": [
+        "ko",
+        "en",
+        "ja"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false
+      },
+      "buildConfiguration": {
+        "path": "apps/shiftkit",
+        "testFile": "test.mjs",
+        "sharedPackages": [
+          "core",
+          "ui"
+        ]
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Shift cycle and anchor date stored in private preferences only. No network, tracking, permissions, calendar integration or automatic export."
+      }
     }
   ]
 }

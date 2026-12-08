@@ -1,0 +1,3 @@
+# UI refinement — source-only
+
+Purpose-specific screen changes, local KitUi design primitives, accessible text and minimum 48dp action targets; existing application IDs, persistence and core logic unchanged. No Android build, APK/AAB, publishing, or permission changes. Visual QA, runtime and Android compilation remain unverified. Manual checks: small and wide screen, font scaling, dark/light theme, keyboard, touch targets, empty state, primary actions and state restoration. App-local style helper intentionally avoids changing existing 24 apps or conflicting shared package branches; consolidate after integration.
