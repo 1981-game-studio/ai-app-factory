@@ -1,0 +1,3 @@
+# QuoteKit MVP
+
+Single local quotation draft, up to 100 line items, integer quantity, exact minor-unit prices, user-defined tax rate and rounded tax, one currency per quotation, paginated A4 PDF via Android document picker. No customer upload, accounts or external SDK. Tax is a manual arithmetic input, not tax advice or an official tax invoice. ko/en/ja. Run `node test.mjs` from this directory; source-only, no APK/AAB. PDF rendering and device UI need verification.

@@ -1,0 +1,27 @@
+<resources>
+<string name="app_name">QuoteKit</string>
+<string name="title">見積書</string>
+<string name="company">供給者</string>
+<string name="customer">顧客</string>
+<string name="currency">通貨</string>
+<string name="locked">明細がある間は通貨を変更できません。</string>
+<string name="tax">税率</string>
+<string name="items">明細</string>
+<string name="empty">明細を追加してください。</string>
+<string name="delete">明細を削除</string>
+<string name="confirm_delete">この明細を削除しますか？</string>
+<string name="add">明細を追加</string>
+<string name="subtotal">小計: %1$s</string>
+<string name="tax_value">税額: %1$s</string>
+<string name="total">合計: %1$s</string>
+<string name="export">PDFを保存</string>
+<string name="reset">下書きをリセット</string>
+<string name="confirm_reset">下書きをすべて削除しますか？</string>
+<string name="limit">最大100件です。</string>
+<string name="item">品名</string>
+<string name="qty">数量</string>
+<string name="unit">単価</string>
+<string name="invalid">値を確認してください。</string>
+<string name="saved">PDFを保存しました。</string>
+<string name="error">処理できませんでした。</string>
+</resources>

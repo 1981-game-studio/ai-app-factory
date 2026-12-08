@@ -1,0 +1,27 @@
+<resources>
+<string name="app_name">QuoteKit</string>
+<string name="title">견적서</string>
+<string name="company">공급자</string>
+<string name="customer">고객</string>
+<string name="currency">통화</string>
+<string name="locked">품목이 있으면 통화를 변경할 수 없습니다.</string>
+<string name="tax">세율</string>
+<string name="items">견적 품목</string>
+<string name="empty">품목을 추가하세요.</string>
+<string name="delete">품목 삭제</string>
+<string name="confirm_delete">이 품목을 삭제할까요?</string>
+<string name="add">품목 추가</string>
+<string name="subtotal">공급가액: %1$s</string>
+<string name="tax_value">세액: %1$s</string>
+<string name="total">합계: %1$s</string>
+<string name="export">PDF 저장</string>
+<string name="reset">초안 초기화</string>
+<string name="confirm_reset">전체 초안을 삭제할까요?</string>
+<string name="limit">최대 100개 품목입니다.</string>
+<string name="item">품목명</string>
+<string name="qty">수량</string>
+<string name="unit">단가</string>
+<string name="invalid">값을 확인하세요.</string>
+<string name="saved">PDF를 저장했습니다.</string>
+<string name="error">처리하지 못했습니다.</string>
+</resources>

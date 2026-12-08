@@ -1,0 +1,100 @@
+package com.factory.quotekit;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.graphics.*;
+import android.graphics.pdf.PdfDocument;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.widget.*;
+import factory.ui.SystemInsets;
+import java.math.BigDecimal;
+import java.util.*;
+import org.json.*;
+
+public final class MainActivity extends Activity{
+ private static final int EXPORT=61;
+ private final String[] currencies={"KRW","USD","EUR","JPY"};
+ private final List<Item> items=new ArrayList<>();
+ private static final class Item{String name;int qty;long unit;Item(String n,int q,long u){name=n;qty=q;unit=u;}}
+ private LinearLayout body;private EditText company,customer;private Spinner currency,tax;
+ private int currencyIndex=0,taxRate=0;private String companyName="",customerName="";
+ private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+ private int digits(){return currencyIndex==1||currencyIndex==2?2:0;}
+ private String money(long n){return currencies[currencyIndex]+" "+BigDecimal.valueOf(n,digits()).toPlainString();}
+ private long subtotal(){List<Long> lines=new ArrayList<>();for(Item i:items)lines.add(QuoteMath.line(i.qty,i.unit));return QuoteMath.subtotal(lines);}
+ @Override public void onCreate(Bundle state){super.onCreate(state);load();render();}
+ private void load(){try{
+  JSONObject data=new JSONObject(getPreferences(MODE_PRIVATE).getString("draft","{}"));
+  companyName=data.optString("company","");customerName=data.optString("customer","");
+  if(companyName.length()>80||customerName.length()>80)throw new IllegalArgumentException();
+  currencyIndex=data.optInt("currency",0);taxRate=data.optInt("tax",0);
+  if(currencyIndex<0||currencyIndex>=currencies.length||taxRate<0||taxRate>100)throw new IllegalArgumentException();
+  JSONArray rows=data.optJSONArray("items");if(rows==null)return;if(rows.length()>100)throw new IllegalArgumentException();
+  for(int i=0;i<rows.length();i++){JSONObject x=rows.getJSONObject(i);String n=x.getString("name");int q=x.getInt("qty");long u=x.getLong("unit");QuoteMath.line(q,u);if(n.trim().isEmpty()||n.length()>80)throw new IllegalArgumentException();items.add(new Item(n,q,u));}
+ }catch(Exception e){items.clear();companyName="";customerName="";currencyIndex=0;taxRate=0;}}
+ private void save(){if(company!=null)companyName=company.getText().toString();if(customer!=null)customerName=customer.getText().toString();
+  try{JSONObject data=new JSONObject().put("company",companyName).put("customer",customerName).put("currency",currencyIndex).put("tax",taxRate);
+   JSONArray rows=new JSONArray();for(Item i:items)rows.put(new JSONObject().put("name",i.name).put("qty",i.qty).put("unit",i.unit));data.put("items",rows);
+   getPreferences(MODE_PRIVATE).edit().putString("draft",data.toString()).apply();
+  }catch(JSONException e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}
+ private TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setPadding(0,dp(6),0,dp(6));body.addView(t);return t;}
+ private Button button(int id,Runnable action){Button b=new Button(this);b.setText(id);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());body.addView(b);return b;}
+ private EditText field(int hint,int limit,int type){EditText e=new EditText(this);e.setHint(hint);e.setContentDescription(getString(hint));e.setSingleLine(true);e.setInputType(type);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});return e;}
+ private Spinner spinner(String[] values){Spinner s=new Spinner(this);ArrayAdapter<String>a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,values);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);return s;}
+ private void render(){
+  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(20),dp(16),dp(20),dp(24));scroll.addView(body);
+  label("QuoteKit",30);label(getString(R.string.title),20);
+  company=field(R.string.company,80,InputType.TYPE_CLASS_TEXT);company.setText(companyName);body.addView(company);
+  customer=field(R.string.customer,80,InputType.TYPE_CLASS_TEXT);customer.setText(customerName);body.addView(customer);
+  label(getString(R.string.currency),16);currency=spinner(currencies);currency.setSelection(currencyIndex);currency.setEnabled(items.isEmpty());body.addView(currency);
+  if(!items.isEmpty())label(getString(R.string.locked),14);
+  currency.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){if(items.isEmpty()){currencyIndex=pos;save();}}});
+  label(getString(R.string.tax),16);String[] rates=new String[101];for(int i=0;i<=100;i++)rates[i]=i+"%";tax=spinner(rates);tax.setSelection(taxRate);body.addView(tax);
+  label(getString(R.string.items),22);if(items.isEmpty())label(getString(R.string.empty),16);
+  for(int k=0;k<items.size();k++){final int idx=k;Item i=items.get(k);label(i.name+" · "+i.qty+" × "+money(i.unit)+"\n"+money(QuoteMath.line(i.qty,i.unit)),16);
+   button(R.string.delete,()->new AlertDialog.Builder(this).setMessage(R.string.confirm_delete).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{save();items.remove(idx);save();render();}).show());}
+  button(R.string.add,()->addItem());long sub=subtotal();
+  TextView subView=label("",18),taxView=label("",18),totalView=label("",28);
+  Runnable refresh=()->{long t=QuoteMath.tax(sub,taxRate);subView.setText(getString(R.string.subtotal,money(sub)));taxView.setText(getString(R.string.tax_value,money(t)));totalView.setText(getString(R.string.total,money(Math.addExact(sub,t))));};refresh.run();
+  tax.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){taxRate=pos;refresh.run();save();}});
+  button(R.string.export,()->{save();if(items.isEmpty()){Toast.makeText(this,R.string.empty,Toast.LENGTH_SHORT).show();return;}
+   Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/pdf");i.putExtra(Intent.EXTRA_TITLE,"quotation.pdf");
+   try{startActivityForResult(i,EXPORT);}catch(android.content.ActivityNotFoundException ex){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}});
+  button(R.string.reset,()->new AlertDialog.Builder(this).setMessage(R.string.confirm_reset).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{company=null;customer=null;items.clear();companyName="";customerName="";taxRate=0;currencyIndex=0;save();render();}).show());
+  setContentView(scroll);SystemInsets.apply(this,body);
+ }
+ private void addItem(){
+  if(items.size()>=100){Toast.makeText(this,R.string.limit,Toast.LENGTH_SHORT).show();return;}
+  LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(20),dp(10),dp(20),0);
+  EditText name=field(R.string.item,80,InputType.TYPE_CLASS_TEXT),qty=field(R.string.qty,4,InputType.TYPE_CLASS_NUMBER),unit=field(R.string.unit,16,InputType.TYPE_CLASS_NUMBER|(digits()==2?InputType.TYPE_NUMBER_FLAG_DECIMAL:0));
+  qty.setText("1");form.addView(name);form.addView(qty);form.addView(unit);
+  AlertDialog d=new AlertDialog.Builder(this).setTitle(R.string.add).setView(form).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,null).create();
+  d.setOnShowListener(x->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+   String n=name.getText().toString().trim();if(n.isEmpty()){name.setError(getString(R.string.invalid));return;}int q;long u;
+   try{q=QuoteMath.quantity(qty.getText().toString());}catch(RuntimeException e){qty.setError(getString(R.string.invalid));return;}
+   try{u=QuoteMath.parsePrice(unit.getText().toString(),digits());}catch(RuntimeException e){unit.setError(getString(R.string.invalid));return;}
+   save();items.add(new Item(n,q,u));save();d.dismiss();render();
+  }));d.show();
+ }
+ private StaticLayout layout(String text,int size){TextPaint p=new TextPaint(Paint.ANTI_ALIAS_FLAG);p.setColor(Color.BLACK);p.setTextSize(size);return StaticLayout.Builder.obtain(text,0,text.length(),p,499).setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build();}
+ private void export(android.net.Uri uri)throws java.io.IOException{
+  List<String> blocks=new ArrayList<>();blocks.add(getString(R.string.company)+": "+companyName);blocks.add(getString(R.string.customer)+": "+customerName);
+  for(Item i:items)blocks.add(i.name+"\n"+i.qty+" × "+money(i.unit)+" = "+money(QuoteMath.line(i.qty,i.unit)));
+  long sub=subtotal(),t=QuoteMath.tax(sub,taxRate);blocks.add(getString(R.string.subtotal,money(sub)));blocks.add(getString(R.string.tax_value,money(t)));blocks.add(getString(R.string.total,money(Math.addExact(sub,t))));
+  try(PdfDocument doc=new PdfDocument()){
+   int pageNo=1,y=90;PdfDocument.Page page=doc.startPage(new PdfDocument.PageInfo.Builder(595,842,pageNo).create());drawHeader(page,pageNo);
+   for(String block:blocks){StaticLayout l=layout(block,14);if(y+l.getHeight()>790){doc.finishPage(page);pageNo++;page=doc.startPage(new PdfDocument.PageInfo.Builder(595,842,pageNo).create());drawHeader(page,pageNo);y=90;}
+    Canvas c=page.getCanvas();c.save();c.translate(48,y);l.draw(c);c.restore();y+=l.getHeight()+15;}
+   doc.finishPage(page);
+   try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new java.io.IOException();doc.writeTo(out);}
+  }
+ }
+ private void drawHeader(PdfDocument.Page page,int n){Canvas c=page.getCanvas();Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(Color.BLACK);p.setTextSize(24);c.drawText(getString(R.string.title),48,52,p);p.setTextSize(12);c.drawText(String.valueOf(n),535,52,p);}
+ @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==EXPORT&&result==RESULT_OK&&data!=null&&data.getData()!=null){try{save();export(data.getData());Toast.makeText(this,R.string.saved,Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}}
+ @Override protected void onPause(){save();super.onPause();}
+}
