@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
         TextView t=new TextView(this);t.setText(value);t.setTextSize(sp);t.setPadding(0,dp(6),0,dp(6));return t;
     }
     private Button button(String title,Runnable task){
-        Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->task.run());return b;
+        Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->task.run());KitUi.secondary(b);return b;
     }
     private void rowCell(LinearLayout row,TextView t){row.addView(t,new LinearLayout.LayoutParams(0,-1,1));}
     private LinearLayout row(){LinearLayout line=new LinearLayout(this);line.setOrientation(LinearLayout.HORIZONTAL);return line;}
@@ -57,6 +57,7 @@ public final class MainActivity extends Activity {
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(16),dp(18),dp(16),dp(24));scroll.addView(body);
         TextView title=text("ShiftKit",32);title.setTypeface(null,Typeface.BOLD);body.addView(title);
         body.addView(text(getString(R.string.subtitle),16));
+        TextView current=text(date(LocalDate.now())+" · "+shiftName(ShiftMath.shift(anchor,cycle,LocalDate.now())),20);KitUi.hero(current);body.addView(current,KitUi.margin(this,-1,-2));
         LinearLayout nav=row();
         Button prev=button("‹",()->{month=month.minusMonths(1);render();});
         prev.setContentDescription(getString(R.string.previous));prev.setEnabled(month.isAfter(MIN));
@@ -86,13 +87,13 @@ public final class MainActivity extends Activity {
                     cell.setBackground(bg);cell.setTextColor(0xFF172638);
                     if(d.equals(LocalDate.now()))cell.setTypeface(null,Typeface.BOLD);
                 }else cell.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(2),dp(2),dp(2),dp(2));line.addView(cell,lp);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);cell.setMinHeight(dp(58));lp.setMargins(dp(2),dp(2),dp(2),dp(2));line.addView(cell,lp);
             }
             body.addView(line,new LinearLayout.LayoutParams(-1,-2));line.setMinimumHeight(dp(61));
         }
         body.addView(text(getString(R.string.month_summary),21));
         int[] counts=ShiftMath.counts(anchor,cycle,month);
-        for(int i=0;i<4;i++){char c="DENO".charAt(i);body.addView(text(c+" · "+shiftName(c)+" : "+getString(R.string.days,counts[i]),16));}
+        for(int i=0;i<4;i+=2){LinearLayout summary=row();for(int k=i;k<i+2;k++){char c="DENO".charAt(k);TextView stat=text(shiftName(c)+"\n"+getString(R.string.days,counts[k]),17);KitUi.tile(stat);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,-2,1);sp.setMargins(dp(3),dp(4),dp(3),dp(4));summary.addView(stat,sp);}body.addView(summary);}
         body.addView(text(getString(R.string.settings),21));
         body.addView(text(getString(R.string.anchor,date(anchor)),16));
         body.addView(button(getString(R.string.change_anchor),()->pickAnchor()));
