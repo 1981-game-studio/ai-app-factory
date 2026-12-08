@@ -29,6 +29,9 @@ function normalizeApps(registry) {
       status: app.status,
       versionName: app.versionName,
       versionCode: isId(app.versionCode) ? app.versionCode : null,
+      ...(typeof app.releaseConfiguration?.enabled === 'boolean' ? { releaseEnabled: app.releaseConfiguration.enabled } : {}),
+      ...(isText(app.category, 80) ? { category: app.category } : {}),
+      ...(Array.isArray(app.supportedLanguages) ? { supportedLanguages: app.supportedLanguages.filter(x => isText(x, 16)).slice(0, 20) } : {}),
       ...(app.monetization?.testBannerPrepared === true ? { testBannerPrepared: true } : {})
     });
   }
@@ -101,6 +104,7 @@ async function build() {
   await copyFile(new URL('index.html', root), new URL('index.html', output));
   await copyFile(new URL('dashboard.css', root), new URL('dashboard.css', output));
   await copyFile(new URL('dashboard.mjs', root), new URL('dashboard.mjs', output));
+  await copyFile(new URL('filters.mjs', root), new URL('filters.mjs', output));
   await writeFile(new URL('data.json', output), JSON.stringify(data, null, 2) + '\n');
   // Publish only the reviewed static developer-site assets, not source notes or tests.
   const developer = new URL('developer/', output);

@@ -54,3 +54,20 @@ test('rejects invalid, foreign or duplicate app and run references', () => {
 import './collect-actions.test.mjs';
 
 import '../developer-site/site.test.mjs';
+
+import { filterApps, currentRun } from './filters.mjs';
+test('exposes release configuration and languages without assuming market publication', () => {
+  const [entry] = createDashboardData([{...app, category:'tools', supportedLanguages:['ko','en','ja'], releaseConfiguration:{enabled:false}}]).apps;
+  assert.equal(entry.releaseEnabled,false); assert.equal(entry.category,'tools'); assert.deepEqual(entry.supportedLanguages,['ko','en','ja']);
+});
+test('combines search, stage, platform and release filters', () => {
+  const data = [{...app,releaseEnabled:false},{...app,appId:'sample',appName:'Sample',platform:'web',status:'development',releaseEnabled:true}];
+  assert.deepEqual(filterApps(data,{query:' EXAM ',platform:'android',release:'disabled',status:'testing'}),[data[0]]);
+  assert.deepEqual(filterApps(data,{release:'enabled'}),[data[1]]);
+  assert.deepEqual(filterApps(data,{query:'absent'}),[]);
+  assert.deepEqual(filterApps([app],{release:'unknown'}),[app]);
+});
+test('older version runs are not treated as current version records', () => {
+  const entry={...app,runs:[{...run,versionName:'0.9'},run]};
+  assert.equal(currentRun(entry),run); assert.equal(currentRun({...entry,versionName:'2.0'}),null);
+});

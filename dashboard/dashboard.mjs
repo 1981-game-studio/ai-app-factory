@@ -1,3 +1,5 @@
+import { filterApps, currentRun } from './filters.mjs';
+
 const stages = {
   development: '개발 중',
   testing: '테스트 중',
@@ -23,6 +25,9 @@ const formatTime = new Intl.DateTimeFormat('ko-KR', {
 const summary = document.querySelector('#summary');
 const container = document.querySelector('#apps');
 const filter = document.querySelector('#status-filter');
+const platformFilter = document.querySelector('#platform-filter');
+const releaseFilter = document.querySelector('#release-filter');
+const queryFilter = document.querySelector('#query-filter');
 const empty = document.querySelector('#empty');
 const filterStatus = document.querySelector('#filter-status');
 const loading = document.querySelector('#loading');
@@ -55,12 +60,14 @@ function appCard(app) {
   article.append(heading);
   if (app.description) article.append(element('p', app.description, 'description'));
 
-  const latest = app.runs[0];
+  const latest = currentRun(app);
   const details = element('dl', null, 'details');
   metric(details, '현재 버전', app.versionName + (app.versionCode ? ' (' + app.versionCode + ')' : ''));
-  metric(details, '최근 빌드', latest ? outcomes[latest.build] + ' · ' + latest.versionName : null, latest?.build);
-  metric(details, '최근 테스트', outcomes[latest?.test], latest?.test);
-  metric(details, 'Artifact', latest && Object.keys(latest.artifacts).length ? '다운로드 링크 제공' : null);
+  metric(details, '동일 버전 빌드 기록', latest ? outcomes[latest.build] : '미확인', latest?.build);
+  metric(details, '동일 버전 테스트 기록', outcomes[latest?.test] ?? '미확인', latest?.test);
+  metric(details, 'Artifact 기록', latest && Object.keys(latest.artifacts).length ? '기록된 링크 있음' : '미확인');
+  metric(details, '배포 설정', app.releaseEnabled === true ? '활성' : app.releaseEnabled === false ? '비활성' : '미확인');
+  metric(details, '지원 언어', app.supportedLanguages?.join(', ') || null);
   metric(details, '마켓 연동', null);
   metric(details, '광고 테스트 구성', app.testBannerPrepared ? '테스트 빌드 지원 · 운영 광고 OFF' : null);
   metric(details, '광고 수익 연동', null);
@@ -95,10 +102,10 @@ function appCard(app) {
 }
 
 function showApps(apps) {
-  const visible = filter.value === 'all' ? apps : apps.filter(app => app.status === filter.value);
+  const visible = filterApps(apps, {status: filter.value, platform: platformFilter.value, release: releaseFilter.value, query: queryFilter.value});
   container.replaceChildren(...visible.map(appCard));
   empty.hidden = visible.length > 0;
-  filterStatus.textContent = '앱 ' + visible.length + '개 표시';
+  filterStatus.textContent = '전체 ' + apps.length + '개 중 ' + visible.length + '개 표시';
 }
 
 async function loadDashboard() {
@@ -117,7 +124,8 @@ async function loadDashboard() {
   const actions = document.querySelector('#actions-link');
   actions.href = data.actionsUrl;
   actions.hidden = false;
-  filter.addEventListener('change', () => showApps(data.apps));
+  for (const field of [filter, platformFilter, releaseFilter]) field.addEventListener('change', () => showApps(data.apps));
+  queryFilter.addEventListener('input', () => showApps(data.apps));
   showApps(data.apps);
   loading.hidden = true;
   summary.hidden = false;
