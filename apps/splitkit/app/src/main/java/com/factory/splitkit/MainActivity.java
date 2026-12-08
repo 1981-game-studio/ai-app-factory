@@ -74,8 +74,8 @@ public final class MainActivity extends Activity {
         TextView t=label(getString(id),22); t.setPadding(0,dp(20),0,dp(8));
         if(android.os.Build.VERSION.SDK_INT>=28)t.setAccessibilityHeading(true);
     }
-    private void button(int id,Runnable action) {
-        Button b=new Button(this); b.setAllCaps(false); b.setText(id); b.setMinHeight(dp(48)); b.setOnClickListener(v->action.run()); body.addView(b);
+    private Button button(int id,Runnable action) {
+        Button b=new Button(this); b.setAllCaps(false); b.setText(id); b.setMinHeight(dp(48)); b.setOnClickListener(v->action.run()); KitUi.secondary(b); body.addView(b,KitUi.margin(this,-1,-2)); return b;
     }
     private EditText field(int id,int max,int type) {
         EditText e=new EditText(this); e.setHint(id); e.setContentDescription(getString(id)); e.setInputType(type);
@@ -90,13 +90,13 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
         body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(20),dp(18),dp(20),dp(28)); scroll.addView(body);
-        label("SplitKit",32); label(getString(R.string.subtitle),16);
+        KitUi.title(label("SplitKit",32)); label(getString(R.string.subtitle),16);
         if(names.isEmpty()) {
             heading(R.string.group); label(getString(R.string.names_hint),14);
             EditText input=field(R.string.names_hint,850,InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
             input.setMinLines(4); body.addView(input);
             label(getString(R.string.currency),16); Spinner cur=spinner(currencies); body.addView(cur);
-            button(R.string.create,()->{
+            KitUi.primary(button(R.string.create,()->{
                 List<String> proposed=new ArrayList<>();
                 for(String line:input.getText().toString().split("\\n")) {
                     String n=line.trim(); if(n.isEmpty())continue;
@@ -105,26 +105,29 @@ public final class MainActivity extends Activity {
                 }
                 if(proposed.size()<2||proposed.size()>20){input.setError(getString(R.string.invalid_names));return;}
                 names.addAll(proposed); currency=cur.getSelectedItemPosition(); save(); render();
-            });
+            }));
         } else {
             long total=0; for(Settlement.Expense e:expenses)total+=e.amount();
             label(getString(R.string.group_summary,names.size(),currencies[currency]),16);
-            heading(R.string.total); label(money(total),34);
+            heading(R.string.total); KitUi.hero(label(money(total),32));
+            KitUi.primary(button(R.string.add,()->addExpense()));
+            heading(R.string.settlement);
+            List<Settlement.Transfer> transfers=Settlement.settle(names.size(),expenses);
+            if(transfers.isEmpty())label(getString(R.string.settled),17);
+            for(Settlement.Transfer t:transfers)KitUi.tile(label(names.get(t.from())+" → "+names.get(t.to())+"\n"+money(t.amount()),19));
+            label(getString(R.string.rounding),14);
             heading(R.string.expenses);
             if(expenses.isEmpty()) label(getString(R.string.empty),16);
             for(int i=0;i<expenses.size();i++){
                 final int index=i; Settlement.Expense e=expenses.get(i);
                 String name=names.get(e.payer());
-                label((notes.get(i).isEmpty()?"":notes.get(i)+" · ")+name+" · "+money(e.amount()),17);
-                button(R.string.delete,()->new AlertDialog.Builder(this).setMessage(R.string.confirm_delete)
+                LinearLayout row=new LinearLayout(this);row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                TextView entry=new TextView(this);entry.setTextSize(16);entry.setText((notes.get(i).isEmpty()?"":notes.get(i)+"\n")+name+" · "+money(e.amount()));KitUi.tile(entry);
+                row.addView(entry,new LinearLayout.LayoutParams(0,-2,1));
+                Button delete=new Button(this);delete.setText(R.string.delete);KitUi.secondary(delete);delete.setOnClickListener(v->()->new AlertDialog.Builder(this).setMessage(R.string.confirm_delete)
                     .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{expenses.remove(index);notes.remove(index);save();render();}).show());
+                LinearLayout.LayoutParams action=new LinearLayout.LayoutParams(-2,-2);action.setMarginStart(dp(8));row.addView(delete,action);body.addView(row,KitUi.margin(this,-1,-2));
             }
-            button(R.string.add,()->addExpense());
-            heading(R.string.settlement);
-            List<Settlement.Transfer> transfers=Settlement.settle(names.size(),expenses);
-            if(transfers.isEmpty())label(getString(R.string.settled),17);
-            for(Settlement.Transfer t:transfers)label(names.get(t.from())+" → "+names.get(t.to())+"\n"+money(t.amount()),20);
-            label(getString(R.string.rounding),14);
             button(R.string.reset,()->new AlertDialog.Builder(this).setMessage(R.string.confirm_reset)
                 .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{names.clear();expenses.clear();notes.clear();getPreferences(MODE_PRIVATE).edit().remove("group").apply();render();}).show());
         }
