@@ -14,4 +14,14 @@
 <string name="paused">一時停止中</string>
 <string name="playing">再生中</string>
 <string name="display_settings">表示設定</string>
+<string name="script_number">台本 %1$d</string>
+<string name="choose_script">台本を選択</string>
+<string name="script_title">台本のタイトル</string>
+<string name="script_limit">最大50件です。</string>
+<string name="new_script">新規</string>
+<string name="delete_script">台本を削除</string>
+<string name="confirm_delete_script">この台本を削除しますか？</string>
+<string name="focus_mode">全画面</string>
+<string name="exit_focus">全画面終了</string>
+<string name="library_error">台本を読み込めませんでした。</string>
 </resources>

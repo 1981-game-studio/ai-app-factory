@@ -14,4 +14,14 @@
 <string name="paused">일시정지</string>
 <string name="playing">재생 중</string>
 <string name="display_settings">화면 설정</string>
+<string name="script_number">대본 %1$d</string>
+<string name="choose_script">대본 선택</string>
+<string name="script_title">대본 제목</string>
+<string name="script_limit">최대 50개 대본입니다.</string>
+<string name="new_script">새 대본</string>
+<string name="delete_script">대본 삭제</string>
+<string name="confirm_delete_script">이 대본을 삭제할까요?</string>
+<string name="focus_mode">전체화면</string>
+<string name="exit_focus">전체화면 종료</string>
+<string name="library_error">저장된 대본을 불러오지 못했습니다.</string>
 </resources>

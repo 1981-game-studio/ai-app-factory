@@ -14,4 +14,14 @@
 <string name="paused">Paused</string>
 <string name="playing">Playing</string>
 <string name="display_settings">Display settings</string>
+<string name="script_number">Script %1$d</string>
+<string name="choose_script">Choose script</string>
+<string name="script_title">Script title</string>
+<string name="script_limit">Maximum 50 scripts.</string>
+<string name="new_script">New</string>
+<string name="delete_script">Delete script</string>
+<string name="confirm_delete_script">Delete this script?</string>
+<string name="focus_mode">Full screen</string>
+<string name="exit_focus">Exit full screen</string>
+<string name="library_error">Could not load saved scripts.</string>
 </resources>

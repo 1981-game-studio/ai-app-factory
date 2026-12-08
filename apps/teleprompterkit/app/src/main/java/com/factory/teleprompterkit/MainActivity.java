@@ -20,6 +20,11 @@ public final class MainActivity extends Activity {
  private Button play;
  private LinearLayout root;
  private String script="";
+ private String scriptTitle="";
+ private final java.util.ArrayList<org.json.JSONObject> library=new java.util.ArrayList<>();
+ private int activeScript=0;
+ private boolean focusMode=false;
+ private static final int MAX_SCRIPTS=50;
  private int speed=50,size=36;
  private boolean mirror=false,reading=false,running=false;
  private double position=0;
@@ -40,14 +45,60 @@ public final class MainActivity extends Activity {
   super.onCreate(state);
   var pref=getPreferences(MODE_PRIVATE);
   script=pref.getString("script","");if(script.length()>30000)script="";
+  loadLibrary(pref);
   speed=Math.max(10,Math.min(180,pref.getInt("speed",50)));
   size=Math.max(20,Math.min(72,pref.getInt("size",36)));
   mirror=pref.getBoolean("mirror",false);
-  if(state!=null){reading=state.getBoolean("reading");position=Math.max(0,state.getDouble("position"));}
+  if(state!=null){reading=state.getBoolean("reading")&&PromptMath.validScript(script);focusMode=reading&&state.getBoolean("focus");position=Math.max(0,state.getDouble("position"));}
   render();
  }
+ private org.json.JSONObject entry(String title,String text){
+  org.json.JSONObject item=new org.json.JSONObject();
+  try{item.put("title",title);item.put("text",text);}catch(org.json.JSONException ex){throw new IllegalStateException(ex);}
+  return item;
+ }
+ private void loadLibrary(android.content.SharedPreferences pref){
+  try{
+   org.json.JSONArray stored=new org.json.JSONArray(pref.getString("script_library","[]"));
+   if(stored.length()>MAX_SCRIPTS)throw new IllegalArgumentException();
+   for(int i=0;i<stored.length();i++){org.json.JSONObject item=stored.getJSONObject(i);String name=item.getString("title"),text=item.getString("text");if(name.length()>60||text.length()>30000)throw new IllegalArgumentException();library.add(entry(name,text));}
+   if(!library.isEmpty()){activeScript=Math.max(0,Math.min(library.size()-1,pref.getInt("active_script",0)));readScript(activeScript);return;}
+  }catch(Exception ex){library.clear();Toast.makeText(this,R.string.library_error,Toast.LENGTH_LONG).show();}
+  activeScript=0;library.add(entry("",script));
+ }
+ private void readScript(int index){activeScript=index;scriptTitle=library.get(index).optString("title","");script=library.get(index).optString("text","");position=0;}
  private void save(){if(scriptEditor!=null)script=scriptEditor.getText().toString();
-  getPreferences(MODE_PRIVATE).edit().putString("script",script).putInt("speed",speed).putInt("size",size).putBoolean("mirror",mirror).apply();
+  library.set(activeScript,entry(scriptTitle,script));
+  getPreferences(MODE_PRIVATE).edit().putString("script",script).putString("script_library",new org.json.JSONArray(library).toString()).putInt("active_script",activeScript).putInt("speed",speed).putInt("size",size).putBoolean("mirror",mirror).apply();
+ }
+ private String titleOf(int index){String name=library.get(index).optString("title","");return name.isEmpty()?getString(R.string.script_number,index+1):name;}
+ private void chooseScript(){
+  save();String[] names=new String[library.size()];for(int i=0;i<names.length;i++)names[i]=titleOf(i);
+  new android.app.AlertDialog.Builder(this).setTitle(R.string.choose_script).setSingleChoiceItems(names,activeScript,(dialog,index)->{dialog.dismiss();scriptEditor=null;readScript(index);save();render();}).setNegativeButton(android.R.string.cancel,null).show();
+ }
+ private void addScript(){
+  if(library.size()>=MAX_SCRIPTS){Toast.makeText(this,R.string.script_limit,Toast.LENGTH_LONG).show();return;}
+  save();library.add(entry("",""));scriptEditor=null;readScript(library.size()-1);save();render();
+ }
+ private void renameScript(){
+  EditText input=new EditText(this);input.setSingleLine(true);input.setHint(R.string.script_title);input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(60)});input.setText(scriptTitle);
+  new android.app.AlertDialog.Builder(this).setTitle(R.string.script_title).setView(input).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(dialog,which)->{scriptTitle=input.getText().toString().trim();save();render();}).show();
+ }
+ private void deleteScript(){
+  new android.app.AlertDialog.Builder(this).setMessage(R.string.confirm_delete_script).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(dialog,which)->{
+   library.remove(activeScript);if(library.isEmpty())library.add(entry("",""));scriptEditor=null;readScript(Math.min(activeScript,library.size()-1));save();render();
+  }).show();
+ }
+ private void toggleFocus(){
+  if(prompt!=null)position=prompt.getScrollY()/getResources().getDisplayMetrics().density;
+  stop();focusMode=!focusMode;render();
+ }
+ private void updateSystemBars(){
+  android.view.View decor=getWindow().getDecorView();
+  if(android.os.Build.VERSION.SDK_INT>=30){
+   android.view.WindowInsetsController controller=getWindow().getInsetsController();
+   if(controller!=null){if(reading&&focusMode){controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);controller.hide(android.view.WindowInsets.Type.systemBars());}else controller.show(android.view.WindowInsets.Type.systemBars());}
+  }else decor.setSystemUiVisibility(reading&&focusMode?android.view.View.SYSTEM_UI_FLAG_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:0);
  }
  private TextView label(String value,int sp){TextView t=new TextView(this);t.setText(value);t.setTextSize(sp);t.setPadding(0,dp(6),0,dp(6));return t;}
  private Button button(int id,Runnable action){Button b=new Button(this);b.setText(id);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());KitUi.secondary(b);return b;}
@@ -61,18 +112,24 @@ public final class MainActivity extends Activity {
   });
  }
  private void render(){
-  scriptEditor=null;prompt=null;promptText=null;play=null;
+  scriptEditor=null;prompt=null;promptText=null;play=null;status=null;
   root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(16),dp(12),dp(16),dp(12));
   if(!reading){TextView heading=label("TeleprompterKit",28);KitUi.title(heading);root.addView(heading);}
   if(!reading){
    ScrollView setup=new ScrollView(this);setup.setFillViewport(true);
    LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);setup.addView(form);
    root.addView(setup,new LinearLayout.LayoutParams(-1,0,1));
+   form.addView(label(titleOf(activeScript),20));
+   form.addView(button(R.string.choose_script,()->chooseScript()));
+   LinearLayout libraryActions=new LinearLayout(this);
+   libraryActions.addView(button(R.string.new_script,()->addScript()),new LinearLayout.LayoutParams(0,-2,1));
+   libraryActions.addView(button(R.string.script_title,()->renameScript()),new LinearLayout.LayoutParams(0,-2,1));form.addView(libraryActions);
    form.addView(label(getString(R.string.script),16));
    scriptEditor=new EditText(this);scriptEditor.setGravity(Gravity.TOP);scriptEditor.setHint(R.string.script);scriptEditor.setMinLines(6);scriptEditor.setMaxLines(12);
    scriptEditor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(30000)});scriptEditor.setText(script);form.addView(scriptEditor);
    Button read=button(R.string.read,()->{save();if(!PromptMath.validScript(script)){scriptEditor.setError(getString(R.string.invalid));return;}reading=true;position=0;render();});KitUi.primary(read);form.addView(read,KitUi.margin(this,-1,-2));
    addSettings(form);
+   form.addView(button(R.string.delete_script,()->deleteScript()));
    form.addView(label(getString(R.string.offline),14));
   }else{
    prompt=new ScrollView(this);prompt.setFillViewport(true);prompt.setBackgroundColor(Color.BLACK);
@@ -81,13 +138,14 @@ public final class MainActivity extends Activity {
    prompt.addView(promptText,new ScrollView.LayoutParams(-1,-2));
    root.addView(prompt,new LinearLayout.LayoutParams(-1,0,1));
    prompt.post(()->{if(prompt!=null)prompt.scrollTo(0,Math.round((float)(position*getResources().getDisplayMetrics().density)));});
-   status=label(getString(R.string.paused),14);root.addView(status);
+   status=label(getString(R.string.paused),14);if(!focusMode)root.addView(status);
    LinearLayout actions=new LinearLayout(this);play=button(R.string.play,()->{if(running)stop();else start();});KitUi.primary(play);actions.addView(play,new LinearLayout.LayoutParams(0,-2,1));
-   actions.addView(button(R.string.reset,()->{stop();position=0;prompt.scrollTo(0,0);}),new LinearLayout.LayoutParams(0,-2,1));
-   actions.addView(button(R.string.edit,()->{stop();reading=false;render();}),new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
-   root.addView(button(R.string.display_settings,()->{stop();ScrollView sc=new ScrollView(this);LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(18),dp(12),dp(18),dp(12));sc.addView(panel);addSettings(panel);new android.app.AlertDialog.Builder(this).setTitle(R.string.display_settings).setView(sc).setPositiveButton(android.R.string.ok,(d,w)->save()).show();}),KitUi.margin(this,-1,-2));
+   if(!focusMode){actions.addView(button(R.string.reset,()->{stop();position=0;prompt.scrollTo(0,0);}),new LinearLayout.LayoutParams(0,-2,1));
+   actions.addView(button(R.string.edit,()->{stop();reading=false;focusMode=false;render();}),new LinearLayout.LayoutParams(0,-2,1));}
+   actions.addView(button(focusMode?R.string.exit_focus:R.string.focus_mode,()->toggleFocus()),new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
+   if(!focusMode)root.addView(button(R.string.display_settings,()->{stop();ScrollView sc=new ScrollView(this);LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(18),dp(12),dp(18),dp(12));sc.addView(panel);addSettings(panel);new android.app.AlertDialog.Builder(this).setTitle(R.string.display_settings).setView(sc).setPositiveButton(android.R.string.ok,(d,w)->save()).show();}),KitUi.margin(this,-1,-2));
   }
-  setContentView(root);SystemInsets.apply(this,root);
+  setContentView(root);SystemInsets.apply(this,root);updateSystemBars();
  }
  private void addSettings(LinearLayout parent){
   slider(parent,R.string.speed,10,180,speed,n->speed=n);
@@ -96,7 +154,8 @@ public final class MainActivity extends Activity {
  }
  private void start(){if(prompt==null)return;position=prompt.getScrollY()/getResources().getDisplayMetrics().density;running=true;last=SystemClock.elapsedRealtime();play.setText(R.string.pause);status.setText(R.string.playing);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);handler.post(tick);}
  private void stop(){running=false;handler.removeCallbacks(tick);getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);if(play!=null)play.setText(R.string.play);if(reading&&status!=null)status.setText(R.string.paused);}
+ @Override public void onBackPressed(){if(reading&&focusMode){toggleFocus();}else if(reading){stop();reading=false;render();}else super.onBackPressed();}
  @Override protected void onPause(){stop();save();super.onPause();}
  @Override protected void onDestroy(){handler.removeCallbacks(tick);super.onDestroy();}
- @Override protected void onSaveInstanceState(Bundle state){if(prompt!=null)position=prompt.getScrollY()/getResources().getDisplayMetrics().density;state.putBoolean("reading",reading);state.putDouble("position",position);save();super.onSaveInstanceState(state);}
+ @Override protected void onSaveInstanceState(Bundle state){if(prompt!=null)position=prompt.getScrollY()/getResources().getDisplayMetrics().density;state.putBoolean("reading",reading);state.putBoolean("focus",focusMode);state.putDouble("position",position);save();super.onSaveInstanceState(state);}
 }
