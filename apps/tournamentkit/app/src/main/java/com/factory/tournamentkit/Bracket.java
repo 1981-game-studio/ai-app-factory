@@ -6,6 +6,7 @@ public final class Bracket {
  private final int size;
  private final int[] leaves, picks;
  private final List<Integer> history=new ArrayList<>();
+ private final Map<Integer,int[]> scores=new HashMap<>();
  public Bracket(List<String> input){
   if(input.size()<2||input.size()>32)throw new IllegalArgumentException();
   Set<String> unique=new HashSet<>();names=new ArrayList<>();
@@ -33,6 +34,11 @@ public final class Bracket {
   int[] c=children(match);if(player!=c[0]&&player!=c[1])throw new IllegalArgumentException();
   picks[match]=player;history.add(match);
  }
- public boolean undo(){if(history.isEmpty())return false;int match=history.remove(history.size()-1);picks[match]=PENDING;return true;}
- public List<int[]> results(){List<int[]> out=new ArrayList<>();for(int m:history)out.add(new int[]{m,picks[m]});return out;}
+ public void score(int match,int left,int right){
+  if(left<0||right<0||left>9999||right>9999||left==right||!ready(match))throw new IllegalArgumentException();
+  int[] c=children(match);select(match,left>right?c[0]:c[1]);scores.put(match,new int[]{left,right});
+ }
+ public int[] matchScore(int match){int[] score=scores.get(match);return score==null?null:score.clone();}
+ public boolean undo(){if(history.isEmpty())return false;int match=history.remove(history.size()-1);picks[match]=PENDING;scores.remove(match);return true;}
+ public List<int[]> results(){List<int[]> out=new ArrayList<>();for(int m:history){int[] score=scores.get(m);out.add(score==null?new int[]{m,picks[m]}:new int[]{m,picks[m],score[0],score[1]});}return out;}
 }

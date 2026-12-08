@@ -20,4 +20,9 @@
 <string name="error">Could not save tournament.</string>
 <string name="progress">Matches completed: %1$d / %2$d</string>
 <string name="select_round">Select round</string>
+<string name="score">Score</string>
+<string name="enter_score">Enter scores</string>
+<string name="invalid_score">Use different scores from 0 to 9999.</string>
+<string name="score_result">Score: %1$d – %2$d</string>
+<string name="bracket_overview">Show or hide bracket overview</string>
 </resources>

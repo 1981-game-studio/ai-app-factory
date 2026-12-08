@@ -20,4 +20,9 @@
 <string name="error">大会を保存できませんでした。</string>
 <string name="progress">終了試合: %1$d / %2$d</string>
 <string name="select_round">ラウンド選択</string>
+<string name="score">得点</string>
+<string name="enter_score">得点を入力</string>
+<string name="invalid_score">0～9999の異なる得点を入力してください。</string>
+<string name="score_result">得点: %1$d – %2$d</string>
+<string name="bracket_overview">対戦表を表示 / 非表示</string>
 </resources>

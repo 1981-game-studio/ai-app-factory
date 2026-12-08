@@ -12,7 +12,7 @@ import java.util.*;
 
 public final class MainActivity extends Activity {
  private Bracket bracket;
- private LinearLayout body;
+ private LinearLayout body,overview;
  private String title="";
  private int selectedRound=0;
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -24,13 +24,13 @@ public final class MainActivity extends Activity {
   ArrayList<String> list=new ArrayList<>();for(int i=0;i<names.length();i++)list.add(names.getString(i));
   Bracket b=new Bracket(list);JSONArray results=d.getJSONArray("results");
   if(results.length()>31)throw new IllegalArgumentException();
-  for(int i=0;i<results.length();i++){JSONArray x=results.getJSONArray(i);b.select(x.getInt(0),x.getInt(1));}
+  for(int i=0;i<results.length();i++){JSONArray x=results.getJSONArray(i);if(x.length()==4){int expected=x.getInt(1);int[] c=b.children(x.getInt(0));if((x.getInt(2)>x.getInt(3)?c[0]:c[1])!=expected)throw new IllegalArgumentException();b.score(x.getInt(0),x.getInt(2),x.getInt(3));}else if(x.length()==2)b.select(x.getInt(0),x.getInt(1));else throw new IllegalArgumentException();}
   String saved=d.optString("title","");if(saved.length()>60)throw new IllegalArgumentException();
   bracket=b;title=saved;
  }catch(Exception e){bracket=null;title="";}}
  private void save(){
   if(bracket==null){getPreferences(MODE_PRIVATE).edit().remove("tournament").apply();return;}
-  try{JSONArray results=new JSONArray();for(int[] x:bracket.results())results.put(new JSONArray().put(x[0]).put(x[1]));
+  try{JSONArray results=new JSONArray();for(int[] x:bracket.results()){JSONArray row=new JSONArray();for(int v:x)row.put(v);results.put(row);}
    JSONObject d=new JSONObject().put("names",new JSONArray(bracket.names())).put("results",results).put("title",title);
    getPreferences(MODE_PRIVATE).edit().putString("tournament",d.toString()).apply();
   }catch(JSONException e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}
@@ -39,6 +39,44 @@ public final class MainActivity extends Activity {
  private Button button(String s,Runnable action){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());KitUi.secondary(b);return b;}
  private EditText field(int hint,int limit,boolean multi){EditText e=new EditText(this);e.setHint(hint);e.setContentDescription(getString(hint));e.setInputType(InputType.TYPE_CLASS_TEXT|(multi?InputType.TYPE_TEXT_FLAG_MULTI_LINE:0));e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});if(multi)e.setMinLines(6);body.addView(e);return e;}
  private String player(int i,List<String> names){return i==Bracket.BYE?getString(R.string.bye):i==Bracket.PENDING?getString(R.string.pending):names.get(i);}
+ private void afterResult(int totalRounds){
+  int first=bracket.size()>>(selectedRound+1);boolean ready=false;
+  for(int node=first;node<first*2;node++)if(bracket.ready(node))ready=true;
+  if(!ready&&selectedRound<totalRounds-1)selectedRound++;save();render();
+ }
+ private void enterScore(int match,int totalRounds){
+  int[] players=bracket.children(match);List<String> names=bracket.names();
+  LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(20),dp(12),dp(20),dp(12));
+  EditText[] fields=new EditText[2];for(int i=0;i<2;i++){
+   TextView name=new TextView(this);name.setText(names.get(players[i]));panel.addView(name);
+   EditText value=new EditText(this);value.setInputType(InputType.TYPE_CLASS_NUMBER);value.setHint(R.string.score);value.setContentDescription(names.get(players[i])+" "+getString(R.string.score));value.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});panel.addView(value);fields[i]=value;
+  }
+  AlertDialog d=new AlertDialog.Builder(this).setTitle(R.string.enter_score).setView(panel).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,null).create();
+  d.setOnShowListener(dialog->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+    try{int a=Integer.parseInt(fields[0].getText().toString()),b=Integer.parseInt(fields[1].getText().toString());bracket.score(match,a,b);d.dismiss();afterResult(totalRounds);}
+    catch(RuntimeException ex){fields[1].setError(getString(R.string.invalid_score));}
+  }));d.show();
+ }
+ private void showBracket(){
+  HorizontalScrollView horizontal=new HorizontalScrollView(this);horizontal.setFillViewport(false);
+  LinearLayout columns=new LinearLayout(this);columns.setOrientation(LinearLayout.HORIZONTAL);
+  int rounds=Integer.numberOfTrailingZeros(bracket.size());List<String> names=bracket.names();
+  for(int round=0;round<rounds;round++){
+   LinearLayout column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
+   LinearLayout.LayoutParams colParams=new LinearLayout.LayoutParams(dp(208),-2);colParams.setMarginEnd(dp(12));columns.addView(column,colParams);
+   TextView head=new TextView(this);head.setText(round==rounds-1?getString(R.string.final_round):getString(R.string.round,round+1));head.setTextSize(17);KitUi.title(head);column.addView(head,new LinearLayout.LayoutParams(-1,dp(40)));
+   int start=bracket.size()>>(round+1);int pitch=72*(1<<round);
+   for(int m=start;m<2*start;m++){
+    int[] c=bracket.children(m);int winner=bracket.winner(m);int[] score=bracket.matchScore(m);
+    String a=player(c[0],names),b=player(c[1],names);
+    if(winner>=0&&winner==c[0])a="✓ "+a;if(winner>=0&&winner==c[1])b="✓ "+b;
+    if(score!=null){a+="  "+score[0];b+="  "+score[1];}
+    TextView card=new TextView(this);card.setText(a+"\n"+b);card.setTextSize(14);card.setMaxLines(2);card.setEllipsize(android.text.TextUtils.TruncateAt.END);card.setGravity(android.view.Gravity.CENTER_VERTICAL);KitUi.tile(card);
+    LinearLayout.LayoutParams cardParams=new LinearLayout.LayoutParams(-1,dp(64));int gap=(pitch-64)/2;cardParams.topMargin=dp(gap);cardParams.bottomMargin=dp(pitch-64-gap);column.addView(card,cardParams);
+   }
+  }
+  horizontal.addView(columns);body.addView(horizontal);
+ }
  private void render(){
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(18),dp(18),dp(18),dp(28));scroll.addView(body);
   label("TournamentKit",30).setTypeface(null,Typeface.BOLD);
@@ -54,6 +92,8 @@ public final class MainActivity extends Activity {
   }else{
    List<String> names=bracket.names();if(!title.isEmpty())label(title,24);label(getString(R.string.count,names.size()),16);
    int champion=bracket.winner(1);if(champion>=0){TextView t=label(getString(R.string.champion,names.get(champion)),28);KitUi.hero(t);}
+   body.addView(button(getString(R.string.bracket_overview),()->{if(overview!=null){overview.setVisibility(overview.getVisibility()==android.view.View.VISIBLE?android.view.View.GONE:android.view.View.VISIBLE);}}));
+   LinearLayout savedBody=body;overview=new LinearLayout(this);overview.setOrientation(LinearLayout.VERTICAL);body.addView(overview);body=overview;showBracket();body=savedBody;overview.setVisibility(android.view.View.GONE);
    int totalRounds=Integer.numberOfTrailingZeros(bracket.size());
    selectedRound=Math.max(0,Math.min(selectedRound,totalRounds-1));
    ProgressBar progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(names.size()-1);progress.setProgress(bracket.results().size());progress.setContentDescription(getString(R.string.progress,bracket.results().size(),names.size()-1));body.addView(progress);label(getString(R.string.progress,bracket.results().size(),names.size()-1),14);
@@ -69,9 +109,11 @@ public final class MainActivity extends Activity {
      label(getString(R.string.match,m-start+1),14);
      LinearLayout row=new LinearLayout(this);
      for(int i=0;i<2;i++){final int who=c[i];String name=player(who,names);if(who>=0&&who==winner)name="✓ "+name;
-      Button b=button(name,()->{bracket.select(match,who);int first=bracket.size()>>(selectedRound+1);boolean ready=false;for(int node=first;node<first*2;node++)if(bracket.ready(node))ready=true;if(!ready&&selectedRound<totalRounds-1)selectedRound++;save();render();});b.setEnabled(bracket.ready(match)&&who>=0);if(who>=0&&who==winner){KitUi.tile(b);}
+      Button b=button(name,()->{bracket.select(match,who);afterResult(totalRounds);});b.setEnabled(bracket.ready(match)&&who>=0);if(who>=0&&who==winner){KitUi.tile(b);}
       b.setContentDescription(getString(R.string.choose,player(who,names)));row.addView(b,new LinearLayout.LayoutParams(0,-2,1));
      }body.addView(row);
+     int[] score=bracket.matchScore(match);if(score!=null)label(getString(R.string.score_result,score[0],score[1]),16);
+     if(bracket.ready(match))body.addView(button(getString(R.string.enter_score),()->enterScore(match,totalRounds)));
     }
    }
    Button undo=button(getString(R.string.undo),()->{bracket.undo();selectedRound=0;save();render();});undo.setEnabled(!bracket.results().isEmpty());body.addView(undo);
