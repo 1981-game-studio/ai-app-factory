@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
  }
  private TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setPadding(0,dp(6),0,dp(6));body.addView(t);return t;}
  private Button button(String s,Runnable action){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());KitUi.secondary(b);return b;}
- private EditText field(int hint,int limit,boolean multi){EditText e=new EditText(this);e.setHint(hint);e.setContentDescription(getString(hint));e.setInputType(InputType.TYPE_CLASS_TEXT|(multi?InputType.TYPE_TEXT_FLAG_MULTI_LINE:0));e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});if(multi)e.setMinLines(6);body.addView(e);return e;}
+ private EditText field(int hint,int limit,boolean multi){EditText e=new EditText(this);e.setHint(hint);e.setContentDescription(getString(hint));e.setInputType(InputType.TYPE_CLASS_TEXT|(multi?InputType.TYPE_TEXT_FLAG_MULTI_LINE:0));e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});if(multi)e.setMinLines(6);KitUi.field(e);body.addView(e,KitUi.margin(this,-1,-2));return e;}
  private String player(int i,List<String> names){return i==Bracket.BYE?getString(R.string.bye):i==Bracket.PENDING?getString(R.string.pending):names.get(i);}
  private void afterResult(int totalRounds){
   int first=bracket.size()>>(selectedRound+1);boolean ready=false;
@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
   LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(20),dp(12),dp(20),dp(12));
   EditText[] fields=new EditText[2];for(int i=0;i<2;i++){
    TextView name=new TextView(this);name.setText(names.get(players[i]));panel.addView(name);
-   EditText value=new EditText(this);value.setInputType(InputType.TYPE_CLASS_NUMBER);value.setHint(R.string.score);value.setContentDescription(names.get(players[i])+" "+getString(R.string.score));value.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});panel.addView(value);fields[i]=value;
+   EditText value=new EditText(this);value.setInputType(InputType.TYPE_CLASS_NUMBER);value.setHint(R.string.score);value.setContentDescription(names.get(players[i])+" "+getString(R.string.score));value.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});KitUi.field(value);panel.addView(value,KitUi.margin(this,-1,-2));fields[i]=value;
   }
   AlertDialog d=new AlertDialog.Builder(this).setTitle(R.string.enter_score).setView(panel).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,null).create();
   d.setOnShowListener(dialog->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -79,16 +79,16 @@ public final class MainActivity extends Activity {
  }
  private void render(){
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(18),dp(18),dp(18),dp(28));scroll.addView(body);
-  label("TournamentKit",30).setTypeface(null,Typeface.BOLD);
+  body.addView(KitUi.header(this,getString(R.string.new_title)),KitUi.margin(this,-1,-2));
   if(bracket==null){
    label(getString(R.string.new_title),20);EditText event=field(R.string.event,60,false),entry=field(R.string.names,1400,true);
    Switch shuffle=new Switch(this);shuffle.setText(R.string.shuffle);body.addView(shuffle);
-   body.addView(button(getString(R.string.create),()->{
+   Button create=button(getString(R.string.create),()->{
     List<String> names=new ArrayList<>();for(String line:entry.getText().toString().split("\\n")){String n=line.trim();if(!n.isEmpty())names.add(n);}
     if(shuffle.isChecked())Collections.shuffle(names);
     try{bracket=new Bracket(names);selectedRound=0;title=event.getText().toString().trim();save();render();}
     catch(IllegalArgumentException e){entry.setError(getString(R.string.invalid));}
-   }));
+   });KitUi.primary(create);body.addView(create,KitUi.margin(this,-1,-2));
   }else{
    List<String> names=bracket.names();if(!title.isEmpty())label(title,24);label(getString(R.string.count,names.size()),16);
    int champion=bracket.winner(1);if(champion>=0){TextView t=label(getString(R.string.champion,names.get(champion)),28);KitUi.hero(t);}

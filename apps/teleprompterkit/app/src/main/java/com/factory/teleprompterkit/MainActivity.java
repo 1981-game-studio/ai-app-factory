@@ -81,7 +81,7 @@ public final class MainActivity extends Activity {
   save();library.add(entry("",""));scriptEditor=null;readScript(library.size()-1);save();render();
  }
  private void renameScript(){
-  EditText input=new EditText(this);input.setSingleLine(true);input.setHint(R.string.script_title);input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(60)});input.setText(scriptTitle);
+  EditText input=new EditText(this);input.setSingleLine(true);input.setHint(R.string.script_title);input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(60)});input.setText(scriptTitle);KitUi.field(input);
   new android.app.AlertDialog.Builder(this).setTitle(R.string.script_title).setView(input).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(dialog,which)->{scriptTitle=input.getText().toString().trim();save();render();}).show();
  }
  private void deleteScript(){
@@ -114,19 +114,19 @@ public final class MainActivity extends Activity {
  private void render(){
   scriptEditor=null;prompt=null;promptText=null;play=null;status=null;
   root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(16),dp(12),dp(16),dp(12));
-  if(!reading){TextView heading=label("TeleprompterKit",28);KitUi.title(heading);root.addView(heading);}
+  if(!reading)root.addView(KitUi.header(this,getString(R.string.offline)),KitUi.margin(this,-1,-2));
   if(!reading){
    ScrollView setup=new ScrollView(this);setup.setFillViewport(true);
    LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);setup.addView(form);
    root.addView(setup,new LinearLayout.LayoutParams(-1,0,1));
-   form.addView(label(titleOf(activeScript),20));
+   TextView currentScript=label(titleOf(activeScript),20);KitUi.tile(currentScript);form.addView(currentScript,KitUi.margin(this,-1,-2));
    form.addView(button(R.string.choose_script,()->chooseScript()));
    LinearLayout libraryActions=new LinearLayout(this);
    libraryActions.addView(button(R.string.new_script,()->addScript()),new LinearLayout.LayoutParams(0,-2,1));
    libraryActions.addView(button(R.string.script_title,()->renameScript()),new LinearLayout.LayoutParams(0,-2,1));form.addView(libraryActions);
    form.addView(label(getString(R.string.script),16));
    scriptEditor=new EditText(this);scriptEditor.setGravity(Gravity.TOP);scriptEditor.setHint(R.string.script);scriptEditor.setMinLines(6);scriptEditor.setMaxLines(12);
-   scriptEditor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(30000)});scriptEditor.setText(script);form.addView(scriptEditor);
+   scriptEditor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(30000)});scriptEditor.setText(script);KitUi.field(scriptEditor);form.addView(scriptEditor,KitUi.margin(this,-1,-2));
    Button read=button(R.string.read,()->{save();if(!PromptMath.validScript(script)){scriptEditor.setError(getString(R.string.invalid));return;}reading=true;position=0;render();});KitUi.primary(read);form.addView(read,KitUi.margin(this,-1,-2));
    addSettings(form);
    form.addView(button(R.string.delete_script,()->deleteScript()));

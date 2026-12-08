@@ -85,8 +85,7 @@ public final class MainActivity extends Activity {
     private void render(){
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(16),dp(18),dp(16),dp(24));scroll.addView(body);
-        TextView title=text("ShiftKit",32);title.setTypeface(null,Typeface.BOLD);body.addView(title);
-        body.addView(text(getString(R.string.subtitle),16));
+        body.addView(KitUi.header(this,getString(R.string.subtitle)),KitUi.margin(this,-1,-2));
         TextView current=text(date(LocalDate.now())+" · "+shiftName(effective(LocalDate.now())),20);KitUi.hero(current);body.addView(current,KitUi.margin(this,-1,-2));
         LinearLayout nav=row();
         Button prev=button("‹",()->{month=month.minusMonths(1);render();});
@@ -143,7 +142,7 @@ public final class MainActivity extends Activity {
     private void editCycle(){
         LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setPadding(dp(20),dp(10),dp(20),0);
         layout.addView(text(getString(R.string.explanation),15));
-        EditText e=new EditText(this);e.setText(cycle);e.setSingleLine(true);e.setContentDescription(getString(R.string.change_cycle));e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(180)});layout.addView(e);
+        EditText e=new EditText(this);e.setText(cycle);e.setSingleLine(true);e.setContentDescription(getString(R.string.change_cycle));e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(180)});KitUi.field(e);layout.addView(e);
         AlertDialog d=new AlertDialog.Builder(this).setTitle(R.string.change_cycle).setView(layout)
             .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,null).create();
         d.setOnShowListener(x->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{

@@ -134,7 +134,7 @@ public final class MainActivity extends Activity {
     }
     private EditText field(int id,int max,int type) {
         EditText e=new EditText(this); e.setHint(id); e.setContentDescription(getString(id)); e.setInputType(type);
-        e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)}); return e;
+        e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)}); KitUi.field(e); return e;
     }
     private Spinner spinner(String[] values) {
         Spinner s=new Spinner(this);
@@ -145,7 +145,7 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
         body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(20),dp(18),dp(20),dp(28)); scroll.addView(body);
-        KitUi.title(label("SplitKit",32)); label(getString(R.string.subtitle),16);
+        body.addView(KitUi.header(this,getString(R.string.subtitle)),KitUi.margin(this,-1,-2));
         if(!groups.isEmpty())button(R.string.choose_group,()->chooseGroup());
         if(names.isEmpty()) {
             heading(R.string.group);

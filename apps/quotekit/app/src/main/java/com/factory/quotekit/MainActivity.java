@@ -76,13 +76,13 @@ public final class MainActivity extends Activity{
  }
  private TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setPadding(0,dp(6),0,dp(6));body.addView(t,KitUi.margin(this,-1,-2));return t;}
  private Button button(int id,Runnable action){Button b=new Button(this);b.setText(id);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());KitUi.secondary(b);body.addView(b,KitUi.margin(this,-1,-2));return b;}
- private EditText field(int hint,int limit,int type){EditText e=new EditText(this);e.setHint(hint);e.setContentDescription(getString(hint));e.setSingleLine(true);e.setInputType(type);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});return e;}
+ private EditText field(int hint,int limit,int type){EditText e=new EditText(this);e.setHint(hint);e.setContentDescription(getString(hint));e.setSingleLine(true);e.setInputType(type);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});KitUi.field(e);return e;}
  private Spinner spinner(String[] values){Spinner s=new Spinner(this);ArrayAdapter<String>a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,values);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);return s;}
  private void render(){
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(20),dp(16),dp(20),dp(24));scroll.addView(body);
-  KitUi.title(label("QuoteKit",30));button(R.string.history,()->showHistory());label(getString(R.string.title),20);
-  company=field(R.string.company,80,InputType.TYPE_CLASS_TEXT);company.setText(companyName);body.addView(company);
-  customer=field(R.string.customer,80,InputType.TYPE_CLASS_TEXT);customer.setText(customerName);body.addView(customer);
+  body.addView(KitUi.header(this,getString(R.string.title)),KitUi.margin(this,-1,-2));button(R.string.history,()->showHistory());
+  company=field(R.string.company,80,InputType.TYPE_CLASS_TEXT);company.setText(companyName);body.addView(company,KitUi.margin(this,-1,-2));
+  customer=field(R.string.customer,80,InputType.TYPE_CLASS_TEXT);customer.setText(customerName);body.addView(customer,KitUi.margin(this,-1,-2));
   label(getString(R.string.currency),16);currency=spinner(currencies);currency.setSelection(currencyIndex);currency.setEnabled(items.isEmpty());body.addView(currency);
   if(!items.isEmpty())label(getString(R.string.locked),14);
   label(getString(R.string.tax),16);String[] rates=new String[101];for(int i=0;i<=100;i++)rates[i]=i+"%";tax=spinner(rates);tax.setSelection(taxRate);body.addView(tax);
