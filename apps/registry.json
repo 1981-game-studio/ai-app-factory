@@ -1035,6 +1035,43 @@
         "dataCollected": [],
         "notes": "Draft customer and item information stays in private preferences; PDF is written only to a user-selected document URI. No network, ads or analytics."
       }
+    },
+    {
+      "appId": "tournamentkit",
+      "appName": "TournamentKit",
+      "description": "Offline single-elimination tournament bracket with automatic byes and winner progression.",
+      "platform": "android",
+      "applicationId": "com.factory.tournamentkit",
+      "versionName": "1.0.0",
+      "versionCode": 1,
+      "category": "sports",
+      "status": "development",
+      "supportedLanguages": [
+        "ko",
+        "en",
+        "ja"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false
+      },
+      "buildConfiguration": {
+        "path": "apps/tournamentkit",
+        "testFile": "test.mjs",
+        "sharedPackages": [
+          "core",
+          "ui"
+        ]
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Tournament names and results remain in private local preferences. No network, accounts, ads, analytics or external sharing."
+      }
     }
   ]
 }

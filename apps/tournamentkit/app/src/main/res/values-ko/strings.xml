@@ -1,0 +1,23 @@
+<resources>
+<string name="app_name">TournamentKit</string>
+<string name="new_title">새 싱글 엘리미네이션 대회</string>
+<string name="event">대회 이름 (선택)</string>
+<string name="names">한 줄에 한 명씩 입력 (2~32명)</string>
+<string name="shuffle">참가자 무작위 배치</string>
+<string name="create">대진표 만들기</string>
+<string name="invalid">40자 이하의 서로 다른 이름을 2~32개 입력하세요.</string>
+<string name="count">참가자 %1$d명</string>
+<string name="champion">우승: %1$s</string>
+<string name="round">%1$d라운드</string>
+<string name="final_round">결승</string>
+<string name="match">경기 %1$d</string>
+<string name="choose">%1$s 승리 선택</string>
+<string name="bye">부전승</string>
+<string name="pending">진출 대기</string>
+<string name="undo">직전 결과 취소</string>
+<string name="reset">대회 초기화</string>
+<string name="confirm_reset">대회와 모든 결과를 삭제할까요?</string>
+<string name="error">대회를 저장하지 못했습니다.</string>
+<string name="progress">완료 경기: %1$d / %2$d</string>
+<string name="select_round">라운드 선택</string>
+</resources>

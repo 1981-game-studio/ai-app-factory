@@ -1,0 +1,23 @@
+<resources>
+<string name="app_name">TournamentKit</string>
+<string name="new_title">New single-elimination tournament</string>
+<string name="event">Tournament name (optional)</string>
+<string name="names">One participant per line (2–32)</string>
+<string name="shuffle">Shuffle participants</string>
+<string name="create">Create bracket</string>
+<string name="invalid">Enter 2–32 unique names, each up to 40 characters.</string>
+<string name="count">%1$d participants</string>
+<string name="champion">Champion: %1$s</string>
+<string name="round">Round %1$d</string>
+<string name="final_round">Final</string>
+<string name="match">Match %1$d</string>
+<string name="choose">Choose %1$s as winner</string>
+<string name="bye">Bye</string>
+<string name="pending">Pending</string>
+<string name="undo">Undo last result</string>
+<string name="reset">Reset tournament</string>
+<string name="confirm_reset">Delete the tournament and results?</string>
+<string name="error">Could not save tournament.</string>
+<string name="progress">Matches completed: %1$d / %2$d</string>
+<string name="select_round">Select round</string>
+</resources>
