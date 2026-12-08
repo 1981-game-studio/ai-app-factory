@@ -24,4 +24,10 @@
     <string name="note">メモ (任意)</string>
     <string name="invalid_amount">通貨の小数桁に合った正の金額を入力してください。</string>
     <string name="save_error">グループを保存できませんでした。</string>
+    <string name="group_number">グループ %1$d</string>
+    <string name="choose_group">グループを選択</string>
+    <string name="group_title">グループ名 (任意)</string>
+    <string name="group_limit">最大50グループです。</string>
+    <string name="new_group">新しいグループ</string>
+    <string name="share_result">精算結果を共有</string>
 </resources>

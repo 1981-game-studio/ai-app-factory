@@ -24,4 +24,10 @@
     <string name="note">Description (optional)</string>
     <string name="invalid_amount">Enter a positive amount within the limit, using the selected currency precision.</string>
     <string name="save_error">Could not save group.</string>
+    <string name="group_number">Group %1$d</string>
+    <string name="choose_group">Switch group</string>
+    <string name="group_title">Group name (optional)</string>
+    <string name="group_limit">Maximum 50 groups.</string>
+    <string name="new_group">New group</string>
+    <string name="share_result">Share settlement</string>
 </resources>

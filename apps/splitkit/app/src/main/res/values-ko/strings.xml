@@ -24,4 +24,10 @@
     <string name="note">메모 (선택)</string>
     <string name="invalid_amount">선택한 통화 단위에 맞는 양수 금액을 입력하세요.</string>
     <string name="save_error">모임을 저장하지 못했습니다.</string>
+    <string name="group_number">모임 %1$d</string>
+    <string name="choose_group">모임 선택</string>
+    <string name="group_title">모임 이름 (선택)</string>
+    <string name="group_limit">최대 50개 모임입니다.</string>
+    <string name="new_group">새 모임</string>
+    <string name="share_result">정산 결과 공유</string>
 </resources>

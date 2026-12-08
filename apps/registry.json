@@ -922,7 +922,7 @@
       "privacyPolicyUrl": null,
       "privacy": {
         "dataCollected": [],
-        "notes": "Expense names and amounts stay in private local preferences. No network, advertising, analytics, or automatic external sharing. User can reset the group."
+        "notes": "Group names, participants and amounts stay in private local preferences. Settlement text is shared only after preview and explicit user selection of a destination. No network, advertising or analytics."
       }
     },
     {

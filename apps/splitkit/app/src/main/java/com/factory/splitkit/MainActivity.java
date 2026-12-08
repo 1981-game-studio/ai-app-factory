@@ -18,6 +18,10 @@ public final class MainActivity extends Activity {
     private final List<Settlement.Expense> expenses = new ArrayList<>();
     private final List<String> notes = new ArrayList<>();
     private LinearLayout body;
+    private final List<JSONObject> groups = new ArrayList<>();
+    private int active=-1;
+    private String groupTitle="";
+    private static final int MAX_GROUPS=50;
     private int currency = 0;
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     private int digits() { return currency == 1 || currency == 2 ? 2 : 0; }
@@ -30,11 +34,27 @@ public final class MainActivity extends Activity {
         render();
     }
     private void load() {
-        names.clear(); expenses.clear(); notes.clear();
+        android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
         try {
-            String raw = getPreferences(MODE_PRIVATE).getString("group", "");
-            if (raw.isEmpty()) return;
-            JSONObject data = new JSONObject(raw);
+            if(prefs.contains("groups_v2")){
+                JSONArray all=new JSONArray(prefs.getString("groups_v2","[]"));
+                if(all.length()>MAX_GROUPS)throw new IllegalArgumentException();
+                for(int i=0;i<all.length();i++)groups.add(all.getJSONObject(i));
+                active=prefs.getInt("active_group",-1);
+            }else{
+                String raw=prefs.getString("group","");
+                if(!raw.isEmpty()){groups.add(new JSONObject(raw));active=0;}
+            }
+            if(active>=0&&active<groups.size())readGroup(groups.get(active));
+            else active=-1;
+        }catch(Exception ex){clearCurrent();active=-1;Toast.makeText(this,R.string.save_error,Toast.LENGTH_LONG).show();}
+    }
+    private void clearCurrent(){names.clear();expenses.clear();notes.clear();groupTitle="";currency=0;}
+    private void readGroup(JSONObject data){
+        clearCurrent();
+        try {
+            groupTitle=data.optString("title","");
+            if(groupTitle.length()>60)throw new IllegalArgumentException();
             int c = data.getInt("currency");
             if (c < 0 || c >= currencies.length) throw new IllegalArgumentException();
             JSONArray n = data.getJSONArray("names"), e = data.getJSONArray("expenses");
@@ -53,19 +73,54 @@ public final class MainActivity extends Activity {
             }
             Settlement.balances(names.size(),expenses);
             currency=c;
-        } catch(Exception ex) { names.clear(); expenses.clear(); notes.clear(); currency=0; }
+        } catch(Exception ex) { clearCurrent(); throw new IllegalArgumentException("Invalid saved group",ex); }
+    }
+    private void persistGroups(){
+        getPreferences(MODE_PRIVATE).edit().putString("groups_v2",new JSONArray(groups).toString())
+            .putInt("active_group",active).remove("group").apply();
     }
     private void save() {
         try {
-            JSONObject data=new JSONObject(); data.put("currency",currency); data.put("names",new JSONArray(names));
+            JSONObject data=new JSONObject(); data.put("title",groupTitle);data.put("currency",currency); data.put("names",new JSONArray(names));
             JSONArray arr=new JSONArray();
             for(int i=0;i<expenses.size();i++) {
                 Settlement.Expense e=expenses.get(i);
                 arr.put(new JSONObject().put("payer",e.payer()).put("amount",e.amount()).put("note",notes.get(i)));
             }
             data.put("expenses",arr);
-            getPreferences(MODE_PRIVATE).edit().putString("group",data.toString()).apply();
+            if(active<0){if(groups.size()>=MAX_GROUPS)throw new JSONException("Group limit");groups.add(data);active=groups.size()-1;}
+            else groups.set(active,data);
+            persistGroups();
         } catch(JSONException ex) { Toast.makeText(this,R.string.save_error,Toast.LENGTH_LONG).show(); }
+    }
+    private String displayTitle(JSONObject data,int index){
+        String title=data.optString("title","").trim();return title.isEmpty()?getString(R.string.group_number,index+1):title;
+    }
+    private void chooseGroup(){
+        String[] labels=new String[groups.size()];
+        for(int i=0;i<groups.size();i++)labels[i]=displayTitle(groups.get(i),i);
+        new AlertDialog.Builder(this).setTitle(R.string.choose_group).setItems(labels,(d,index)->{
+            try{readGroup(groups.get(index));active=index;persistGroups();render();}
+            catch(IllegalArgumentException ex){active=-1;render();Toast.makeText(this,R.string.save_error,Toast.LENGTH_LONG).show();}
+        }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+    private void newGroup(){
+        if(groups.size()>=MAX_GROUPS){Toast.makeText(this,R.string.group_limit,Toast.LENGTH_LONG).show();return;}
+        clearCurrent();active=-1;persistGroups();render();
+    }
+    private void shareSettlement(){
+        StringBuilder out=new StringBuilder("SplitKit · ").append(displayTitle(groups.get(active),active)).append('\n');
+        long total=0;for(Settlement.Expense e:expenses)total+=e.amount();
+        out.append(getString(R.string.total)).append(": ").append(money(total)).append("\n\n").append(getString(R.string.settlement)).append('\n');
+        List<Settlement.Transfer> transfers=Settlement.settle(names.size(),expenses);
+        if(transfers.isEmpty())out.append(getString(R.string.settled));
+        for(Settlement.Transfer t:transfers)out.append(names.get(t.from())).append(" → ").append(names.get(t.to())).append(": ").append(money(t.amount())).append('\n');
+        String message=out.toString();
+        new AlertDialog.Builder(this).setTitle(R.string.share_result).setMessage(message)
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.share_result,(d,w)->{
+                android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,message);
+                startActivity(android.content.Intent.createChooser(intent,getString(R.string.share_result)));
+            }).show();
     }
     private TextView label(String s,int size) {
         TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setPadding(0,dp(6),0,dp(6)); body.addView(t,KitUi.margin(this,-1,-2)); return t;
@@ -91,8 +146,11 @@ public final class MainActivity extends Activity {
         body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(20),dp(18),dp(20),dp(28)); scroll.addView(body);
         KitUi.title(label("SplitKit",32)); label(getString(R.string.subtitle),16);
+        if(!groups.isEmpty())button(R.string.choose_group,()->chooseGroup());
         if(names.isEmpty()) {
-            heading(R.string.group); label(getString(R.string.names_hint),14);
+            heading(R.string.group);
+            EditText title=field(R.string.group_title,60,InputType.TYPE_CLASS_TEXT);title.setSingleLine(true);body.addView(title);
+            label(getString(R.string.names_hint),14);
             EditText input=field(R.string.names_hint,850,InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
             input.setMinLines(4); body.addView(input);
             label(getString(R.string.currency),16); Spinner cur=spinner(currencies); body.addView(cur);
@@ -104,9 +162,11 @@ public final class MainActivity extends Activity {
                     proposed.add(n);
                 }
                 if(proposed.size()<2||proposed.size()>20){input.setError(getString(R.string.invalid_names));return;}
-                names.addAll(proposed); currency=cur.getSelectedItemPosition(); save(); render();
+                if(groups.size()>=MAX_GROUPS){Toast.makeText(this,R.string.group_limit,Toast.LENGTH_LONG).show();return;}
+                groupTitle=title.getText().toString().trim();names.addAll(proposed); currency=cur.getSelectedItemPosition(); save(); render();
             }));
         } else {
+            KitUi.title(label(displayTitle(groups.get(active),active),23));button(R.string.new_group,()->newGroup());
             long total=0; for(Settlement.Expense e:expenses)total+=e.amount();
             label(getString(R.string.group_summary,names.size(),currencies[currency]),16);
             heading(R.string.total); KitUi.hero(label(money(total),32));
@@ -116,6 +176,7 @@ public final class MainActivity extends Activity {
             if(transfers.isEmpty())label(getString(R.string.settled),17);
             for(Settlement.Transfer t:transfers)KitUi.tile(label(names.get(t.from())+" → "+names.get(t.to())+"\n"+money(t.amount()),19));
             label(getString(R.string.rounding),14);
+            button(R.string.share_result,()->shareSettlement());
             heading(R.string.expenses);
             if(expenses.isEmpty()) label(getString(R.string.empty),16);
             for(int i=0;i<expenses.size();i++){
@@ -129,7 +190,7 @@ public final class MainActivity extends Activity {
                 LinearLayout.LayoutParams action=new LinearLayout.LayoutParams(-2,-2);action.setMarginStart(dp(8));row.addView(delete,action);body.addView(row,KitUi.margin(this,-1,-2));
             }
             button(R.string.reset,()->new AlertDialog.Builder(this).setMessage(R.string.confirm_reset)
-                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{names.clear();expenses.clear();notes.clear();getPreferences(MODE_PRIVATE).edit().remove("group").apply();render();}).show());
+                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{groups.remove(active);clearCurrent();active=-1;persistGroups();render();}).show());
         }
         setContentView(scroll); SystemInsets.apply(this,body);
     }
