@@ -1,0 +1,27 @@
+<resources>
+<string name="app_name">QuoteKit</string>
+<string name="title">Quotation</string>
+<string name="company">Supplier</string>
+<string name="customer">Customer</string>
+<string name="currency">Currency</string>
+<string name="locked">Currency is locked while items exist.</string>
+<string name="tax">Tax rate</string>
+<string name="items">Line items</string>
+<string name="empty">Add at least one item.</string>
+<string name="delete">Delete item</string>
+<string name="confirm_delete">Delete this item?</string>
+<string name="add">Add item</string>
+<string name="subtotal">Subtotal: %1$s</string>
+<string name="tax_value">Tax: %1$s</string>
+<string name="total">Total: %1$s</string>
+<string name="export">Save PDF</string>
+<string name="reset">Reset draft</string>
+<string name="confirm_reset">Delete the entire draft?</string>
+<string name="limit">Maximum 100 items.</string>
+<string name="item">Item description</string>
+<string name="qty">Quantity</string>
+<string name="unit">Unit price</string>
+<string name="invalid">Check this value.</string>
+<string name="saved">PDF saved.</string>
+<string name="error">Operation failed.</string>
+</resources>

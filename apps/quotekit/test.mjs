@@ -1,0 +1,2 @@
+import {execFileSync} from 'node:child_process';import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'quotekit-'));try{execFileSync('javac',['-encoding','UTF-8','-d',dir,'app/src/main/java/com/factory/quotekit/QuoteMath.java','test/QuoteMathTest.java'],{stdio:'inherit'});execFileSync('java',['-cp',dir,'QuoteMathTest'],{stdio:'inherit'});}finally{rmSync(dir,{recursive:true,force:true});}

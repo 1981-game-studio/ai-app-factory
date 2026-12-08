@@ -998,6 +998,43 @@
         "dataCollected": [],
         "notes": "Script and display settings remain in private local preferences. No camera, microphone, network, analytics, or advertising."
       }
+    },
+    {
+      "appId": "quotekit",
+      "appName": "QuoteKit",
+      "description": "Offline quotation drafts, line item totals and paginated PDF export.",
+      "platform": "android",
+      "applicationId": "com.factory.quotekit",
+      "versionName": "1.0.0",
+      "versionCode": 1,
+      "category": "business",
+      "status": "development",
+      "supportedLanguages": [
+        "ko",
+        "en",
+        "ja"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false
+      },
+      "buildConfiguration": {
+        "path": "apps/quotekit",
+        "testFile": "test.mjs",
+        "sharedPackages": [
+          "core",
+          "ui"
+        ]
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Draft customer and item information stays in private preferences; PDF is written only to a user-selected document URI. No network, ads or analytics."
+      }
     }
   ]
 }
