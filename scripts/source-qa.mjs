@@ -46,6 +46,15 @@ for (const id of ids) {
     const manifest = read(main + 'AndroidManifest.xml');
     requireCheck(!/<uses-permission(?:-sdk-\d+)?\b/.test(manifest), 'manifest declares a permission');
     requireCheck(/android:allowBackup="false"/.test(manifest), 'backup not disabled');
+    requireCheck(/android:icon="@mipmap\/ic_launcher"/.test(manifest), 'adaptive launcher icon not configured');
+    const adaptive = read(main + 'res/mipmap-anydpi-v26/ic_launcher.xml');
+    requireCheck(/<adaptive-icon\b/.test(adaptive) && /<background\s+android:drawable="@drawable\/ic_launcher_background"/.test(adaptive) &&
+      /<foreground\s+android:drawable="@drawable\/ic_launcher_foreground"/.test(adaptive), 'adaptive icon layers missing');
+    for (const name of ['ic_launcher','ic_launcher_background','ic_launcher_foreground']) {
+      const xml = read(main + 'res/drawable/' + name + '.xml');
+      requireCheck(/<vector\b/.test(xml) && /android:viewportWidth="108"/.test(xml) &&
+        /android:viewportHeight="108"/.test(xml) && /android:pathData=/.test(xml), 'invalid icon source: ' + name);
+    }
     const javaPath = main + 'java/' + app.applicationId.replaceAll('.', '/') + '/';
     const code = read(javaPath + 'MainActivity.java');
     const expected = stringKeys(read(main + 'res/values/strings.xml'));
