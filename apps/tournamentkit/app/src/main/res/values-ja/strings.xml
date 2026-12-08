@@ -1,0 +1,21 @@
+<resources>
+<string name="app_name">TournamentKit</string>
+<string name="new_title">新しい勝ち抜き戦</string>
+<string name="event">大会名 (任意)</string>
+<string name="names">1行に1人入力 (2～32人)</string>
+<string name="shuffle">参加者をシャッフル</string>
+<string name="create">対戦表を作成</string>
+<string name="invalid">40文字以内の異なる名前を2～32件入力してください。</string>
+<string name="count">参加者 %1$d人</string>
+<string name="champion">優勝: %1$s</string>
+<string name="round">第%1$dラウンド</string>
+<string name="final_round">決勝</string>
+<string name="match">第%1$d試合</string>
+<string name="choose">%1$sを勝者に選択</string>
+<string name="bye">不戦勝</string>
+<string name="pending">進出待ち</string>
+<string name="undo">直前の結果を取り消す</string>
+<string name="reset">大会をリセット</string>
+<string name="confirm_reset">大会と結果を削除しますか？</string>
+<string name="error">大会を保存できませんでした。</string>
+</resources>
