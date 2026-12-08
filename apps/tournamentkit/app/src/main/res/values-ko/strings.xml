@@ -18,4 +18,6 @@
 <string name="reset">대회 초기화</string>
 <string name="confirm_reset">대회와 모든 결과를 삭제할까요?</string>
 <string name="error">대회를 저장하지 못했습니다.</string>
+<string name="progress">완료 경기: %1$d / %2$d</string>
+<string name="select_round">라운드 선택</string>
 </resources>
