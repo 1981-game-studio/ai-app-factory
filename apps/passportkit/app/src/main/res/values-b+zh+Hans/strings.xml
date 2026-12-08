@@ -102,4 +102,5 @@
     <string name="export_confirmation">请在编辑页面勾选头部辅助线确认。</string>
     <string name="gallery_save_alternative">无法保存到相册。是否选择其他JPG保存位置？</string>
     <string name="gallery_choose_location">选择保存位置</string>
+    <string name="export_encoding_failed">无法将JPG转换到规定文件大小以内。</string>
 </resources>

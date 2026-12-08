@@ -29,3 +29,6 @@ Use the persistent workflow bar to switch between Photo, Edit and Save. The edit
 
 ## Save reliability and feedback (source-only)
 Gallery failure or legacy storage permission denial offers an explicit JPG document destination. Save actions explain unmet prerequisites and direct users to the editor without relaxing photo rules. JPEG encoding retries lower quality within unchanged dimensions and byte limit. Completed JPG/PDF writes display the localized saved toast; cancellations do not. Device storage, permission, lifecycle and gallery verification remain pending. No package build requested.
+
+### Save completion regression tests
+Gallery and document export share an independently tested write/flush/close/publish routine. Failures attempt cleanup, and exception types only are logged locally (no image data, URI or path). JPEG encoding failures have distinct feedback. Android provider behavior and real device toasts remain pending.

@@ -401,13 +401,12 @@ public final class MainActivity extends Activity {
   updateMeasurement();
   worker.execute(()->{
    int result=R.string.pk_040;
-   try(OutputStream output=getContentResolver().openOutputStream(destination,"wt")){
-    if(output==null)throw new IOException();
-    output.write(bytes);output.flush();
+   try{
+    ExportWrite.complete(bytes,()->getContentResolver().openOutputStream(destination,"wt"),
+      ()->{},()->{DocumentsContract.deleteDocument(getContentResolver(),destination);});
    }catch(IOException|RuntimeException error){
     result=R.string.pk_041;
-    try{DocumentsContract.deleteDocument(getContentResolver(),destination);}
-    catch(IOException|RuntimeException ignored){ /* Some document providers cannot delete a failed export. */ }
+    android.util.Log.w("PassportKitExport","Document write failed: "+error.getClass().getSimpleName());
    }
    finishExport(result,result==R.string.pk_040&&request!=SAVE_PDF?destination:null);
   });
@@ -510,12 +509,13 @@ public final class MainActivity extends Activity {
      runOnUiThread(()->chooseDestination(bytes,SAVE_PDF,exportProfile));
     }else{
      byte[] bytes=type==SAVE_SHEET?makeSheet(snapshot,exportProfile,paperSize):makeJpg(snapshot,exportProfile);
-     if(bytes==null||bytes.length==0)throw new IOException("JPEG encoding failed");
+     if(bytes==null||bytes.length==0){finishExport(R.string.export_encoding_failed,null);return;}
       if(documentOnly){runOnUiThread(()->chooseDestination(bytes,type,exportProfile));}
       else try{
        Uri uri=GalleryExport.save(getApplicationContext(),bytes,type==SAVE_SHEET);
        finishExport(R.string.gallery_saved,uri);
       }catch(IOException|RuntimeException storageError){
+       android.util.Log.w("PassportKitExport","Gallery save failed: "+storageError.getClass().getSimpleName());
        runOnUiThread(()->{if(closed)return;busy=false;updateMeasurement();showExportResult(R.string.gallery_save_failed);offerDocumentSave(type,bytes);});
       }
     }
@@ -581,7 +581,7 @@ public final class MainActivity extends Activity {
   intent.setClipData(ClipData.newRawUri("PassportKit JPEG",uri));
   intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
   try{startActivity(share?Intent.createChooser(intent,getText(R.string.gallery_share)):intent);}
-  catch(RuntimeException error){exportStatus.setText(R.string.gallery_unavailable);}
+  catch(RuntimeException error){showExportResult(R.string.gallery_unavailable);}
  }
  private static byte[] makeJpg(Bitmap image,PhotoRules.Profile profile){for(int q=100;q>=5;q-=5){ByteArrayOutputStream out=new ByteArrayOutputStream();if(image.compress(Bitmap.CompressFormat.JPEG,q,out)&&out.size()<=profile.maxBytes)return out.toByteArray();}return null;}
  private static byte[] makePdf(Bitmap image,PhotoRules.Profile profile,int pos)throws IOException{

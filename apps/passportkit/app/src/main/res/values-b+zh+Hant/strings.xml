@@ -102,4 +102,5 @@
     <string name="export_confirmation">請在編輯畫面勾選頭部輔助線確認。</string>
     <string name="gallery_save_alternative">無法儲存到相簿。是否選擇其他JPG儲存位置？</string>
     <string name="gallery_choose_location">選擇儲存位置</string>
+    <string name="export_encoding_failed">無法將JPG轉換到規定檔案大小以內。</string>
 </resources>

@@ -13,7 +13,6 @@ import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.StandardCopyOption;
@@ -44,26 +43,14 @@ public final class GalleryExport {
         Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         Uri uri = resolver.insert(collection, values);
         if (uri == null) throw new IOException("MediaStore did not create an image");
-        try {
-            try (OutputStream output = resolver.openOutputStream(uri, "w")) {
-                if (output == null) throw new IOException("MediaStore did not open the image");
-                output.write(bytes);
-                output.flush();
-            }
+        ExportWrite.complete(bytes, () -> resolver.openOutputStream(uri, "w"), () -> {
             ContentValues published = new ContentValues();
             published.put(MediaStore.Images.Media.IS_PENDING, 0);
             if (resolver.update(uri, published, null, null) != 1) {
                 throw new IOException("MediaStore did not publish the image");
             }
-            return uri;
-        } catch (IOException | RuntimeException failure) {
-            try {
-                resolver.delete(uri, null, null);
-            } catch (RuntimeException cleanupFailure) {
-                failure.addSuppressed(cleanupFailure);
-            }
-            throw failure;
-        }
+        }, () -> resolver.delete(uri, null, null));
+        return uri;
     }
 
     @SuppressWarnings("deprecation")

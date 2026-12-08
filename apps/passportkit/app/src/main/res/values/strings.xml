@@ -102,4 +102,5 @@
     <string name="export_confirmation">Confirm the head guide in the edit screen before saving.</string>
     <string name="gallery_save_alternative">Gallery save is unavailable. Save the JPG to a location you choose instead?</string>
     <string name="gallery_choose_location">Choose save location</string>
+    <string name="export_encoding_failed">Could not encode the JPG within the required file size.</string>
 </resources>
