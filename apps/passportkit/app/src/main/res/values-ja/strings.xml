@@ -97,4 +97,9 @@
     <string name="studio_crop">切り抜き</string>
     <string name="studio_guides">頭部ガイド</string>
     <string name="studio_print">印刷レイアウト</string>
+    <string name="export_resolution">切り抜きの解像度が不足しています。拡大を減らすか大きな原本を選択してください。</string>
+    <string name="export_head_range">頭部のガイドを規定範囲に合わせてください。</string>
+    <string name="export_confirmation">編集画面で頭部ガイドの確認にチェックしてください。</string>
+    <string name="gallery_save_alternative">ギャラリーに保存できません。JPGの保存先を選択しますか？</string>
+    <string name="gallery_choose_location">保存先を選択</string>
 </resources>

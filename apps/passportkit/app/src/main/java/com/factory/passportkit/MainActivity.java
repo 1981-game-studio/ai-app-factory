@@ -366,7 +366,7 @@ public final class MainActivity extends Activity {
    pendingGalleryType=0;
    updateMeasurement();
    if(granted&&type!=0)export(type);
-   else if(type!=0)exportStatus.setText(R.string.gallery_permission_denied);
+   else if(type!=0){showExportResult(R.string.gallery_permission_denied);offerDocumentSave(type,null);}
   }
  }
  private void launchGuide(){try{File dir=new File(getCacheDir(),"capture");dir.mkdirs();pendingCamera=File.createTempFile("photo-",".jpg",dir);Intent i=new Intent(this,GuideActivity.class);i.putExtra("name",pendingCamera.getName());i.putExtra("profile",profile.ordinal());startActivityForResult(i,GUIDED);}catch(Exception e){removeCapture();message(getString(R.string.pk_036));}}
@@ -387,13 +387,13 @@ public final class MainActivity extends Activity {
  @Override protected void onActivityResult(int request,int code,Intent data){super.onActivityResult(request,code,data);
   if(request==PICK&&code==RESULT_OK&&data!=null&&data.getData()!=null){load(data.getData(),false);return;}
   if(request==CAPTURE||request==GUIDED){if(code==RESULT_OK&&pendingCamera!=null&&pendingCamera.length()>0)load(Uri.fromFile(pendingCamera),true);else{removeCapture();message(getString(R.string.pk_038));}return;}
-  if(request!=SAVE_PDF)return;
+  if(request!=SAVE_PDF&&request!=SAVE_JPG&&request!=SAVE_SHEET)return;
   byte[] bytes=pendingExport;
   pendingExport=null;
   if(code!=RESULT_OK){updateMeasurement();return;}
-  if(bytes==null||data==null||data.getData()==null){
+  if(bytes==null||bytes.length==0||data==null||data.getData()==null){
    updateMeasurement();
-   exportStatus.setText(R.string.pk_039);
+   showExportResult(R.string.pk_039);
    return;
   }
   Uri destination=data.getData();
@@ -403,13 +403,13 @@ public final class MainActivity extends Activity {
    int result=R.string.pk_040;
    try(OutputStream output=getContentResolver().openOutputStream(destination,"wt")){
     if(output==null)throw new IOException();
-    output.write(bytes);
+    output.write(bytes);output.flush();
    }catch(IOException|RuntimeException error){
     result=R.string.pk_041;
     try{DocumentsContract.deleteDocument(getContentResolver(),destination);}
     catch(IOException|RuntimeException ignored){ /* Some document providers cannot delete a failed export. */ }
    }
-   finishExport(result,null);
+   finishExport(result,result==R.string.pk_040&&request!=SAVE_PDF?destination:null);
   });
  }
  private void message(String s){
@@ -444,9 +444,12 @@ public final class MainActivity extends Activity {
   measure.setText(source==null?getString(R.string.pk_054):String.format(Locale.US,getString(R.string.pk_055),PhotoRules.headMm(profile,headTop.getProgress(),headBottom.getProgress()),valid?getString(R.string.pk_056):getString(R.string.pk_057)));
   boolean ready=valid&&range&&confirmed.isChecked()&&!exportBlocked();
   if(exportBlocked())exportStatus.setText(R.string.export_in_progress);
-  else if(!ready)exportStatus.setText(R.string.export_disabled);
+  else if(!ready)exportStatus.setText(exportPrerequisite());
   else if(exportStatus.getText().toString().equals(getString(R.string.export_in_progress))||
-    exportStatus.getText().toString().equals(getString(R.string.export_disabled)))exportStatus.setText("");check.setEnabled(source!=null&&!busy);jpg.setEnabled(ready);pdf.setEnabled(ready);sheet.setEnabled(ready);background.setEnabled(source!=null&&!busy);resetBackground.setEnabled(source!=null&&!busy);refreshWorkflowActions();refreshBanner();preview.invalidate();if(printPreview!=null)printPreview.invalidate();
+    exportStatus.getText().toString().equals(getString(R.string.export_disabled))||
+     exportStatus.getText().toString().equals(getString(R.string.export_resolution))||
+     exportStatus.getText().toString().equals(getString(R.string.export_head_range))||
+     exportStatus.getText().toString().equals(getString(R.string.export_confirmation)))exportStatus.setText("");check.setEnabled(source!=null&&!busy);jpg.setEnabled(source!=null&&!exportBlocked());pdf.setEnabled(source!=null&&!exportBlocked());sheet.setEnabled(source!=null&&!exportBlocked());background.setEnabled(source!=null&&!busy);resetBackground.setEnabled(source!=null&&!busy);refreshWorkflowActions();refreshBanner();preview.invalidate();if(printPreview!=null)printPreview.invalidate();
  }
  private void inspect(){if(cropped==null||busy)return;int ticket=++generation;busy=true;updateMeasurement();quality.setText(getString(R.string.pk_058));
   Bitmap snapshot=cropped.copy(Bitmap.Config.ARGB_8888,false);String hint=qualityHint(snapshot);
@@ -462,15 +465,24 @@ public final class MainActivity extends Activity {
   return busy||pendingExport!=null||pendingGalleryType!=0;
  }
 
- private void export(int type){
+ private int exportPrerequisite(){
+   if(source==null||cropped==null)return R.string.export_disabled;
+   if(!PhotoRules.resolution(profile,cropRect()))return R.string.export_resolution;
+   if(!PhotoRules.headRange(profile,headTop.getProgress(),headBottom.getProgress()))return R.string.export_head_range;
+   if(!confirmed.isChecked())return R.string.export_confirmation;
+   return R.string.export_disabled;
+  }
+  private void export(int type){export(type,false);}
+  private void export(int type,boolean documentOnly){
   if(exportBlocked())return;
   if(source==null||cropped==null||!confirmed.isChecked()||
     !PhotoRules.headRange(profile,headTop.getProgress(),headBottom.getProgress())||
     !PhotoRules.resolution(profile,cropRect())){
-   exportStatus.setText(R.string.export_disabled);
-   return;
+   showExportResult(exportPrerequisite());
+    if(source!=null){showStage(1);showGuideTools(PhotoRules.resolution(profile,cropRect()));}
+    return;
   }
-  if(type!=SAVE_PDF&&Build.VERSION.SDK_INT<Build.VERSION_CODES.Q&&
+  if(!documentOnly&&type!=SAVE_PDF&&Build.VERSION.SDK_INT<Build.VERSION_CODES.Q&&
     checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){
    pendingGalleryType=type;
    updateMeasurement();
@@ -482,7 +494,7 @@ public final class MainActivity extends Activity {
   try{image=cropped.copy(Bitmap.Config.ARGB_8888,false);}
   catch(RuntimeException|OutOfMemoryError error){image=null;}
   if(image==null){
-   exportStatus.setText(type==SAVE_PDF?R.string.pk_071:R.string.gallery_save_failed);
+   showExportResult(type==SAVE_PDF?R.string.pk_071:R.string.gallery_save_failed);
    return;
   }
   Bitmap snapshot=image;
@@ -495,12 +507,17 @@ public final class MainActivity extends Activity {
    try{
     if(type==SAVE_PDF){
      byte[] bytes=makePdf(snapshot,exportProfile,paperSize);
-     runOnUiThread(()->choosePdfDestination(bytes,exportProfile));
+     runOnUiThread(()->chooseDestination(bytes,SAVE_PDF,exportProfile));
     }else{
      byte[] bytes=type==SAVE_SHEET?makeSheet(snapshot,exportProfile,paperSize):makeJpg(snapshot,exportProfile);
-     if(bytes==null)throw new IOException();
-     Uri uri=GalleryExport.save(getApplicationContext(),bytes,type==SAVE_SHEET);
-     finishExport(R.string.gallery_saved,uri);
+     if(bytes==null||bytes.length==0)throw new IOException("JPEG encoding failed");
+      if(documentOnly){runOnUiThread(()->chooseDestination(bytes,type,exportProfile));}
+      else try{
+       Uri uri=GalleryExport.save(getApplicationContext(),bytes,type==SAVE_SHEET);
+       finishExport(R.string.gallery_saved,uri);
+      }catch(IOException|RuntimeException storageError){
+       runOnUiThread(()->{if(closed)return;busy=false;updateMeasurement();showExportResult(R.string.gallery_save_failed);offerDocumentSave(type,bytes);});
+      }
     }
    }catch(IOException|RuntimeException|OutOfMemoryError error){
     finishExport(type==SAVE_PDF?R.string.pk_071:R.string.gallery_save_failed,null);
@@ -508,32 +525,46 @@ public final class MainActivity extends Activity {
   });
  }
 
- private void choosePdfDestination(byte[] bytes,PhotoRules.Profile exportProfile){
+ private void offerDocumentSave(int type,byte[] bytes){
+   if(closed)return;
+   new android.app.AlertDialog.Builder(this).setMessage(R.string.gallery_save_alternative)
+     .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.gallery_choose_location,(d,w)->{
+       if(exportBlocked())return;
+       if(bytes!=null)chooseDestination(bytes,type,profile);else export(type,true);
+     }).show();
+  }
+  private void chooseDestination(byte[] bytes,int type,PhotoRules.Profile exportProfile){
   if(closed)return;
   busy=false;
   pendingExport=bytes;
   updateMeasurement();
   try{
-   Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/pdf");
+   Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(type==SAVE_PDF?"application/pdf":"image/jpeg");
    intent.addCategory(Intent.CATEGORY_OPENABLE);
-   intent.putExtra(Intent.EXTRA_TITLE,exportProfile.id+"-print.pdf");
-   startActivityForResult(intent,SAVE_PDF);
+   intent.putExtra(Intent.EXTRA_TITLE,exportProfile.id+(type==SAVE_PDF?"-print.pdf":type==SAVE_SHEET?"-sheet.jpg":"-photo.jpg"));
+   startActivityForResult(intent,type);
   }catch(RuntimeException error){
    pendingExport=null;
    updateMeasurement();
-   exportStatus.setText(R.string.pk_071);
+   showExportResult(R.string.pk_071);
   }
  }
 
- private void finishExport(int result,Uri uri){
+ private void showExportResult(int result){
+   exportStatus.setText(result);
+   int toastMessage=(result==R.string.gallery_saved||result==R.string.pk_040)?R.string.pk_040:result;
+   Toast.makeText(this,toastMessage,Toast.LENGTH_SHORT).show();
+  }
+
+  private void finishExport(int result,Uri uri){
   runOnUiThread(()->{
    if(closed)return;
    busy=false;
    if(uri!=null)savedGalleryImage=uri;
    refreshGalleryActions();
    updateMeasurement();
-   exportStatus.setText(result);
-  });
+   showExportResult(result);
+   });
  }
 
  private void refreshGalleryActions(){
@@ -552,7 +583,7 @@ public final class MainActivity extends Activity {
   try{startActivity(share?Intent.createChooser(intent,getText(R.string.gallery_share)):intent);}
   catch(RuntimeException error){exportStatus.setText(R.string.gallery_unavailable);}
  }
- private static byte[] makeJpg(Bitmap image,PhotoRules.Profile profile){for(int q=100;q>=60;q-=5){ByteArrayOutputStream out=new ByteArrayOutputStream();if(image.compress(Bitmap.CompressFormat.JPEG,q,out)&&out.size()<=profile.maxBytes)return out.toByteArray();}return null;}
+ private static byte[] makeJpg(Bitmap image,PhotoRules.Profile profile){for(int q=100;q>=5;q-=5){ByteArrayOutputStream out=new ByteArrayOutputStream();if(image.compress(Bitmap.CompressFormat.JPEG,q,out)&&out.size()<=profile.maxBytes)return out.toByteArray();}return null;}
  private static byte[] makePdf(Bitmap image,PhotoRules.Profile profile,int pos)throws IOException{
   int w=pos==0?288:pos==1?360:595,h=pos==0?432:pos==1?504:842;int[] count=PhotoRules.layout(profile,w,h);
   float pw=(float)PhotoRules.points(profile.mmW),ph=(float)PhotoRules.points(profile.mmH),gap=(float)PhotoRules.points(3);

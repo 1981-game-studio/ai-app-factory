@@ -97,4 +97,9 @@
     <string name="studio_crop">자르기</string>
     <string name="studio_guides">머리 길이 안내선</string>
     <string name="studio_print">인쇄 배치</string>
+    <string name="export_resolution">자른 사진의 해상도가 부족합니다. 확대를 줄이거나 더 큰 원본을 선택하세요.</string>
+    <string name="export_head_range">머리 길이 안내선을 규격 범위에 맞춰 주세요.</string>
+    <string name="export_confirmation">편집 화면에서 머리 길이 안내선 확인에 체크해 주세요.</string>
+    <string name="gallery_save_alternative">갤러리에 저장할 수 없습니다. JPG 저장 위치를 직접 선택할까요?</string>
+    <string name="gallery_choose_location">저장 위치 선택</string>
 </resources>

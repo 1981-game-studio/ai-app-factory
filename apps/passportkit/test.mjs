@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {mkdtempSync,rmSync,readFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';const dir=mkdtempSync(join(tmpdir(),'passportkit-'));try{execFileSync('javac',['-encoding','UTF-8','-d',dir,'app/src/main/java/com/factory/passportkit/PhotoRules.java','app/src/main/java/com/factory/passportkit/BackgroundEdit.java','test/PhotoRulesTest.java'],{stdio:'inherit'});execFileSync('java',['-cp',dir,'PhotoRulesTest'],{stdio:'inherit'});const manifest=readFileSync('app/src/main/AndroidManifest.xml','utf8');assert.ok(manifest.includes('android.permission.INTERNET" tools:node="remove"'));assert.ok(!manifest.includes('READ_MEDIA_IMAGES'));assert.ok(manifest.includes('android:exported="false" android:grantUriPermissions="true"'));assert.ok(readFileSync('app/build.gradle','utf8').includes('com.google.mlkit:face-detection:16.1.7'));}finally{rmSync(dir,{recursive:true,force:true})}
-const root='app/src/main/res/';const ids=s=>[...s.matchAll(/<string name="([^"]+)"/g)].map(m=>m[1]).sort();const baseline=ids(readFileSync(root+'values/strings.xml','utf8'));assert.equal(baseline.length,98);for(const l of ['values-ko','values-ja','values-b+zh+Hans','values-b+zh+Hant']){assert.deepEqual(ids(readFileSync(root+l+'/strings.xml','utf8')),baseline);}console.log('Five locale string resource coverage verified');
+const root='app/src/main/res/';const ids=s=>[...s.matchAll(/<string name="([^"]+)"/g)].map(m=>m[1]).sort();const baseline=ids(readFileSync(root+'values/strings.xml','utf8'));assert.equal(baseline.length,103);for(const l of ['values-ko','values-ja','values-b+zh+Hans','values-b+zh+Hant']){assert.deepEqual(ids(readFileSync(root+l+'/strings.xml','utf8')),baseline);}console.log('Five locale string resource coverage verified');
 
 const launchManifest=readFileSync('app/src/main/AndroidManifest.xml','utf8');assert.match(launchManifest,/android:name="\.MainActivity" android:theme="@style\/PassportLaunchTheme"/);const activity=readFileSync('app/src/main/java/com/factory/passportkit/MainActivity.java','utf8');assert.match(activity,/setTheme\(R.style.FactoryTheme\);\s*super.onCreate\(saved\);/);assert.ok(readFileSync(root+'values-v31/passport_splash.xml','utf8').includes('android:windowSplashScreenAnimatedIcon'));assert.ok(readFileSync(root+'values/passport_splash.xml','utf8').includes('@drawable/passport_splash_background'));console.log('Native startup themes verified (API 26–30 and 31+)');
 
@@ -16,7 +16,7 @@ assert.match(gallery, /IS_PENDING, 1/);
 assert.match(gallery, /IS_PENDING, 0/);
 assert.match(gallery, /resolver\.delete\(uri, null, null\)/);
 assert.match(activity, /DocumentsContract\.deleteDocument\(getContentResolver\(\),destination\)/);
-assert.match(activity, /new Intent\(Intent\.ACTION_CREATE_DOCUMENT\)\.setType\("application\/pdf"\)/);
+assert.match(activity, /new Intent\(Intent\.ACTION_CREATE_DOCUMENT\)\.setType\(type==SAVE_PDF\?"application\/pdf":"image\/jpeg"\)/);
 assert.match(activity, /Intent\.FLAG_GRANT_READ_URI_PERMISSION/);
 console.log('Gallery export permissions, scoped sharing and PDF picker wiring verified');
 
@@ -30,3 +30,13 @@ assert.match(activity, /private void guided\(\)\{[\s\S]*?requestPermissions\(new
 assert.match(activity, /private void camera\(\)\{[\s\S]*?requestPermissions\(new String\[\]\{Manifest.permission.CAMERA\},EXTERNAL_CAMERA_PERMISSION\)/);
 assert.match(activity, /if\(!granted\)message\(getString\(R.string.pk_035\)\);\s*else if\(request==GUIDED_CAMERA_PERMISSION\)guided\(\);\s*else camera\(\);/);
 console.log('First-run camera permission preserves the selected capture mode');
+
+assert.match(activity,/finishExport\(R.string.gallery_saved,uri\)/);
+assert.match(activity,/Toast\.makeText\(this,toastMessage,Toast\.LENGTH_SHORT\)\.show\(\)/);
+assert.match(activity,/result==R.string.gallery_saved\|\|result==R.string.pk_040/);
+assert.match(activity,/offerDocumentSave\(type,bytes\)/);
+assert.match(activity,/if\(code!=RESULT_OK\)\{updateMeasurement\(\);return;\}/);
+assert.match(activity,/output.write\(bytes\);\s*output.flush\(\);/);
+assert.match(activity,/showExportResult\(exportPrerequisite\(\)\)/);
+assert.match(gallery,/AtomicMoveNotSupportedException/);
+console.log('Save feedback and JPEG document fallback wiring verified');

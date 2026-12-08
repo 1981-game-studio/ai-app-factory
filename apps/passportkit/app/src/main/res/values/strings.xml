@@ -97,4 +97,9 @@
     <string name="studio_crop">Crop</string>
     <string name="studio_guides">Head guides</string>
     <string name="studio_print">Print layout</string>
+    <string name="export_resolution">The crop is too small. Zoom out or select a larger original.</string>
+    <string name="export_head_range">Adjust the head guide to the required range.</string>
+    <string name="export_confirmation">Confirm the head guide in the edit screen before saving.</string>
+    <string name="gallery_save_alternative">Gallery save is unavailable. Save the JPG to a location you choose instead?</string>
+    <string name="gallery_choose_location">Choose save location</string>
 </resources>

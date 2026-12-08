@@ -97,4 +97,9 @@
     <string name="studio_crop">裁切</string>
     <string name="studio_guides">頭部參考線</string>
     <string name="studio_print">列印版面</string>
+    <string name="export_resolution">裁切後的解析度不足。請縮小放大比例或選擇更大的原圖。</string>
+    <string name="export_head_range">請將頭部輔助線調整到規定範圍。</string>
+    <string name="export_confirmation">請在編輯畫面勾選頭部輔助線確認。</string>
+    <string name="gallery_save_alternative">無法儲存到相簿。是否選擇其他JPG儲存位置？</string>
+    <string name="gallery_choose_location">選擇儲存位置</string>
 </resources>

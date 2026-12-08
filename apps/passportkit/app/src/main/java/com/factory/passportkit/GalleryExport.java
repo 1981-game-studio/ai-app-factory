@@ -15,6 +15,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
@@ -44,9 +45,10 @@ public final class GalleryExport {
         Uri uri = resolver.insert(collection, values);
         if (uri == null) throw new IOException("MediaStore did not create an image");
         try {
-            try (OutputStream output = resolver.openOutputStream(uri)) {
+            try (OutputStream output = resolver.openOutputStream(uri, "w")) {
                 if (output == null) throw new IOException("MediaStore did not open the image");
                 output.write(bytes);
+                output.flush();
             }
             ContentValues published = new ContentValues();
             published.put(MediaStore.Images.Media.IS_PENDING, 0);
@@ -79,7 +81,11 @@ public final class GalleryExport {
                 output.write(bytes);
                 output.getFD().sync();
             }
-            Files.move(pending.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            try {
+                Files.move(pending.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(pending.toPath(), target.toPath());
+            }
         } catch (IOException | RuntimeException failure) {
             try {
                 Files.deleteIfExists(pending.toPath());
