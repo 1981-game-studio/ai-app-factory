@@ -50,10 +50,10 @@ public final class MainActivity extends Activity {
   getPreferences(MODE_PRIVATE).edit().putString("script",script).putInt("speed",speed).putInt("size",size).putBoolean("mirror",mirror).apply();
  }
  private TextView label(String value,int sp){TextView t=new TextView(this);t.setText(value);t.setTextSize(sp);t.setPadding(0,dp(6),0,dp(6));return t;}
- private Button button(int id,Runnable action){Button b=new Button(this);b.setText(id);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());return b;}
- private void slider(int title,int min,int max,int initial,java.util.function.IntConsumer action){
-  TextView label=label(getString(title,initial),16);root.addView(label);
-  SeekBar bar=new SeekBar(this);bar.setMax(max-min);bar.setProgress(initial-min);bar.setContentDescription(getString(title,initial));root.addView(bar);
+ private Button button(int id,Runnable action){Button b=new Button(this);b.setText(id);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());KitUi.secondary(b);return b;}
+ private void slider(LinearLayout parent,int title,int min,int max,int initial,java.util.function.IntConsumer action){
+  TextView label=label(getString(title,initial),16);parent.addView(label);
+  SeekBar bar=new SeekBar(this);bar.setMax(max-min);bar.setProgress(initial-min);bar.setContentDescription(getString(title,initial));parent.addView(bar);
   bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
    public void onStartTrackingTouch(SeekBar s){}
    public void onStopTrackingTouch(SeekBar s){save();}
@@ -63,7 +63,7 @@ public final class MainActivity extends Activity {
  private void render(){
   scriptEditor=null;prompt=null;promptText=null;play=null;
   root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(16),dp(12),dp(16),dp(12));
-  root.addView(label("TeleprompterKit",26));
+  if(!reading){TextView heading=label("TeleprompterKit",28);KitUi.title(heading);root.addView(heading);}
   if(!reading){
    ScrollView setup=new ScrollView(this);setup.setFillViewport(true);
    LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);setup.addView(form);
@@ -71,7 +71,8 @@ public final class MainActivity extends Activity {
    form.addView(label(getString(R.string.script),16));
    scriptEditor=new EditText(this);scriptEditor.setGravity(Gravity.TOP);scriptEditor.setHint(R.string.script);scriptEditor.setMinLines(6);scriptEditor.setMaxLines(12);
    scriptEditor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(30000)});scriptEditor.setText(script);form.addView(scriptEditor);
-   form.addView(button(R.string.read,()->{save();if(!PromptMath.validScript(script)){scriptEditor.setError(getString(R.string.invalid));return;}reading=true;position=0;render();}));
+   Button read=button(R.string.read,()->{save();if(!PromptMath.validScript(script)){scriptEditor.setError(getString(R.string.invalid));return;}reading=true;position=0;render();});KitUi.primary(read);form.addView(read,KitUi.margin(this,-1,-2));
+   addSettings(form);
    form.addView(label(getString(R.string.offline),14));
   }else{
    prompt=new ScrollView(this);prompt.setFillViewport(true);prompt.setBackgroundColor(Color.BLACK);
@@ -81,14 +82,17 @@ public final class MainActivity extends Activity {
    root.addView(prompt,new LinearLayout.LayoutParams(-1,0,1));
    prompt.post(()->{if(prompt!=null)prompt.scrollTo(0,Math.round((float)(position*getResources().getDisplayMetrics().density)));});
    status=label(getString(R.string.paused),14);root.addView(status);
-   LinearLayout actions=new LinearLayout(this);play=button(R.string.play,()->{if(running)stop();else start();});actions.addView(play,new LinearLayout.LayoutParams(0,-2,1));
+   LinearLayout actions=new LinearLayout(this);play=button(R.string.play,()->{if(running)stop();else start();});KitUi.primary(play);actions.addView(play,new LinearLayout.LayoutParams(0,-2,1));
    actions.addView(button(R.string.reset,()->{stop();position=0;prompt.scrollTo(0,0);}),new LinearLayout.LayoutParams(0,-2,1));
    actions.addView(button(R.string.edit,()->{stop();reading=false;render();}),new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
+   root.addView(button(R.string.display_settings,()->{stop();ScrollView sc=new ScrollView(this);LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(18),dp(12),dp(18),dp(12));sc.addView(panel);addSettings(panel);new android.app.AlertDialog.Builder(this).setTitle(R.string.display_settings).setView(sc).setPositiveButton(android.R.string.ok,(d,w)->save()).show();}),KitUi.margin(this,-1,-2));
   }
-  slider(R.string.speed,10,180,speed,n->speed=n);
-  slider(R.string.size,20,72,size,n->{size=n;if(promptText!=null)promptText.setTextSize(n);});
-  Switch toggle=new Switch(this);toggle.setText(R.string.mirror);toggle.setChecked(mirror);toggle.setOnCheckedChangeListener((v,on)->{mirror=on;if(promptText!=null)promptText.setScaleX(on?-1:1);save();});root.addView(toggle);
   setContentView(root);SystemInsets.apply(this,root);
+ }
+ private void addSettings(LinearLayout parent){
+  slider(parent,R.string.speed,10,180,speed,n->speed=n);
+  slider(parent,R.string.size,20,72,size,n->{size=n;if(promptText!=null)promptText.setTextSize(n);});
+  Switch toggle=new Switch(this);toggle.setText(R.string.mirror);toggle.setChecked(mirror);toggle.setOnCheckedChangeListener((v,on)->{mirror=on;if(promptText!=null)promptText.setScaleX(on?-1:1);save();});parent.addView(toggle);
  }
  private void start(){if(prompt==null)return;position=prompt.getScrollY()/getResources().getDisplayMetrics().density;running=true;last=SystemClock.elapsedRealtime();play.setText(R.string.pause);status.setText(R.string.playing);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);handler.post(tick);}
  private void stop(){running=false;handler.removeCallbacks(tick);getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);if(play!=null)play.setText(R.string.play);if(reading&&status!=null)status.setText(R.string.paused);}

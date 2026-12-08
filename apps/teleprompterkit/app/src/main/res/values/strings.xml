@@ -13,4 +13,5 @@
 <string name="mirror">Mirror text</string>
 <string name="paused">Paused</string>
 <string name="playing">Playing</string>
+<string name="display_settings">Display settings</string>
 </resources>
