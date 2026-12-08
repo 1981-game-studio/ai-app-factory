@@ -43,28 +43,28 @@ public final class MainActivity extends Activity{
    getPreferences(MODE_PRIVATE).edit().putString("draft",data.toString()).apply();
   }catch(JSONException e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}
  private TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setPadding(0,dp(6),0,dp(6));body.addView(t);return t;}
- private Button button(int id,Runnable action){Button b=new Button(this);b.setText(id);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());body.addView(b);return b;}
+ private Button button(int id,Runnable action){Button b=new Button(this);b.setText(id);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());KitUi.secondary(b);body.addView(b,KitUi.margin(this,-1,-2));return b;}
  private EditText field(int hint,int limit,int type){EditText e=new EditText(this);e.setHint(hint);e.setContentDescription(getString(hint));e.setSingleLine(true);e.setInputType(type);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});return e;}
  private Spinner spinner(String[] values){Spinner s=new Spinner(this);ArrayAdapter<String>a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,values);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);return s;}
  private void render(){
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(20),dp(16),dp(20),dp(24));scroll.addView(body);
-  label("QuoteKit",30);label(getString(R.string.title),20);
+  KitUi.title(label("QuoteKit",30));label(getString(R.string.title),20);
   company=field(R.string.company,80,InputType.TYPE_CLASS_TEXT);company.setText(companyName);body.addView(company);
   customer=field(R.string.customer,80,InputType.TYPE_CLASS_TEXT);customer.setText(customerName);body.addView(customer);
   label(getString(R.string.currency),16);currency=spinner(currencies);currency.setSelection(currencyIndex);currency.setEnabled(items.isEmpty());body.addView(currency);
   if(!items.isEmpty())label(getString(R.string.locked),14);
   currency.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){if(items.isEmpty()){currencyIndex=pos;save();}}});
   label(getString(R.string.tax),16);String[] rates=new String[101];for(int i=0;i<=100;i++)rates[i]=i+"%";tax=spinner(rates);tax.setSelection(taxRate);body.addView(tax);
-  label(getString(R.string.items),22);if(items.isEmpty())label(getString(R.string.empty),16);
-  for(int k=0;k<items.size();k++){final int idx=k;Item i=items.get(k);label(i.name+" · "+i.qty+" × "+money(i.unit)+"\n"+money(QuoteMath.line(i.qty,i.unit)),16);
+  KitUi.title(label(getString(R.string.items),22));KitUi.primary(button(R.string.add,()->addItem()));if(items.isEmpty())label(getString(R.string.empty),16);
+  for(int k=0;k<items.size();k++){final int idx=k;Item i=items.get(k);KitUi.tile(label(i.name+" · "+i.qty+" × "+money(i.unit)+"\n"+money(QuoteMath.line(i.qty,i.unit)),16));
    button(R.string.delete,()->new AlertDialog.Builder(this).setMessage(R.string.confirm_delete).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{save();items.remove(idx);save();render();}).show());}
-  button(R.string.add,()->addItem());long sub=subtotal();
-  TextView subView=label("",18),taxView=label("",18),totalView=label("",28);
+  long sub=subtotal();
+  TextView subView=label("",18),taxView=label("",18),totalView=label("",26);KitUi.hero(totalView);
   Runnable refresh=()->{long t=QuoteMath.tax(sub,taxRate);subView.setText(getString(R.string.subtotal,money(sub)));taxView.setText(getString(R.string.tax_value,money(t)));totalView.setText(getString(R.string.total,money(Math.addExact(sub,t))));};refresh.run();
   tax.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){taxRate=pos;refresh.run();save();}});
-  button(R.string.export,()->{save();if(items.isEmpty()){Toast.makeText(this,R.string.empty,Toast.LENGTH_SHORT).show();return;}
+  KitUi.primary(button(R.string.export,()->{save();if(items.isEmpty()){Toast.makeText(this,R.string.empty,Toast.LENGTH_SHORT).show();return;}
    Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/pdf");i.putExtra(Intent.EXTRA_TITLE,"quotation.pdf");
-   try{startActivityForResult(i,EXPORT);}catch(android.content.ActivityNotFoundException ex){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}});
+   try{startActivityForResult(i,EXPORT);}catch(android.content.ActivityNotFoundException ex){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}));
   button(R.string.reset,()->new AlertDialog.Builder(this).setMessage(R.string.confirm_reset).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{company=null;customer=null;items.clear();companyName="";customerName="";taxRate=0;currencyIndex=0;save();render();}).show());
   setContentView(scroll);SystemInsets.apply(this,body);
  }
