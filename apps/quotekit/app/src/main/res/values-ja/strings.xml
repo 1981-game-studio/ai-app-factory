@@ -24,4 +24,12 @@
 <string name="invalid">値を確認してください。</string>
 <string name="saved">PDFを保存しました。</string>
 <string name="error">処理できませんでした。</string>
+<string name="history">見積書の履歴</string>
+<string name="archive">履歴に保存</string>
+<string name="history_saved">履歴に保存しました。</string>
+<string name="history_empty">保存済みの見積書がありません。</string>
+<string name="history_limit">最大50件保存できます。</string>
+<string name="history_restore">下書きを復元</string>
+<string name="history_restore_warning">現在の下書きを置き換えます。必要なら先に履歴へ保存してください。</string>
+<string name="history_delete_confirm">この見積書の履歴を削除しますか？</string>
 </resources>

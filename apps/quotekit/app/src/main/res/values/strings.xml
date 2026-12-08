@@ -24,4 +24,12 @@
 <string name="invalid">Check this value.</string>
 <string name="saved">PDF saved.</string>
 <string name="error">Operation failed.</string>
+<string name="history">Quotation history</string>
+<string name="archive">Save to history</string>
+<string name="history_saved">Saved to history.</string>
+<string name="history_empty">No saved quotations.</string>
+<string name="history_limit">Maximum 50 saved quotations.</string>
+<string name="history_restore">Restore draft</string>
+<string name="history_restore_warning">Restore replaces the current draft. Archive it first if needed.</string>
+<string name="history_delete_confirm">Delete this saved quotation?</string>
 </resources>

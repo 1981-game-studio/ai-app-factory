@@ -24,4 +24,12 @@
 <string name="invalid">값을 확인하세요.</string>
 <string name="saved">PDF를 저장했습니다.</string>
 <string name="error">처리하지 못했습니다.</string>
+<string name="history">견적서 이력</string>
+<string name="archive">이력에 저장</string>
+<string name="history_saved">이력에 저장했습니다.</string>
+<string name="history_empty">저장된 견적서가 없습니다.</string>
+<string name="history_limit">최대 50개 견적서를 저장할 수 있습니다.</string>
+<string name="history_restore">초안 복원</string>
+<string name="history_restore_warning">복원하면 현재 초안이 바뀝니다. 필요하면 먼저 이력에 저장하세요.</string>
+<string name="history_delete_confirm">이 견적서 이력을 삭제할까요?</string>
 </resources>

@@ -22,12 +22,14 @@ public final class MainActivity extends Activity{
  private final List<Item> items=new ArrayList<>();
  private static final class Item{String name;int qty;long unit;Item(String n,int q,long u){name=n;qty=q;unit=u;}}
  private LinearLayout body;private EditText company,customer;private Spinner currency,tax;
+ private final List<JSONObject> history=new ArrayList<>();
+ private static final int MAX_HISTORY=50;
  private int currencyIndex=0,taxRate=0;private String companyName="",customerName="";
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  private int digits(){return currencyIndex==1||currencyIndex==2?2:0;}
  private String money(long n){return currencies[currencyIndex]+" "+BigDecimal.valueOf(n,digits()).toPlainString();}
  private long subtotal(){List<Long> lines=new ArrayList<>();for(Item i:items)lines.add(QuoteMath.line(i.qty,i.unit));return QuoteMath.subtotal(lines);}
- @Override public void onCreate(Bundle state){super.onCreate(state);load();render();}
+ @Override public void onCreate(Bundle state){super.onCreate(state);load();loadHistory();render();}
  private void load(){try{
   JSONObject data=new JSONObject(getPreferences(MODE_PRIVATE).getString("draft","{}"));
   companyName=data.optString("company","");customerName=data.optString("customer","");
@@ -37,18 +39,48 @@ public final class MainActivity extends Activity{
   JSONArray rows=data.optJSONArray("items");if(rows==null)return;if(rows.length()>100)throw new IllegalArgumentException();
   for(int i=0;i<rows.length();i++){JSONObject x=rows.getJSONObject(i);String n=x.getString("name");int q=x.getInt("qty");long u=x.getLong("unit");QuoteMath.line(q,u);if(n.trim().isEmpty()||n.length()>80)throw new IllegalArgumentException();items.add(new Item(n,q,u));}
  }catch(Exception e){items.clear();companyName="";customerName="";currencyIndex=0;taxRate=0;}}
- private void save(){if(company!=null)companyName=company.getText().toString();if(customer!=null)customerName=customer.getText().toString();
-  try{JSONObject data=new JSONObject().put("company",companyName).put("customer",customerName).put("currency",currencyIndex).put("tax",taxRate);
-   JSONArray rows=new JSONArray();for(Item i:items)rows.put(new JSONObject().put("name",i.name).put("qty",i.qty).put("unit",i.unit));data.put("items",rows);
-   getPreferences(MODE_PRIVATE).edit().putString("draft",data.toString()).apply();
-  }catch(JSONException e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}
+ private JSONObject snapshot()throws JSONException{
+  if(company!=null)companyName=company.getText().toString();if(customer!=null)customerName=customer.getText().toString();
+  JSONObject data=new JSONObject().put("company",companyName).put("customer",customerName).put("currency",currencyIndex).put("tax",taxRate);
+  JSONArray rows=new JSONArray();for(Item i:items)rows.put(new JSONObject().put("name",i.name).put("qty",i.qty).put("unit",i.unit));return data.put("items",rows);
+ }
+ private void save(){try{getPreferences(MODE_PRIVATE).edit().putString("draft",snapshot().toString()).apply();}
+  catch(JSONException e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}
+ private void loadHistory(){try{
+  JSONArray array=new JSONArray(getPreferences(MODE_PRIVATE).getString("quote_history","[]"));
+  if(array.length()>MAX_HISTORY)throw new IllegalArgumentException();
+  for(int i=0;i<array.length();i++)history.add(array.getJSONObject(i));
+ }catch(Exception e){history.clear();Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}
+ private void persistHistory(){getPreferences(MODE_PRIVATE).edit().putString("quote_history",new JSONArray(history).toString()).apply();}
+ private void archive(){
+  if(items.isEmpty()){Toast.makeText(this,R.string.empty,Toast.LENGTH_SHORT).show();return;}
+  if(history.size()>=MAX_HISTORY){Toast.makeText(this,R.string.history_limit,Toast.LENGTH_LONG).show();return;}
+  try{JSONObject data=snapshot().put("savedAt",System.currentTimeMillis());history.add(0,data);persistHistory();save();Toast.makeText(this,R.string.history_saved,Toast.LENGTH_SHORT).show();}
+  catch(JSONException e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}
+ }
+ private void showHistory(){
+  save();if(history.isEmpty()){Toast.makeText(this,R.string.history_empty,Toast.LENGTH_SHORT).show();return;}
+  String[] labels=new String[history.size()];
+  for(int i=0;i<labels.length;i++){JSONObject data=history.get(i);String name=data.optString("customer","");if(name.isEmpty())name=getString(R.string.title);
+   labels[i]=name+" · "+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new Date(data.optLong("savedAt",0)));
+  }
+  new AlertDialog.Builder(this).setTitle(R.string.history).setItems(labels,(dialog,index)->{
+   new AlertDialog.Builder(this).setTitle(labels[index]).setMessage(R.string.history_restore_warning)
+    .setNegativeButton(android.R.string.cancel,null)
+    .setNeutralButton(R.string.delete,(d,w)->new AlertDialog.Builder(this).setMessage(R.string.history_delete_confirm).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(dd,ww)->{history.remove(index);persistHistory();}).show())
+    .setPositiveButton(R.string.history_restore,(d,w)->{
+      getPreferences(MODE_PRIVATE).edit().putString("draft",history.get(index).toString()).apply();
+      company=null;customer=null;items.clear();load();render();
+    }).show();
+  }).setNegativeButton(android.R.string.cancel,null).show();
+ }
  private TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setPadding(0,dp(6),0,dp(6));body.addView(t,KitUi.margin(this,-1,-2));return t;}
  private Button button(int id,Runnable action){Button b=new Button(this);b.setText(id);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());KitUi.secondary(b);body.addView(b,KitUi.margin(this,-1,-2));return b;}
  private EditText field(int hint,int limit,int type){EditText e=new EditText(this);e.setHint(hint);e.setContentDescription(getString(hint));e.setSingleLine(true);e.setInputType(type);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});return e;}
  private Spinner spinner(String[] values){Spinner s=new Spinner(this);ArrayAdapter<String>a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,values);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);return s;}
  private void render(){
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(20),dp(16),dp(20),dp(24));scroll.addView(body);
-  KitUi.title(label("QuoteKit",30));label(getString(R.string.title),20);
+  KitUi.title(label("QuoteKit",30));button(R.string.history,()->showHistory());label(getString(R.string.title),20);
   company=field(R.string.company,80,InputType.TYPE_CLASS_TEXT);company.setText(companyName);body.addView(company);
   customer=field(R.string.customer,80,InputType.TYPE_CLASS_TEXT);customer.setText(customerName);body.addView(customer);
   label(getString(R.string.currency),16);currency=spinner(currencies);currency.setSelection(currencyIndex);currency.setEnabled(items.isEmpty());body.addView(currency);
@@ -62,6 +94,7 @@ public final class MainActivity extends Activity{
   KitUi.primary(button(R.string.export,()->{save();if(items.isEmpty()){Toast.makeText(this,R.string.empty,Toast.LENGTH_SHORT).show();return;}
    Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/pdf");i.putExtra(Intent.EXTRA_TITLE,"quotation.pdf");
    try{startActivityForResult(i,EXPORT);}catch(android.content.ActivityNotFoundException ex){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}));
+  button(R.string.archive,()->archive());
   KitUi.title(label(getString(R.string.items),22));KitUi.primary(button(R.string.add,()->addItem()));if(items.isEmpty())label(getString(R.string.empty),16);
   for(int k=0;k<items.size();k++){final int idx=k;Item i=items.get(k);KitUi.tile(label(i.name+" · "+i.qty+" × "+money(i.unit)+"\n"+money(QuoteMath.line(i.qty,i.unit)),16));
    button(R.string.delete,()->new AlertDialog.Builder(this).setMessage(R.string.confirm_delete).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{save();items.remove(idx);save();render();}).show());}
@@ -87,14 +120,14 @@ public final class MainActivity extends Activity{
   for(Item i:items)blocks.add(i.name+"\n"+i.qty+" × "+money(i.unit)+" = "+money(QuoteMath.line(i.qty,i.unit)));
   long sub=subtotal(),t=QuoteMath.tax(sub,taxRate);blocks.add(getString(R.string.subtotal,money(sub)));blocks.add(getString(R.string.tax_value,money(t)));blocks.add(getString(R.string.total,money(Math.addExact(sub,t))));
   try(PdfDocument doc=new PdfDocument()){
-   int pageNo=1,y=90;PdfDocument.Page page=doc.startPage(new PdfDocument.PageInfo.Builder(595,842,pageNo).create());drawHeader(page,pageNo);
-   for(String block:blocks){StaticLayout l=layout(block,14);if(y+l.getHeight()>790){doc.finishPage(page);pageNo++;page=doc.startPage(new PdfDocument.PageInfo.Builder(595,842,pageNo).create());drawHeader(page,pageNo);y=90;}
-    Canvas c=page.getCanvas();c.save();c.translate(48,y);l.draw(c);c.restore();y+=l.getHeight()+15;}
+   int pageNo=1,y=104;PdfDocument.Page page=doc.startPage(new PdfDocument.PageInfo.Builder(595,842,pageNo).create());drawHeader(page,pageNo);
+   for(int index=0;index<blocks.size();index++){String block=blocks.get(index);boolean grand=index==blocks.size()-1;StaticLayout l=layout(block,grand?18:14);int height=l.getHeight()+24;if(y+height>790){doc.finishPage(page);pageNo++;page=doc.startPage(new PdfDocument.PageInfo.Builder(595,842,pageNo).create());drawHeader(page,pageNo);y=104;}
+    Canvas c=page.getCanvas();Paint bg=new Paint(Paint.ANTI_ALIAS_FLAG);bg.setColor(grand?0xFFDCEAF7:index%2==0?0xFFF1F5F9:Color.WHITE);c.drawRect(40,y,555,y+height,bg);c.save();c.translate(48,y+12);l.draw(c);c.restore();y+=height+4;}
    doc.finishPage(page);
    try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new java.io.IOException();doc.writeTo(out);}
   }
  }
- private void drawHeader(PdfDocument.Page page,int n){Canvas c=page.getCanvas();Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(Color.BLACK);p.setTextSize(24);c.drawText(getString(R.string.title),48,52,p);p.setTextSize(12);c.drawText(String.valueOf(n),535,52,p);}
+ private void drawHeader(PdfDocument.Page page,int n){Canvas c=page.getCanvas();Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(0xFF215B91);c.drawRect(0,0,595,82,p);p.setColor(Color.WHITE);p.setTextSize(13);c.drawText("QuoteKit",48,25,p);p.setTextSize(25);c.drawText(getString(R.string.title),48,58,p);p.setTextSize(12);c.drawText(String.valueOf(n),535,58,p);p.setColor(0xFF64748B);c.drawText(currencies[currencyIndex],48,814,p);p.setTextAlign(Paint.Align.RIGHT);c.drawText(String.valueOf(n),547,814,p);}
  @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==EXPORT&&result==RESULT_OK&&data!=null&&data.getData()!=null){try{save();export(data.getData());Toast.makeText(this,R.string.saved,Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}}
  @Override protected void onPause(){save();super.onPause();}
 }
