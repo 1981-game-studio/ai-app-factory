@@ -41,4 +41,18 @@
 <string name="backup_restored">Restore complete</string>
 <string name="backup_invalid">Invalid backup or unsupported app/version. Current data was not changed.</string>
 <string name="backup_failed">Backup operation failed.</string>
+<string name="profile_menu">Business profile</string>
+<string name="profile_details">Supplier details (contact, address or registration number)</string>
+<string name="profile_save">Save current supplier</string>
+<string name="profile_apply">Apply saved supplier</string>
+<string name="profile_clear">Clear saved supplier</string>
+<string name="profile_saved">Business profile saved</string>
+<string name="profile_empty">No saved business profile</string>
+<string name="profile_apply_confirm">Replace current supplier details with saved profile?</string>
+<string name="profile_clear_confirm">Delete the saved profile? Current quotation stays unchanged.</string>
+<string name="profile_cleared">Profile cleared</string>
+<string name="pdf_template">PDF style</string>
+<string name="template_blue">Classic blue</string>
+<string name="template_mono">Monochrome</string>
+<string name="template_green">Forest green</string>
 </resources>

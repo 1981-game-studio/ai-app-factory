@@ -41,4 +41,18 @@
 <string name="backup_restored">復元完了</string>
 <string name="backup_invalid">無効なバックアップ、または未対応のアプリ・バージョンです。現在のデータは変更していません。</string>
 <string name="backup_failed">バックアップ操作に失敗しました。</string>
+<string name="profile_menu">事業者プロフィール</string>
+<string name="profile_details">供給者情報（連絡先、住所、登録番号など）</string>
+<string name="profile_save">現在の供給者を保存</string>
+<string name="profile_apply">保存した供給者を適用</string>
+<string name="profile_clear">保存した供給者を削除</string>
+<string name="profile_saved">プロフィールを保存しました</string>
+<string name="profile_empty">保存済みプロフィールがありません</string>
+<string name="profile_apply_confirm">現在の供給者情報を保存済みプロフィールに置き換えますか？</string>
+<string name="profile_clear_confirm">プロフィールを削除しますか？現在の見積書は変更しません。</string>
+<string name="profile_cleared">プロフィールを削除しました</string>
+<string name="pdf_template">PDFスタイル</string>
+<string name="template_blue">クラシックブルー</string>
+<string name="template_mono">モノクロ</string>
+<string name="template_green">フォレストグリーン</string>
 </resources>

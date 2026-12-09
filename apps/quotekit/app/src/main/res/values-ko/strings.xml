@@ -41,4 +41,18 @@
 <string name="backup_restored">복원 완료</string>
 <string name="backup_invalid">잘못된 백업 또는 지원하지 않는 앱·버전입니다. 기존 데이터는 변경하지 않았습니다.</string>
 <string name="backup_failed">백업 작업에 실패했습니다.</string>
+<string name="profile_menu">사업자 프로필</string>
+<string name="profile_details">공급자 정보 (연락처, 주소, 사업자번호 등)</string>
+<string name="profile_save">현재 공급자 저장</string>
+<string name="profile_apply">저장한 공급자 적용</string>
+<string name="profile_clear">저장된 공급자 삭제</string>
+<string name="profile_saved">사업자 프로필 저장 완료</string>
+<string name="profile_empty">저장된 사업자 프로필이 없습니다.</string>
+<string name="profile_apply_confirm">현재 공급자 정보를 저장된 프로필로 바꿀까요?</string>
+<string name="profile_clear_confirm">저장된 프로필을 삭제할까요? 현재 견적서는 유지됩니다.</string>
+<string name="profile_cleared">프로필 삭제 완료</string>
+<string name="pdf_template">PDF 스타일</string>
+<string name="template_blue">클래식 블루</string>
+<string name="template_mono">모노크롬</string>
+<string name="template_green">포레스트 그린</string>
 </resources>
