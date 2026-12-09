@@ -168,3 +168,22 @@ for(const c of v90.CHALLENGES){const data={actualBest:0,bestCombo:0,skySeen:0,cl
 const all90={actualBest:150000,bestCombo:30,skySeen:511,coins:0,claimedChallenges:0};assert.equal(v90.claimableCount(all90),10);for(const c of v90.CHALLENGES)v90.claimChallenge(all90,c.id);assert.equal(v90.claimableCount(all90),0);assert.equal(all90.claimedChallenges,1023);
 assert.match(ui,/data.actualBest=Math.max\(data.actualBest,runPeak\)/);assert.match(ui,/claimChallenge\(data,c.id\)\)\{persist\(\);challenges\(\)/);assert.match(ui,/q.globalCompositeOperation='source-in'/);assert.match(html,/id="collectionBtn"/);assert.match(html,/id="challengeBtn"/);assert.match(html,/id="actualPeak"/);
 console.log('PASS: nine discovery entries, ten lifetime challenges, one-time claims, actual peak and existing save migration');
+
+const sound=read('./app/src/main/assets/sound.js');
+
+const audio95=new Function(sound+';return {JumpAudio,audioScene,MUSIC_PATTERNS,EFFECT_PATTERNS,midiHz}')();
+assert.equal(audio95.midiHz(69),440);
+for(const [state,ready,alt,visible,enabled,mode] of [['home',false,0,true,true,'home'],['select',false,0,true,true,'home'],['play',true,0,true,true,null],['play',false,3,true,true,'play'],['play',false,100000,true,true,'space'],['modal',false,3,true,true,null],['result',false,3,true,true,null],['home',false,0,false,true,null],['home',false,0,true,false,null]])assert.equal(audio95.audioScene(state,ready,alt,visible,enabled),mode);
+const fakeParam=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
+let started95=0,stopped95=0;const fake95={state:'running',currentTime:0,destination:{},createGain(){return {gain:fakeParam(),connect(){},disconnect(){}}},createOscillator(){return {frequency:fakeParam(),connect(){},disconnect(){},start(){started95++},stop(){stopped95++}}}};
+const audioTest95=new audio95.JumpAudio(()=>fake95);
+audioTest95.setMode('home');audioTest95.pump();assert.equal(started95,0);
+audioTest95.unlock();audioTest95.setMode('home');audioTest95.pump();assert(started95>0);assert(audioTest95.voices.size<=48);
+const initial95=started95;for(let i=0;i<100;i++)audioTest95.pump();assert.equal(started95,initial95);
+fake95.currentTime=50;audioTest95.pump();assert(started95-initial95<=12);
+audioTest95.setPreferences(false,true);assert.equal(audioTest95.mode,null);assert.equal(audioTest95.voices.size,0);
+audioTest95.cue('super');assert.equal(audioTest95.voices.size,4);audioTest95.setPreferences(false,false);assert.equal(audioTest95.voices.size,0);const muted95=started95;audioTest95.cue('go');assert.equal(started95,muted95);
+audioTest95.setPreferences(true,true);audioTest95.setMode('play');audioTest95.pump();audioTest95.setActive(false);assert.equal(audioTest95.voices.size,0);assert.equal(audioTest95.mode,null);const hidden95=started95;audioTest95.cue('record');audioTest95.setMode('home');audioTest95.pump();assert.equal(started95,hidden95);
+audioTest95.setActive(true);audioTest95.setMode('space');audioTest95.pump();assert(started95>hidden95);assert(stopped95>0);
+assert.match(html,/src="sound.js"/);assert.match(ui,/audio\.cue\('discovery'\)/);assert.match(ui,/audio\.cue\('milestone'\)/);assert.match(ui,/audio\.cue\('record'\)/);assert.match(ui,/syncAudio\(\);audio\.pump\(\)/);assert.match(ui,/id="music"/);assert.match(sound,/voices.size>=48/);
+console.log('PASS: original offline audio patterns, scene transitions, separate mute controls, scheduler bound and background cleanup');

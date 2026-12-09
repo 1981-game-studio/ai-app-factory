@@ -66,13 +66,13 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() {
         if (rewardAds != null) rewardAds.pause();
         super.onPause();
-        web.evaluateJavascript("if(state==='play') document.getElementById('pauseBtn').click()", null);
+        web.evaluateJavascript("if(window.jumpUpAudioActive) window.jumpUpAudioActive(false); if(state==='play') document.getElementById('pauseBtn').click()", null);
         web.onPause();
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (web != null) web.onResume();
+        if (web != null) { web.onResume(); web.evaluateJavascript("if(window.jumpUpAudioActive) window.jumpUpAudioActive(true)", null); }
         if (rewardAds != null) rewardAds.resume();
     }
 
