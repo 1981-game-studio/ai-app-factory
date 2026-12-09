@@ -8,9 +8,10 @@ const g=startGame(1);assert.equal(g.queue.length,3);assert(!release(g));assert.e
 for(const delta of [-.15,-.04,0,.04,.15]){const g=startGame(8);g.intermission=0;g.phase=g.center+delta;assert(release(g))}
 const special=startGame(12,3);special.intermission=0;special.hazard='';special.station=special.target;special.queue[0].type='fragile';assert.equal(windowWidth(special),.085);special.phase=special.center+.1;assert(!release(special));assert.equal(special.lives,2);
 const gold=startGame(1);gold.intermission=0;gold.queue[0].type='gold';gold.phase=gold.center;assert(release(gold));assert.equal(gold.score,320);assert.equal(gold.bonus,5);
-const cold=startGame(1,3);cold.intermission=0;cold.queue[0].type='cold';cold.queue[0].ttl=1;cold.hazard='공사 중';cold.phase=.999;advance(cold,.1);assert.equal(cold.lives,2);assert.equal(cold.event,'냉동 화물 온도 초과');
+const cold=startGame(1,3);cold.intermission=0;cold.queue[0].type='cold';cold.queue[0].ttl=.05;cold.hazard='공사 중';cold.phase=.999;advance(cold,.1);assert.equal(cold.lives,2);assert.equal(cold.event,'냉동 화물 온도 초과');
 const blocked=startGame(1,3);blocked.intermission=0;blocked.hazard='열차 통과';blocked.phase=blocked.center;assert(!release(blocked));assert.equal(blocked.lives,2);
 const missed=startGame(1);missed.intermission=0;missed.phase=.999;advance(missed,.1);assert.equal(missed.lives,2);
 const run={amount:5,pending:1,claimed:false};assert.equal(rewardAttempt(run,1,true),5);assert.equal(rewardAttempt(run,2,true),0);assert.equal(rewardAttempt(run,1,false),0);assert.equal(rewardAttempt({...run,claimed:true},1,true),0);
 assert.match(js,/localStorage\.setItem\('rail-release-v1'/);assert.doesNotMatch(read('./app/src/main/AndroidManifest.xml'),/android\.permission\.INTERNET/);assert.match(read('./gradle.properties'),/android\.useAndroidX=true/);
+for(let seed=0;seed<12;seed++){const g=startGame(seed,2);for(let i=0;i<30;i++){let steps=0;while(g.intermission>0||!eligible(g)||g.phase<g.center){advance(g,.02);if(g.done||g.lives!==3)throw Error(JSON.stringify({seed,i,g}));assert(++steps<400)}assert(release(g));assert.equal(g.delivered,i+1)}}
 console.log('PASS: 1500 deliveries, six routes, special cargo, hazards, timing windows, rewards, offline manifest');

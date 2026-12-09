@@ -5,3 +5,5 @@ From root: `node scripts/test-app.mjs rail-release` and `node scripts/build-app.
 
 ## 0.2.0 – route gameplay overhaul
 Real 3–8 wagon manifest, six escalating routes, automatic next train, route bonuses, wrong stations and blocked tracks, gold/fragile/cold cargo, alternating timing windows, visible progress and route unlock selection. One-touch release preserved. Added procedural alternate branches, tunnel, bridge and train consist visualization; still requires commercial art/real-device QA. Existing storage key preserved; earlier high record maps to route unlocks. AndroidX enabled to repair prior test ads AAR metadata error. Stack Up's separate identical error is not addressed in this app-only change. No live ads or publication.
+
+Cold cargo now uses an actual countdown during active play, not introductions or pauses. Route unlock persists on completion. Time-stepped validation covers reachable cold-cargo windows after obstructed stations.
