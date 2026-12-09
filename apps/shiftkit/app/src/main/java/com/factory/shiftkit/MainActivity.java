@@ -10,7 +10,7 @@ import android.text.InputFilter;
 import android.view.Gravity;
 import android.widget.*;
 import factory.ui.SystemInsets;
-import factory.ui.BackupUi;
+import factory.core.BackupUi;
 import factory.core.LocalBackup;
 import org.json.*;
 import java.time.*;

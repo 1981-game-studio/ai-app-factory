@@ -11,7 +11,7 @@ import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.*;
 import factory.ui.SystemInsets;
-import factory.ui.BackupUi;
+import factory.core.BackupUi;
 import factory.core.LocalBackup;
 import org.json.*;
 

@@ -12,7 +12,7 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.widget.*;
 import factory.ui.SystemInsets;
-import factory.ui.BackupUi;
+import factory.core.BackupUi;
 import factory.core.LocalBackup;
 import java.math.BigDecimal;
 import java.util.*;

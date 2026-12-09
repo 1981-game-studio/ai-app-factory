@@ -1,11 +1,10 @@
-package factory.ui;
+package factory.core;
 
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.widget.Toast;
-import factory.core.LocalBackup;
 import org.json.JSONObject;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
