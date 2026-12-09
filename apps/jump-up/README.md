@@ -15,3 +15,6 @@ Replaced procedural character drawings with independently generated original tra
 
 ## v0.5.0 — full character animation
 Two independently generated 48-pose sheets (96 cells total, 192×192 each). Source sprites have uneven natural heights; alpha cleanup and foot anchors normalize the cells. Clip allocation: idle 6, prep 4, rise 6, airborne 8, fall 6, landing/recovery 8, celebration 6, failure 4. Time/flight-normalized clip sampling; milestone celebration on every fifth perfect combo. Camera/physics and storage preserved. Actual device visual QA pending; no claim of 96 frames being rendered every jump.
+
+## v0.6.0
+Height-linked cloud/space art (960×854 two-panel PNG atlas), damped seesaw rocking and flex, foot-to-deck alignment, short shake and graded impact sparks, brighter arcade controls. Existing 96 character frames, game rules, data and ad isolation retained. Full local preview tested in Chromium with PNGs loaded; native APK/device QA pending. Required binary `app/src/main/assets/sky-v060.png` must be present before merge.
