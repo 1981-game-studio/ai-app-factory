@@ -20,3 +20,77 @@ const manifest=readFileSync(new URL('./app/src/main/AndroidManifest.xml',import.
 assert.doesNotMatch(manifest,/android\.permission\.INTERNET/);
 assert.match(manifest,/android:allowBackup="false"/);
 console.log('PASS: 28 placement cases, 8 world boundaries, syntax, embedded art, storage key and offline manifest.');
+
+// Feedback envelopes, milestones and easing; no canvas or audio device required.
+const {feedbackPlan,feedbackFrame,worldBlend}=new Function(js.slice(js.indexOf('function resolvePlacement'),js.indexOf('const $='))+';return {feedbackPlan,feedbackFrame,worldBlend}')();
+for(const kind of ['normal','perfect','world','miss']){
+ const p=feedbackPlan(kind,1);
+ assert(p.duration>0&&p.rings>0);
+ for(const [from,to,delay,length,gain] of p.tones){assert(from>0&&to>0&&delay>=0&&length>.012&&gain>0&&gain<=.07);}
+}
+for(const n of [5,10,15]){assert.equal(feedbackPlan('perfect',n).rings,3);assert.equal(feedbackPlan('perfect',n).tones.length,3);}
+assert.equal(feedbackPlan('perfect',4).rings,1);
+assert.equal(feedbackPlan('perfect',0).rings,1);
+assert.equal(feedbackFrame(-1,.5).alpha,1);
+assert.equal(feedbackFrame(.5,.5).alpha,0);
+assert.equal(feedbackFrame(1,.5).radius,1);
+assert(feedbackFrame(.25,.5).alpha<feedbackFrame(.1,.5).alpha);
+assert.equal(worldBlend(0),0);assert.equal(worldBlend(.45),.5);assert.equal(worldBlend(.9),1);assert.equal(worldBlend(99),1);
+assert.match(js,/impact\(worldCelebration\?'world'/);
+assert.match(js,/landings\.length>8/);
+assert.match(js,/particles\.length>160/);
+assert.match(html,/prefers-reduced-motion/);
+console.log('PASS: feedback plans, safe audio envelope, milestone effects, bounded particles, reduced motion and eased world transition.');
+
+const scene=new Function(js.slice(js.indexOf('function scenicSvg'),js.indexOf('const upperWorldImages'))+';return scenicSvg')();
+for(const i of [2,3]){
+ const art=scene(i);assert.match(art,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="720" height="1280"/);
+ assert(art.endsWith('</svg>'));assert.equal(art,scene(i));assert.doesNotMatch(art,/<script|<image|href="https?:|url\(https?:/i);
+}
+assert.notEqual(scene(2),scene(3));assert.match(scene(2),/url\(#aurora\)/);assert.match(scene(3),/url\(#planet\)/);
+assert.match(html,/aria-label="Stack Up! Sky World"/);assert.match(js,/a&&a\.complete&&a\.naturalWidth\?a:worldArt\(i\)/);
+console.log('PASS: vector world assets, deterministic scenes, no external resources, title and loading fallback.');
+
+const rewardAttempt=new Function(js.match(/function rewardAttempt\([^}]+\}/)[0]+';return rewardAttempt')();
+const run={amount:120,pending:7,claimed:false};
+assert.equal(rewardAttempt(run,7,true),120);
+assert.equal(rewardAttempt(run,7,false),0);
+assert.equal(rewardAttempt(run,8,true),0);
+assert.equal(rewardAttempt({...run,claimed:true},7,true),0);
+assert.equal(rewardAttempt({...run,amount:0},7,true),0);
+assert.equal(rewardAttempt({...run,amount:-1},7,true),0);
+assert.equal(rewardAttempt({...run,pending:0},0,true),0);
+assert.equal(rewardAttempt(null,7,true),0);
+assert.match(js,/function start\(\)\{clearRewardRun\(\)/);
+assert.match(js,/function home\(\)\{clearRewardRun\(\)/);
+assert.match(js,/rewardRun\.pending!==id/);
+assert.match(js,/rewardRun\.claimed=true;data\.coins\+=extra;persist\(\)/);
+const adsOff=readFileSync(new URL('./app/src/adfree/java/com/perfectstack/game/RewardAds.java',import.meta.url),'utf8');
+const adsTest=readFileSync(new URL('./app/src/adtest/java/com/perfectstack/game/RewardAds.java',import.meta.url),'utf8');
+assert.doesNotMatch(adsOff,/JavascriptInterface|com\.google\.android\.gms/);
+assert.match(adsTest,/ca-app-pub-3940256099942544\/5224354917/);
+assert.match(adsTest,/consent\.canRequestAds\(\)/);
+assert.match(adsTest,/onAdDismissedFullScreenContent/);
+assert.match(adsTest,/if \(current\(id\)\) earned = true/);
+console.log('PASS: one-run reward eligibility, stale/duplicate/failure handling and test ad isolation.');
+
+// Native bottom banner must be isolated from the full-screen touch surface.
+const activity=readFileSync(new URL('./app/src/main/java/com/perfectstack/game/MainActivity.java',import.meta.url),'utf8');
+assert.match(js,/StackUpRewardAds\?\.screen\(s\)/);
+assert.match(adsTest,/ca-app-pub-3940256099942544\/9214589741/);
+assert.match(adsTest,/root\.addView\(web, new LinearLayout\.LayoutParams\(-1,0,1\)\)/);
+assert.match(adsTest,/root\.addView\(footer,new LinearLayout\.LayoutParams\(-1,-2\)\)/);
+assert.match(adsTest,/footer\.setPadding\(0,dp\(24\)/);
+assert.match(adsTest,/return "home"\.equals\(screen\) \|\| "result"\.equals\(screen\)/);
+assert.match(adsTest,/getCurrentOrientationAnchoredAdaptiveBannerAdSize/);
+assert.match(adsTest,/boolean visible = reserve && resumed && !showing && !privacyOpen && bannerLoaded && allowed\(\)/);
+assert.match(adsTest,/consentSettled && granted && consent\.canRequestAds\(\)/);
+assert.match(adsTest,/old\.destroy\(\)/);
+assert.match(adsTest,/banner\.resume\(\); else banner\.pause\(\)/);
+assert.match(adsTest,/retryBannerAt = SystemClock\.elapsedRealtime\(\)\+60000/);
+assert.match(adsOff,/View contentView\(\) \{ return web; \}/);
+assert.doesNotMatch(adsOff,/AdView|TEST_BANNER/);
+assert.match(activity,/setContentView\(rewardAds\.contentView\(\)\)/);
+assert.match(activity,/rewardAds\.pause\(\)/);
+assert.match(activity,/rewardAds\.resume\(\)/);
+console.log('PASS: isolated adaptive banner footer, menu screen bridge, consent gate, lifecycle, backoff and standard build isolation.');
