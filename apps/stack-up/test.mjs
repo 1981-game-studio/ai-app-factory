@@ -20,3 +20,24 @@ const manifest=readFileSync(new URL('./app/src/main/AndroidManifest.xml',import.
 assert.doesNotMatch(manifest,/android\.permission\.INTERNET/);
 assert.match(manifest,/android:allowBackup="false"/);
 console.log('PASS: 28 placement cases, 8 world boundaries, syntax, embedded art, storage key and offline manifest.');
+
+// Feedback envelopes, milestones and easing; no canvas or audio device required.
+const {feedbackPlan,feedbackFrame,worldBlend}=new Function(js.slice(js.indexOf('function resolvePlacement'),js.indexOf('const $='))+';return {feedbackPlan,feedbackFrame,worldBlend}')();
+for(const kind of ['normal','perfect','world','miss']){
+ const p=feedbackPlan(kind,1);
+ assert(p.duration>0&&p.rings>0);
+ for(const [from,to,delay,length,gain] of p.tones){assert(from>0&&to>0&&delay>=0&&length>.012&&gain>0&&gain<=.07);}
+}
+for(const n of [5,10,15]){assert.equal(feedbackPlan('perfect',n).rings,3);assert.equal(feedbackPlan('perfect',n).tones.length,3);}
+assert.equal(feedbackPlan('perfect',4).rings,1);
+assert.equal(feedbackPlan('perfect',0).rings,1);
+assert.equal(feedbackFrame(-1,.5).alpha,1);
+assert.equal(feedbackFrame(.5,.5).alpha,0);
+assert.equal(feedbackFrame(1,.5).radius,1);
+assert(feedbackFrame(.25,.5).alpha<feedbackFrame(.1,.5).alpha);
+assert.equal(worldBlend(0),0);assert.equal(worldBlend(.45),.5);assert.equal(worldBlend(.9),1);assert.equal(worldBlend(99),1);
+assert.match(js,/impact\(worldCelebration\?'world'/);
+assert.match(js,/landings\.length>8/);
+assert.match(js,/particles\.length>160/);
+assert.match(html,/prefers-reduced-motion/);
+console.log('PASS: feedback plans, safe audio envelope, milestone effects, bounded particles, reduced motion and eased world transition.');

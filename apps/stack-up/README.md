@@ -8,3 +8,6 @@ node scripts/build-app.mjs stack-up
 ```
 
 Store name is provisional; trademark checks, device smoke tests and release signing remain separate. Portrait-first UI; Android 16 large screens can override orientation. All release gates remain disabled.
+
+## 0.5.0 – game feel
+Landing rings are projected onto the block surface; perfect placements add stars and a rising two-tone cue. Every fifth perfect adds a larger three-ring burst and arpeggio, while world entry gets its own sound and haptic cue without a second vibration replacing it. Effects have bounded counts and respect reduced-motion preference. Existing art, modes, scores, world thresholds and storage schema remain unchanged. Browser/device audio, haptics and visual QA are still required.
