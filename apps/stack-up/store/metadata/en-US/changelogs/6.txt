@@ -1,0 +1,1 @@
+Initial release candidate: one-touch stacking, three modes, four worlds, six skins and landing/combo effects.
