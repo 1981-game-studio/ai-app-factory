@@ -21,7 +21,7 @@ function cameraFrame(height,elapsed,viewHeight,viewWidth,demo=false){
 const u=demo?.5:clamp(elapsed/flight(height),0,1),arc=4*u*(1-u),meters=demo?0:height*arc;
 // Arcade distance compresses the high end logarithmically, but grows monotonically with altitude.
 const lift=demo?viewHeight*.075:viewHeight*.20*Math.log2(1+meters/2.5);
-const boardBase=viewHeight*.79,headRoom=viewHeight*.33,offset=demo?0:Math.max(0,lift-(boardBase-headRoom));
+const boardBase=viewHeight*.79,headRoom=viewHeight*.33,offset=demo?0:Math.max(lift*.32,lift-(boardBase-headRoom));
 return {u,arc,meters,lift,offset,boardY:boardBase+offset,zone:worldFor(meters),width:viewWidth};
 }
 function mixColor(a,b,t){return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('')}
@@ -29,7 +29,7 @@ function skyColor(m){const stops=[[0,'#4389e9'],[25,'#64a9ef'],[80,'#46579e'],[2
 function cloud(q,x,y,s,alpha){q.save();q.globalAlpha=alpha;q.translate(Math.round(x),Math.round(y));q.scale(s,s);pixel(q,-29,1,58,10,'#b6cef0');pixel(q,-25,-5,47,12,'#eff2f7');pixel(q,-17,-11,28,13,'#fff5e8');pixel(q,-7,-16,17,19,'#fff9ef');pixel(q,11,-6,16,9,'#e3e7f4');q.restore()}
 function backdrop(q,n,w,h,t,frame){
 const m=frame.meters,offset=frame.offset,sky=q.createLinearGradient(0,0,0,h);sky.addColorStop(0,skyColor(m));sky.addColorStop(1,skyColor(m*.65));q.fillStyle=sky;q.fillRect(0,0,w,h);
-if(art.ready){const top=offset*.93;if(top<h)q.drawImage(art.roof,0,0,w,h,0,top,w,h);}
+if(art.ready){const top=offset;if(top<h){q.drawImage(art.roof,0,top,w,h);if(top>0){const fade=Math.min(h*.12,h-top),edge=mixColor(skyColor(m),skyColor(m*.65),clamp(top/h,0,1)),blend=q.createLinearGradient(0,top,0,top+fade);blend.addColorStop(0,edge);blend.addColorStop(1,edge+'00');q.fillStyle=blend;q.fillRect(0,top,w,fade)}}}
 // World-space cloud layers wrap at distinct altitudes instead of a screen-fixed wallpaper.
 if(offset>0){for(let i=0;i<26;i++){const wy=-i*h*.19-20,x=(i*97+17)%w,y=wy+offset*.85;if(y>-60&&y<h+60)cloud(q,x,y,.55+(i%4)*.21,Math.max(.1,1-m/250))}}
 if(m>70){q.save();q.globalAlpha=clamp((m-70)/100,0,1);for(let i=0;i<65;i++){const x=(i*137+31)%w,y=((i*59+offset*.24)%(h+40)+h+40)%(h+40)-20;pixel(q,x,y,i%9===0?2:1,i%9===0?2:1,i%3?'#dbe8ff':'#ffe6a2')}q.restore()}
