@@ -45,7 +45,7 @@ public final class MainActivity extends Activity {
             if(prefs.contains("schedule_book_v2")){
                 loaded=decodeBook(new JSONObject(prefs.getString("schedule_book_v2","")));
             }else{
-                JSONObject legacy=new JSONObject().put("anchor",prefs.getString("anchor",bounded(YearMonth.now()).atDay(1).toString()))
+                JSONObject legacy=new JSONObject().put("anchor",prefs.getString("anchor",defaultSchedule("").anchor().toString()))
                     .put("cycle",prefs.getString("cycle","DDNNOO"))
                     .put("overrides",new JSONObject(prefs.getString("overrides","{}")));
                 loaded=decodeBook(legacy);
