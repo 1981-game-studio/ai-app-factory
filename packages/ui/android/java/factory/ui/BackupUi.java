@@ -55,7 +55,9 @@ public final class BackupUi {
         if(request==EXPORT){
             final JSONObject data;
             try{data=LocalBackup.envelope(appId,validate.apply(snapshot.get()));}
-            catch(Exception error){busy=false;toast(failed);return true;}
+            catch(Exception error){busy=false;
+                try{android.provider.DocumentsContract.deleteDocument(activity.getContentResolver(),uri);}catch(Exception ignored){}
+                toast(failed);return true;}
             worker.execute(()->{
                 boolean ok=false;try{LocalBackup.write(activity.getContentResolver(),uri,data);ok=true;}catch(Exception ignored){}
                 final boolean success=ok;

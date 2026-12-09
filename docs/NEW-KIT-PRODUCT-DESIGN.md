@@ -34,7 +34,9 @@ The following copy describes features present in source; verify actual behavior 
 
 Japanese store copy, actual screenshots, full descriptions, final graphics, data safety review and store metadata acceptance are still pending. No Play Console or Fastlane publication was performed.
 
-## Local backup/restore design (SplitKit source implemented; remaining four pending)
+## Local backup/restore (all five source implementations complete)
 Use explicit user-selected Android document picker destinations, without broad storage permissions. Versioned JSON envelope with app ID and schema version; bounded input size and validated field limits. Preview import summary, ask before replacing current data, restore atomically, preserve current data on invalid input and offer an explicit export first. Never auto-upload, never include credentials. Existing system automatic backup remains off. Tests must cover legacy formats, wrong app, malformed/oversized content, partial writes, cancellation and round-trip. Each app owns its own schema. User should know that a selected document provider may store exported data externally.
 
-SplitKit uses shared BackupStreams/LocalBackup and an app-owned validated group schema. Device and storage-provider QA remain pending. Source-only tests do not establish Android runtime behavior.
+All five apps use shared BackupStreams/LocalBackup with app-owned validated schemas; four use the reusable BackupUi controller. SplitKit retains its initial backup UI implementation. Device and storage-provider QA remain pending. Source-only tests do not establish Android runtime behavior.
+
+Backup scope: ShiftKit anchor, cycle and day overrides; TeleprompterKit script library and reader settings; QuoteKit draft and quotation history; TournamentKit active event and result/score history. Import is replacement, not merge. No automated cloud synchronization or new storage permission. Failed preference commit attempts rollback; durable rollback cannot be guaranteed on disk failure. Android parser, document provider, device lifecycle and actual restore tests remain required.

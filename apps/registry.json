@@ -959,7 +959,7 @@
       "privacyPolicyUrl": null,
       "privacy": {
         "dataCollected": [],
-        "notes": "Shift cycle and anchor date stored in private preferences only. No network, tracking, permissions, calendar integration or automatic export."
+        "notes": "Shift cycle and anchor date stored in private preferences only. No network, tracking, permissions, calendar integration or automatic export. Explicit unencrypted JSON backup/restore uses a user-selected document provider; no automatic upload."
       }
     },
     {
@@ -996,7 +996,7 @@
       "privacyPolicyUrl": null,
       "privacy": {
         "dataCollected": [],
-        "notes": "Script and display settings remain in private local preferences. No camera, microphone, network, analytics, or advertising."
+        "notes": "Script and display settings remain in private local preferences. No camera, microphone, network, analytics, or advertising. Explicit unencrypted JSON backup/restore uses a user-selected document provider; no automatic upload."
       }
     },
     {
@@ -1033,7 +1033,7 @@
       "privacyPolicyUrl": null,
       "privacy": {
         "dataCollected": [],
-        "notes": "Draft customer and item information stays in private preferences; PDF is written only to a user-selected document URI. No network, ads or analytics."
+        "notes": "Draft customer and item information stays in private preferences; PDF is written only to a user-selected document URI. No network, ads or analytics. Explicit unencrypted JSON backup/restore uses a user-selected document provider; no automatic upload."
       }
     },
     {
@@ -1070,7 +1070,7 @@
       "privacyPolicyUrl": null,
       "privacy": {
         "dataCollected": [],
-        "notes": "Tournament names and results remain in private local preferences. No network, accounts, ads, analytics or external sharing."
+        "notes": "Tournament names and results remain in private local preferences. No network, accounts, ads, analytics or external sharing. Explicit unencrypted JSON backup/restore uses a user-selected document provider; no automatic upload."
       }
     }
   ]

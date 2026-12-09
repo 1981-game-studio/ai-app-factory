@@ -22,7 +22,7 @@
 <string name="changed_day">Modified day</string>
 <string name="edit_day_hint">Tap a date to change its shift. * indicates an override.</string>
 <string name="save_error">Could not save shifts.</string>
-<string name="backup_menu">Backup & restore</string>
+<string name="backup_menu">Backup &amp; restore</string>
 <string name="backup_export">Export backup</string>
 <string name="backup_import">Restore backup</string>
 <string name="backup_privacy">The backup contains your local data in unencrypted JSON. Your chosen storage provider may store it externally.</string>

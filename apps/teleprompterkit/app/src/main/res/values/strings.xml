@@ -24,7 +24,7 @@
 <string name="focus_mode">Full screen</string>
 <string name="exit_focus">Exit full screen</string>
 <string name="library_error">Could not load saved scripts.</string>
-<string name="backup_menu">Backup & restore</string>
+<string name="backup_menu">Backup &amp; restore</string>
 <string name="backup_export">Export backup</string>
 <string name="backup_import">Restore backup</string>
 <string name="backup_privacy">The backup contains your local data in unencrypted JSON. Your chosen storage provider may store it externally.</string>
