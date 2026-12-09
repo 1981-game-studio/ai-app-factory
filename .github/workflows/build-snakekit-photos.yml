@@ -50,6 +50,38 @@ jobs:
           unzip -p "$apk" assets/index.html > "$RUNNER_TEMP/catalog.html"
           node --input-type=module -e "import fs from 'node:fs'; const s=fs.readFileSync(process.argv[1],'utf8'); const d=JSON.parse(s.match(/const SNAKES=(.*?);\\nconst GROUPS/s)[1]); const expected=500; if(d.length!==expected||new Set(d.map(x=>x.scientific)).size!==expected)process.exit(1)" "$RUNNER_TEMP/catalog.html"
           node --input-type=module -e "import fs from 'node:fs'; const s=fs.readFileSync(process.argv[1],'utf8'); const d=JSON.parse(s.match(/const PHOTO_DATA=(.*?);\nconst CONSERVATION/s)[1]); if(Object.keys(d).length!==6||Object.values(d).some(x=>!x.data.startsWith('data:image/jpeg;base64,')||!x.credit)) process.exit(1)" "$RUNNER_TEMP/catalog.html"
+      - name: Verify every packaged photo can be decoded
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+          python3 - <<'PY'
+          import base64, hashlib, io, json, re, zipfile
+          from PIL import Image
+          apk = 'apps/snakekit/app/build/outputs/apk/debug/app-debug.apk'
+          with zipfile.ZipFile(apk) as z:
+              html = z.read('assets/index.html').decode('utf-8')
+              coverage = json.loads(z.read('assets/photo-coverage.json'))
+              species = json.loads(re.search(r'const SNAKES=(.*?);\nconst GROUPS', html, re.S).group(1))
+              def photo_map(name):
+                  return json.JSONDecoder().raw_decode(html.split('const '+name+'=', 1)[1])[0]
+              curated, extra = photo_map('PHOTO_DATA'), photo_map('EXTRA_PHOTO_DATA')
+              assert not set(curated) & set(extra)
+              assert set(curated) | set(extra) <= {s['id'] for s in species}
+              assert len(curated) + len(extra) == coverage['photographed']
+              for key, p in {**curated, **extra}.items():
+                  if key in curated:
+                      raw = base64.b64decode(p['data'].split(',', 1)[1], validate=True)
+                  else:
+                      assert p['data'] == 'species-photos/' + key + '.jpg'
+                      raw = z.read('assets/' + p['data'])
+                      assert hashlib.sha256(raw).hexdigest() == p['sha256']
+                  with Image.open(io.BytesIO(raw)) as img:
+                      assert img.format == 'JPEG'
+                      img.verify()
+                  with Image.open(io.BytesIO(raw)) as img:
+                      img.load()
+                      assert img.width > 0 and img.height > 0
+              print(f"APK JPEG decode verified: {coverage['photographed']}/{coverage['total']}")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: snakekit-500-OFFLINE-PHOTO-APK
