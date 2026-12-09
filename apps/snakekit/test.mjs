@@ -142,3 +142,16 @@ assert.ok(genericWorkflow.includes("- name: Build, lint and verify API 36\n     
 assert.ok(readFileSync('app/build.gradle','utf8').includes('dependsOn(verifyStandardCatalog)'));
 assert.ok(readFileSync('../../scripts/build-app.mjs','utf8').includes("['prepare-catalog.mjs']"));
 console.log('SnakeKit distribution: extended-only photo workflow verified');
+
+assert.equal(run('campStart("invalid").place'),'forest');
+assert.equal(run('campAction(campStart(),"sleep").slept'),false);
+assert.equal(run('campAction(campStart(),"stars").stars'),false);
+assert.equal(run('campAction(campStart(),"morning").finished'),false);
+assert.equal(run('campAction(campStart(),"lamp").lamp'),true);
+assert.equal(run('campAction(campAction(campStart(),"lamp"),"lamp").lamp'),false);
+assert.ok(run('(()=>{let s=campStart("mountain");for(const a of ["bed","night","stars","sleep","morning"])s=campAction(s,a);return s.finished&&s.time==="morning"&&s.place==="mountain"&&!s.lamp&&s.view==="outside"})()'));
+assert.ok(run('(()=>{let s=campStart();for(const a of ["bed","night","stars","sleep"])s=campAction(s,a);return campAction(s,"lamp").lamp===false})()'));
+assert.ok(html.includes("['camp','뱀과 차박'"));
+assert.ok(html.includes('...makerSaved'));
+assert.ok(html.includes('id="camp" hidden'));
+console.log('SnakeKit camping: activity entry, place validation, light toggle, mission progression and sleep guard passed');
