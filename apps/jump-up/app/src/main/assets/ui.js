@@ -29,7 +29,7 @@ backdrop(ctx,frame.zone,W,H,clock,frame);
 if(base<H+40){ctx.save();ctx.translate(cx,base);pixel(ctx,-27,15,54,5,'#26364b55');pixel(ctx,-9,0,18,18,'#583849');pixel(ctx,-12,14,24,5,'#392c47');pixel(ctx,-7,3,5,10,'#b37958');ctx.rotate((turn===0?-1:1)*delta/half);pixel(ctx,-half,-5,half*2,10,'#492940');pixel(ctx,-half+2,-6,half*2-4,6,'#d79b5e');pixel(ctx,-half+3,-6,half*2-6,2,'#ffdf9f');for(let k=-half+8;k<half-5;k+=15)pixel(ctx,k,-1,9,1,'#ad7247');ctx.restore()}
 for(let i=0;i<2;i++){const sign=i===0?-1:1,dx=sign*Math.min(half-12,W/2-52*sc-3),x=cx+dx,y=base-6+(i===turn?1:-1)*delta*Math.abs(dx)/half,f=i===turn,foot=y-(f?frame.lift:0);
 if(foot>H+8||foot<-10)continue;
-const pose=f&&frame.arc>.06?(frame.u<.53?'fly':'fall'):!demo&&!f&&age<180?'squash':'stand';sprite(ctx,x,foot,sc,colors[i],pose,i===1,i);
+const id=animationFrame({flying:f,demo,u:frame.u,age,clock,last:g.last,combo:g.combo});const cheer=!f&&!demo&&id>=38&&id<=43?Math.sin((id-38)/5*Math.PI)*8:0;sprite(ctx,x,foot-cheer,sc,colors[i],'stand',i===1,i,id);
 if(!demo&&f&&Math.abs(timing(g))<=windowFor(g).good&&base<H){pixel(ctx,x-19,y+2,38,2,'#fff07a');pixel(ctx,x-21,y,2,5,'#fff07a');pixel(ctx,x+19,y,2,5,'#fff07a')}}
 if(!demo&&frame.offset>0&&frame.arc>.1){const alpha=Math.min(.65,frame.offset/H);ctx.save();ctx.globalAlpha=alpha;for(let i=0;i<12;i++){const x=(i*67)%W,y=((i*43+clock*.24*(frame.u<.5?1:-1))%H+H)%H;pixel(ctx,x,y,1,10+i%4*4,'#f8f6ff')}ctx.restore()}
 if(!demo&&age<280&&base<H+30){const p=age/280;for(let i=0;i<16;i++){const a=i*Math.PI/8;pixel(ctx,cx+(g.turn===0?1:-1)*(half-18)+Math.cos(a)*p*40,base+Math.sin(a)*p*18,2,2,g.last==='miss'?'#ff788b':'#fff2a7')}}}

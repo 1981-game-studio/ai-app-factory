@@ -11,12 +11,14 @@ function advance(g,dt){if(g.done)return;g.elapsed+=clamp(dt,0,.08);if(timing(g)>
 function visual(g){const u=clamp(g.elapsed/flight(g.height),0,1);return {u,height:4*u*(1-u),falling:u>=.5}}
 function rewardAmount(run,id,earned){return run&&run.pending===id&&id>0&&earned===true&&!run.claimed?run.amount:0}
 
-// Original image-generated game assets, independent 256x256 poses on a transparent 1024x512 atlas.
+// Two independently generated 48-frame animation sheets. Transparent 192px cells, offline PNG.
 function pixel(q,x,y,w,h,c){q.fillStyle=c;q.fillRect(Math.round(x),Math.round(y),w,h)}
-const art={atlas:null,roof:null,ready:false};
-function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('sprites-v040.png'),load('rooftop-v040.png')]).then(([atlas,roof])=>{if(atlas.naturalWidth!==1024||atlas.naturalHeight!==512)throw Error('atlas size');art.atlas=atlas;art.roof=roof;art.ready=true;return true}).catch(()=>false)}
-const poseCol={stand:0,fly:1,fall:2,squash:3};
-function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0){if(!art.ready)return;const col=poseCol[pose]??0,side=variant%2,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);q.imageSmoothingEnabled=true;const skin=SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas,col*256,side*256,256,256,-w/2,-h+4*scale,w,h);q.restore()}
+const art={atlas:[],roof:null,ready:false};
+const CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,8],success:[38,6],fail:[44,4]});
+function clipFrame(name,progress,loop=false){const [first,count]=CLIPS[name]||CLIPS.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);return first+Math.min(count-1,Math.floor(p*count))}
+function animationFrame({flying,demo,u,age,clock,last,combo}){if(demo&&!flying)return clipFrame('idle',clock/600,true);if(flying){if(u<.31)return clipFrame('rise',u/.31);if(u<.68)return clipFrame('air',(u-.31)/.37);return clipFrame('fall',(u-.68)/.32)}if(age>=0&&last==='miss'&&age<430)return clipFrame('fail',age/430);if(age>=0&&age<480)return clipFrame('land',age/480);if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940)return clipFrame('success',(age-480)/460);if(u>.78)return clipFrame('prep',(u-.78)/.22);return clipFrame('idle',clock/650,true)}
+function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('rooftop-v040.png')]).then(([red,blue,roof])=>{for(const a of [red,blue])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue];art.roof=roof;art.ready=true;return true}).catch(()=>false)}
+function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0),side=variant%2,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);q.imageSmoothingEnabled=true;const skin=SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 function cameraFrame(height,elapsed,viewHeight,viewWidth,demo=false){
 const u=demo?.5:clamp(elapsed/flight(height),0,1),arc=4*u*(1-u),meters=demo?0:height*arc;
 // Arcade distance compresses the high end logarithmically, but grows monotonically with altitude.
