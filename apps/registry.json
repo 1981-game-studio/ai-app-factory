@@ -3,11 +3,11 @@
     {
       "appId": "rail-release",
       "appName": "Rail Release",
-      "description": "Offline one-touch freight wagon timing arcade with matching stations, combo and four worlds.",
+      "description": "One-touch freight arcade with multi-wagon routes, special cargo, track hazards and local progress.",
       "platform": "android",
       "applicationId": "com.factory.railrelease",
-      "versionName": "0.1.0",
-      "versionCode": 1,
+      "versionName": "0.2.0",
+      "versionCode": 2,
       "category": "game",
       "status": "development",
       "supportedLanguages": [
