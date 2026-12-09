@@ -31,13 +31,17 @@ function worldTextures(){if(worldCache)return worldCache;
  worldCache={roof,stars};return worldCache;
 }
 function drawCloudNode(q,node,w,h,frame){
- const size=w*node.scale*(node.depth<1?.86:1),y=layerY(node.alt,frame,h,node.depth)-size*.5;
+ const size=Math.min(w,h*.85,600)*node.scale*(node.depth<1?.86:1),y=layerY(node.alt,frame,h,node.depth)-size*.5;
  if(!visibleBand(y,size,h))return;
  const x=w*node.x-size*.5;
  q.save();q.globalAlpha=node.depth<1?.58:.94;q.imageSmoothingEnabled=false;
  if(node.flip){q.translate(x+size,y);q.scale(-1,1);q.drawImage(art.clouds,(node.cell%3)*256,Math.floor(node.cell/3)*256,256,256,0,0,size,size)}
  else q.drawImage(art.clouds,(node.cell%3)*256,Math.floor(node.cell/3)*256,256,256,x,y,size,size);
  q.restore();
+}
+function worldCover(q,img,w,h,y){
+ const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,scale=Math.max(w/iw,h/ih),sw=w/scale,sh=h/scale;
+ q.drawImage(img,(iw-sw)/2,ih-sh,sw,sh,0,y,w,h);
 }
 function atmosphere(q,w,h,t,frame){
  // Sample the sky at its world position: the same colors and objects return on descent.
@@ -48,12 +52,12 @@ function atmosphere(q,w,h,t,frame){
  const tex=worldTextures(),off=frame.offset;
  // A single world-anchored space panorama. Its lower edge is around the upper atmosphere.
  const cosmicTop=layerY(MAX_HEIGHT,frame,h)-h*.67,cosmicH=h*2.15;
- if(tex&&visibleBand(cosmicTop,cosmicH,h)){q.imageSmoothingEnabled=false;q.drawImage(tex.stars,0,cosmicTop,w,cosmicH)}
+ if(tex&&visibleBand(cosmicTop,cosmicH,h)){q.imageSmoothingEnabled=false;worldCover(q,tex.stars,w,cosmicH,cosmicTop)}
  // Distant fixed stars, not a repeating viewport pattern.
  q.save();for(let i=0;i<64;i++){const altitude=30000*Math.pow(5.3,i/63),y=layerY(altitude,frame,h,.85);if(y<0||y>h)continue;q.globalAlpha=ease(25000,80000,altitude)*.68;const x=(i*137+31)%Math.max(1,w),s=i%9===0?2:1;pixel(q,x,y,s,s,i%3?'#dbe8ff':'#ffe6a2')}q.restore();
  for(const node of CLOUD_NODES)if(node.depth<1)drawCloudNode(q,node,w,h,frame);
  // Rooftop belongs to the same ground plane as the seesaw and cannot follow the camera.
- if(off<h){q.imageSmoothingEnabled=false;q.drawImage(off<.5?art.roof:(tex?.roof||art.roof),0,off,w,h)}
+ if(off<h){q.imageSmoothingEnabled=false;worldCover(q,off<.5?art.roof:(tex?.roof||art.roof),w,h,off)}
  for(const node of CLOUD_NODES)if(node.depth===1)drawCloudNode(q,node,w,h,frame);
  // Decorative birds in the lower city sky and distant aircraft in the high sky.
  q.save();for(const [alt,x] of [[110,.22],[170,.74],[220,.41]]){const y=layerY(alt,frame,h,.84);if(y<0||y>h)continue;q.strokeStyle='#dcecf9';q.lineWidth=1.5;const xx=w*x+Math.sin(t*.001+alt)*7;q.beginPath();q.moveTo(xx-8,y-2);q.quadraticCurveTo(xx-4,y-5,xx,y);q.quadraticCurveTo(xx+4,y-5,xx+8,y-2);q.stroke()}

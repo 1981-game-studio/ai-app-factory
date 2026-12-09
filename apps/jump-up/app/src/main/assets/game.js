@@ -34,13 +34,28 @@ function rewardAmount(run,id,earned){return run&&run.pending===id&&id>0&&earned=
 
 // Original duo and one guest animation sheet. Transparent 192px cells, offline PNG.
 function pixel(q,x,y,w,h,c){q.fillStyle=c;q.fillRect(Math.round(x),Math.round(y),w,h)}
-const art={atlas:[],roof:null,sky:null,clouds:null,ready:false};
+const art={atlas:[],roof:null,sky:null,clouds:null,homeRoof:null,homeHero:null,ready:false};
 const CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,8],success:[38,6],fail:[44,4]});
 const GUEST_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,6],success:[36,4],fail:[40,8]});
 const TEAMS=Object.freeze([[0,1],[2,1],[0,2],[1,0],[1,2],[2,0]].map(Object.freeze));
 function teamFor(n){return TEAMS[Number.isInteger(n)&&n>=0&&n<TEAMS.length?n:0]}
 const MAIN_CHARACTER=2,DEFAULT_TEAM=1;
-const CHAR_NAMES=Object.freeze(['빨간 오타쿠','파란 오타쿠','데이브 아저씨']);
+const CHAR_NAMES=Object.freeze(['빨간 오타쿠','파란 오타쿠','용팔이 아저씨']);
+const READY_SECONDS=.8,GO_SECONDS=.4;
+function startGate(){return {ready:READY_SECONDS,go:0}}
+function stepGate(gate,dt){
+ const elapsed=Math.max(0,Number.isFinite(dt)?dt:0),before=gate.ready;
+ const ready=Math.max(0,before-elapsed),playDt=Math.max(0,elapsed-before),started=before>0&&ready===0;
+ const go=Math.max(0,(started?GO_SECONDS:gate.go)-playDt);
+ return {ready,go,playDt,started};
+}
+function boardHalf(w){return Math.round(Math.min(w,480)*.4)}
+function homeArtLayout(w,h,target){
+ const bed=.732,scale=Math.max(w/360,h/640);
+ const preferred=clamp(target,0,h),s=Math.max(scale,preferred/(640*bed), (h-preferred)/(640*(1-bed)));
+ const iw=360*s,ih=640*s,x=(w-iw)/2,y=clamp(preferred-bed*ih,h-ih,0);
+ return {x,y,w:iw,h:ih,heroX:x+.15*iw,heroY:y+bed*ih,heroW:.66*iw,heroH:.66*iw*129/256};
+}
 function initialTeam(n){return Number.isInteger(n)&&n>=0&&n<TEAMS.length?n:DEFAULT_TEAM}
 function homeSceneLayout(w,h){const size=Math.min(w*.72,h*.98,250);return {x:w*.52,foot:Math.max(0,h-4),scale:Math.max(0,size)/104}}
 function gameSceneVisible(screen,previous){return screen==='hud'||screen==='result'||screen==='modal'&&previous==='play'}
@@ -50,7 +65,7 @@ function chooseCharacter(pair,step,id){if(!Array.isArray(pair)||teamIndex(pair)<
 function judgmentFor(g,age){const quality=g.last,duration=quality==='perfect'?(g.superJump?1050:780):quality==='good'?520:quality==='miss'?540:0;return age>=0&&age<duration?{quality,label:quality.toUpperCase()+'!',combo:quality==='miss'?'':g.superJump?'SUPER JUMP! · × '+g.combo:'× '+g.combo}:null}
 function clipFrame(name,progress,loop=false,variant=0){const clips=variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);return first+Math.min(count-1,Math.floor(p*count))}
 function animationFrame({flying,demo,u,age,clock,last,combo,variant=0}){const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant);if(demo&&!flying)return frame('idle',clock/600,true);if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68)return frame('air',(u-.31)/.37);return frame('fall',(u-.68)/.32)}if(age>=0&&last==='miss'&&age<430)return frame('fail',age/430);if(age>=0&&age<480)return frame('land',age/480);if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940)return frame('success',(age-480)/460);if(u>.78)return frame('prep',(u-.78)/.22);return frame('idle',clock/650,true)}
-function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-room-v081.png')]).then(([red,blue,guest,roof,sky,clouds,room])=>{for(const a of [red,blue,guest])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==941||room.naturalHeight!==1672)throw Error('home room size');art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
+function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-rooftop-retro-v082.png'),load('home-yongpal-v082.png')]).then(([red,blue,guest,roof,sky,clouds,room,hero])=>{for(const a of [red,blue,guest])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==360||room.naturalHeight!==640||hero.naturalWidth!==256||hero.naturalHeight!==129)throw Error('home asset size');art.homeRoof=room;art.homeHero=hero;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
 function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=variant===2?2:variant%2,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);q.imageSmoothingEnabled=smooth;const skin=side===2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}

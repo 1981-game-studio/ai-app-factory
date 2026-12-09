@@ -97,10 +97,23 @@ assert.match(html,/\.timingTrack\{[^}]*#42445e/);assert.match(ui,/recordMileston
 console.log('PASS: every fifth consecutive PERFECT, GOOD/MISS reset, actual flight/gauge sync, first altitude milestones, neutral MISS gauge');
 
 const homeV81=new Function(game+';return {initialTeam,teamFor,MAIN_CHARACTER,homeSceneLayout,gameSceneVisible,homeBackdropVisible,CHAR_NAMES}')();
-assert.equal(homeV81.MAIN_CHARACTER,2);assert.equal(homeV81.CHAR_NAMES[2],'데이브 아저씨');assert.deepEqual(homeV81.teamFor(homeV81.initialTeam(undefined)),[2,1]);
+assert.equal(homeV81.MAIN_CHARACTER,2);assert.equal(homeV81.CHAR_NAMES[2],'용팔이 아저씨');assert.deepEqual(homeV81.teamFor(homeV81.initialTeam(undefined)),[2,1]);
 for(let i=0;i<6;i++)assert.equal(homeV81.initialTeam(i),i);for(const n of [-1,6,null,'1',NaN])assert.equal(homeV81.initialTeam(n),1);
 for(const [w,h] of [[300,70],[320,120],[360,220],[390,350],[480,500]]){const p=homeV81.homeSceneLayout(w,h);assert(p.x>=0&&p.x<=w);assert(p.foot<=h);assert(p.scale>=0&&p.scale*104<=h);assert(p.scale*104<=w)}
 for(const [s,p,g,b] of [['home','home',false,true],['hud','home',true,false],['result','home',true,false],['select','home',false,false],['modal','home',false,true],['modal','select',false,true],['modal','play',true,false]]){assert.equal(homeV81.gameSceneVisible(s,p),g);assert.equal(homeV81.homeBackdropVisible(s,p),b)}
 assert.match(html,/id="homeScene"/);assert.match(html,/id="homeBackdrop"/);assert.match(ui,/if\(state==='home'\)\{drawHome\(\);return\}/);assert.match(ui,/team:initialTeam\(saved.team\)/);assert.match(ui,/data.bestCombo=Math.max\(data.bestCombo,g.maxCombo\)/);
 const room=readFileSync(new URL('./app/src/main/assets/home-room-v081.png',import.meta.url));assert.equal(room.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(room.readUInt32BE(16),941);assert.equal(room.readUInt32BE(20),1672);
 console.log('PASS: separate room/flight scenes, Dave protagonist, default migration, preserved selected teams, high-resolution room asset');
+
+const v82=new Function(game+';return {startGate,stepGate,boardHalf,homeArtLayout,makeGame,advance}')();
+for(const dt of [.01,.016,.033,.05,.2,.8,1.2]){
+ let gate=v82.startGate(),g=v82.makeGame(),sum=0,starts=0;
+ for(let i=0;i<Math.ceil(1.3/dt);i++){gate=v82.stepGate(gate,dt);sum+=dt;if(gate.started)starts++;if(gate.ready>0){assert.equal(gate.playDt,0);assert.equal(g.elapsed,0)}v82.advance(g,gate.playDt);}
+ assert.equal(starts,1);assert(gate.ready===0);assert(gate.go>=0&&gate.go<=.4);
+}
+let gate82=v82.startGate();gate82=v82.stepGate(gate82,.3);assert.equal(gate82.playDt,0);gate82=v82.stepGate(gate82,.5);assert.equal(gate82.started,true);assert.equal(gate82.go,.4);assert.equal(gate82.playDt,0);gate82=v82.stepGate(gate82,.1);assert.equal(gate82.playDt,.1);
+for(const [w,h] of [[320,640],[390,844],[480,800],[600,700],[720,840],[876,555],[1024,768],[280,400]]){const p=v82.homeArtLayout(w,h,h*.69);assert(p.x<=1e-6&&p.y<=1e-6);assert(p.x+p.w>=w-1e-6);assert(p.y+p.h>=h-1e-6);assert(p.heroX>=-p.w*.2);assert(p.heroY<=h);assert(p.heroW>0&&p.heroH>0);assert(v82.boardHalf(w)<=192)}
+assert.match(ui,/gate.ready>0\)return/);assert.match(ui,/advance\(g,gate.playDt\)/);assert.match(html,/#app\{position:relative;width:100%/);assert.match(html,/id="startCue"/);assert.match(ui,/gate=startGate\(\);measurePlayScene\(\);refresh\(\);renderStartCue/);assert.match(read('./app/src/main/AndroidManifest.xml'),/android:resizeableActivity="true"/);
+
+for(const [name,w,h] of [['home-rooftop-retro-v082.png',360,640],['home-yongpal-v082.png',256,129]]){const image=readFileSync(new URL('./app/src/main/assets/'+name,import.meta.url));assert.equal(image.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(image.readUInt32BE(16),w);assert.equal(image.readUInt32BE(20),h)}
+console.log('PASS: start/resume gate, no early input, full-width layout, capped board, retro home assets');
