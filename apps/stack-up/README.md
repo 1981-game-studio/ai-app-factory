@@ -11,3 +11,6 @@ Store name is provisional; trademark checks, device smoke tests and release sign
 
 ## 0.5.0 – game feel
 Landing rings are projected onto the block surface; perfect placements add stars and a rising two-tone cue. Every fifth perfect adds a larger three-ring burst and arpeggio, while world entry gets its own sound and haptic cue without a second vibration replacing it. Effects have bounded counts and respect reduced-motion preference. Existing art, modes, scores, world thresholds and storage schema remain unchanged. Browser/device audio, haptics and visual QA are still required.
+
+## 0.6.0 – vector art refresh
+Rebuilt resolution-independent home logo, crown, wings and ribbon, launcher art and two standalone upper-world SVG scenes. Retains the two existing raster backgrounds, central gameplay corridor, original procedural fallback until SVG load, game engine, modes, progress and storage key. No UI from a mockup was cropped or embedded. Generated raster concept was not imported by this connector; actual visual quality and device rendering remain to be evaluated.\n

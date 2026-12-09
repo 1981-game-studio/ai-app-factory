@@ -41,3 +41,12 @@ assert.match(js,/landings\.length>8/);
 assert.match(js,/particles\.length>160/);
 assert.match(html,/prefers-reduced-motion/);
 console.log('PASS: feedback plans, safe audio envelope, milestone effects, bounded particles, reduced motion and eased world transition.');
+
+const scene=new Function(js.slice(js.indexOf('function scenicSvg'),js.indexOf('const upperWorldImages'))+';return scenicSvg')();
+for(const i of [2,3]){
+ const art=scene(i);assert.match(art,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="720" height="1280"/);
+ assert(art.endsWith('</svg>'));assert.equal(art,scene(i));assert.doesNotMatch(art,/<script|<image|href="https?:|url\(https?:/i);
+}
+assert.notEqual(scene(2),scene(3));assert.match(scene(2),/url\(#aurora\)/);assert.match(scene(3),/url\(#planet\)/);
+assert.match(html,/aria-label="Stack Up! Sky World"/);assert.match(js,/a&&a\.complete&&a\.naturalWidth\?a:worldArt\(i\)/);
+console.log('PASS: vector world assets, deterministic scenes, no external resources, title and loading fallback.');

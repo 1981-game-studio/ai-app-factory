@@ -894,8 +894,8 @@
       "description": "Offline one-touch stacking arcade with three modes and four height-unlocked worlds.",
       "platform": "android",
       "applicationId": "com.perfectstack.game",
-      "versionName": "0.5.0",
-      "versionCode": 5,
+      "versionName": "0.6.0",
+      "versionCode": 6,
       "category": "game",
       "status": "testing",
       "supportedLanguages": [
