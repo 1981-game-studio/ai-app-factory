@@ -95,3 +95,12 @@ assert.equal(mask,15);assert.equal(v8.newMilestones(100000,0),15);
 assert.doesNotMatch(html.slice(html.indexOf('/* v0.7.3'),html.indexOf('</style>')) ,/#9e425d|#ffbed0/);
 assert.match(html,/\.timingTrack\{[^}]*#42445e/);assert.match(ui,/recordMilestones\(f\.meters\)/);assert.match(ui,/superAura\(ctx/);assert.match(ui,/comboWind\(ctx/);
 console.log('PASS: every fifth consecutive PERFECT, GOOD/MISS reset, actual flight/gauge sync, first altitude milestones, neutral MISS gauge');
+
+const homeV81=new Function(game+';return {initialTeam,teamFor,MAIN_CHARACTER,homeSceneLayout,gameSceneVisible,homeBackdropVisible,CHAR_NAMES}')();
+assert.equal(homeV81.MAIN_CHARACTER,2);assert.equal(homeV81.CHAR_NAMES[2],'데이브 아저씨');assert.deepEqual(homeV81.teamFor(homeV81.initialTeam(undefined)),[2,1]);
+for(let i=0;i<6;i++)assert.equal(homeV81.initialTeam(i),i);for(const n of [-1,6,null,'1',NaN])assert.equal(homeV81.initialTeam(n),1);
+for(const [w,h] of [[300,70],[320,120],[360,220],[390,350],[480,500]]){const p=homeV81.homeSceneLayout(w,h);assert(p.x>=0&&p.x<=w);assert(p.foot<=h);assert(p.scale>=0&&p.scale*104<=h);assert(p.scale*104<=w)}
+for(const [s,p,g,b] of [['home','home',false,true],['hud','home',true,false],['result','home',true,false],['select','home',false,false],['modal','home',false,true],['modal','select',false,true],['modal','play',true,false]]){assert.equal(homeV81.gameSceneVisible(s,p),g);assert.equal(homeV81.homeBackdropVisible(s,p),b)}
+assert.match(html,/id="homeScene"/);assert.match(html,/id="homeBackdrop"/);assert.match(ui,/if\(state==='home'\)\{drawHome\(\);return\}/);assert.match(ui,/team:initialTeam\(saved.team\)/);assert.match(ui,/data.bestCombo=Math.max\(data.bestCombo,g.maxCombo\)/);
+const room=readFileSync(new URL('./app/src/main/assets/home-room-v081.png',import.meta.url));assert.equal(room.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(room.readUInt32BE(16),941);assert.equal(room.readUInt32BE(20),1672);
+console.log('PASS: separate room/flight scenes, Dave protagonist, default migration, preserved selected teams, high-resolution room asset');
