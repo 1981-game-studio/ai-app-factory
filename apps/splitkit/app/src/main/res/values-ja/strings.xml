@@ -30,4 +30,13 @@
     <string name="group_limit">最大50グループです。</string>
     <string name="new_group">新しいグループ</string>
     <string name="share_result">精算結果を共有</string>
+<string name="backup_menu">バックアップと復元</string>
+<string name="backup_export">バックアップを保存</string>
+<string name="backup_import">バックアップを復元</string>
+<string name="backup_privacy">JSONにはグループ名と支出が含まれ、暗号化されません。選択した保存先に外部保存される場合があります。</string>
+<string name="backup_confirm">%1$d件のグループを復元しますか？現在のデータを置き換えます。必要ならキャンセルして先にバックアップしてください。</string>
+<string name="backup_saved">バックアップを保存しました</string>
+<string name="backup_restored">復元完了</string>
+<string name="backup_invalid">無効なバックアップ、または未対応のアプリ・バージョンです。現在のデータは変更していません。</string>
+<string name="backup_failed">バックアップ操作に失敗しました。</string>
 </resources>

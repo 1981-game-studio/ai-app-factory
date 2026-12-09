@@ -6,3 +6,6 @@ Acceptance: create group, add/delete expenses, exact settlement, invalid amount/
 
 ## Multi-group extension
 Up to 50 local groups; optional names, group switching, independent expenses and confirmed deletion. The old single-group preference is migrated when the new collection is written. Explicit settlement preview and system share chooser; no automatic upload. Android runtime migration and sharing QA pending.
+
+## Local backup and restore
+Export unencrypted versioned JSON through the system picker, and restore up to 50 groups after bounded UTF-8 read, per-group validation and explicit replacement confirmation. No new permissions. Invalid input does not change current state. Failed preference commit attempts rollback; disk failure cannot guarantee durable rollback. Backup stream tests: `node scripts/test-backup.mjs` from root. Device picker, JSON schema and persistence integration QA pending.

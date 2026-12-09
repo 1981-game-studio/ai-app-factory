@@ -23,6 +23,9 @@ public final class MainActivity extends Activity {
     private String groupTitle="";
     private static final int MAX_GROUPS=50;
     private int currency = 0;
+    private static final int BACKUP_EXPORT=211,BACKUP_IMPORT=212;
+    private boolean backupBusy;
+    private final java.util.concurrent.ExecutorService backupWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     private int digits() { return currency == 1 || currency == 2 ? 2 : 0; }
     private String money(long amount) {
@@ -49,6 +52,72 @@ public final class MainActivity extends Activity {
             else active=-1;
         }catch(Exception ex){clearCurrent();active=-1;Toast.makeText(this,R.string.save_error,Toast.LENGTH_LONG).show();}
     }
+    private void backupMenu(){
+        if(backupBusy)return;
+        String[] choices={getString(R.string.backup_export),getString(R.string.backup_import)};
+        new AlertDialog.Builder(this).setTitle(R.string.backup_menu).setItems(choices,(d,i)->{
+            if(i==0)new AlertDialog.Builder(this).setMessage(R.string.backup_privacy)
+                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.backup_export,(dd,w)->openBackupPicker(true)).show();
+            else openBackupPicker(false);
+        }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+    private void openBackupPicker(boolean export){
+        try{startActivityForResult(export?factory.core.LocalBackup.create("splitkit-backup.json"):factory.core.LocalBackup.open(),export?BACKUP_EXPORT:BACKUP_IMPORT);}
+        catch(RuntimeException e){backupToast(R.string.backup_failed);}
+    }
+    private void backupToast(int id){Toast.makeText(this,id,Toast.LENGTH_LONG).show();}
+    @Override protected void onActivityResult(int request,int result,android.content.Intent intent){
+        super.onActivityResult(request,result,intent);
+        if(request!=BACKUP_EXPORT&&request!=BACKUP_IMPORT)return;
+        if(result!=RESULT_OK||intent==null||intent.getData()==null||backupBusy)return;
+        android.net.Uri uri=intent.getData();
+        if(request==BACKUP_EXPORT){
+            final JSONObject snapshot;
+            try{snapshot=factory.core.LocalBackup.envelope("splitkit",SplitBackup.validate(new JSONObject().put("groups",new JSONArray(groups)).put("active",active)));}
+            catch(Exception e){backupToast(R.string.backup_failed);return;}
+            backupBusy=true;
+            backupWorker.execute(()->{
+                boolean ok=false;
+                try{factory.core.LocalBackup.write(getContentResolver(),uri,snapshot);ok=true;}catch(Exception ignored){}
+                final boolean success=ok;
+                runOnUiThread(()->{if(isDestroyed()||isFinishing())return;backupBusy=false;backupToast(success?R.string.backup_saved:R.string.backup_failed);});
+            });
+        }else{
+            backupBusy=true;
+            backupWorker.execute(()->{
+                JSONObject data=null;
+                try{data=SplitBackup.validate(factory.core.LocalBackup.read(getContentResolver(),uri,"splitkit"));}catch(Exception ignored){}
+                final JSONObject validated=data;
+                runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing())return;
+                    backupBusy=false;
+                    if(validated==null){backupToast(R.string.backup_invalid);return;}
+                    int count=validated.optJSONArray("groups").length();
+                    new AlertDialog.Builder(this).setTitle(R.string.backup_import)
+                        .setMessage(getString(R.string.backup_confirm,count))
+                        .setNegativeButton(android.R.string.cancel,null)
+                        .setPositiveButton(R.string.backup_import,(d,w)->restoreBackup(validated)).show();
+                });
+            });
+        }
+    }
+    private void restoreBackup(JSONObject validated){
+        // Validation and confirmation precede replacement. Keep the old state if disk commit fails.
+        android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+        String oldGroups=prefs.getString("groups_v2",null),oldLegacy=prefs.getString("group",null);
+        boolean hadActive=prefs.contains("active_group");int oldActive=prefs.getInt("active_group",-1);
+        JSONArray replacement=validated.optJSONArray("groups");
+        int selected=validated.optInt("active",-1);
+        if(!prefs.edit().putString("groups_v2",replacement.toString()).putInt("active_group",selected).remove("group").commit()){
+            android.content.SharedPreferences.Editor rollback=prefs.edit();
+            if(oldGroups==null)rollback.remove("groups_v2");else rollback.putString("groups_v2",oldGroups);
+            if(oldLegacy==null)rollback.remove("group");else rollback.putString("group",oldLegacy);
+            if(hadActive)rollback.putInt("active_group",oldActive);else rollback.remove("active_group");
+            rollback.commit();backupToast(R.string.backup_failed);return;
+        }
+        groups.clear();clearCurrent();active=-1;load();render();backupToast(R.string.backup_restored);
+    }
+    @Override protected void onDestroy(){backupWorker.shutdown();super.onDestroy();}
     private void clearCurrent(){names.clear();expenses.clear();notes.clear();groupTitle="";currency=0;}
     private void readGroup(JSONObject data){
         clearCurrent();
@@ -146,6 +215,7 @@ public final class MainActivity extends Activity {
         body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(20),dp(18),dp(20),dp(28)); scroll.addView(body);
         body.addView(KitUi.header(this,getString(R.string.subtitle)),KitUi.margin(this,-1,-2));
+        button(R.string.backup_menu,()->backupMenu());
         if(!groups.isEmpty())button(R.string.choose_group,()->chooseGroup());
         if(names.isEmpty()) {
             heading(R.string.group);
