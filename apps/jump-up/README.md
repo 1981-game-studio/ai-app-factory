@@ -21,3 +21,8 @@ Height-linked cloud/space art (960×854 two-panel PNG atlas), damped seesaw rock
 
 ## v0.7.0
 Continuous vertical world with invertible logarithmic arcade coordinates; world-anchored roof, transparent cloud nodes in two depth layers, birds and distant aircraft, atmospheric gradient and fixed high-altitude panorama. 400m is cloud layer, 12km stratosphere, 100km space, cap 150km. Existing 96 PNG frames, costumes, stored records and ad isolation retained. Flight duration and visual height remain arcade-scaled, not a real ballistic model; zone boundaries are illustrative. Local Chromium QA used the same scripts and inline copies of assets because direct file navigation was blocked. Real device and native CI pending.
+
+## v0.7.1 — guest character
+Adds only the approved long-haired bearded yellow-shirt character. Original duo, world, rules, costume ownership and records unchanged. Free pair selection in existing character menu, persisted with old save key. Guest atlas has 47 source poses plus one held final pose, 48 cells, eight clips. No gameplay bonuses or additional characters. Native device QA pending.
+
+HUD judgment feedback (PERFECT / GOOD / MISS) is now an independent absolute overlay below the unchanged upper HUD (height, world, current altitude). It reserves no layout space, does not intercept input, and retains distinct colors. Timing and bottom touch controls are unchanged.
