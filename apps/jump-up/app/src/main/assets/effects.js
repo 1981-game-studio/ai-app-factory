@@ -43,7 +43,15 @@ function worldCover(q,img,w,h,y){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,scale=Math.max(w/iw,h/ih),sw=w/scale,sh=h/scale;
  q.drawImage(img,(iw-sw)/2,ih-sh,sw,sh,0,y,w,h);
 }
-function atmosphere(q,w,h,t,frame){
+function drawSkyEncounter(q,node,frame,w,h,t,top=0){
+ const p=skyObjectPose(node,frame,w,h,t);
+ if(!art.objects||!p||p.x+p.w<=0||p.x>=w||p.y+p.h<=top||p.y>=h)return;
+ q.save();q.beginPath();q.rect(0,top,w,Math.max(0,h-top));q.clip();q.globalAlpha=p.alpha;q.imageSmoothingEnabled=false;
+ if(p.flip){q.translate(p.x+p.w,p.y);q.scale(-1,1);q.drawImage(art.objects,p.sx,p.sy,p.sw,p.sh,0,0,p.w,p.h)}
+ else q.drawImage(art.objects,p.sx,p.sy,p.sw,p.sh,p.x,p.y,p.w,p.h);
+ q.restore();
+}
+function atmosphere(q,w,h,t,frame,node=null,top=0){
  // Sample the sky at its world position: the same colors and objects return on descent.
  const gradient=q.createLinearGradient(0,0,0,h);
  for(let i=0;i<=6;i++){const p=i/6,alt=worldAltitude(frame.boardBase+frame.offset-p*h,h);gradient.addColorStop(p,skyColor(alt))}
@@ -59,10 +67,9 @@ function atmosphere(q,w,h,t,frame){
  // Rooftop belongs to the same ground plane as the seesaw and cannot follow the camera.
  if(off<h){q.imageSmoothingEnabled=false;worldCover(q,off<.5?art.roof:(tex?.roof||art.roof),w,h,off)}
  for(const node of CLOUD_NODES)if(node.depth===1)drawCloudNode(q,node,w,h,frame);
- // Decorative birds in the lower city sky and distant aircraft in the high sky.
- q.save();for(const [alt,x] of [[110,.22],[170,.74],[220,.41]]){const y=layerY(alt,frame,h,.84);if(y<0||y>h)continue;q.strokeStyle='#dcecf9';q.lineWidth=1.5;const xx=w*x+Math.sin(t*.001+alt)*7;q.beginPath();q.moveTo(xx-8,y-2);q.quadraticCurveTo(xx-4,y-5,xx,y);q.quadraticCurveTo(xx+4,y-5,xx+8,y-2);q.stroke()}
- const py=layerY(9800,frame,h,.85);if(py>=-20&&py<=h+20){const x=w*.68;q.globalAlpha=.8;pixel(q,x-25,py,52,3,'#dce4f3');pixel(q,x-4,py-7,5,17,'#b7c9e2');pixel(q,x-22,py-4,3,7,'#b7c9e2');pixel(q,x+27,py,21,1,'#ffffff99')}
- q.restore();
+ // Generated transparent pixel art replaces the fixed aircraft and drawn bird icons.
+ // Background layer only; no collision, scoring, camera, or timing side effects.
+ drawSkyEncounter(q,node,frame,w,h,t,top);
  if(off<h*.32){q.save();q.globalAlpha=(1-ease(0,h*.32,off))*.7;for(let i=0;i<13;i++){const x=((i*71+t*.017)%(w+25))-12,y=((i*119+t*.011+off)%(h+30))-15;pixel(q,x,y,3,2,'#ffc2de');pixel(q,x+2,y-1,2,1,'#ffedf4')}q.restore()}
 }
 function paintBoard(q,cx,base,half,m){

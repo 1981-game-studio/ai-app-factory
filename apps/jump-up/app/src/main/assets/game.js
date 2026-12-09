@@ -34,7 +34,7 @@ function rewardAmount(run,id,earned){return run&&run.pending===id&&id>0&&earned=
 
 // Original duo and one guest animation sheet. Transparent 192px cells, offline PNG.
 function pixel(q,x,y,w,h,c){q.fillStyle=c;q.fillRect(Math.round(x),Math.round(y),w,h)}
-const art={atlas:[],roof:null,sky:null,clouds:null,homeRoof:null,homeHero:null,ready:false};
+const art={atlas:[],roof:null,sky:null,clouds:null,homeRoof:null,homeHero:null,objects:null,ready:false};
 const CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,8],success:[38,6],fail:[44,4]});
 const GUEST_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,6],success:[36,4],fail:[40,8]});
 const TEAMS=Object.freeze([[0,1],[2,1],[0,2],[1,0],[1,2],[2,0]].map(Object.freeze));
@@ -65,7 +65,59 @@ function chooseCharacter(pair,step,id){if(!Array.isArray(pair)||teamIndex(pair)<
 function judgmentFor(g,age){const quality=g.last,duration=quality==='perfect'?(g.superJump?1050:780):quality==='good'?520:quality==='miss'?540:0;return age>=0&&age<duration?{quality,label:quality.toUpperCase()+'!',combo:quality==='miss'?'':g.superJump?'SUPER JUMP! · × '+g.combo:'× '+g.combo}:null}
 function clipFrame(name,progress,loop=false,variant=0){const clips=variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);return first+Math.min(count-1,Math.floor(p*count))}
 function animationFrame({flying,demo,u,age,clock,last,combo,variant=0}){const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant);if(demo&&!flying)return frame('idle',clock/600,true);if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68)return frame('air',(u-.31)/.37);return frame('fall',(u-.68)/.32)}if(age>=0&&last==='miss'&&age<430)return frame('fail',age/430);if(age>=0&&age<480)return frame('land',age/480);if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940)return frame('success',(age-480)/460);if(u>.78)return frame('prep',(u-.78)/.22);return frame('idle',clock/650,true)}
-function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-rooftop-retro-v082.png'),load('home-yongpal-v082.png')]).then(([red,blue,guest,roof,sky,clouds,room,hero])=>{for(const a of [red,blue,guest])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==360||room.naturalHeight!==640||hero.naturalWidth!==256||hero.naturalHeight!==129)throw Error('home asset size');art.homeRoof=room;art.homeHero=hero;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
+// v0.8.3: optional, non-interactive, world-anchored background encounters.
+const SKY_OBJECTS=Object.freeze([
+ {id:'helicopter',name:'헬리콥터',min:80,max:250,tier:'normal',sw:153,sh:88,width:92,depth:.86},
+ {id:'balloon',name:'열기구',min:250,max:800,tier:'normal',sw:98,sh:125,width:66,depth:.94},
+ {id:'airliner',name:'여객기',min:800,max:12000,tier:'normal',sw:175,sh:77,width:106,depth:.82},
+ {id:'weather',name:'기상관측 풍선',min:3500,max:12000,tier:'special',sw:66,sh:89,width:49,depth:.90},
+ {id:'fisher',name:'구름 낚시꾼',min:2500,max:12000,tier:'rare',sw:169,sh:104,width:102,depth:.95},
+ {id:'rocket',name:'로켓',min:12000,max:100000,tier:'normal',sw:80,sh:97,width:62,depth:.88},
+ {id:'astronaut',name:'우주인',min:100000,max:150000,tier:'special',sw:70,sh:80,width:60,depth:.94},
+ {id:'ufo',name:'UFO',min:100000,max:150000,tier:'rare',sw:125,sh:81,width:88,depth:.92},
+ {id:'satellite',name:'인공위성',min:100000,max:150000,tier:'normal',sw:120,sh:72,width:80,depth:.86}
+].map((o,i)=>Object.freeze({...o,cell:i,bit:1<<i})));
+const SKY_MASK=(1<<SKY_OBJECTS.length)-1;
+function skyTier(roll){return roll<.02?'rare':roll<.12?'special':roll<.47?'normal':null}
+function chooseSkyObject(peak,roll,pick){
+ const tier=skyTier(roll);if(!tier)return null;
+ const list=SKY_OBJECTS.filter(o=>o.tier===tier&&peak>=o.min&&(peak<o.max||o.max===MAX_HEIGHT&&peak<=o.max));
+ return list.length?list[Math.min(list.length-1,Math.floor(clamp(pick,0,1)*list.length))]:null;
+}
+function makeSkyRun(seed){return {rng:(seed>>>0)||0x6d2b79f5,impact:-1,nextAt:0,node:null,seenMs:0,seenMask:0,newMask:0}}
+function skyRandom(run){let n=run.rng;n^=n<<13;n^=n>>>17;n^=n<<5;run.rng=n>>>0;return run.rng/4294967296}
+function scheduleSkyEncounter(run,g,now){
+ // Only the first update of a flight rolls for an encounter. Never roll per frame.
+ if(run.impact===g.impacts)return run.node;
+ run.impact=g.impacts;run.node=null;run.seenMs=0;
+ if(g.done||g.height<80||now<run.nextAt)return null;
+ const spec=chooseSkyObject(g.height,skyRandom(run),skyRandom(run));if(!spec)return null;
+ const hi=Math.min(spec.max,g.height),lo=Math.min(hi,Math.max(spec.min,g.height*.55));
+ const alt=lo+(hi-lo)*(.35+skyRandom(run)*.50),side=skyRandom(run)<.5?-1:1;
+ run.node={cell:spec.cell,alt,born:now,x:side<0?.19:.81,vx:-side*(.026+.029*skyRandom(run)),phase:skyRandom(run)*Math.PI*2,flip:side>0&&[0,2].includes(spec.cell)};
+ run.nextAt=now+5000+3500*skyRandom(run);
+ return run.node;
+}
+function skyObjectPose(node,frame,w,h,now){
+ if(!node)return null;const spec=SKY_OBJECTS[node.cell];if(!spec)return null;
+ const age=Math.max(0,(now-node.born)/1000),scale=clamp(Math.min(w,480)/390,.72,1.12);
+ const width=Math.min(w*.28,spec.width*scale),height=width*spec.sh/spec.sw;
+ const x=w*(node.x+node.vx*age),y=frame.boardBase+(frame.offset-worldHeight(node.alt,h))*spec.depth+Math.sin(age*1.8+node.phase)*Math.min(4,h*.006);
+ return {x:x-width/2,y:y-height/2,w:width,h:height,sx:(spec.cell%3)*192+Math.floor((192-spec.sw)/2),sy:Math.floor(spec.cell/3)*192+Math.floor((192-spec.sh)/2),sw:spec.sw,sh:spec.sh,flip:node.flip,bit:spec.bit,alpha:spec.depth<.90?.88:1};
+}
+function skyObjectVisible(p,w,h,top=0){
+ if(!p||p.w<=0||p.h<=0)return false;
+ const ix=Math.max(0,Math.min(w,p.x+p.w)-Math.max(0,p.x)),iy=Math.max(0,Math.min(h,p.y+p.h)-Math.max(top,p.y));
+ return ix*iy>=p.w*p.h*.65;
+}
+function trackSkyEncounter(run,frame,w,h,now,dt,top=0,known=0){
+ const node=run.node;if(!node)return 0;const p=skyObjectPose(node,frame,w,h,now);
+ if(!p||run.seenMask&p.bit)return 0;
+ if(!skyObjectVisible(p,w,h,top)){run.seenMs=0;return 0}
+ run.seenMs+=Math.max(0,Math.min(50,dt*1000));if(run.seenMs<160)return 0;
+ run.seenMask|=p.bit;const fresh=p.bit&~known;run.newMask|=fresh;return fresh;
+}
+function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-rooftop-retro-v082.png'),load('home-yongpal-v082.png'),load('sky-objects-v083.png')]).then(([red,blue,guest,roof,sky,clouds,room,hero,objects])=>{for(const a of [red,blue,guest])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==360||room.naturalHeight!==640||hero.naturalWidth!==256||hero.naturalHeight!==129)throw Error('home asset size');if(objects.naturalWidth!==576||objects.naturalHeight!==576)throw Error('sky object atlas size');art.objects=objects;art.homeRoof=room;art.homeHero=hero;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
 function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=variant===2?2:variant%2,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);q.imageSmoothingEnabled=smooth;const skin=side===2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}

@@ -117,3 +117,28 @@ assert.match(ui,/gate.ready>0\)return/);assert.match(ui,/advance\(g,gate.playDt\
 
 for(const [name,w,h] of [['home-rooftop-retro-v082.png',360,640],['home-yongpal-v082.png',256,129]]){const image=readFileSync(new URL('./app/src/main/assets/'+name,import.meta.url));assert.equal(image.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(image.readUInt32BE(16),w);assert.equal(image.readUInt32BE(20),h)}
 console.log('PASS: start/resume gate, no early input, full-width layout, capped board, retro home assets');
+
+const v83=new Function(game+';'+effects+';return {SKY_OBJECTS,SKY_MASK,skyTier,chooseSkyObject,makeSkyRun,skyRandom,scheduleSkyEncounter,skyObjectPose,skyObjectVisible,trackSkyEncounter,cameraFrame,flightFor,makeGame,playSceneLayout,drawSkyEncounter}')();
+assert.equal(v83.SKY_OBJECTS.length,9);assert.equal(v83.SKY_MASK,511);
+for(const [r,t] of [[0,'rare'],[.019,'rare'],[.02,'special'],[.119,'special'],[.12,'normal'],[.469,'normal'],[.47,null],[1,null]])assert.equal(v83.skyTier(r),t);
+for(const [peak,roll,id] of [[79,.2,null],[80,.2,'helicopter'],[249,.2,'helicopter'],[250,.2,'balloon'],[800,.2,'airliner'],[2500,.01,'fisher'],[3500,.05,'weather'],[12000,.2,'rocket'],[99999,.2,'rocket'],[100000,.2,'satellite'],[100000,.05,'astronaut'],[150000,.01,'ufo'],[150001,.2,null],[500,.01,null]])assert.equal(v83.chooseSkyObject(peak,roll,.5)?.id??null,id);
+let encountered=0,rare=0,special=0,normal=0;
+for(let seed=1;seed<=400;seed++){
+ const run=v83.makeSkyRun(seed*2654435761),g={...v83.makeGame(),height:120000},before=JSON.stringify(g);
+ const node=v83.scheduleSkyEncounter(run,g,1000);assert.equal(JSON.stringify(g),before);const rng=run.rng;
+ assert.equal(v83.scheduleSkyEncounter(run,g,1000),node);assert.equal(run.rng,rng);
+ if(!node)continue;encountered++;const spec=v83.SKY_OBJECTS[node.cell];if(spec.tier==='rare')rare++;if(spec.tier==='special')special++;if(spec.tier==='normal')normal++;
+ assert(node.alt>=spec.min&&node.alt<=g.height&&node.alt<=spec.max);assert(run.nextAt>=6000&&run.nextAt<=9500);
+ for(const [w,h] of [[320,640],[390,844],[720,840],[876,555]]){
+  const layout=v83.playSceneLayout(h,w,140,h-60),f=v83.cameraFrame(g.height,v83.flightFor(g)/2,h,w,false,layout,v83.flightFor(g)),pose=v83.skyObjectPose(node,f,w,h,1200);
+  assert(pose.w<=w*.28);assert(pose.sw>0&&pose.sh>0);assert(pose.sx>=0&&pose.sy>=0&&pose.sx+pose.sw<=576&&pose.sy+pose.sh<=576);
+  const f1=v83.cameraFrame(g.height,v83.flightFor(g)*.25,h,w,false,layout,v83.flightFor(g)),f2=v83.cameraFrame(g.height,v83.flightFor(g)*.75,h,w,false,layout,v83.flightFor(g));assert.equal(v83.skyObjectPose(node,f1,w,h,1200).y,v83.skyObjectPose(node,f2,w,h,1200).y);
+ }
+ g.impacts++;assert.equal(v83.scheduleSkyEncounter(run,g,2000),null);assert.equal(run.rng,rng);
+}
+assert(encountered>100&&encountered<250);assert(rare>0&&special>0&&normal>0);
+for(const s of v83.SKY_OBJECTS){const run=v83.makeSkyRun(42);run.node={cell:s.cell,alt:s.min,born:0,x:.5,vx:0,phase:0,flip:false};const w=390,h=844,frame={boardBase:420,offset:h*.8*Math.log2(1+s.min/18)};assert(v83.skyObjectVisible(v83.skyObjectPose(run.node,frame,w,h,200),w,h,100));for(let i=0;i<3;i++)assert.equal(v83.trackSkyEncounter(run,frame,w,h,200+i*50,.05,100,0),0);assert.equal(v83.trackSkyEncounter(run,frame,w,h,350,.05,100,0),s.bit);assert.equal(v83.trackSkyEncounter(run,frame,w,h,400,.05,100,0),0);assert.equal(run.newMask,s.bit);const known=v83.makeSkyRun(1);known.node={...run.node};for(let i=0;i<4;i++)assert.equal(v83.trackSkyEncounter(known,frame,w,h,200+i*50,.05,100,s.bit),0);assert.equal(known.newMask,0);assert.equal(known.seenMask,s.bit)}
+assert.match(ui,/scheduleSkyEncounter\(skyRun,g,clock\)/);assert.match(ui,/trackSkyEncounter\(skyRun,f,W,H,clock,dt/);assert.match(ui,/refresh\(gate.playDt\)/);assert.match(ui,/data.skySeen\|=fresh;persist\(\)/);assert.match(effects,/drawSkyEncounter\(q,node,frame,w,h,t,top\)/);assert.doesNotMatch(effects,/layerY\(9800/);assert.match(effects,/q.drawImage\(art.objects/);
+
+const skyObjects=readFileSync(new URL('./app/src/main/assets/sky-objects-v083.png',import.meta.url));assert.equal(skyObjects.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(skyObjects.readUInt32BE(16),576);assert.equal(skyObjects.readUInt32BE(20),576);assert.equal(skyObjects[25],6);
+console.log('PASS: seeded per-flight sky encounters, altitude tiers, cooldown, stable projection, visible-only persistent discovery and transparent atlas');
