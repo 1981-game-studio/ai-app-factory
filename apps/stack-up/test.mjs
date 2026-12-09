@@ -50,3 +50,26 @@ for(const i of [2,3]){
 assert.notEqual(scene(2),scene(3));assert.match(scene(2),/url\(#aurora\)/);assert.match(scene(3),/url\(#planet\)/);
 assert.match(html,/aria-label="Stack Up! Sky World"/);assert.match(js,/a&&a\.complete&&a\.naturalWidth\?a:worldArt\(i\)/);
 console.log('PASS: vector world assets, deterministic scenes, no external resources, title and loading fallback.');
+
+const rewardAttempt=new Function(js.match(/function rewardAttempt\([^}]+\}/)[0]+';return rewardAttempt')();
+const run={amount:120,pending:7,claimed:false};
+assert.equal(rewardAttempt(run,7,true),120);
+assert.equal(rewardAttempt(run,7,false),0);
+assert.equal(rewardAttempt(run,8,true),0);
+assert.equal(rewardAttempt({...run,claimed:true},7,true),0);
+assert.equal(rewardAttempt({...run,amount:0},7,true),0);
+assert.equal(rewardAttempt({...run,amount:-1},7,true),0);
+assert.equal(rewardAttempt({...run,pending:0},0,true),0);
+assert.equal(rewardAttempt(null,7,true),0);
+assert.match(js,/function start\(\)\{clearRewardRun\(\)/);
+assert.match(js,/function home\(\)\{clearRewardRun\(\)/);
+assert.match(js,/rewardRun\.pending!==id/);
+assert.match(js,/rewardRun\.claimed=true;data\.coins\+=extra;persist\(\)/);
+const adsOff=readFileSync(new URL('./app/src/adfree/java/com/perfectstack/game/RewardAds.java',import.meta.url),'utf8');
+const adsTest=readFileSync(new URL('./app/src/adtest/java/com/perfectstack/game/RewardAds.java',import.meta.url),'utf8');
+assert.doesNotMatch(adsOff,/JavascriptInterface|com\.google\.android\.gms/);
+assert.match(adsTest,/ca-app-pub-3940256099942544\/5224354917/);
+assert.match(adsTest,/consent\.canRequestAds\(\)/);
+assert.match(adsTest,/onAdDismissedFullScreenContent/);
+assert.match(adsTest,/if \(current\(id\)\) earned = true/);
+console.log('PASS: one-run reward eligibility, stale/duplicate/failure handling and test ad isolation.');

@@ -9,3 +9,6 @@ HTML5 Canvas + Android WebView 유지. v0.6.0 출시 후보의 게임 기능 동
 - 현재 releaseConfiguration.enabled=false. 실제 배포/서명 설정 및 production 승인은 별도 절차. 기존 테스트 APK 서명과 다를 수 있음.
 
 문구 생성 검증: `node scripts/generate-store-assets.mjs stack-up`.
+
+## 0.7.0 test-only ads
+Existing v0.6 listing describes the ad-free release candidate; v0.7 adds a separate debug-only test-ad variant. Standard build remains ad-free. Do not submit the .adtest package or use these data-safety drafts for a live-ad release. Review Google SDK disclosures, target audience, consent and actual collection before enabling production ads. Regenerate/version release notes for v0.7 if promoting it.

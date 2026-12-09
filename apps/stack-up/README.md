@@ -14,3 +14,7 @@ Landing rings are projected onto the block surface; perfect placements add stars
 
 ## 0.6.0 – vector art refresh
 Rebuilt resolution-independent home logo, crown, wings and ribbon, launcher art and two standalone upper-world SVG scenes. Retains the two existing raster backgrounds, central gameplay corridor, original procedural fallback until SVG load, game engine, modes, progress and storage key. No UI from a mockup was cropped or embedded. Generated raster concept was not imported by this connector; actual visual quality and device rendering remain to be evaluated.\n
+## 0.7.0 – rewarded test ads
+Optional result-screen Google sample rewarded ad doubles the coins earned on that run, once, after SDK reward callback and dismissal. A failed or skipped ad retains the base reward. Leaving the result screen cancels pending requests. The shared Factory test-ads build switches to the separate .adtest package and includes UMP; production and normal debug still exclude the SDK, bridge and internet permission. No production ad IDs or ads enabled in registry. Settings offers privacy options when available.
+
+Build separately: `cd apps/stack-up && gradle --no-daemon -PfactoryTestAds=true :app:assembleDebug :app:lintDebug`. This variant cannot bundle release. Real device / network / consent / reward tests remain necessary. Before live ads, review audience, consent, data safety, app-ads.txt, account setup and production IDs. No forced ads.

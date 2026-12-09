@@ -10,6 +10,7 @@ import android.webkit.WebSettings;
 
 public final class MainActivity extends Activity {
     private WebView web;
+    private RewardAds rewardAds;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override public void onCreate(Bundle state) {
@@ -27,6 +28,7 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
+        rewardAds = new RewardAds(this, web);
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -43,6 +45,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (rewardAds != null) { rewardAds.destroy(); rewardAds = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
