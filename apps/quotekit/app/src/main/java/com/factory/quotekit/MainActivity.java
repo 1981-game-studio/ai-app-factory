@@ -19,7 +19,7 @@ import java.util.*;
 import org.json.*;
 
 public final class MainActivity extends Activity{
- private final BackupUi backup=new BackupUi(this,"quotekit",R.string.backup_menu,R.string.backup_export,R.string.backup_import,R.string.backup_privacy,R.string.backup_confirm,R.string.backup_saved,R.string.backup_restored,R.string.backup_invalid,R.string.backup_failed,this::snapshotBackup,MainActivity::validateBackup,this::restoreBackup,v->1+v.optJSONArray("history").length());
+ private final BackupUi backup=new BackupUi(this,"quotekit",R.string.backup_menu,R.string.backup_export,R.string.backup_import,R.string.backup_privacy,R.string.backup_confirm,R.string.backup_saved,R.string.backup_restored,R.string.backup_invalid,R.string.backup_failed,this::snapshotBackup,MainActivity::validateBackup,this::restoreBackup,v->1+v.optJSONArray("history").length(),2,1,2);
  private static final int EXPORT=61;
  private final String[] currencies={"KRW","USD","EUR","JPY"};
  private final List<Item> items=new ArrayList<>();

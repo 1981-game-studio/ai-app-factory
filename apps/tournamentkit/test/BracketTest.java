@@ -22,7 +22,8 @@ public class BracketTest{static void check(boolean b){if(!b)throw new AssertionE
    Set<Bracket.League.Match> pairs=new HashSet<>(league.matches());check(pairs.size()==league.matches().size());
    for(int i=0;i<league.matches().size();i++)league.score(i,2,1);
    check(league.standings().get(0).player()==0);
-   check(league.standings().stream().allMatch(s->s.played()==n-1));
+   final int expectedPlayed=n-1;
+   check(league.standings().stream().allMatch(s->s.played()==expectedPlayed));
    check(league.standings().stream().mapToInt(s->s.points()).sum()==3*league.matches().size());
    league.score(0,0,0);check(league.results().size()==pairs.size());check(league.standings().stream().mapToInt(s->s.points()).sum()==3*pairs.size()-1);
    league.clear(0);check(league.result(0)==null);

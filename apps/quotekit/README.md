@@ -10,3 +10,5 @@ Explicit unencrypted JSON document export/import via shared BackupUi and LocalBa
 
 ## Business profile and PDF styles
 One reusable local supplier profile, explicit save/apply/clear. Draft and quotation history retain supplier details and template selection; backup includes the profile and accepts older files with defaults. Three color styles (classic blue, monochrome, forest green). PdfDocument is closed explicitly after writing. No new permissions or billing. PDF rendering and Android data migration remain unverified.
+
+Version 2 backups retain supplier profile and PDF style; v1 imports remain supported.

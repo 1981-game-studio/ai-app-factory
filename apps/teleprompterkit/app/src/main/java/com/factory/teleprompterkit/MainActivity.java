@@ -16,7 +16,7 @@ import factory.core.LocalBackup;
 import org.json.*;
 
 public final class MainActivity extends Activity {
- private final BackupUi backup=new BackupUi(this,"teleprompterkit",R.string.backup_menu,R.string.backup_export,R.string.backup_import,R.string.backup_privacy,R.string.backup_confirm,R.string.backup_saved,R.string.backup_restored,R.string.backup_invalid,R.string.backup_failed,this::snapshotBackup,MainActivity::validateBackup,this::restoreBackup,v->v.optJSONArray("scripts").length());
+ private final BackupUi backup=new BackupUi(this,"teleprompterkit",R.string.backup_menu,R.string.backup_export,R.string.backup_import,R.string.backup_privacy,R.string.backup_confirm,R.string.backup_saved,R.string.backup_restored,R.string.backup_invalid,R.string.backup_failed,this::snapshotBackup,MainActivity::validateBackup,this::restoreBackup,v->v.optJSONArray("scripts").length(),2,1,2);
 
  private final Handler handler=new Handler(Looper.getMainLooper());
  private EditText scriptEditor;
