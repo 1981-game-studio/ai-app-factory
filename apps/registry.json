@@ -887,6 +887,38 @@
         "dataCollected": [],
         "notes": "Offline only. Local settings or game progress where applicable; no accounts, ads, analytics or network. Family-friendly content."
       }
+    },
+    {
+      "appId": "stack-up",
+      "appName": "Stack Up! Sky World",
+      "description": "Offline one-touch stacking arcade with three modes and four height-unlocked worlds.",
+      "platform": "android",
+      "applicationId": "com.perfectstack.game",
+      "versionName": "0.4.0",
+      "versionCode": 4,
+      "category": "game",
+      "status": "testing",
+      "supportedLanguages": [
+        "ko"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false
+      },
+      "buildConfiguration": {
+        "path": "apps/stack-up",
+        "testFile": "test.mjs",
+        "sharedPackages": []
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Scores, coins, worlds and settings stay on device. No network, ads, analytics or account. Vibration is optional."
+      }
     }
   ]
 }
