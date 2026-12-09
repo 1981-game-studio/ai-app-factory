@@ -41,7 +41,7 @@ assert.equal(sel.TEAMS.length,6);assert.equal(sel.CHAR_NAMES.length,3);
 for(let i=0;i<6;i++){const pair=sel.teamFor(i);assert.equal(sel.teamIndex(pair),i);for(let step=0;step<2;step++)for(let id=0;id<3;id++){const next=sel.chooseCharacter(pair,step,id);assert(next[0]!==next[1]);assert(sel.teamIndex(next)>=0);if(step===1&&id===pair[0])assert.equal(next,pair);else assert.equal(next[step],id)}}
 assert.deepEqual(sel.chooseCharacter([0,1],0,1),[1,0]);assert.equal(sel.teamIndex([2,2]),-1);
 for(const [last,duration] of [['perfect',780],['good',520],['miss',540]]){assert.equal(sel.judgmentFor({last,combo:12},0).quality,last);assert(sel.judgmentFor({last,combo:12},duration-1));assert.equal(sel.judgmentFor({last,combo:12},duration),null);assert.equal(sel.judgmentFor({last,combo:12},-1),null)}
-assert.match(html,/id="selectClose"/);assert.match(html,/id="selectBack"/);assert.match(html,/id="selectNext"/);assert.match(html,/@keyframes perfectPop/);assert.match(ui,/window\.jumpUpBack/);assert.match(ui,/selectDraft=teamFor\(data.team\)\.slice\(\)/);assert.match(ui,/s==='select'\?'modal':s/);assert.match(ui,/judgmentSeq===g.impacts/);assert.match(read('./app/src/main/java/com/factory/jumpup/MainActivity.java'),/registerOnBackInvokedCallback/);
+assert.match(html,/id="selectClose"/);assert.match(html,/id="selectBack"/);assert.match(html,/id="selectNext"/);assert.match(html,/@keyframes perfectPop/);assert.match(ui,/window\.jumpUpBack/);assert.match(ui,/selectDraft=teamFor\(data.team\)\.slice\(\)/);assert.match(ui,/s==='select'\?'modal':s/);assert.match(ui,/judgmentSeq===key/);assert.match(read('./app/src/main/java/com/factory/jumpup/MainActivity.java'),/registerOnBackInvokedCallback/);
 console.log('PASS: 6 ordered pairs, 3 existing characters, independent judgment timing and native back hook');
 
 const nativeBack=read('./app/src/main/java/com/factory/jumpup/MainActivity.java');assert.match(nativeBack,/Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK/);assert.match(nativeBack,/event.isTracking\(\) && !event.isCanceled\(\)/);assert.doesNotMatch(nativeBack,/void onBackPressed\(/);assert.match(read('./app/src/main/AndroidManifest.xml'),/android:enableOnBackInvokedCallback="true"/);console.log('PASS: native API 33+ callback and legacy tracked back key');
@@ -78,4 +78,20 @@ for(const [W,H,header,button] of [[320,568,174,510],[360,640,190,572],[390,844,2
  assert.equal(scene.cameraFrame(3,0,H,W,false,layout).offset,0);
  assert.equal(scene.cameraFrame(150000,scene.flight(150000),H,W,false,layout).offset,0);
 }
-assert.match(ui,/measurePlayScene\(\)/);assert.match(ui,/header\.bottom-a\.top/);assert.match(ui,/cameraFrame\(g\.height,g\.elapsed,H,W,demo,layout\)/);assert.match(html,/id="hudHeader"/);console.log('PASS: HUD-safe complete character bounds across '+sceneSamples+' camera/board poses; unchanged flight and gauge');
+assert.match(ui,/measurePlayScene\(\)/);assert.match(ui,/header\.bottom-a\.top/);assert.match(ui,/cameraFrame\(g\.height,g\.elapsed,H,W,demo,layout,flightFor\(g\)\)/);assert.match(html,/id="hudHeader"/);console.log('PASS: HUD-safe complete character bounds across '+sceneSamples+' camera/board poses; unchanged flight and gauge');
+
+const v8=new Function(game+';return {makeGame,flight,flightFor,timingGauge,timingQuality,tap,advance,impact,visual,cameraFrame,windowFor,judgmentFor,milestoneMask,newMilestones,milestoneLabel,MAX_HEIGHT}')();
+const boost=v8.makeGame();
+for(let i=1;i<=15;i++){const before=boost.height;boost.elapsed=v8.flightFor(boost);assert.equal(v8.tap(boost),'perfect');assert.equal(boost.perfectStreak,i);assert.equal(boost.superJump,i%5===0);assert.equal(boost.height,Math.min(v8.MAX_HEIGHT,(before*1.24+1.8)*(i%5===0?1.45:1)));if(boost.superJump)assert.match(v8.judgmentFor(boost,100).combo,/SUPER JUMP/)}
+boost.elapsed=v8.flightFor(boost)-.17;assert.equal(v8.tap(boost),'good');assert.equal(boost.perfectStreak,0);assert.equal(boost.superJump,false);
+for(let i=0;i<4;i++){boost.elapsed=v8.flightFor(boost);v8.tap(boost);assert.equal(boost.superJump,false)}boost.elapsed=0;assert.equal(v8.tap(boost),'miss');assert.equal(boost.perfectStreak,0);assert.equal(boost.combo,0);assert.equal(boost.superJump,false);
+for(const height of [3,100,1000,10000,100000,150000])for(const combo of [0,5,15,30,80])for(const superJump of [false,true]){
+ const g={...v8.makeGame(),height,combo,jumps:combo,superJump};const f=v8.flightFor(g),w=v8.windowFor(g);assert(f<=v8.flight(height));assert(f>=.96);
+ for(const e of [-w.good-.001,-w.good,-w.perfect,0,w.perfect,w.good,w.good+.001]){g.elapsed=f+e;const x=v8.timingGauge(g);assert.equal(x.quality,v8.timingQuality(g));assert.equal(x.quality,v8.tap({...g}));}
+ g.elapsed=f/2;assert.equal(v8.visual(g).u,.5);assert.equal(v8.cameraFrame(height,g.elapsed,844,390,false,null,f).meters,height);
+}
+let mask=0;for(const [m,expected,label] of [[99,0,''],[100,1,'100m 돌파!'],[999,0,''],[1000,2,'1km 돌파!'],[10000,4,'10km 돌파!'],[100000,8,'100km 돌파!'],[150000,0,''],[0,0,'']]){const fresh=v8.newMilestones(m,mask);assert.equal(fresh,expected);assert.equal(v8.milestoneLabel(fresh),label);mask|=fresh}
+assert.equal(mask,15);assert.equal(v8.newMilestones(100000,0),15);
+assert.doesNotMatch(html.slice(html.indexOf('/* v0.7.3'),html.indexOf('</style>')) ,/#9e425d|#ffbed0/);
+assert.match(html,/\.timingTrack\{[^}]*#42445e/);assert.match(ui,/recordMilestones\(f\.meters\)/);assert.match(ui,/superAura\(ctx/);assert.match(ui,/comboWind\(ctx/);
+console.log('PASS: every fifth consecutive PERFECT, GOOD/MISS reset, actual flight/gauge sync, first altitude milestones, neutral MISS gauge');
