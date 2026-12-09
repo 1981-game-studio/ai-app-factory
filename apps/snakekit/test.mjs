@@ -71,6 +71,15 @@ if(existsSync(coveragePath)){
  console.log('Verified offline photo coverage: '+coverage.photographed+'/'+coverage.total);
 }
 assert.equal(run('photoFor("not-a-species")'),null);
+const activity=readFileSync('app/src/main/java/com/factory/snakekit/MainActivity.java','utf8');
+assert.ok(activity.includes("img-src 'self' data:;"),'CSP must allow bundled image URLs');
+assert.ok(activity.includes('"/assets/species-photos/"'));
+assert.ok(activity.includes('getAssets().open("species-photos/" + filename)'));
+assert.ok(activity.includes('filename.matches("[a-z0-9-]+\\\\.jpg")'));
+assert.ok(activity.includes('"appassets.androidplatform.net".equals(url.getEncodedAuthority())'));
+assert.ok(activity.includes('return blocked(403, "Forbidden")'));
+console.log('SnakeKit offline image routing: bundled JPEG access and external blocking verified in source');
+
 
 // Check build-time photo collector syntax even in the network-free app test.
 const {spawnSync}=await import('node:child_process');
