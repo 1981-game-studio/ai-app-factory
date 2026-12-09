@@ -18,3 +18,6 @@ Two independently generated 48-pose sheets (96 cells total, 192×192 each). Sour
 
 ## v0.6.0
 Height-linked cloud/space art (960×854 two-panel PNG atlas), damped seesaw rocking and flex, foot-to-deck alignment, short shake and graded impact sparks, brighter arcade controls. Existing 96 character frames, game rules, data and ad isolation retained. Full local preview tested in Chromium with PNGs loaded; native APK/device QA pending. Required binary `app/src/main/assets/sky-v060.png` must be present before merge.
+
+## v0.7.0
+Continuous vertical world with invertible logarithmic arcade coordinates; world-anchored roof, transparent cloud nodes in two depth layers, birds and distant aircraft, atmospheric gradient and fixed high-altitude panorama. 400m is cloud layer, 12km stratosphere, 100km space, cap 150km. Existing 96 PNG frames, costumes, stored records and ad isolation retained. Flight duration and visual height remain arcade-scaled, not a real ballistic model; zone boundaries are illustrative. Local Chromium QA used the same scripts and inline copies of assets because direct file navigation was blocked. Real device and native CI pending.

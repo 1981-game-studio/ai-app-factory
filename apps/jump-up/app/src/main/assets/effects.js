@@ -1,7 +1,6 @@
 'use strict';
 // v0.6.0: independent scrolling artwork and damped seesaw feedback.
 const ease=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-function skyBlend(m){return {cloud:ease(4,25,m),space:ease(75,200,m)}}
 function boardMotion(u,age,quality,turn,half,demo=false){
  const p=clamp(u,0,1),t=Math.max(0,age)/1000,sign=turn===0?1:-1;
  const hit=demo?0:quality==='perfect'?1:quality==='good'?.72:quality==='miss'?.45:0;
@@ -11,22 +10,56 @@ function boardMotion(u,age,quality,turn,half,demo=false){
  return {slope:sign*clamp(swing,-23,23)/Math.max(1,half),bend,shake};
 }
 function deckY(m,x,half){return m.slope*x+m.bend*(x/Math.max(1,half))**2}
-function skyPanel(q,image,side,w,h,altitude,opacity){
- if(opacity<=0)return;
- const panelW=image.naturalWidth/2,panelH=image.naturalHeight;
- const zoom=1.20, cropW=Math.min(panelW,panelH*w/h)/zoom,cropH=cropW*h/w;
- const maxY=Math.max(0,panelH-cropH),scroll=clamp(Math.log2(1+altitude/12)/7,0,1);
- q.save();q.globalAlpha=opacity;q.imageSmoothingEnabled=false;
- q.drawImage(image,side*panelW+(panelW-cropW)/2,maxY*(1-scroll),cropW,cropH,0,0,w,h);q.restore();
+// Each cloud has a stable altitude, horizontal position, depth, scale and source cell.
+// They can be revisited on descent; nothing wraps or replaces the full screen.
+const CLOUD_NODES=Object.freeze(Array.from({length:34},(_,i)=>{
+ const a=[85,130,190,250,320,400,490,610,760,950,1200,1600,2200,3000,4300,6200,8800][Math.floor(i/2)];
+ return {alt:a*(i%2?1.10:1),x:i%2?.98:.02,depth:i%3===0?.62:1,scale:.57+(i%5)*.07,cell:(i*5+1)%6,flip:([1,2,4].includes((i*5+1)%6))!==(i%2===1)};
+}));
+function skyBlend(m){return {cloud:ease(120,350,m)*(1-ease(8500,12000,m)),space:ease(70000,100000,m)}}
+function layerY(alt,frame,h,depth=1){return frame.boardBase+(frame.offset-worldHeight(alt,h))*depth}
+function visibleBand(y,height,h){return y<h&&y+height>0}
+let worldCache=null;
+function worldTextures(){if(worldCache)return worldCache;
+ if(!art.ready||typeof document==='undefined')return null;
+ const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+ // Feather ONLY the fixed artwork boundary. It is not an altitude-dependent scene crossfade.
+ const roof=make(480,854),r=roof.getContext('2d');r.drawImage(art.roof,0,0,480,854);
+ r.globalCompositeOperation='destination-in';let mask=r.createLinearGradient(0,0,0,170);mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000');r.fillStyle=mask;r.fillRect(0,0,480,854);
+ const stars=make(480,854),s=stars.getContext('2d');s.drawImage(art.sky,480,0,480,854,0,0,480,854);
+ s.globalCompositeOperation='destination-in';mask=s.createLinearGradient(0,0,0,854);mask.addColorStop(0,'#000');mask.addColorStop(.77,'#000');mask.addColorStop(1,'#0000');s.fillStyle=mask;s.fillRect(0,0,480,854);
+ worldCache={roof,stars};return worldCache;
+}
+function drawCloudNode(q,node,w,h,frame){
+ const size=w*node.scale*(node.depth<1?.86:1),y=layerY(node.alt,frame,h,node.depth)-size*.5;
+ if(!visibleBand(y,size,h))return;
+ const x=w*node.x-size*.5;
+ q.save();q.globalAlpha=node.depth<1?.58:.94;q.imageSmoothingEnabled=false;
+ if(node.flip){q.translate(x+size,y);q.scale(-1,1);q.drawImage(art.clouds,(node.cell%3)*256,Math.floor(node.cell/3)*256,256,256,0,0,size,size)}
+ else q.drawImage(art.clouds,(node.cell%3)*256,Math.floor(node.cell/3)*256,256,256,x,y,size,size);
+ q.restore();
 }
 function atmosphere(q,w,h,t,frame){
- if(!art.sky){backdrop(q,frame.zone,w,h,t,frame);return}
- const m=frame.meters,o=frame.offset,b=skyBlend(m);
- const g=q.createLinearGradient(0,0,0,h);g.addColorStop(0,skyColor(m));g.addColorStop(1,skyColor(m*.65));q.fillStyle=g;q.fillRect(0,0,w,h);
- skyPanel(q,art.sky,0,w,h,m,1);skyPanel(q,art.sky,1,w,h,m,b.space);
- if(art.roof&&o<h){q.save();q.globalAlpha=1-b.cloud*.78;const shift=Math.min(o,h),fade=Math.min(h*.22,Math.max(1,h-shift));q.drawImage(art.roof,0,shift,w,h);if(shift>0){const c=q.createLinearGradient(0,shift,0,shift+fade);c.addColorStop(0,skyColor(m));c.addColorStop(1,skyColor(m)+'00');q.fillStyle=c;q.fillRect(0,shift,w,fade)}q.restore()}
- // World-space drift, not a static wallpaper. Subtle foreground petals/cloud wisps.
- if(m<32){q.save();q.globalAlpha=(1-ease(12,32,m))*.7;for(let i=0;i<13;i++){const x=((i*71+t*.017)% (w+25))-12,y=((i*119+t*.011+o*.74)%(h+30))-15;pixel(q,x,y,3,2,'#ffc2de');pixel(q,x+2,y-1,2,1,'#ffedf4')}q.restore()}
+ // Sample the sky at its world position: the same colors and objects return on descent.
+ const gradient=q.createLinearGradient(0,0,0,h);
+ for(let i=0;i<=6;i++){const p=i/6,alt=worldAltitude(frame.boardBase+frame.offset-p*h,h);gradient.addColorStop(p,skyColor(alt))}
+ q.fillStyle=gradient;q.fillRect(0,0,w,h);
+ if(!art.ready)return;
+ const tex=worldTextures(),off=frame.offset;
+ // A single world-anchored space panorama. Its lower edge is around the upper atmosphere.
+ const cosmicTop=layerY(MAX_HEIGHT,frame,h)-h*.67,cosmicH=h*2.15;
+ if(tex&&visibleBand(cosmicTop,cosmicH,h)){q.imageSmoothingEnabled=false;q.drawImage(tex.stars,0,cosmicTop,w,cosmicH)}
+ // Distant fixed stars, not a repeating viewport pattern.
+ q.save();for(let i=0;i<64;i++){const altitude=30000*Math.pow(5.3,i/63),y=layerY(altitude,frame,h,.85);if(y<0||y>h)continue;q.globalAlpha=ease(25000,80000,altitude)*.68;const x=(i*137+31)%Math.max(1,w),s=i%9===0?2:1;pixel(q,x,y,s,s,i%3?'#dbe8ff':'#ffe6a2')}q.restore();
+ for(const node of CLOUD_NODES)if(node.depth<1)drawCloudNode(q,node,w,h,frame);
+ // Rooftop belongs to the same ground plane as the seesaw and cannot follow the camera.
+ if(off<h){q.imageSmoothingEnabled=false;q.drawImage(off<.5?art.roof:(tex?.roof||art.roof),0,off,w,h)}
+ for(const node of CLOUD_NODES)if(node.depth===1)drawCloudNode(q,node,w,h,frame);
+ // Decorative birds in the lower city sky and distant aircraft in the high sky.
+ q.save();for(const [alt,x] of [[110,.22],[170,.74],[220,.41]]){const y=layerY(alt,frame,h,.84);if(y<0||y>h)continue;q.strokeStyle='#dcecf9';q.lineWidth=1.5;const xx=w*x+Math.sin(t*.001+alt)*7;q.beginPath();q.moveTo(xx-8,y-2);q.quadraticCurveTo(xx-4,y-5,xx,y);q.quadraticCurveTo(xx+4,y-5,xx+8,y-2);q.stroke()}
+ const py=layerY(9800,frame,h,.85);if(py>=-20&&py<=h+20){const x=w*.68;q.globalAlpha=.8;pixel(q,x-25,py,52,3,'#dce4f3');pixel(q,x-4,py-7,5,17,'#b7c9e2');pixel(q,x-22,py-4,3,7,'#b7c9e2');pixel(q,x+27,py,21,1,'#ffffff99')}
+ q.restore();
+ if(off<h*.32){q.save();q.globalAlpha=(1-ease(0,h*.32,off))*.7;for(let i=0;i<13;i++){const x=((i*71+t*.017)%(w+25))-12,y=((i*119+t*.011+off)%(h+30))-15;pixel(q,x,y,3,2,'#ffc2de');pixel(q,x+2,y-1,2,1,'#ffedf4')}q.restore()}
 }
 function paintBoard(q,cx,base,half,m){
  if(half<1)return;const dy=x=>deckY(m,x,half);q.save();q.translate(cx+m.shake,base);
