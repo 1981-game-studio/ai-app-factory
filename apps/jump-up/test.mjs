@@ -95,3 +95,14 @@ assert.equal(mask,15);assert.equal(v8.newMilestones(100000,0),15);
 assert.doesNotMatch(html.slice(html.indexOf('/* v0.7.3'),html.indexOf('</style>')) ,/#9e425d|#ffbed0/);
 assert.match(html,/\.timingTrack\{[^}]*#42445e/);assert.match(ui,/recordMilestones\(f\.meters\)/);assert.match(ui,/superAura\(ctx/);assert.match(ui,/comboWind\(ctx/);
 console.log('PASS: every fifth consecutive PERFECT, GOOD/MISS reset, actual flight/gauge sync, first altitude milestones, neutral MISS gauge');
+
+const room=new Function(game+';return {savedTeam,teamFor,DEFAULT_TEAM,MAIN_CHARACTER,homePortraitLayout,CHAR_NAMES}')();
+assert.equal(room.savedTeam(undefined),1);assert.equal(room.savedTeam(null),1);assert.equal(room.savedTeam(99),1);assert.equal(room.teamFor(room.DEFAULT_TEAM)[0],room.MAIN_CHARACTER);
+for(let i=0;i<6;i++)assert.equal(room.savedTeam(i),i);
+assert.equal(room.CHAR_NAMES[2],'데이브 아저씨');
+for(const [w,h,top,bottom] of [[320,420,130,248],[320,568,140,350],[390,844,220,590],[480,960,240,700]]){
+ const p=room.homePortraitLayout(w,h,top,bottom);assert(p.scale>0);assert(p.foot-104*p.scale>=top-4);assert(p.foot<=bottom);assert(p.x-52*p.scale>=0);assert(p.x+52*p.scale<=w)
+}
+assert.match(html,/id="homeScene"/);assert.match(html,/id="homeStage"/);assert.match(html,/id="bestCombo"/);assert.match(ui,/function drawHome\(\)/);assert.match(ui,/function drawGame\(\)/);assert.match(ui,/state==='home'\)drawHome\(\)/);assert.match(ui,/team:savedTeam\(saved.team\)/);assert.match(ui,/data.bestCombo=Math.max\(data.bestCombo,g.maxCombo\)/);
+const roomPng=readFileSync(new URL('./app/src/main/assets/home-room-v081.png',import.meta.url));assert.equal(roomPng.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(roomPng.readUInt32BE(16),941);assert.equal(roomPng.readUInt32BE(20),1672);
+console.log('PASS: independent home canvas, default Dave and retained team IDs, responsive portrait and offline 941x1672 room');
