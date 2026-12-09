@@ -82,9 +82,56 @@ jobs:
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
             "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep -F "targetSdkVersion:'36'"
           } 2>&1 | tee build-android.log
+      # Build a non-debuggable, offline release APK before introducing signing secrets.
+      - name: Assemble installable APK
+        if: matrix.appId != 'snakekit' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        working-directory: ${{ matrix.path }}
+        run: gradle --no-daemon --max-workers=4 :app:assembleRelease
+      - name: Sign and verify stable installable APK
+        if: matrix.appId != 'snakekit' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          APP_PATH: ${{ matrix.path }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${ANDROID_KEYSTORE_BASE64:?Missing Android keystore secret}"
+          : "${ANDROID_STORE_PASSWORD:?Missing Android store password}"
+          : "${ANDROID_KEY_ALIAS:?Missing Android key alias}"
+          : "${ANDROID_KEY_PASSWORD:?Missing Android key password}"
+          temp="$(mktemp -d "$RUNNER_TEMP/factory-apk.XXXXXX")"
+          trap 'rm -rf "$temp"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$temp/key.keystore"
+          unset ANDROID_KEYSTORE_BASE64
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          source="$APP_PATH/app/build/outputs/apk/release/app-release-unsigned.apk"
+          output="$APP_PATH/app/build/outputs/apk/release/app-installable.apk"
+          test -s "$source"
+          "$tools/zipalign" -P 16 -f 4 "$source" "$temp/aligned.apk"
+          "$tools/apksigner" sign --ks "$temp/key.keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_STORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$output" "$temp/aligned.apk"
+          "$tools/zipalign" -c -P 16 4 "$output"
+          "$tools/apksigner" verify --verbose --print-certs "$output" > "$temp/verify.txt"
+          expected=$(keytool -exportcert -keystore "$temp/key.keystore" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_STORE_PASSWORD | sha256sum | cut -d' ' -f1)
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$temp/verify.txt")
+          [[ "$expected" =~ ^[0-9a-f]{64}$ && "$actual" == "$expected" ]]
+          grep -Fx 'Number of signers: 1' "$temp/verify.txt"
+          "$tools/aapt" dump badging "$output" > "$temp/badging.txt"
+          grep -F "targetSdkVersion:'36'" "$temp/badging.txt"
+          if grep -q '^application-debuggable' "$temp/badging.txt"; then echo 'Refusing to publish debuggable APK with persistent key' >&2; exit 1; fi
+          printf 'Verified installable APK certificate SHA-256: %s\n' "$actual"
+      - uses: actions/upload-artifact@v4
+        if: matrix.appId != 'snakekit' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        with:
+          name: ${{ matrix.appId }}-${{ matrix.appName }}-${{ matrix.versionName }}-signed-APK
+          path: ${{ matrix.path }}/app/build/outputs/apk/release/app-installable.apk
+          if-no-files-found: error
+          retention-days: 7
       # SnakeKit download artifacts are produced only by its verified 500-species workflow.
       - uses: actions/upload-artifact@v4
-        if: matrix.appId != 'snakekit'
+        if: matrix.appId != 'snakekit' && github.ref != 'refs/heads/main'
         with:
           name: ${{ matrix.appId }}-${{ matrix.appName }}-${{ matrix.versionName }}-debug-APK
           path: ${{ matrix.path }}/app/build/outputs/apk/debug/app-debug.apk
