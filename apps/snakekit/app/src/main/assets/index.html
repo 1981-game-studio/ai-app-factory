@@ -136,9 +136,9 @@ function nextCup(round,winners,selected){if(round.length<2||winners.length>=roun
 function sizeRatio(m,max=13){return Math.max(0,Math.min(100,m/max*100))}
 
 const MAKER_OPTIONS={
- head:{round:'둥근 머리',triangle:'세모 머리',wide:'넓적한 머리',upturned:'들린 코'},
+ head:{round:'둥근 머리',triangle:'세모 머리',wide:'넓적한 머리',upturned:'들린 코',hood:'펼친 목'},
  tail:{point:'뾰족 꼬리',blunt:'뭉툭 꼬리',rattle:'방울 꼬리',spider:'거미 꼬리',paddle:'수영용 꼬리',lure:'유인술 꼬리'},
- pattern:{plain:'민무늬',spots:'반점',bands:'띠 무늬',diamond:'마름모',saddle:'안장 무늬',pied:'흰색 얼룩'},
+ pattern:{plain:'민무늬',spots:'반점',bands:'띠 무늬',narrowbands:'좁은 금색 띠 모양',diamond:'마름모',saddle:'안장 무늬',pied:'흰색 얼룩'},
  habitat:{forest:'숲',sand:'모래',sea:'바다',rock:'바위'}
 };
 const MAKER_PRESETS={
@@ -148,6 +148,10 @@ const MAKER_PRESETS={
  leucistic:{color:'#f1efe4',accent:'#e3e8ef',pattern:'plain',eye:'#3676b2'},
  melanistic:{color:'#383b43',accent:'#22252b',pattern:'plain',eye:'#e1be64'},
  pied:{color:'#f4eee0',accent:'#a36c36',pattern:'pied',eye:'#27271f'}
+};
+const PHOTO_MAKER_PRESETS={
+ goldBand:{name:'검은 금띠 뱀',length:1.5,thickness:26,head:'round',tail:'point',habitat:'rock',pattern:'narrowbands',color:'#202023',accent:'#dfb778',eye:'#292729'},
+ brownHood:{name:'황갈색 펼친목 뱀',length:1.8,thickness:30,head:'hood',tail:'point',habitat:'rock',pattern:'saddle',color:'#d6ae70',accent:'#61432e',eye:'#293747'}
 };
 const MAKER_LIMIT=30;
 
@@ -432,8 +436,8 @@ function makerArt(input){
  const d=makerPath(v.length),end=155+v.length/15*205,w=v.thickness;
  make('path',{d,fill:'none',stroke:'#283c2c','stroke-width':w+3,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.45});
  make('path',{d,fill:'none',stroke:v.color,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round'});
- const dash={spots:'1 20',bands:'9 12',diamond:'9 16',saddle:'16 15',pied:'36 28'}[v.pattern];
- if(dash)make('path',{d,fill:'none',stroke:v.accent,'stroke-width':v.pattern==='bands'||v.pattern==='pied'?w-3:w*.55,'stroke-linecap':v.pattern==='spots'?'round':'butt','stroke-dasharray':dash});
+ const dash={spots:'1 20',bands:'9 12',narrowbands:'5 25',diamond:'9 16',saddle:'16 15',pied:'36 28'}[v.pattern];
+ if(dash)make('path',{d,fill:'none',stroke:v.accent,'stroke-width':v.pattern==='bands'||v.pattern==='pied'||v.pattern==='narrowbands'?w:w*.55,'stroke-linecap':v.pattern==='spots'?'round':'butt','stroke-dasharray':dash});
  if(v.pattern==='diamond'){
   const track=make('path',{d,fill:'none',stroke:'none'});
   try{const length=track.getTotalLength();for(let x=22;x<length-18;x+=29){const p=track.getPointAtLength(x),q=track.getPointAtLength(Math.min(length,x+1)),a=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI;make('path',{d:'M-8 0 L0 '+(-w*.33)+' L8 0 L0 '+(w*.33)+' Z',fill:v.accent,stroke:v.color,'stroke-width':1,transform:'translate('+p.x+' '+p.y+') rotate('+a+')'})}}catch{/* dashed pattern is the fallback on older WebViews */}
@@ -447,6 +451,10 @@ function makerArt(input){
  if(v.tail==='paddle')make('ellipse',{cx:30,cy:120,rx:10,ry:20,fill:v.color,stroke:v.accent,'stroke-width':1.5,transform:'rotate(-40 30 120)'},tail);
  if(v.tail==='lure')make('ellipse',{cx:28,cy:116,rx:4,ry:9,fill:v.accent,transform:'rotate(-30 28 116)'},tail);
  const h=w*.55,head=make('g',{transform:'translate('+end+' 68)'});
+ if(v.head==='hood'){
+  make('path',{d:'M-39 '+(-h*.65)+' Q-24 '+(-h*2.5)+' -5 '+(-h*1.7)+' Q10 '+(-h*1.2)+' 12 0 Q10 '+(h*1.2)+' -5 '+(h*1.7)+' Q-24 '+(h*2.5)+' -39 '+(h*.65)+' Z',fill:v.color,stroke:v.accent,'stroke-width':1.5},head);
+  for(const sign of [-1,1])make('path',{d:'M-27 '+(sign*h*1.4)+' Q-16 '+(sign*h*1.8)+' -8 '+(sign*h*.8),fill:'none',stroke:v.accent,'stroke-width':2},head);
+ }
  if(v.face){const img=faceImage(v.face);if(img){make('image',{href:img.toDataURL('image/png'),x:-w*.95,y:-w*.95,width:w*1.9,height:w*1.9,transform:'rotate(-90)'},head);return svg}}
  if(v.head==='triangle')make('path',{d:'M-17 '+(-h)+' Q0 '+(-h-4)+' 24 0 Q0 '+(h+4)+' -17 '+h+' Z',fill:v.color,stroke:v.accent,'stroke-width':1.5},head);
  else if(v.head==='upturned')make('path',{d:'M-20 '+(-h)+' Q2 '+(-h-4)+' 23 -8 L28 -13 Q33 1 20 '+h+' L-20 '+h+' Z',fill:v.color,stroke:v.accent,'stroke-width':1.5},head);
@@ -455,13 +463,15 @@ function makerArt(input){
  make('circle',{cx:13,cy:-Math.max(4,h*.36)-1,r:1.2,fill:'#fff'},head);
  return svg;
 }
+function openPhotoMaker(key){const preset=PHOTO_MAKER_PRESETS[key];if(!preset)return;makerEditing=null;makerDraft=makerNormalize({...makerDefault(),...preset});maker()}
+function photoMakerPanel(){const section=node('section',undefined,'info');section.append(node('h3','사진을 닮은 뱀 만들기'),node('p','원하는 뱀을 선택하고 색과 무늬를 바꿔 저장해요. 실제 종을 판별하는 기능은 아니에요.'));for(const [key,preset] of Object.entries(PHOTO_MAKER_PRESETS)){const card=btn('',()=>openPhotoMaker(key),'snake-card');card.append(makerArt(preset),node('strong',preset.name),node('small','이 뱀 만들기'));section.append(card)}return section}
 function maker(){
  switchScreen('maker');const root=$('maker');root.replaceChildren(node('h2','🎨 나만의 뱀 제작소'),node('p','상상 속 뱀을 만드는 놀이예요. 실제 종, 독, 사육 정보와는 관계없어요.','safety'));
  const preview=node('div',undefined,'maker-preview'),stats=node('p',undefined,'tag'),status=node('p',undefined,'maker-status');
  status.setAttribute('role','status');const form=node('div',undefined,'info'),gallery=node('div');
  let motion=false, timer=null;
  function redraw(){if(timer){clearTimeout(timer);timer=null}motion=false;preview.classList.remove('maker-moving');preview.replaceChildren(makerArt(makerDraft));stats.textContent='상상 속 길이 '+makerDraft.length.toFixed(1)+'m · 굵기 '+makerDraft.thickness+'단계';}
- root.append(preview,stats,btn('뱀 얼굴 그리기',()=>faceStudio(makerEditing,makerDraft)));
+ root.append(photoMakerPanel(),preview,stats,btn('뱀 얼굴 그리기',()=>faceStudio(makerEditing,makerDraft)));
  const animate=btn('꼬리 움직이기',()=>{if(timer)clearTimeout(timer);preview.classList.remove('maker-moving');motion=!motion;if(motion){void preview.offsetWidth;preview.classList.add('maker-moving');animate.textContent='움직임 정지';timer=setTimeout(()=>{motion=false;preview.classList.remove('maker-moving');animate.textContent='꼬리 움직이기'},2000)}else{animate.textContent='꼬리 움직이기';timer=null}});
  root.append(animate,form,status,gallery);
  const fields=[];
@@ -542,7 +552,7 @@ function simulator(initialId=null){
   const w=config.thickness*.48;ctx.lineCap='round';ctx.lineJoin='round';
   function body(stroke,width,dash=[]){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.setLineDash([])}
   body('#43543c',w+2);body(config.color,w);
-  if(config.pattern!=='plain')body(config.accent,config.pattern==='bands'||config.pattern==='pied'?w*.85:w*.55,config.pattern==='spots'?[1,9]:config.pattern==='pied'?[15,9]:[5,8]);
+  if(config.pattern!=='plain'){if(config.pattern==='narrowbands')ctx.lineCap='butt';body(config.accent,['bands','pied','narrowbands'].includes(config.pattern)?w*.95:w*.55,config.pattern==='narrowbands'?[3,17]:config.pattern==='spots'?[1,9]:config.pattern==='pied'?[15,9]:[5,8]);ctx.lineCap='round';}
   const tail=pts[pts.length-1],prev=pts[pts.length-2],a=Math.atan2(tail.y-prev.y,tail.x-prev.x);
   ctx.save();ctx.translate(tail.x,tail.y);ctx.rotate(a);ctx.fillStyle=config.color;ctx.strokeStyle=config.accent;ctx.lineWidth=1;
   if(config.tail==='rattle'){ctx.fillStyle='#d3b77d';for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(i*3,0,4-i*.55,4-i*.5,0,0,Math.PI*2);ctx.fill();ctx.stroke()}}
@@ -554,6 +564,7 @@ function simulator(initialId=null){
   if(lunge>0){ctx.strokeStyle=config.color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(state.x,state.y);ctx.lineTo(headX,headY);ctx.stroke()}
   ctx.save();ctx.translate(headX,headY);ctx.rotate(lunge>0?Math.atan2(hunt.hit.y-state.y,hunt.hit.x-state.x):state.angle);ctx.fillStyle=config.color;ctx.strokeStyle=config.accent;ctx.lineWidth=1.2;ctx.beginPath();
   if(faceSprite){ctx.save();ctx.rotate(-Math.PI/2);ctx.drawImage(faceSprite,-w*.95,-w*.95,w*1.9,w*1.9);ctx.restore()}else{
+  if(config.head==='hood'){ctx.moveTo(-w*2.2,-w*.35);ctx.quadraticCurveTo(-w,-w*1.9,w*.15,-w*.85);ctx.quadraticCurveTo(w*.75,0,w*.15,w*.85);ctx.quadraticCurveTo(-w,w*1.9,-w*2.2,w*.35);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath()}
   if(config.head==='triangle'){ctx.moveTo(-w*.65,-w*.6);ctx.lineTo(w*.85,0);ctx.lineTo(-w*.65,w*.6);ctx.closePath()}else if(config.head==='upturned'){ctx.moveTo(-w*.5,-w*.48);ctx.quadraticCurveTo(w*.55,-w*.55,w*.9,-w*.22);ctx.quadraticCurveTo(w*1.2,w*.3,w*.25,w*.5);ctx.lineTo(-w*.5,w*.5);ctx.closePath()}else ctx.ellipse(1,0,w*.78,config.head==='wide'?w*.72:w*.55,0,0,Math.PI*2);
   ctx.fill();ctx.stroke();if(hunt.eating>0){ctx.fillStyle='#374333';ctx.beginPath();ctx.ellipse(w*.65,0,Math.max(2,w*.25),Math.max(2,w*.32)*Math.sin(Math.PI*hunt.eating/.85),0,0,Math.PI*2);ctx.fill()}ctx.fillStyle=config.eye;for(const y of [-1,1]){ctx.beginPath();ctx.arc(w*.3,y*w*.32,1.8,0,Math.PI*2);ctx.fill()}}ctx.restore();
   if(hunt.flash>0){ctx.strokeStyle=hunt.hit?'#f5ad27':'#f1f1dc';ctx.lineWidth=2;ctx.beginPath();ctx.arc(state.x,state.y,12+24*(1-hunt.flash/.28),0,Math.PI*2);ctx.stroke()}
@@ -630,7 +641,7 @@ function lab3d(){
  canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
  const onHide=()=>{if(document.hidden)stopAnimation()};document.addEventListener('visibilitychange',onHide);labCleanup=()=>document.removeEventListener('visibilitychange',onHide);
  const markerToggle=node('input');markerToggle.type='checkbox';markerToggle.checked=false;markerToggle.id='lab-show-numbers';markerToggle.setAttribute('role','switch');markerToggle.onchange=()=>{showNumbers=markerToggle.checked;markerToggle.setAttribute('aria-checked',String(showNumbers));paint()};markerToggle.setAttribute('aria-checked','false');const markerLabel=node('label',undefined,'lab-number-toggle');markerLabel.htmlFor=markerToggle.id;markerLabel.append(node('span','부위 번호 표시'),markerToggle);panel.append(controls,layers,markerLabel);const actions=node('div',undefined,'filters');actions.append(open,swallow,reset);
- root.append(panel,canvas,node('p','손가락으로 돌리기 · 두 손가락으로 확대 · 부위 이름을 눌러 설명 보기 · 번호 표시는 선택 사항이에요','lab-caption'),actions,parts,info,node('p','피나 절개 없는 교육용 입체 개념 모형이에요. 장기의 위치·크기와 뼈 개수는 실제 종과 정확히 일치하지 않아요. 실제 동물을 해부하거나 만지지 마세요.','safety'));
+ root.append(photoMakerPanel(),panel,canvas,node('p','손가락으로 돌리기 · 두 손가락으로 확대 · 부위 이름을 눌러 설명 보기 · 번호 표시는 선택 사항이에요','lab-caption'),actions,parts,info,node('p','피나 절개 없는 교육용 입체 개념 모형이에요. 장기의 위치·크기와 뼈 개수는 실제 종과 정확히 일치하지 않아요. 실제 동물을 해부하거나 만지지 마세요.','safety'));
  rebuild();paint();
 }
 
