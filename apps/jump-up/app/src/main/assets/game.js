@@ -2,13 +2,34 @@ const MAX_HEIGHT=150000, WORLDS=['도시 옥상','도시 상공','구름층','�
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function worldFor(h){for(let i=ZONE_HEIGHTS.length-1;i>0;i--)if(h>=ZONE_HEIGHTS[i])return i;return 0}
 function flight(h){return clamp(1.15+Math.log1p(h)*.12+Math.log1p(h/80)*.36,1.32,5.6)}
-function makeGame(){return {height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0}}
-function timing(g){return g.elapsed-flight(g.height)}
+const MILESTONES=Object.freeze([100,1000,10000,100000]);
+const SUPER_EVERY=5,SUPER_HEIGHT_MULTIPLIER=1.45;
+function milestoneMask(m){return MILESTONES.reduce((mask,v,i)=>m>=v?mask|(1<<i):mask,0)}
+function newMilestones(m,mask){return milestoneMask(m)&~mask&15}
+function milestoneLabel(mask){for(let i=MILESTONES.length-1;i>=0;i--)if(mask&(1<<i))return (MILESTONES[i]<1000?MILESTONES[i]+'m':MILESTONES[i]/1000+'km')+' 돌파!';return ''}
+function makeGame(){return {height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
+function flightFor(g){return Math.max(.96,flight(g.height)*(1-Math.min(.18,g.combo*.006)-(g.superJump?.09:0)))}
+function timing(g){return g.elapsed-flightFor(g)}
 function windowFor(g){return {perfect:Math.max(.06,.12-g.jumps*.001),good:Math.max(.16,.24-g.jumps*.0012)}}
-function impact(g,quality){if(g.done)return;g.impacts++;g.last=quality;if(quality==='miss'){g.lives--;g.combo=0;g.height=Math.max(3,g.height*.72);g.flash='MISS';if(g.lives===0){g.done=true;return}}else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);g.height=Math.min(MAX_HEIGHT,g.height*(quality==='perfect'?1.24:1.09)+(quality==='perfect'?1.8:.65));g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5;g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}g.best=Math.max(g.best,g.height);g.turn=1-g.turn;g.elapsed=0}
-function tap(g){if(g.done)return 'ignored';const e=Math.abs(timing(g)),w=windowFor(g),q=e<=w.perfect+1e-8?'perfect':e<=w.good+1e-8?'good':'miss';impact(g,q);return q}
+function impact(g,quality){
+ if(g.done)return;g.impacts++;g.last=quality;g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
+ if(quality==='miss'){g.lives--;g.combo=0;g.height=Math.max(3,g.height*.72);g.flash='MISS';if(g.lives===0){g.done=true;return}}
+ else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);const normal=g.height*(quality==='perfect'?1.24:1.09)+(quality==='perfect'?1.8:.65);g.height=Math.min(MAX_HEIGHT,normal*(g.superJump?SUPER_HEIGHT_MULTIPLIER:1));g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5;g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}
+ g.best=Math.max(g.best,g.height);g.turn=1-g.turn;g.elapsed=0
+}
+// One timing classifier drives both actual taps and the visible timing guide.
+function timingQuality(g){const e=Math.abs(timing(g)),w=windowFor(g);return e<=w.perfect+1e-8?'perfect':e<=w.good+1e-8?'good':'miss'}
+const GAUGE_FOCUS=.36;
+function timingGauge(g){
+ const f=flightFor(g),w=windowFor(g),span=GAUGE_FOCUS;
+ // The first half tracks ascent/flight. The second half magnifies the final
+ // 720ms symmetrically around landing, without changing input or physics.
+ const position=t=>clamp(t<=f-span?.5*t/(f-span):.5+.5*(t-f+span)/(2*span),0,1);
+ return {cursor:position(g.elapsed),goodStart:position(f-w.good),perfectStart:position(f-w.perfect),perfectEnd:position(f+w.perfect),goodEnd:position(f+w.good),landing:position(f),quality:timingQuality(g),early:timing(g)<0};
+}
+function tap(g){if(g.done)return 'ignored';const q=timingQuality(g);impact(g,q);return q}
 function advance(g,dt){if(g.done)return;g.elapsed+=clamp(dt,0,.08);if(timing(g)>windowFor(g).good)impact(g,'miss')}
-function visual(g){const u=clamp(g.elapsed/flight(g.height),0,1);return {u,height:4*u*(1-u),falling:u>=.5}}
+function visual(g){const u=clamp(g.elapsed/flightFor(g),0,1);return {u,height:4*u*(1-u),falling:u>=.5}}
 function rewardAmount(run,id,earned){return run&&run.pending===id&&id>0&&earned===true&&!run.claimed?run.amount:0}
 
 // Original duo and one guest animation sheet. Transparent 192px cells, offline PNG.
@@ -16,18 +37,33 @@ function pixel(q,x,y,w,h,c){q.fillStyle=c;q.fillRect(Math.round(x),Math.round(y)
 const art={atlas:[],roof:null,sky:null,clouds:null,ready:false};
 const CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,8],success:[38,6],fail:[44,4]});
 const GUEST_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,6],success:[36,4],fail:[40,8]});
-const TEAMS=Object.freeze([[0,1],[2,1],[0,2]].map(Object.freeze));
+const TEAMS=Object.freeze([[0,1],[2,1],[0,2],[1,0],[1,2],[2,0]].map(Object.freeze));
 function teamFor(n){return TEAMS[Number.isInteger(n)&&n>=0&&n<TEAMS.length?n:0]}
+const CHAR_NAMES=Object.freeze(['빨간 오타쿠','파란 오타쿠','장발 아저씨']);
+function teamIndex(pair){return Array.isArray(pair)?TEAMS.findIndex(t=>t[0]===pair[0]&&t[1]===pair[1]):-1}
+function chooseCharacter(pair,step,id){if(!Array.isArray(pair)||teamIndex(pair)<0||![0,1].includes(step)||!Number.isInteger(id)||id<0||id>=CHAR_NAMES.length)return pair;const next=pair.slice();if(id===next[1-step]){if(step===1)return pair;next[1]=next[0]}next[step]=id;return next}
+function judgmentFor(g,age){const quality=g.last,duration=quality==='perfect'?(g.superJump?1050:780):quality==='good'?520:quality==='miss'?540:0;return age>=0&&age<duration?{quality,label:quality.toUpperCase()+'!',combo:quality==='miss'?'':g.superJump?'SUPER JUMP! · × '+g.combo:'× '+g.combo}:null}
 function clipFrame(name,progress,loop=false,variant=0){const clips=variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);return first+Math.min(count-1,Math.floor(p*count))}
 function animationFrame({flying,demo,u,age,clock,last,combo,variant=0}){const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant);if(demo&&!flying)return frame('idle',clock/600,true);if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68)return frame('air',(u-.31)/.37);return frame('fall',(u-.68)/.32)}if(age>=0&&last==='miss'&&age<430)return frame('fail',age/430);if(age>=0&&age<480)return frame('land',age/480);if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940)return frame('success',(age-480)/460);if(u>.78)return frame('prep',(u-.78)/.22);return frame('idle',clock/650,true)}
 function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png')]).then(([red,blue,guest,roof,sky,clouds])=>{for(const a of [red,blue,guest])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
-function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=variant===2?2:variant%2,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);q.imageSmoothingEnabled=true;const skin=side===2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
+function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=variant===2?2:variant%2,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);q.imageSmoothingEnabled=smooth;const skin=side===2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}
 function worldAltitude(y,h){return 18*Math.expm1(Math.max(0,y)/Math.max(1,h)*Math.LN2/.8)}
-function cameraFrame(height,elapsed,h,w,demo=false){
- const u=demo?.5:clamp(elapsed/flight(height),0,1),arc=4*u*(1-u),meters=demo?0:height*arc;
- const lift=demo?h*.075:worldHeight(meters,h),boardBase=h*.79,headRoom=h*.38;
+// Stable camera target accounts for the measured HUD, entire sprite and board motion.
+function playSceneLayout(h,w,hudBottom,controlsTop=h){
+ const originalScale=Math.min(1.23,Math.max(.54,(w-12)/220),Math.max(.54,h/420));
+ const boardBase=Math.min(h*.79,controlsTop-32),hudSafe=hudBottom+8,deckMargin=44;
+ const available=Math.max(0,boardBase-hudSafe-deckMargin),travel=Math.min(48,h*.07,available*.22);
+ const scale=Math.min(originalScale,Math.max(0,(available-travel)/104));
+ // Leave room for the PERFECT overlay when possible without squeezing the player.
+ const judgmentReserve=clamp(available-104*scale-Math.max(48,h*.12),0,86);
+ const safeTop=hudSafe+judgmentReserve,headRoom=Math.min(boardBase,Math.max(h*.38,safeTop+104*scale+deckMargin));
+ return {scale,boardBase,headRoom,safeTop,hudSafe,judgmentReserve};
+}
+function cameraFrame(height,elapsed,h,w,demo=false,layout=null,duration=flight(height)){
+ const u=demo?.5:clamp(elapsed/duration,0,1),arc=4*u*(1-u),meters=demo?0:height*arc;
+ const lift=demo?h*.075:worldHeight(meters,h),boardBase=!demo&&layout?layout.boardBase:h*.79,headRoom=!demo&&layout?layout.headRoom:h*.38;
  const offset=demo?0:Math.max(lift*.18,lift-(boardBase-headRoom));
  return {u,arc,meters,lift,offset,boardY:boardBase+offset,boardBase,zone:worldFor(meters),width:w};
 }

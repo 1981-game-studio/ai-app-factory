@@ -3,6 +3,9 @@ package com.factory.jumpup;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
+import android.view.KeyEvent;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -31,6 +34,33 @@ public final class MainActivity extends Activity {
         rewardAds = new RewardAds(this, web);
         setContentView(rewardAds.contentView());
         web.loadUrl("file:///android_asset/index.html");
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
+    }
+
+    private void handleBack() {
+        if (web == null) { finish(); return; }
+        web.evaluateJavascript("typeof window.jumpUpBack === 'function' && window.jumpUpBack()", handled -> {
+            if (!"true".equals(handled) && !isFinishing() && !isDestroyed()) finish();
+        });
+    }
+
+    // Android 24–32 dispatch Back as a key; API 33+ uses the registered callback.
+    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.getRepeatCount() == 0) event.startTracking();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.isTracking() && !event.isCanceled()) handleBack();
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
     }
 
     @Override protected void onPause() {
