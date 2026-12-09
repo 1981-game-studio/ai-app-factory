@@ -7,10 +7,13 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.widget.*;
 import factory.ui.SystemInsets;
+import factory.ui.BackupUi;
+import factory.core.LocalBackup;
 import org.json.*;
 import java.util.*;
 
 public final class MainActivity extends Activity {
+ private final BackupUi backup=new BackupUi(this,"tournamentkit",R.string.backup_menu,R.string.backup_export,R.string.backup_import,R.string.backup_privacy,R.string.backup_confirm,R.string.backup_saved,R.string.backup_restored,R.string.backup_invalid,R.string.backup_failed,this::snapshotBackup,MainActivity::validateBackup,this::restoreBackup,v->v.isNull("tournament")?0:1);
  private Bracket bracket;
  private LinearLayout body,overview;
  private String title="";
@@ -28,6 +31,43 @@ public final class MainActivity extends Activity {
   String saved=d.optString("title","");if(saved.length()>60)throw new IllegalArgumentException();
   bracket=b;title=saved;
  }catch(Exception e){bracket=null;title="";}}
+ private JSONObject snapshotBackup()throws JSONException{
+  if(bracket==null)return new JSONObject().put("tournament",JSONObject.NULL);
+  JSONArray results=new JSONArray();
+  for(int[] values:bracket.results()){JSONArray row=new JSONArray();for(int v:values)row.put(v);results.put(row);}
+  return new JSONObject().put("tournament",new JSONObject().put("title",title).put("names",new JSONArray(bracket.names())).put("results",results));
+ }
+ private static JSONObject validateBackup(JSONObject raw)throws JSONException{
+  if(raw.get("tournament")==JSONObject.NULL)return new JSONObject().put("tournament",JSONObject.NULL);
+  JSONObject event=raw.getJSONObject("tournament");String title=LocalBackup.text(event.get("title"),60,false);
+  JSONArray names=event.getJSONArray("names"),results=event.getJSONArray("results");
+  if(names.length()<2||names.length()>32||results.length()>31)throw new JSONException("Invalid bracket size");
+  List<String> participants=new ArrayList<>();
+  for(int i=0;i<names.length();i++)participants.add(LocalBackup.text(names.get(i),40,true));
+  Bracket check=new Bracket(participants);
+  for(int i=0;i<results.length();i++){
+   JSONArray row=results.getJSONArray(i);
+   if(row.length()!=2&&row.length()!=4)throw new JSONException("Invalid result");
+   int match=LocalBackup.boundedInt(row.get(0),1,check.size()-1),winner=LocalBackup.boundedInt(row.get(1),0,participants.size()-1);
+   if(row.length()==2)check.select(match,winner);
+   else{
+    int a=LocalBackup.boundedInt(row.get(2),0,9999),b=LocalBackup.boundedInt(row.get(3),0,9999);
+    check.score(match,a,b);
+    if(check.winner(match)!=winner)throw new JSONException("Inconsistent winner");
+   }
+  }
+  JSONArray clean=new JSONArray();
+  for(int[] values:check.results()){JSONArray row=new JSONArray();for(int v:values)row.put(v);clean.put(row);}
+  return new JSONObject().put("tournament",new JSONObject().put("title",title).put("names",new JSONArray(check.names())).put("results",clean));
+ }
+ private boolean restoreBackup(JSONObject valid)throws JSONException{
+  Map<String,Object> prefs=new HashMap<>();
+  prefs.put("tournament",valid.isNull("tournament")?null:valid.getJSONObject("tournament").toString());
+  if(!LocalBackup.replace(getPreferences(MODE_PRIVATE),prefs))return false;
+  bracket=null;title="";selectedRound=0;load();render();return true;
+ }
+ @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);backup.result(request,result,data);}
+ @Override protected void onDestroy(){backup.close();super.onDestroy();}
  private void save(){
   if(bracket==null){getPreferences(MODE_PRIVATE).edit().remove("tournament").apply();return;}
   try{JSONArray results=new JSONArray();for(int[] x:bracket.results()){JSONArray row=new JSONArray();for(int v:x)row.put(v);results.put(row);}
@@ -80,6 +120,7 @@ public final class MainActivity extends Activity {
  private void render(){
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(18),dp(18),dp(18),dp(28));scroll.addView(body);
   body.addView(KitUi.header(this,getString(R.string.new_title)),KitUi.margin(this,-1,-2));
+  body.addView(button(getString(R.string.backup_menu),backup::menu),KitUi.margin(this,-1,-2));
   if(bracket==null){
    label(getString(R.string.new_title),20);EditText event=field(R.string.event,60,false),entry=field(R.string.names,1400,true);
    Switch shuffle=new Switch(this);shuffle.setText(R.string.shuffle);body.addView(shuffle);

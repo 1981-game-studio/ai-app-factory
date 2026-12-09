@@ -4,3 +4,6 @@ Single local quotation draft, up to 100 line items, integer quantity, exact mino
 
 ## Quotation history and PDF layout
 Save up to 50 independent snapshots; restore or delete with explicit confirmation. Draft storage remains compatible. PDF adds branded header/footer, alternating blocks and highlighted total while retaining pagination. Android PDF rendering and document-provider QA pending.
+
+## Local backup and restore
+Explicit unencrypted JSON document export/import via shared BackupUi and LocalBackup. All stored records are validated before replacement, with preview count and confirmation. No new permissions; Android picker and restore integration remain unverified. No APK/AAB.

@@ -12,11 +12,14 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.widget.*;
 import factory.ui.SystemInsets;
+import factory.ui.BackupUi;
+import factory.core.LocalBackup;
 import java.math.BigDecimal;
 import java.util.*;
 import org.json.*;
 
 public final class MainActivity extends Activity{
+ private final BackupUi backup=new BackupUi(this,"quotekit",R.string.backup_menu,R.string.backup_export,R.string.backup_import,R.string.backup_privacy,R.string.backup_confirm,R.string.backup_saved,R.string.backup_restored,R.string.backup_invalid,R.string.backup_failed,this::snapshotBackup,MainActivity::validateBackup,this::restoreBackup,v->1+v.optJSONArray("history").length());
  private static final int EXPORT=61;
  private final String[] currencies={"KRW","USD","EUR","JPY"};
  private final List<Item> items=new ArrayList<>();
@@ -44,6 +47,44 @@ public final class MainActivity extends Activity{
   JSONObject data=new JSONObject().put("company",companyName).put("customer",customerName).put("currency",currencyIndex).put("tax",taxRate);
   JSONArray rows=new JSONArray();for(Item i:items)rows.put(new JSONObject().put("name",i.name).put("qty",i.qty).put("unit",i.unit));return data.put("items",rows);
  }
+ private JSONObject snapshotBackup()throws JSONException {
+  return new JSONObject().put("draft",snapshot()).put("history",new JSONArray(history));
+ }
+ private static JSONObject validateQuote(JSONObject raw,boolean archived)throws JSONException{
+  String company=LocalBackup.text(raw.get("company"),80,false),customer=LocalBackup.text(raw.get("customer"),80,false);
+  int currency=LocalBackup.boundedInt(raw.get("currency"),0,3),tax=LocalBackup.boundedInt(raw.get("tax"),0,100);
+  JSONArray rows=raw.getJSONArray("items"),clean=new JSONArray();
+  if(rows.length()>100||(archived&&rows.length()==0))throw new JSONException("Invalid item count");
+  List<Long> lines=new ArrayList<>();
+  for(int i=0;i<rows.length();i++){
+   JSONObject item=rows.getJSONObject(i);
+   String name=LocalBackup.text(item.get("name"),80,true);
+   int qty=LocalBackup.boundedInt(item.get("qty"),1,9999);
+   long unit=LocalBackup.integer(item.get("unit"));
+   lines.add(QuoteMath.line(qty,unit));
+   clean.put(new JSONObject().put("name",name).put("qty",qty).put("unit",unit));
+  }
+  long subtotal=QuoteMath.subtotal(lines);
+  Math.addExact(subtotal,QuoteMath.tax(subtotal,tax));
+  JSONObject result=new JSONObject().put("company",company).put("customer",customer).put("currency",currency).put("tax",tax).put("items",clean);
+  if(archived){long saved=LocalBackup.integer(raw.get("savedAt"));if(saved<0)throw new JSONException("Invalid date");result.put("savedAt",saved);}
+  return result;
+ }
+ private static JSONObject validateBackup(JSONObject raw)throws JSONException{
+  JSONObject draft=validateQuote(raw.getJSONObject("draft"),false);
+  JSONArray history=raw.getJSONArray("history"),clean=new JSONArray();
+  if(history.length()>MAX_HISTORY)throw new JSONException("Too many quotations");
+  for(int i=0;i<history.length();i++)clean.put(validateQuote(history.getJSONObject(i),true));
+  return new JSONObject().put("draft",draft).put("history",clean);
+ }
+ private boolean restoreBackup(JSONObject valid)throws JSONException{
+  JSONObject draft=valid.getJSONObject("draft");JSONArray saved=valid.getJSONArray("history");
+  Map<String,Object> prefs=new HashMap<>();
+  prefs.put("draft",draft.toString());prefs.put("quote_history",saved.toString());
+  if(!LocalBackup.replace(getPreferences(MODE_PRIVATE),prefs))return false;
+  company=null;customer=null;items.clear();history.clear();load();loadHistory();render();return true;
+ }
+ @Override protected void onDestroy(){backup.close();super.onDestroy();}
  private void save(){try{getPreferences(MODE_PRIVATE).edit().putString("draft",snapshot().toString()).apply();}
   catch(JSONException e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}
  private void loadHistory(){try{
@@ -80,7 +121,7 @@ public final class MainActivity extends Activity{
  private Spinner spinner(String[] values){Spinner s=new Spinner(this);ArrayAdapter<String>a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,values);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);return s;}
  private void render(){
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(20),dp(16),dp(20),dp(24));scroll.addView(body);
-  body.addView(KitUi.header(this,getString(R.string.title)),KitUi.margin(this,-1,-2));button(R.string.history,()->showHistory());
+  body.addView(KitUi.header(this,getString(R.string.title)),KitUi.margin(this,-1,-2));button(R.string.history,()->showHistory());button(R.string.backup_menu,backup::menu);
   company=field(R.string.company,80,InputType.TYPE_CLASS_TEXT);company.setText(companyName);body.addView(company,KitUi.margin(this,-1,-2));
   customer=field(R.string.customer,80,InputType.TYPE_CLASS_TEXT);customer.setText(customerName);body.addView(customer,KitUi.margin(this,-1,-2));
   label(getString(R.string.currency),16);currency=spinner(currencies);currency.setSelection(currencyIndex);currency.setEnabled(items.isEmpty());body.addView(currency);
@@ -128,6 +169,6 @@ public final class MainActivity extends Activity{
   }
  }
  private void drawHeader(PdfDocument.Page page,int n){Canvas c=page.getCanvas();Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(0xFF215B91);c.drawRect(0,0,595,82,p);p.setColor(Color.WHITE);p.setTextSize(13);c.drawText("QuoteKit",48,25,p);p.setTextSize(25);c.drawText(getString(R.string.title),48,58,p);p.setTextSize(12);c.drawText(String.valueOf(n),535,58,p);p.setColor(0xFF64748B);c.drawText(currencies[currencyIndex],48,814,p);p.setTextAlign(Paint.Align.RIGHT);c.drawText(String.valueOf(n),547,814,p);}
- @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==EXPORT&&result==RESULT_OK&&data!=null&&data.getData()!=null){try{save();export(data.getData());Toast.makeText(this,R.string.saved,Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}}
+ @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(backup.result(req,result,data))return;if(req==EXPORT&&result==RESULT_OK&&data!=null&&data.getData()!=null){try{save();export(data.getData());Toast.makeText(this,R.string.saved,Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,R.string.error,Toast.LENGTH_LONG).show();}}}
  @Override protected void onPause(){save();super.onPause();}
 }

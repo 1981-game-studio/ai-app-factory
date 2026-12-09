@@ -4,3 +4,6 @@ Single-elimination bracket for 2–32 participants. Supports optional randomizat
 
 ## Bracket overview and scores
 Horizontal round-column overview, winner indicators, optional non-tied scores 0–9999 with automatic winner selection. Undo clears scores, existing two-element saved results remain compatible, and new scored results preserve both values. No scores for byes. Device layout and persistence QA pending.
+
+## Local backup and restore
+Explicit unencrypted JSON document export/import via shared BackupUi and LocalBackup. All stored records are validated before replacement, with preview count and confirmation. No new permissions; Android picker and restore integration remain unverified. No APK/AAB.

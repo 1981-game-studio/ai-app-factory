@@ -32,4 +32,13 @@
 <string name="history_restore">下書きを復元</string>
 <string name="history_restore_warning">現在の下書きを置き換えます。必要なら先に履歴へ保存してください。</string>
 <string name="history_delete_confirm">この見積書の履歴を削除しますか？</string>
+<string name="backup_menu">バックアップと復元</string>
+<string name="backup_export">バックアップを保存</string>
+<string name="backup_import">バックアップを復元</string>
+<string name="backup_privacy">バックアップには端末内のデータが暗号化されていないJSONで含まれます。選択した保存先に外部保存される場合があります。</string>
+<string name="backup_confirm">バックアップの%1$d件を復元しますか？現在の保存データを置き換えます。必要ならキャンセルして先にバックアップしてください。</string>
+<string name="backup_saved">バックアップを保存しました</string>
+<string name="backup_restored">復元完了</string>
+<string name="backup_invalid">無効なバックアップ、または未対応のアプリ・バージョンです。現在のデータは変更していません。</string>
+<string name="backup_failed">バックアップ操作に失敗しました。</string>
 </resources>

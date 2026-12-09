@@ -25,4 +25,13 @@
 <string name="invalid_score">0～9999の異なる得点を入力してください。</string>
 <string name="score_result">得点: %1$d – %2$d</string>
 <string name="bracket_overview">対戦表を表示 / 非表示</string>
+<string name="backup_menu">バックアップと復元</string>
+<string name="backup_export">バックアップを保存</string>
+<string name="backup_import">バックアップを復元</string>
+<string name="backup_privacy">バックアップには端末内のデータが暗号化されていないJSONで含まれます。選択した保存先に外部保存される場合があります。</string>
+<string name="backup_confirm">バックアップの%1$d件を復元しますか？現在の保存データを置き換えます。必要ならキャンセルして先にバックアップしてください。</string>
+<string name="backup_saved">バックアップを保存しました</string>
+<string name="backup_restored">復元完了</string>
+<string name="backup_invalid">無効なバックアップ、または未対応のアプリ・バージョンです。現在のデータは変更していません。</string>
+<string name="backup_failed">バックアップ操作に失敗しました。</string>
 </resources>
