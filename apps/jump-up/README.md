@@ -12,3 +12,6 @@ Original 80×96 chibi pixel duo inspired by the approved cute otaku concept: ove
 
 ## v0.4.0
 Replaced procedural character drawings with independently generated original transparent pose atlas (2 variants × 4 poses at 256×256). Generated 480×854 rooftop art. Camera follows current jump altitude, layered scrolling sky, cloud and stars, returns to physical board at ground contact. Jump distance uses logarithmic arcade scaling to preserve readable mobile gameplay, not real-world physics. Existing records, coins, costume selection, and timing rules retained. Alternate costumes use hue rotation on the new atlas. No external assets at runtime. Generated artwork and native device visual QA separately tracked.
+
+## v0.5.0 — full character animation
+Two independently generated 48-pose sheets (96 cells total, 192×192 each). Source sprites have uneven natural heights; alpha cleanup and foot anchors normalize the cells. Clip allocation: idle 6, prep 4, rise 6, airborne 8, fall 6, landing/recovery 8, celebration 6, failure 4. Time/flight-normalized clip sampling; milestone celebration on every fifth perfect combo. Camera/physics and storage preserved. Actual device visual QA pending; no claim of 96 frames being rendered every jump.
