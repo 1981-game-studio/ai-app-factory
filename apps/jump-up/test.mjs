@@ -18,3 +18,7 @@ assert.doesNotMatch(read('./app/src/main/AndroidManifest.xml'),/android.permissi
 assert.match(read('./gradle.properties'),/android.useAndroidX=true/);
 assert.match(read('./app/src/adtest/java/com/factory/jumpup/RewardAds.java'),/JumpUpRewardAds/);
 console.log('PASS: 100 perfect jumps, misses, world thresholds, pixel poses, reward isolation');
+
+for(let variant=0;variant<2;variant++){let count=0;const pixels=new Set();const q=new Proxy({}, {get:(t,k)=>k==='fillRect'?((x,y,w,h)=>{assert(Number.isFinite(x)&&Number.isFinite(y)&&w>0&&h>0);count++;pixels.add(t.fillStyle)}):()=>{},set:(t,k,v)=>{t[k]=v;return true}});a.sprite(q,50,80,1,'#efb84e','stand',variant===1,variant);assert(count>=80);assert(pixels.size>=15)}
+assert.match(ui,/preview/);assert.match(game,/48x48/);
+console.log('PASS: detailed independent pixel art');
