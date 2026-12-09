@@ -30,6 +30,39 @@ public final class LocalBackup {
             throw new JSONException("Expected integer");
         return ((Number)value).longValue();
     }
+    public static int boundedInt(Object value, int min, int max) throws JSONException {
+        long n=integer(value);
+        if(n<min||n>max)throw new JSONException("Number out of range");
+        return (int)n;
+    }
+    public static String text(Object value,int max,boolean required) throws JSONException {
+        if(!(value instanceof String))throw new JSONException("Expected string");
+        String s=(String)value;
+        if(s.length()>max||(required&&s.trim().isEmpty()))throw new JSONException("Invalid text");
+        return s;
+    }
+    public static boolean bool(Object value) throws JSONException {
+        if(!(value instanceof Boolean))throw new JSONException("Expected boolean");
+        return (Boolean)value;
+    }
+    /** Only explicitly supplied keys change. Null removes a key. Failed disk commits attempt rollback. */
+    public static boolean replace(android.content.SharedPreferences prefs, java.util.Map<String,Object> values) {
+        java.util.Map<String,?> before=prefs.getAll();
+        android.content.SharedPreferences.Editor edit=prefs.edit();
+        for(java.util.Map.Entry<String,Object> e:values.entrySet())put(edit,e.getKey(),e.getValue());
+        if(edit.commit())return true;
+        android.content.SharedPreferences.Editor rollback=prefs.edit();
+        for(String key:values.keySet())put(rollback,key,before.get(key));
+        rollback.commit();
+        return false;
+    }
+    private static void put(android.content.SharedPreferences.Editor edit,String key,Object value){
+        if(value==null)edit.remove(key);
+        else if(value instanceof String)edit.putString(key,(String)value);
+        else if(value instanceof Integer)edit.putInt(key,(Integer)value);
+        else if(value instanceof Boolean)edit.putBoolean(key,(Boolean)value);
+        else throw new IllegalArgumentException("Unsupported backup preference");
+    }
     public static JSONObject read(ContentResolver resolver, Uri uri, String appId) throws IOException, JSONException {
         String text;
         try (InputStream in = resolver.openInputStream(uri)) {
@@ -62,7 +95,7 @@ public final class LocalBackup {
                 Set<String> names = new HashSet<>();
                 while (reader.hasNext()) {
                     if (!names.add(reader.nextName())) throw new IOException("Duplicate JSON key");
-                    if (names.size() > 10000) throw new IOException("Too many JSON keys");
+                    if (names.size() > 100000) throw new IOException("Too many JSON keys");
                     verifyValue(reader, depth + 1);
                 }
                 reader.endObject();
