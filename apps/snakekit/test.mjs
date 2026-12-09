@@ -85,6 +85,9 @@ console.log('SnakeKit offline image routing: bundled JPEG access and external bl
 const {spawnSync}=await import('node:child_process');
 const photoSyntax=spawnSync(process.execPath,['--check','prepare-photos.mjs'],{encoding:'utf8'});
 assert.equal(photoSyntax.status,0,photoSyntax.stderr||'photo collector syntax check failed');
+const storeTest=spawnSync(process.execPath,['photo-store.test.mjs'],{encoding:'utf8'});
+assert.equal(storeTest.status,0,storeTest.stderr||storeTest.stdout);
+console.log(storeTest.stdout.trim());
 
 assert.equal(run('Object.keys(LAB_SPECIES).length'),4);
 assert.equal(run('Object.keys(LAB_MODES).length'),6);
@@ -128,6 +131,12 @@ assert.ok(!photoWorkflow.includes('matrix.edition'));
 assert.ok(photoWorkflow.includes("SNAKEKIT_EXTENDED: 'true'"));
 assert.ok(photoWorkflow.includes('const expected=500;'));
 assert.ok(photoWorkflow.includes('snakekit-500-OFFLINE-PHOTO-APK'));
+assert.ok(photoWorkflow.includes('photo-store.mjs apply'));
+assert.ok(!photoWorkflow.includes('prepare-photos.mjs'));
+const collectorWorkflow=readFileSync('../../.github/workflows/collect-snakekit-photos.yml','utf8');
+assert.ok(collectorWorkflow.includes('prepare-photos.mjs'));
+assert.ok(collectorWorkflow.includes('git push origin HEAD:snakekit-photo-assets'));
+
 const genericWorkflow=readFileSync('../../.github/workflows/build-android.yml','utf8');
 assert.ok(genericWorkflow.includes("- name: Build, lint and verify API 36\n        if: matrix.appId != 'snakekit'"));
 assert.ok(readFileSync('app/build.gradle','utf8').includes('dependsOn(verifyStandardCatalog)'));
