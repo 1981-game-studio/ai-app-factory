@@ -158,3 +158,13 @@ for(const [w,h] of [[320,640],[390,844],[720,840],[876,555]]){const layout=v85.p
 }}
 assert.match(ui,/dayTheme=chooseDayTheme\(Math.random\(\)\)/);assert.match(ui,/trackRecord\(recordRun,f.meters,clock\)/);assert.match(ui,/WORLDS\[f.zone\]/);assert.match(ui,/drawFlightTrail\(ctx/);assert.match(ui,/drawComicReaction\(ctx/);assert.match(ui,/drawRecordFlag\(ctx/);assert.match(effects,/themeTint\(theme,frame.meters\)/);assert.match(html,/worldBadge.record-crossed/);
 console.log('PASS: stable run theme, actual altitude record crossing, HUD-safe flag, bounded visual ghosts, reduced-motion support');
+
+const v90=new Function(game+';return {CHALLENGES,CHALLENGE_MASK,SKY_OBJECTS,seenCount,challengeProgress,claimChallenge,claimableCount,collectionEntry}')();
+assert.equal(v90.CHALLENGES.length,10);assert.equal(v90.CHALLENGE_MASK,1023);
+for(let mask=0;mask<512;mask++){assert.equal(v90.seenCount(mask),mask.toString(2).replace(/0/g,'').length);for(const o of v90.SKY_OBJECTS){const e=v90.collectionEntry(mask,o);assert.equal(e.known,Boolean(mask&o.bit));assert.equal(e.name,e.known?o.name:'미발견')}}
+for(const c of v90.CHALLENGES){const data={actualBest:0,bestCombo:0,skySeen:0,claimedChallenges:0,coins:7};assert.equal(v90.claimChallenge(data,c.id),0);assert.equal(data.coins,7);
+ if(c.kind==='height')data.actualBest=c.target;else if(c.kind==='combo')data.bestCombo=c.target;else data.skySeen=(1<<c.target)-1;
+ assert.equal(v90.challengeProgress(data,c),c.target);assert.equal(v90.claimChallenge(data,c.id),c.reward);assert.equal(data.coins,7+c.reward);assert.equal(data.claimedChallenges,c.bit);assert.equal(v90.claimChallenge(data,c.id),0);assert.equal(v90.claimChallenge(data,'bad'),0);assert.equal(data.coins,7+c.reward);}
+const all90={actualBest:150000,bestCombo:30,skySeen:511,coins:0,claimedChallenges:0};assert.equal(v90.claimableCount(all90),10);for(const c of v90.CHALLENGES)v90.claimChallenge(all90,c.id);assert.equal(v90.claimableCount(all90),0);assert.equal(all90.claimedChallenges,1023);
+assert.match(ui,/data.actualBest=Math.max\(data.actualBest,runPeak\)/);assert.match(ui,/claimChallenge\(data,c.id\)\)\{persist\(\);challenges\(\)/);assert.match(ui,/q.globalCompositeOperation='source-in'/);assert.match(html,/id="collectionBtn"/);assert.match(html,/id="challengeBtn"/);assert.match(html,/id="actualPeak"/);
+console.log('PASS: nine discovery entries, ten lifetime challenges, one-time claims, actual peak and existing save migration');

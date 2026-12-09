@@ -144,6 +144,25 @@ function flightGhosts(g,frame,h,scale,reduced=false){
  }
  return poses;
 }
+// v0.9.0: persistent discovery collection and lifetime challenges.
+const CHALLENGES=Object.freeze([
+ ['height100','첫 구름을 향해', 'height',100,20],['height1000','하늘 여행자','height',1000,50],['height10000','구름 너머','height',10000,100],['height100000','우주 정복','height',100000,250],
+ ['combo5','리듬을 타자','combo',5,20],['combo15','콤보 장인','combo',15,60],['combo30','널뛰기 달인','combo',30,150],
+ ['seen1','첫 만남','seen',1,15],['seen5','하늘 탐험가','seen',5,80],['seen9','하늘 도감 완성','seen',9,200]
+].map(([id,name,kind,target,reward],i)=>Object.freeze({id,name,kind,target,reward,bit:1<<i})));
+const CHALLENGE_MASK=(1<<CHALLENGES.length)-1;
+function seenCount(mask){return SKY_OBJECTS.reduce((n,o)=>n+Number(Boolean(mask&o.bit)),0)}
+function challengeProgress(data,c){
+ const value=c.kind==='height'?Math.max(0,Number(data.actualBest)||0):c.kind==='combo'?Math.max(0,Number(data.bestCombo)||0):seenCount(data.skySeen);
+ return Math.min(c.target,value);
+}
+function claimChallenge(data,id){
+ const c=CHALLENGES.find(x=>x.id===id);if(!c||data.claimedChallenges&c.bit||challengeProgress(data,c)<c.target)return 0;
+ data.claimedChallenges=(data.claimedChallenges|c.bit)&CHALLENGE_MASK;
+ data.coins+=c.reward;return c.reward;
+}
+function claimableCount(data){return CHALLENGES.filter(c=>!(data.claimedChallenges&c.bit)&&challengeProgress(data,c)>=c.target).length}
+function collectionEntry(mask,o){return {known:Boolean(mask&o.bit),name:mask&o.bit?o.name:'미발견',tier:o.tier,min:o.min,max:o.max,cell:o.cell}}
 function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-rooftop-retro-v082.png'),load('home-yongpal-v082.png'),load('sky-objects-v083.png')]).then(([red,blue,guest,roof,sky,clouds,room,hero,objects])=>{for(const a of [red,blue,guest])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==360||room.naturalHeight!==640||hero.naturalWidth!==256||hero.naturalHeight!==129)throw Error('home asset size');if(objects.naturalWidth!==576||objects.naturalHeight!==576)throw Error('sky object atlas size');art.objects=objects;art.homeRoof=room;art.homeHero=hero;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
 function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=variant===2?2:variant%2,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);q.imageSmoothingEnabled=smooth;const skin=side===2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
