@@ -24,4 +24,13 @@
 <string name="focus_mode">全画面</string>
 <string name="exit_focus">全画面終了</string>
 <string name="library_error">台本を読み込めませんでした。</string>
+<string name="backup_menu">バックアップと復元</string>
+<string name="backup_export">バックアップを保存</string>
+<string name="backup_import">バックアップを復元</string>
+<string name="backup_privacy">バックアップには端末内のデータが暗号化されていないJSONで含まれます。選択した保存先に外部保存される場合があります。</string>
+<string name="backup_confirm">バックアップの%1$d件を復元しますか？現在の保存データを置き換えます。必要なら先にバックアップしてください。</string>
+<string name="backup_saved">バックアップを保存しました</string>
+<string name="backup_restored">復元完了</string>
+<string name="backup_invalid">無効なバックアップ、または未対応のアプリ・バージョンです。現在のデータは変更していません。</string>
+<string name="backup_failed">バックアップ操作に失敗しました。</string>
 </resources>

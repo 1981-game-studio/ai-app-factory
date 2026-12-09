@@ -10,6 +10,9 @@ import android.text.InputFilter;
 import android.view.Gravity;
 import android.widget.*;
 import factory.ui.SystemInsets;
+import factory.ui.BackupUi;
+import factory.core.LocalBackup;
+import org.json.*;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -18,6 +21,8 @@ import java.time.temporal.WeekFields;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
+ private final BackupUi backup=new BackupUi(this,"shiftkit",R.string.backup_menu,R.string.backup_export,R.string.backup_import,R.string.backup_privacy,R.string.backup_confirm,R.string.backup_saved,R.string.backup_restored,R.string.backup_invalid,R.string.backup_failed,this::snapshotBackup,MainActivity::validateBackup,this::restoreBackup,v->v.optJSONObject("overrides").length());
+
     private LocalDate anchor;
     private YearMonth month;
     private String cycle;
@@ -53,6 +58,42 @@ public final class MainActivity extends Activity {
         render();
     }
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("month",month.toString());}
+ @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);backup.result(request,result,data);}
+    @Override protected void onDestroy(){backup.close();super.onDestroy();}
+    private JSONObject snapshotBackup() throws JSONException {
+        JSONObject data=new JSONObject();
+        for(java.util.Map.Entry<LocalDate,Character> e:overrides.entrySet())data.put(e.getKey().toString(),String.valueOf(e.getValue()));
+        return new JSONObject().put("anchor",anchor.toString()).put("cycle",cycle).put("overrides",data);
+    }
+    private static LocalDate backupDate(Object value) throws JSONException {
+        String text=LocalBackup.text(value,10,true);
+        LocalDate d=LocalDate.parse(text);
+        if(d.getYear()<1900||d.getYear()>2100||!d.toString().equals(text))throw new JSONException("Invalid date");
+        return d;
+    }
+    private static JSONObject validateBackup(JSONObject raw) throws JSONException {
+        LocalDate anchor=backupDate(raw.get("anchor"));
+        String cycle=ShiftMath.normalize(LocalBackup.text(raw.get("cycle"),60,true));
+        JSONObject edits=raw.getJSONObject("overrides"),clean=new JSONObject();
+        if(edits.length()>73414)throw new JSONException("Too many overrides");
+        java.util.Iterator<String> keys=edits.keys();
+        while(keys.hasNext()){
+            String key=keys.next();backupDate(key);
+            String code=LocalBackup.text(edits.get(key),1,true);
+            if(!code.matches("[DENO]"))throw new JSONException("Invalid shift");
+            clean.put(key,code);
+        }
+        return new JSONObject().put("anchor",anchor.toString()).put("cycle",cycle).put("overrides",clean);
+    }
+    private boolean restoreBackup(JSONObject valid) throws JSONException {
+        LocalDate next=backupDate(valid.get("anchor"));String pattern=valid.getString("cycle");
+        JSONObject edits=valid.getJSONObject("overrides");java.util.Map<LocalDate,Character> replacement=new java.util.TreeMap<>();
+        java.util.Iterator<String> keys=edits.keys();while(keys.hasNext()){String k=keys.next();replacement.put(LocalDate.parse(k),edits.getString(k).charAt(0));}
+        java.util.Map<String,Object> prefs=new java.util.HashMap<>();
+        prefs.put("anchor",next.toString());prefs.put("cycle",pattern);prefs.put("overrides",edits.toString());
+        if(!LocalBackup.replace(getPreferences(MODE_PRIVATE),prefs))return false;
+        anchor=next;cycle=pattern;overrides.clear();overrides.putAll(replacement);month=YearMonth.from(anchor);render();return true;
+    }
     private void save(){
         org.json.JSONObject data=new org.json.JSONObject();
         try{for(java.util.Map.Entry<LocalDate,Character> e:overrides.entrySet())data.put(e.getKey().toString(),String.valueOf(e.getValue()));}
@@ -131,6 +172,7 @@ public final class MainActivity extends Activity {
         body.addView(button(getString(R.string.presets),()->selectPreset()));
         body.addView(button(getString(R.string.change_cycle),()->editCycle()));
         body.addView(text(getString(R.string.explanation),14));
+        body.addView(button(getString(R.string.backup_menu),backup::menu));
         setContentView(scroll);SystemInsets.apply(this,body);
     }
     private void pickAnchor(){

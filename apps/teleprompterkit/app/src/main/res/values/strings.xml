@@ -24,4 +24,13 @@
 <string name="focus_mode">Full screen</string>
 <string name="exit_focus">Exit full screen</string>
 <string name="library_error">Could not load saved scripts.</string>
+<string name="backup_menu">Backup & restore</string>
+<string name="backup_export">Export backup</string>
+<string name="backup_import">Restore backup</string>
+<string name="backup_privacy">The backup contains your local data in unencrypted JSON. Your chosen storage provider may store it externally.</string>
+<string name="backup_confirm">Restore this backup (%1$d records)? All current saved data will be replaced. Cancel and export your current data first if needed.</string>
+<string name="backup_saved">Backup saved</string>
+<string name="backup_restored">Restore complete</string>
+<string name="backup_invalid">Invalid backup or unsupported app/version. Current data was not changed.</string>
+<string name="backup_failed">Backup operation failed.</string>
 </resources>

@@ -11,8 +11,13 @@ import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.*;
 import factory.ui.SystemInsets;
+import factory.ui.BackupUi;
+import factory.core.LocalBackup;
+import org.json.*;
 
 public final class MainActivity extends Activity {
+ private final BackupUi backup=new BackupUi(this,"teleprompterkit",R.string.backup_menu,R.string.backup_export,R.string.backup_import,R.string.backup_privacy,R.string.backup_confirm,R.string.backup_saved,R.string.backup_restored,R.string.backup_invalid,R.string.backup_failed,this::snapshotBackup,MainActivity::validateBackup,this::restoreBackup,v->v.optJSONArray("scripts").length());
+
  private final Handler handler=new Handler(Looper.getMainLooper());
  private EditText scriptEditor;
  private ScrollView prompt;
@@ -67,6 +72,37 @@ public final class MainActivity extends Activity {
   activeScript=0;library.add(entry("",script));
  }
  private void readScript(int index){activeScript=index;scriptTitle=library.get(index).optString("title","");script=library.get(index).optString("text","");position=0;}
+ @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);backup.result(request,result,data);}
+ private JSONObject snapshotBackup() throws JSONException {
+  save();return new JSONObject().put("scripts",new JSONArray(library)).put("active",activeScript)
+   .put("speed",speed).put("size",size).put("mirror",mirror);
+ }
+ private static JSONObject validateBackup(JSONObject raw) throws JSONException {
+  JSONArray source=raw.getJSONArray("scripts"),clean=new JSONArray();
+  if(source.length()<1||source.length()>MAX_SCRIPTS)throw new JSONException("Invalid library size");
+  for(int i=0;i<source.length();i++){
+   JSONObject item=source.getJSONObject(i);
+   clean.put(new JSONObject().put("title",LocalBackup.text(item.get("title"),60,false))
+      .put("text",LocalBackup.text(item.get("text"),30000,false)));
+  }
+  return new JSONObject().put("scripts",clean)
+   .put("active",LocalBackup.boundedInt(raw.get("active"),0,clean.length()-1))
+   .put("speed",LocalBackup.boundedInt(raw.get("speed"),10,180))
+   .put("size",LocalBackup.boundedInt(raw.get("size"),20,72))
+   .put("mirror",LocalBackup.bool(raw.get("mirror")));
+ }
+ private boolean restoreBackup(JSONObject valid) throws JSONException {
+  JSONArray entries=valid.getJSONArray("scripts");int selected=valid.getInt("active");
+  java.util.ArrayList<JSONObject> next=new java.util.ArrayList<>();
+  for(int i=0;i<entries.length();i++)next.add(entries.getJSONObject(i));
+  int nextSpeed=valid.getInt("speed"),nextSize=valid.getInt("size");boolean nextMirror=valid.getBoolean("mirror");
+  java.util.Map<String,Object> prefs=new java.util.HashMap<>();
+  prefs.put("script_library",entries.toString());prefs.put("active_script",selected);
+  prefs.put("script",next.get(selected).getString("text"));prefs.put("speed",nextSpeed);prefs.put("size",nextSize);prefs.put("mirror",nextMirror);
+  if(!LocalBackup.replace(getPreferences(MODE_PRIVATE),prefs))return false;
+  stop();scriptEditor=null;library.clear();library.addAll(next);readScript(selected);speed=nextSpeed;size=nextSize;mirror=nextMirror;
+  reading=false;focusMode=false;render();return true;
+ }
  private void save(){if(scriptEditor!=null)script=scriptEditor.getText().toString();
   library.set(activeScript,entry(scriptTitle,script));
   getPreferences(MODE_PRIVATE).edit().putString("script",script).putString("script_library",new org.json.JSONArray(library).toString()).putInt("active_script",activeScript).putInt("speed",speed).putInt("size",size).putBoolean("mirror",mirror).apply();
@@ -121,6 +157,7 @@ public final class MainActivity extends Activity {
    root.addView(setup,new LinearLayout.LayoutParams(-1,0,1));
    TextView currentScript=label(titleOf(activeScript),20);KitUi.tile(currentScript);form.addView(currentScript,KitUi.margin(this,-1,-2));
    form.addView(button(R.string.choose_script,()->chooseScript()));
+   form.addView(button(R.string.backup_menu,backup::menu));
    LinearLayout libraryActions=new LinearLayout(this);
    libraryActions.addView(button(R.string.new_script,()->addScript()),new LinearLayout.LayoutParams(0,-2,1));
    libraryActions.addView(button(R.string.script_title,()->renameScript()),new LinearLayout.LayoutParams(0,-2,1));form.addView(libraryActions);
@@ -156,6 +193,6 @@ public final class MainActivity extends Activity {
  private void stop(){running=false;handler.removeCallbacks(tick);getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);if(play!=null)play.setText(R.string.play);if(reading&&status!=null)status.setText(R.string.paused);}
  @Override public void onBackPressed(){if(reading&&focusMode){toggleFocus();}else if(reading){stop();reading=false;render();}else super.onBackPressed();}
  @Override protected void onPause(){stop();save();super.onPause();}
- @Override protected void onDestroy(){handler.removeCallbacks(tick);super.onDestroy();}
+ @Override protected void onDestroy(){backup.close();handler.removeCallbacks(tick);super.onDestroy();}
  @Override protected void onSaveInstanceState(Bundle state){if(prompt!=null)position=prompt.getScrollY()/getResources().getDisplayMetrics().density;state.putBoolean("reading",reading);state.putBoolean("focus",focusMode);state.putDouble("position",position);save();super.onSaveInstanceState(state);}
 }
