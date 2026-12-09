@@ -7,10 +7,16 @@ on:
     branches: [main]
     paths: ['apps/snakekit/**', '.github/workflows/build-snakekit-photos.yml']
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Collect SnakeKit photos']
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
+  actions: read
 jobs:
   photo-apk:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -32,10 +38,25 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: 'false'
-      - name: Build verified standard 500-species catalog
-        run: node apps/snakekit/prepare-catalog.mjs
-      - name: Fetch and verify curated photo files
-        run: node apps/snakekit/prepare-photos.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: snakekit-photo-assets
+          path: photo-store-checkout
+          persist-credentials: false
+      - name: Package stored photos and catalog (no photo collection)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          store="$GITHUB_WORKSPACE/photo-store-checkout/snakekit-photo-store"
+          if [ ! -f "$store/snapshot.json" ]; then
+            # One-time migration fallback; never query external photo services here.
+            mkdir -p "$RUNNER_TEMP/snakekit-bootstrap"
+            gh run download 48214948026 --repo "$GITHUB_REPOSITORY" --name snakekit-500-OFFLINE-PHOTO-APK --dir "$RUNNER_TEMP/snakekit-bootstrap"
+            unzip -q "$RUNNER_TEMP/snakekit-bootstrap/app-debug.apk" 'assets/*' -d "$RUNNER_TEMP/snakekit-bootstrap"
+            node apps/snakekit/photo-store.mjs import "$store" "$RUNNER_TEMP/snakekit-bootstrap/assets"
+          fi
+          node apps/snakekit/photo-store.mjs apply "$store"
       - name: Build and verify offline app
         env:
           SNAKEKIT_EXTENDED: 'true'
