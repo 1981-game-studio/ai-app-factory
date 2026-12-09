@@ -23,7 +23,11 @@ public final class LocalBackup {
             .addCategory(Intent.CATEGORY_OPENABLE);
     }
     public static JSONObject envelope(String appId, JSONObject data) throws JSONException {
-        return new JSONObject().put("appId", appId).put("schemaVersion", 1).put("data", data);
+        return envelope(appId,data,1);
+    }
+    public static JSONObject envelope(String appId,JSONObject data,int version)throws JSONException{
+        if(version<1)throw new JSONException("Invalid version");
+        return new JSONObject().put("appId",appId).put("schemaVersion",version).put("data",data);
     }
     public static long integer(Object value) throws JSONException {
         if (!(value instanceof Integer) && !(value instanceof Long))
@@ -64,6 +68,9 @@ public final class LocalBackup {
         else throw new IllegalArgumentException("Unsupported backup preference");
     }
     public static JSONObject read(ContentResolver resolver, Uri uri, String appId) throws IOException, JSONException {
+        return read(resolver,uri,appId,1);
+    }
+    public static JSONObject read(ContentResolver resolver,Uri uri,String appId,int... versions)throws IOException,JSONException{
         String text;
         try (InputStream in = resolver.openInputStream(uri)) {
             text = BackupStreams.read(in, BackupStreams.MAX_BYTES);
@@ -74,7 +81,9 @@ public final class LocalBackup {
         if (!(value instanceof JSONObject) || tokenizer.nextClean() != 0)
             throw new JSONException("Invalid backup envelope");
         JSONObject root = (JSONObject)value;
-        if (!appId.equals(root.opt("appId")) || integer(root.get("schemaVersion")) != 1)
+        long version=integer(root.get("schemaVersion"));boolean supported=false;
+        for(int candidate:versions)if(candidate==version)supported=true;
+        if (!appId.equals(root.opt("appId")) || !supported)
             throw new JSONException("Wrong app or unsupported version");
         return root.getJSONObject("data");
     }

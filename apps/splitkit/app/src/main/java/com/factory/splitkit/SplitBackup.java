@@ -18,6 +18,27 @@ final class SplitBackup {
         if (s.length() > max || (nonempty && s.trim().isEmpty())) throw new JSONException("Invalid text");
         return s;
     }
+    static Settlement.Expense readExpense(JSONObject item,int count)throws JSONException {
+        int payer=number(item.get("payer"),0,count-1);
+        long amount=LocalBackup.integer(item.get("amount"));
+        if(amount<1||amount>Settlement.MAX_AMOUNT)throw new JSONException("Invalid amount");
+        int category=item.has("category")?number(item.get("category"),0,Settlement.CATEGORY_COUNT-1):0;
+        List<Long> shares=new ArrayList<>();
+        if(item.has("shares")){
+            JSONArray values=item.getJSONArray("shares");
+            if(values.length()!=count&&values.length()!=0)throw new JSONException("Invalid shares");
+            for(int k=0;k<values.length();k++)shares.add(LocalBackup.integer(values.get(k)));
+        }
+        Settlement.Expense expense=new Settlement.Expense(payer,amount,shares,category);
+        Settlement.balances(count,Collections.singletonList(expense));
+        return expense;
+    }
+    static JSONObject writeExpense(Settlement.Expense expense,String note)throws JSONException {
+        JSONObject out=new JSONObject().put("payer",expense.payer()).put("amount",expense.amount())
+            .put("note",note).put("category",expense.category());
+        if(!expense.shares().isEmpty())out.put("shares",new JSONArray(expense.shares()));
+        return out;
+    }
     static JSONObject validate(JSONObject data) throws JSONException {
         JSONArray source = data.getJSONArray("groups"), groups = new JSONArray();
         if (source.length() > 50) throw new JSONException("Too many groups");
@@ -38,12 +59,9 @@ final class SplitBackup {
             }
             for(int k=0;k<expenses.length();k++){
                 JSONObject item=expenses.getJSONObject(k);
-                int payer=number(item.get("payer"),0,names.length()-1);
-                long amount=LocalBackup.integer(item.get("amount"));
-                if(amount<1||amount>Settlement.MAX_AMOUNT)throw new JSONException("Invalid amount");
+                Settlement.Expense expense=readExpense(item,names.length());
                 String note=text(item.get("note"),80,false);
-                amounts.add(new Settlement.Expense(payer,amount));
-                cleanExpenses.put(new JSONObject().put("payer",payer).put("amount",amount).put("note",note));
+                amounts.add(expense);cleanExpenses.put(writeExpense(expense,note));
             }
             Settlement.balances(names.length(),amounts);
             groups.put(new JSONObject().put("title",title).put("currency",currency)

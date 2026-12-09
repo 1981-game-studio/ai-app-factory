@@ -15,7 +15,7 @@
     <string name="add">Add expense</string>
     <string name="settlement">Settlement</string>
     <string name="settled">Everyone is settled.</string>
-    <string name="rounding">Each expense is split equally. Leftover smallest currency units go to participants in list order. Use one currency per group.</string>
+    <string name="rounding">Equal splits allocate leftover smallest currency units in participant order. Custom amounts use exact currency units. Use one currency per group.</string>
     <string name="reset">Reset group</string>
     <string name="confirm_reset">Delete all participants and expenses?</string>
     <string name="limit">200 expenses maximum.</string>
@@ -39,4 +39,18 @@
 <string name="backup_restored">Restore complete</string>
 <string name="backup_invalid">Invalid backup or unsupported app/version. Current data was not changed.</string>
 <string name="backup_failed">Backup operation failed.</string>
+<string name="category">Category</string>
+<string name="category_summary">Spending by category</string>
+<string name="category_other">Other</string>
+<string name="category_food">Food</string>
+<string name="category_transport">Transport</string>
+<string name="category_stay">Accommodation</string>
+<string name="category_shop">Shopping</string>
+<string name="category_activity">Activities</string>
+<string name="split_equal">Equal split</string>
+<string name="split_custom">Custom amounts</string>
+<string name="split_hint">Enter each person's share. Empty means zero; shares must equal the total.</string>
+<string name="share_amount">Share amount</string>
+<string name="invalid_share">Enter a valid nonnegative amount.</string>
+<string name="share_mismatch">Shares: %1$s / Total: %2$s. They must match.</string>
 </resources>

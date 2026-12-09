@@ -73,7 +73,7 @@ public final class MainActivity extends Activity {
         android.net.Uri uri=intent.getData();
         if(request==BACKUP_EXPORT){
             final JSONObject snapshot;
-            try{snapshot=factory.core.LocalBackup.envelope("splitkit",SplitBackup.validate(new JSONObject().put("groups",new JSONArray(groups)).put("active",active)));}
+            try{snapshot=factory.core.LocalBackup.envelope("splitkit",SplitBackup.validate(new JSONObject().put("groups",new JSONArray(groups)).put("active",active)),2);}
             catch(Exception e){backupToast(R.string.backup_failed);return;}
             backupBusy=true;
             backupWorker.execute(()->{
@@ -86,7 +86,7 @@ public final class MainActivity extends Activity {
             backupBusy=true;
             backupWorker.execute(()->{
                 JSONObject data=null;
-                try{data=SplitBackup.validate(factory.core.LocalBackup.read(getContentResolver(),uri,"splitkit"));}catch(Exception ignored){}
+                try{data=SplitBackup.validate(factory.core.LocalBackup.read(getContentResolver(),uri,"splitkit",1,2));}catch(Exception ignored){}
                 final JSONObject validated=data;
                 runOnUiThread(()->{
                     if(isDestroyed()||isFinishing())return;
@@ -135,7 +135,7 @@ public final class MainActivity extends Activity {
             }
             for(int i=0;i<e.length();i++) {
                 JSONObject item=e.getJSONObject(i);
-                expenses.add(new Settlement.Expense(item.getInt("payer"),item.getLong("amount")));
+                expenses.add(SplitBackup.readExpense(item,names.size()));
                 String note=item.getString("note");
                 if(note.length()>80) throw new IllegalArgumentException();
                 notes.add(note);
@@ -154,7 +154,7 @@ public final class MainActivity extends Activity {
             JSONArray arr=new JSONArray();
             for(int i=0;i<expenses.size();i++) {
                 Settlement.Expense e=expenses.get(i);
-                arr.put(new JSONObject().put("payer",e.payer()).put("amount",e.amount()).put("note",notes.get(i)));
+                arr.put(SplitBackup.writeExpense(e,notes.get(i)));
             }
             data.put("expenses",arr);
             if(active<0){if(groups.size()>=MAX_GROUPS)throw new JSONException("Group limit");groups.add(data);active=groups.size()-1;}
@@ -205,6 +205,10 @@ public final class MainActivity extends Activity {
         EditText e=new EditText(this); e.setHint(id); e.setContentDescription(getString(id)); e.setInputType(type);
         e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)}); KitUi.field(e); return e;
     }
+    private String[] categories(){
+        return new String[]{getString(R.string.category_other),getString(R.string.category_food),
+            getString(R.string.category_transport),getString(R.string.category_stay),getString(R.string.category_shop),getString(R.string.category_activity)};
+    }
     private Spinner spinner(String[] values) {
         Spinner s=new Spinner(this);
         ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,values);
@@ -247,13 +251,17 @@ public final class MainActivity extends Activity {
             for(Settlement.Transfer t:transfers)KitUi.tile(label(names.get(t.from())+" → "+names.get(t.to())+"\n"+money(t.amount()),19));
             label(getString(R.string.rounding),14);
             button(R.string.share_result,()->shareSettlement());
+            heading(R.string.category_summary);
+            long[] totals=Settlement.categoryTotals(names.size(),expenses);String[] categoryNames=categories();
+            for(int k=0;k<totals.length;k++)if(totals[k]>0)KitUi.tile(label(categoryNames[k]+" · "+money(totals[k]),16));
+            if(expenses.isEmpty())label(getString(R.string.empty),16);
             heading(R.string.expenses);
             if(expenses.isEmpty()) label(getString(R.string.empty),16);
             for(int i=0;i<expenses.size();i++){
                 final int index=i; Settlement.Expense e=expenses.get(i);
                 String name=names.get(e.payer());
                 LinearLayout row=new LinearLayout(this);row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                TextView entry=new TextView(this);entry.setTextSize(16);entry.setText((notes.get(i).isEmpty()?"":notes.get(i)+"\n")+name+" · "+money(e.amount()));KitUi.tile(entry);
+                TextView entry=new TextView(this);entry.setTextSize(16);entry.setText((notes.get(i).isEmpty()?"":notes.get(i)+"\n")+name+" · "+money(e.amount())+"\n"+categoryNames[e.category()]+" · "+getString(e.shares().isEmpty()?R.string.split_equal:R.string.split_custom));KitUi.tile(entry);
                 row.addView(entry,new LinearLayout.LayoutParams(0,-2,1));
                 Button delete=new Button(this);delete.setText(R.string.delete);KitUi.secondary(delete);delete.setOnClickListener(v->new AlertDialog.Builder(this).setMessage(R.string.confirm_delete)
                     .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{expenses.remove(index);notes.remove(index);save();render();}).show());
@@ -271,11 +279,37 @@ public final class MainActivity extends Activity {
         Spinner payer=spinner(names.toArray(new String[0]));payer.setContentDescription(getString(R.string.payer));form.addView(payer);
         EditText amount=field(R.string.amount,16,InputType.TYPE_CLASS_NUMBER|(digits()==2?InputType.TYPE_NUMBER_FLAG_DECIMAL:0));form.addView(amount);
         EditText note=field(R.string.note,80,InputType.TYPE_CLASS_TEXT);form.addView(note);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.add).setView(form).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,null).create();
+        TextView categoryLabel=new TextView(this);categoryLabel.setText(R.string.category);form.addView(categoryLabel);
+        Spinner category=spinner(categories());category.setContentDescription(getString(R.string.category));form.addView(category);
+        Switch custom=new Switch(this);custom.setText(R.string.split_custom);form.addView(custom);
+        LinearLayout allocation=new LinearLayout(this);allocation.setOrientation(LinearLayout.VERTICAL);allocation.setVisibility(View.GONE);form.addView(allocation);
+        TextView hint=new TextView(this);hint.setText(R.string.split_hint);allocation.addView(hint);
+        List<EditText> fields=new ArrayList<>();
+        for(String name:names){
+            TextView person=new TextView(this);person.setText(name);allocation.addView(person);
+            EditText share=field(R.string.share_amount,16,InputType.TYPE_CLASS_NUMBER|(digits()==2?InputType.TYPE_NUMBER_FLAG_DECIMAL:0));
+            share.setContentDescription(name+" "+getString(R.string.share_amount));allocation.addView(share);fields.add(share);
+        }
+        custom.setOnCheckedChangeListener((v,on)->allocation.setVisibility(on?View.VISIBLE:View.GONE));
+        ScrollView dialogScroll=new ScrollView(this);dialogScroll.addView(form);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.add).setView(dialogScroll).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try {
                 long a=Settlement.parse(amount.getText().toString(),digits());
-                expenses.add(new Settlement.Expense(payer.getSelectedItemPosition(),a));notes.add(note.getText().toString().trim());
+                List<Long> shares=new ArrayList<>();
+                if(custom.isChecked()){
+                    long sum=0;
+                    for(EditText share:fields){
+                        String value=share.getText().toString().trim();long part;
+                        try{part=value.isEmpty()?0:Settlement.parseShare(value,digits());}
+                        catch(RuntimeException ex){share.setError(getString(R.string.invalid_share));return;}
+                        shares.add(part);sum+=part;
+                    }
+                    if(sum!=a){hint.setText(getString(R.string.share_mismatch,money(sum),money(a)));return;}
+                }
+                Settlement.Expense expense=new Settlement.Expense(payer.getSelectedItemPosition(),a,shares,category.getSelectedItemPosition());
+                Settlement.balances(names.size(),Collections.singletonList(expense));
+                expenses.add(expense);notes.add(note.getText().toString().trim());
                 save();dialog.dismiss();render();
             } catch(RuntimeException ex){amount.setError(getString(R.string.invalid_amount));}
         })); dialog.show();

@@ -15,7 +15,7 @@
     <string name="add">支出を追加</string>
     <string name="settlement">精算結果</string>
     <string name="settled">精算は完了しています。</string>
-    <string name="rounding">支出は均等に分け、端数は参加者の順番に配分します。グループ内では同じ通貨を使用してください。</string>
+    <string name="rounding">均等割りの端数は参加者の順に配分します。金額指定は正確な負担額を使用します。グループごとに通貨は一つです。</string>
     <string name="reset">グループをリセット</string>
     <string name="confirm_reset">参加者と支出をすべて削除しますか？</string>
     <string name="limit">支出は最大200件です。</string>
@@ -39,4 +39,18 @@
 <string name="backup_restored">復元完了</string>
 <string name="backup_invalid">無効なバックアップ、または未対応のアプリ・バージョンです。現在のデータは変更していません。</string>
 <string name="backup_failed">バックアップ操作に失敗しました。</string>
+<string name="category">カテゴリー</string>
+<string name="category_summary">カテゴリー別支出</string>
+<string name="category_other">その他</string>
+<string name="category_food">食費</string>
+<string name="category_transport">交通</string>
+<string name="category_stay">宿泊</string>
+<string name="category_shop">買い物</string>
+<string name="category_activity">アクティビティ</string>
+<string name="split_equal">均等割り</string>
+<string name="split_custom">金額を指定</string>
+<string name="split_hint">各参加者の負担額を入力します。空欄は0です。合計は支出額と一致させてください。</string>
+<string name="share_amount">負担額</string>
+<string name="invalid_share">0以上の有効な金額を入力してください。</string>
+<string name="share_mismatch">負担額合計: %1$s / 支出額: %2$s。一致させてください。</string>
 </resources>

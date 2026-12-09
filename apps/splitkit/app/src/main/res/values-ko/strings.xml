@@ -15,7 +15,7 @@
     <string name="add">지출 추가</string>
     <string name="settlement">정산 결과</string>
     <string name="settled">정산할 금액이 없습니다.</string>
-    <string name="rounding">모든 지출은 균등 분배하며 남는 최소 통화 단위는 참여자 순서대로 배분합니다. 모임당 한 가지 통화를 사용하세요.</string>
+    <string name="rounding">균등 정산의 나머지 최소 통화 단위는 참여자 순서대로 배분합니다. 직접 지정은 정확한 부담액을 사용합니다. 모임마다 통화 하나를 사용합니다.</string>
     <string name="reset">모임 초기화</string>
     <string name="confirm_reset">모든 참여자와 지출을 삭제할까요?</string>
     <string name="limit">지출은 최대 200건입니다.</string>
@@ -39,4 +39,18 @@
 <string name="backup_restored">복원 완료</string>
 <string name="backup_invalid">잘못된 백업 또는 지원하지 않는 앱·버전입니다. 기존 데이터는 변경하지 않았습니다.</string>
 <string name="backup_failed">백업 작업에 실패했습니다.</string>
+<string name="category">지출 분류</string>
+<string name="category_summary">카테고리별 지출</string>
+<string name="category_other">기타</string>
+<string name="category_food">식비</string>
+<string name="category_transport">교통</string>
+<string name="category_stay">숙박</string>
+<string name="category_shop">쇼핑</string>
+<string name="category_activity">활동</string>
+<string name="split_equal">균등 정산</string>
+<string name="split_custom">직접 금액 지정</string>
+<string name="split_hint">각 참여자의 부담액을 입력하세요. 빈칸은 0이며 합계는 지출 금액과 같아야 합니다.</string>
+<string name="share_amount">부담액</string>
+<string name="invalid_share">0 이상인 올바른 금액을 입력하세요.</string>
+<string name="share_mismatch">부담액 합계: %1$s / 지출액: %2$s. 두 금액이 같아야 합니다.</string>
 </resources>
