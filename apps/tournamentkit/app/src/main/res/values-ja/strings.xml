@@ -34,4 +34,16 @@
 <string name="backup_restored">復元完了</string>
 <string name="backup_invalid">無効なバックアップ、または未対応のアプリ・バージョンです。現在のデータは変更していません。</string>
 <string name="backup_failed">バックアップ操作に失敗しました。</string>
+<string name="event_number">大会 %1$d</string>
+<string name="event_choose">大会を選択</string>
+<string name="event_delete">大会を削除</string>
+<string name="event_delete_confirm">この大会と結果を削除しますか？</string>
+<string name="event_limit">最大20大会です。</string>
+<string name="league_mode">総当たり戦（2～16人）</string>
+<string name="league_standings">リーグ順位</string>
+<string name="league_rules">勝3点、分1点、負0点。勝点、得失点差、得点、登録順で並びます。</string>
+<string name="league_row">勝点 %1$d · %2$d試合 · %3$d勝 %4$d分 %5$d敗 · 差 %6$d</string>
+<string name="league_page">試合ページ %1$d / %2$d</string>
+<string name="clear_score">得点を削除</string>
+<string name="league_invalid_score">0～9999の得点を入力してください。</string>
 </resources>

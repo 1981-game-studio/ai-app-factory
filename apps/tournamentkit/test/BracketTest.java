@@ -15,6 +15,22 @@ public class BracketTest{static void check(boolean b){if(!b)throw new AssertionE
   check(Arrays.equals(scored.results().get(0),new int[]{1,1,3,5}));
   check(scored.undo());check(scored.matchScore(1)==null&&scored.ready(1));
   scored.select(1,0);check(scored.results().get(0).length==2);
-  System.out.println("TournamentKit brackets and score checks passed for 2–32 participants");
+  for(int n=2;n<=16;n++){
+   List<String> names=new ArrayList<>();for(int i=0;i<n;i++)names.add("L"+i);
+   Bracket.League league=new Bracket.League(names);
+   check(league.matches().size()==n*(n-1)/2);
+   Set<Bracket.League.Match> pairs=new HashSet<>(league.matches());check(pairs.size()==league.matches().size());
+   for(int i=0;i<league.matches().size();i++)league.score(i,2,1);
+   check(league.standings().get(0).player()==0);
+   check(league.standings().stream().allMatch(s->s.played()==n-1));
+   check(league.standings().stream().mapToInt(s->s.points()).sum()==3*league.matches().size());
+   league.score(0,0,0);check(league.results().size()==pairs.size());check(league.standings().stream().mapToInt(s->s.points()).sum()==3*pairs.size()-1);
+   league.clear(0);check(league.result(0)==null);
+  }
+  Bracket.League league=new Bracket.League(List.of("A","B","C"));
+  league.score(0,1,1);check(league.standings().get(0).points()==1);
+  try{league.score(3,1,2);throw new AssertionError();}catch(IllegalArgumentException expected){}
+  try{league.score(0,-1,2);throw new AssertionError();}catch(IllegalArgumentException expected){}
+  System.out.println("TournamentKit bracket and league checks passed");
  }
 }

@@ -34,4 +34,16 @@
 <string name="backup_restored">Restore complete</string>
 <string name="backup_invalid">Invalid backup or unsupported app/version. Current data was not changed.</string>
 <string name="backup_failed">Backup operation failed.</string>
+<string name="event_number">Event %1$d</string>
+<string name="event_choose">Switch event</string>
+<string name="event_delete">Delete event</string>
+<string name="event_delete_confirm">Delete this event and its results?</string>
+<string name="event_limit">Maximum 20 events.</string>
+<string name="league_mode">Round robin (2–16 players)</string>
+<string name="league_standings">League standings</string>
+<string name="league_rules">Win 3, draw 1, loss 0. Order: points, score difference, scored, entry order.</string>
+<string name="league_row">%1$d pts · %2$d played · W %3$d / D %4$d / L %5$d · diff %6$d</string>
+<string name="league_page">Matches page %1$d / %2$d</string>
+<string name="clear_score">Clear score</string>
+<string name="league_invalid_score">Enter scores from 0 to 9999.</string>
 </resources>

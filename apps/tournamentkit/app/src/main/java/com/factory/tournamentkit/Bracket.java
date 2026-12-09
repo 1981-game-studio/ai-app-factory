@@ -2,6 +2,46 @@ package com.factory.tournamentkit;
 import java.util.*;
 public final class Bracket {
  public static final int PENDING=-2, BYE=-1;
+ /** Single round robin: every pair plays once; win 3, draw 1, loss 0. */
+ public static final class League {
+  public static final int MAX_PLAYERS=16;
+  public record Match(int left,int right){}
+  public record Standing(int player,int played,int wins,int draws,int losses,int scored,int conceded,int points){}
+  private final List<String> names;
+  private final List<Match> matches=new ArrayList<>();
+  private final LinkedHashMap<Integer,int[]> results=new LinkedHashMap<>();
+  public League(List<String> input){
+   if(input.size()>MAX_PLAYERS)throw new IllegalArgumentException("League limit");
+   names=new Bracket(input).names();
+   for(int left=0;left<names.size();left++)for(int right=left+1;right<names.size();right++)matches.add(new Match(left,right));
+  }
+  public List<String> names(){return new ArrayList<>(names);}
+  public List<Match> matches(){return new ArrayList<>(matches);}
+  public int[] result(int index){int[] r=results.get(index);return r==null?null:r.clone();}
+  public void score(int index,int left,int right){
+   if(index<0||index>=matches.size()||left<0||right<0||left>9999||right>9999)throw new IllegalArgumentException("Invalid score");
+   results.put(index,new int[]{left,right});
+  }
+  public void clear(int index){results.remove(index);}
+  public List<int[]> results(){List<int[]> rows=new ArrayList<>();results.forEach((i,v)->rows.add(new int[]{i,v[0],v[1]}));return rows;}
+  public List<Standing> standings(){
+   int[][] stats=new int[names.size()][7];
+   results.forEach((index,r)->{
+    Match m=matches.get(index);int[] a=stats[m.left],b=stats[m.right];
+    a[0]++;b[0]++;a[4]+=r[0];a[5]+=r[1];b[4]+=r[1];b[5]+=r[0];
+    if(r[0]==r[1]){a[2]++;b[2]++;a[6]++;b[6]++;}
+    else if(r[0]>r[1]){a[1]++;b[3]++;a[6]+=3;}
+    else{b[1]++;a[3]++;b[6]+=3;}
+   });
+   List<Standing> rows=new ArrayList<>();
+   for(int i=0;i<stats.length;i++){int[] s=stats[i];rows.add(new Standing(i,s[0],s[1],s[2],s[3],s[4],s[5],s[6]));}
+   rows.sort(Comparator.comparingInt(Standing::points).reversed()
+     .thenComparing(Comparator.comparingInt((Standing s)->s.scored()-s.conceded()).reversed())
+     .thenComparing(Comparator.comparingInt(Standing::scored).reversed())
+     .thenComparingInt(Standing::player));
+   return rows;
+  }
+ }
  private final List<String> names;
  private final int size;
  private final int[] leaves, picks;
