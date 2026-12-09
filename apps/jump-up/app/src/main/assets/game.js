@@ -1,4 +1,4 @@
-const WORLDS=['초록 마을','구름 왕국','성층권','별빛 우주'],SKINS=[{name:'레트로 듀오',cost:0,c:['#efb84e','#da687e']},{name:'숲속 듀오',cost:80,c:['#64b481','#a380d0']},{name:'별빛 듀오',cost:180,c:['#69b6e1','#e99a4d']},{name:'우주 듀오',cost:350,c:['#a5c5dc','#78d6c2']}];
+const WORLDS=['초록 마을','구름 왕국','성층권','별빛 우주'],SKINS=[{name:'레트로 듀오',cost:0,c:['#b94b55','#657aa9']},{name:'숲속 듀오',cost:80,c:['#64b481','#a380d0']},{name:'별빛 듀오',cost:180,c:['#69b6e1','#e99a4d']},{name:'우주 듀오',cost:350,c:['#a5c5dc','#78d6c2']}];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function worldFor(h){return h>=200?3:h>=80?2:h>=25?1:0}
 function flight(h){return clamp(1.15+Math.log1p(h)*.12,1.32,2.15)}
