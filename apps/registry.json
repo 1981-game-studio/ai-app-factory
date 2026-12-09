@@ -1,6 +1,41 @@
 {
   "apps": [
     {
+      "appId": "jump-up",
+      "appName": "Jump Up!",
+      "description": "One-touch pixel-art seesaw arcade with height progression and costumes.",
+      "platform": "android",
+      "applicationId": "com.factory.jumpup",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "category": "game",
+      "status": "development",
+      "supportedLanguages": [
+        "ko"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false,
+        "testBannerPrepared": true
+      },
+      "buildConfiguration": {
+        "path": "apps/jump-up",
+        "testFile": "test.mjs",
+        "sharedPackages": [
+          "ads"
+        ]
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Records, costumes, coins and preferences remain on device in standard build. Separate debug-only .adtest uses sample ads and consent SDK."
+      }
+    },
+    {
       "appId": "rail-release",
       "appName": "Rail Release",
       "description": "One-touch freight arcade with multi-wagon routes, special cargo, track hazards and local progress.",
