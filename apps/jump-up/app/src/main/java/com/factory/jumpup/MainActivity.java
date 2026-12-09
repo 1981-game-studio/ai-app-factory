@@ -3,6 +3,8 @@ package com.factory.jumpup;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -31,7 +33,20 @@ public final class MainActivity extends Activity {
         rewardAds = new RewardAds(this, web);
         setContentView(rewardAds.contentView());
         web.loadUrl("file:///android_asset/index.html");
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
     }
+
+    private void handleBack() {
+        if (web == null) { finish(); return; }
+        web.evaluateJavascript("typeof window.jumpUpBack === 'function' && window.jumpUpBack()", handled -> {
+            if (!"true".equals(handled) && !isFinishing() && !isDestroyed()) finish();
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() { handleBack(); }
 
     @Override protected void onPause() {
         if (rewardAds != null) rewardAds.pause();
