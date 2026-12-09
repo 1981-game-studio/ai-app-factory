@@ -142,3 +142,19 @@ assert.match(ui,/scheduleSkyEncounter\(skyRun,g,clock\)/);assert.match(ui,/track
 
 const skyObjects=readFileSync(new URL('./app/src/main/assets/sky-objects-v083.png',import.meta.url));assert.equal(skyObjects.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(skyObjects.readUInt32BE(16),576);assert.equal(skyObjects.readUInt32BE(20),576);assert.equal(skyObjects[25],6);
 console.log('PASS: seeded per-flight sky encounters, altitude tiers, cooldown, stable projection, visible-only persistent discovery and transparent atlas');
+
+const v85=new Function(game+';'+effects+';return {chooseDayTheme,themeTint,makeRecordRun,trackRecord,recordFlagPose,flightGhosts,makeGame,cameraFrame,flightFor,playSceneLayout,worldHeight,MAX_HEIGHT}')();
+for(const [r,t] of [[0,'day'],[.599,'day'],[.6,'sunset'],[.849,'sunset'],[.85,'night'],[1,'night']])assert.equal(v85.chooseDayTheme(r),t);
+for(const theme of ['day','sunset','night']){let previous=1;for(const alt of [0,100,12000,25000,50000,70000,100000,150000]){const a=v85.themeTint(theme,alt).alpha;assert(a>=0&&a<=.4);assert(a<=previous);previous=a;}assert.equal(v85.themeTint(theme,70000).alpha,0)}
+for(const best of [0,100,1000,100000,150000]){const r=v85.makeRecordRun(best);assert.equal(v85.trackRecord(r,best,100),false);assert.equal(v85.trackRecord(r,best+1,200),best>0&&best<150000);assert.equal(v85.trackRecord(r,best+10,300),false);if(r.crossed)assert.equal(r.at,200)}
+for(const [w,h] of [[320,640],[390,844],[720,840],[876,555]]){const layout=v85.playSceneLayout(h,w,140,h-60);for(const height of [3,100,1000,10000,100000,150000]){
+ const g={...v85.makeGame(),height,superJump:true,combo:5};const duration=v85.flightFor(g);
+ for(let i=0;i<=100;i++){g.elapsed=duration*i/100;const frame=v85.cameraFrame(height,g.elapsed,h,w,false,layout,duration),before=JSON.stringify(g),p=v85.flightGhosts(g,frame,h,layout.scale,false);
+ assert.equal(JSON.stringify(g),before);assert(p.length<=3);assert.equal(v85.flightGhosts(g,frame,h,layout.scale,true).length,0);
+ for(const ghost of p){assert(Math.abs(ghost.dy)<=104*layout.scale*1.6+1e-8);assert(ghost.alpha>0&&ghost.alpha<=.31);assert(ghost.u<=frame.u)}
+ const record=v85.makeRecordRun(height*.7),flag=v85.recordFlagPose(record,frame,w,h,layout.hudSafe);if(flag){assert(flag.y>=layout.hudSafe+26);assert(flag.y<=h-16);assert(flag.width<=126)}record.crossed=true;assert.equal(v85.recordFlagPose(record,frame,w,h,layout.hudSafe),null)
+ }
+ g.superJump=false;assert.equal(v85.flightGhosts(g,v85.cameraFrame(height,duration/2,h,w,false,layout,duration),h,layout.scale).length,0)
+}}
+assert.match(ui,/dayTheme=chooseDayTheme\(Math.random\(\)\)/);assert.match(ui,/trackRecord\(recordRun,f.meters,clock\)/);assert.match(ui,/WORLDS\[f.zone\]/);assert.match(ui,/drawFlightTrail\(ctx/);assert.match(ui,/drawComicReaction\(ctx/);assert.match(ui,/drawRecordFlag\(ctx/);assert.match(effects,/themeTint\(theme,frame.meters\)/);assert.match(html,/worldBadge.record-crossed/);
+console.log('PASS: stable run theme, actual altitude record crossing, HUD-safe flag, bounded visual ghosts, reduced-motion support');

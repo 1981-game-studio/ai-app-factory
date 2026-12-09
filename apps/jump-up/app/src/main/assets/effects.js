@@ -51,7 +51,7 @@ function drawSkyEncounter(q,node,frame,w,h,t,top=0){
  else q.drawImage(art.objects,p.sx,p.sy,p.sw,p.sh,p.x,p.y,p.w,p.h);
  q.restore();
 }
-function atmosphere(q,w,h,t,frame,node=null,top=0){
+function atmosphere(q,w,h,t,frame,node=null,top=0,theme='day'){
  // Sample the sky at its world position: the same colors and objects return on descent.
  const gradient=q.createLinearGradient(0,0,0,h);
  for(let i=0;i<=6;i++){const p=i/6,alt=worldAltitude(frame.boardBase+frame.offset-p*h,h);gradient.addColorStop(p,skyColor(alt))}
@@ -69,6 +69,8 @@ function atmosphere(q,w,h,t,frame,node=null,top=0){
  for(const node of CLOUD_NODES)if(node.depth===1)drawCloudNode(q,node,w,h,frame);
  // Generated transparent pixel art replaces the fixed aircraft and drawn bird icons.
  // Background layer only; no collision, scoring, camera, or timing side effects.
+ const tint=themeTint(theme,frame.meters);
+ if(tint.alpha>0){q.save();q.globalAlpha=tint.alpha;q.fillStyle=tint.color;q.fillRect(0,0,w,h);q.restore()}
  drawSkyEncounter(q,node,frame,w,h,t,top);
  if(off<h*.32){q.save();q.globalAlpha=(1-ease(0,h*.32,off))*.7;for(let i=0;i<13;i++){const x=((i*71+t*.017)%(w+25))-12,y=((i*119+t*.011+off)%(h+30))-15;pixel(q,x,y,3,2,'#ffc2de');pixel(q,x+2,y-1,2,1,'#ffedf4')}q.restore()}
 }
@@ -101,4 +103,30 @@ function impactFX(q,x,y,age,quality,seed,combo=0,superJump=false){
  q.save();q.globalAlpha=k*k;q.strokeStyle=color;q.lineWidth=perfect?2.5:1.5;q.beginPath();q.ellipse(x,y,10+p*58*strength,3+p*15*strength,0,0,Math.PI*2);q.stroke();if(perfect){q.globalAlpha=k*.42;q.beginPath();q.ellipse(x,y,7+p*37*strength,2+p*10*strength,0,0,Math.PI*2);q.stroke();q.globalAlpha=k*k}
  for(let i=0;i<(perfect?(superJump?40:28):12);i++){const a=(i*2.39996+seed*.37),speed=(20+(i*17%33))*strength,px=x+Math.cos(a)*speed*p,py=y+Math.sin(a)*speed*p*.6-18*p+26*p*p,s=2+(i%3);pixel(q,px,py,s,s,color);if(perfect&&i%4===0){pixel(q,px-s,py+1,s*3,1,'#fff');pixel(q,px+1,py-s,1,s*3,'#fff')}}
  if(age<180){q.globalAlpha=(1-age/180)*.6;for(let i=0;i<6;i++){const dir=i%2?1:-1,d=4+age*.11+(i%3)*5;pixel(q,x+dir*d,y-3-i%3*3,5,3,'#f2d8d6')}}q.restore();
+}
+
+function drawRecordFlag(q,record,frame,w,h,top,caption){
+ const p=recordFlagPose(record,frame,w,h,top);if(!p)return;
+ q.save();q.beginPath();q.rect(0,top,w,Math.max(0,h-top));q.clip();
+ const x=Math.round(p.x),y=Math.round(p.y),fw=p.width;
+ q.globalAlpha=.72;q.strokeStyle='#ffe7a0';q.lineWidth=1;q.setLineDash([5,6]);q.beginPath();q.moveTo(Math.max(8,x-fw),y);q.lineTo(Math.min(w-8,x+fw),y);q.stroke();q.setLineDash([]);q.globalAlpha=1;
+ pixel(q,x-1,y-25,3,26,'#573c43');pixel(q,x,y-25,1,25,'#ffe6b0');
+ pixel(q,x+2,y-24,24,15,'#60404b');pixel(q,x+3,y-23,22,12,'#ffc34f');pixel(q,x+5,y-22,18,2,'#fff0a2');pixel(q,x+3,y-14,22,3,'#cc762e');
+ q.font='bold 11px system-ui';q.textAlign='right';q.textBaseline='bottom';q.lineWidth=3;q.strokeStyle='#29243d';q.strokeText(caption,x-7,y-5);q.fillStyle='#fff1b6';q.fillText(caption,x-7,y-5);q.restore();
+}
+function drawFlightTrail(q,g,frame,x,foot,scale,variant,flip,color,clock,hudSafe,reduced){
+ const ghosts=flightGhosts(g,frame,q.canvas.height,scale,reduced);if(!ghosts.length)return;
+ q.save();q.beginPath();q.rect(0,hudSafe,q.canvas.width,Math.max(0,q.canvas.height-hudSafe));q.clip();
+ for(const p of ghosts){q.globalAlpha=p.alpha;const id=animationFrame({flying:true,demo:false,u:p.u,age:0,clock,last:g.last,combo:g.combo,variant});sprite(q,x,foot+p.dy,scale,color,'stand',flip,variant,id,false)}
+ q.restore();
+}
+function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced){
+ if(reduced||scale<=0)return;
+ const miss=g.last==='miss'&&age>=0&&age<360,fall=frame.u>.73&&frame.u<.97&&g.height>=250;
+ if(!miss&&!fall)return;
+ const y=foot-95*scale;if(y<hudSafe+8)return;
+ q.save();q.globalAlpha=miss?1-age/420:.65;const k=Math.max(1,Math.round(scale*2)),px=Math.round(x+36*scale),py=Math.round(y);
+ if(miss){pixel(q,px,py,2*k,5*k,'#fff2ae');pixel(q,px+k,py+k,2*k,3*k,'#ed9460');pixel(q,px,py+6*k,2*k,2*k,'#fff2ae')}
+ else{pixel(q,px,py,k,2*k,'#e0f9ff');pixel(q,px-k,py+2*k,3*k,3*k,'#88d9ff');pixel(q,px,py+2*k,k,k,'#fff')}
+ q.restore();
 }
