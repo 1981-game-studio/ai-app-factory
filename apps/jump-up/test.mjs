@@ -55,3 +55,27 @@ for(const height of [3,80,400,12000,100000,150000])for(const jumps of [0,10,40,8
  g.elapsed=f+w.good-.005;const before=g.impacts;tg.advance(g,.01);assert.equal(g.last,'miss');assert.equal(g.impacts,before+1);assert.equal(g.elapsed,0);assert.equal(tg.timingGauge(g).cursor,0);
 }
 assert(hud.indexOf('id="altitude"')<hud.indexOf('id="timingGauge"'));assert(hud.indexOf('id="timingGauge"')<hud.indexOf('id="flash"'));assert(hud.indexOf('id="prompt"')<hud.indexOf('class="bottom"'));assert.equal((html.match(/id="prompt"/g)||[]).length,1);assert.match(ui,/renderGauge\(\);renderJudgment\(\)/);assert.match(html,/\.timingGauge\{[^}]*pointer-events:none!important/);console.log('PASS: upper gauge, 30 flight/difficulty combinations, exact tap classification, automatic late miss and reset');
+
+const scene=new Function(game+effects+';return {playSceneLayout,cameraFrame,flight,boardMotion,deckY}')();
+let sceneSamples=0;
+for(const [W,H,header,button] of [[320,568,174,510],[360,640,190,572],[390,844,200,772],[480,960,205,888],[320,480,162,430],[300,420,145,371],[360,720,200,650],[480,1080,210,1008]]){
+ const layout=scene.playSceneLayout(H,W,header,button),half=Math.round(W*.4),dx=Math.min(half-12,W/2-52*layout.scale-3);
+ assert(layout.scale>0);assert(layout.boardBase+28<button);assert(layout.headRoom<=layout.boardBase);assert(layout.safeTop>=header+8);
+ for(const altitude of [3,80,400,12000,100000,150000])for(let j=0;j<=100;j++){
+  const t=scene.flight(altitude)*j/100,frame=scene.cameraFrame(altitude,t,H,W,false,layout);
+  assert(frame.boardY-frame.lift>=layout.headRoom-1e-7);
+  assert(Math.abs(frame.offset-scene.cameraFrame(altitude,scene.flight(altitude)-t,H,W,false,layout).offset)<1e-7);
+  for(const turn of [0,1])for(const quality of ['perfect','good','miss'])for(const age of [0,20,65,130,230,500,700]){
+   const motion=scene.boardMotion(frame.u,age,quality,turn,half);
+   for(const side of [0,1]){
+    const foot=frame.boardY-7+scene.deckY(motion,side===0?-dx:dx,half)-(side===turn?frame.lift:0);
+    const spriteTop=foot-104*layout.scale-(side===turn?0:8);
+    assert(spriteTop>=layout.safeTop-1e-7);
+    sceneSamples++;
+   }
+  }
+ }
+ assert.equal(scene.cameraFrame(3,0,H,W,false,layout).offset,0);
+ assert.equal(scene.cameraFrame(150000,scene.flight(150000),H,W,false,layout).offset,0);
+}
+assert.match(ui,/measurePlayScene\(\)/);assert.match(ui,/header\.bottom-a\.top/);assert.match(ui,/cameraFrame\(g\.height,g\.elapsed,H,W,demo,layout\)/);assert.match(html,/id="hudHeader"/);console.log('PASS: HUD-safe complete character bounds across '+sceneSamples+' camera/board poses; unchanged flight and gauge');

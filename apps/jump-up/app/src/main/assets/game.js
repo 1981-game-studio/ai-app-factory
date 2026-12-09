@@ -39,9 +39,20 @@ function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}
 function worldAltitude(y,h){return 18*Math.expm1(Math.max(0,y)/Math.max(1,h)*Math.LN2/.8)}
-function cameraFrame(height,elapsed,h,w,demo=false){
+// Stable camera target accounts for the measured HUD, entire sprite and board motion.
+function playSceneLayout(h,w,hudBottom,controlsTop=h){
+ const originalScale=Math.min(1.23,Math.max(.54,(w-12)/220),Math.max(.54,h/420));
+ const boardBase=Math.min(h*.79,controlsTop-32),hudSafe=hudBottom+8,deckMargin=44;
+ const available=Math.max(0,boardBase-hudSafe-deckMargin),travel=Math.min(48,h*.07,available*.22);
+ const scale=Math.min(originalScale,Math.max(0,(available-travel)/104));
+ // Leave room for the PERFECT overlay when possible without squeezing the player.
+ const judgmentReserve=clamp(available-104*scale-Math.max(48,h*.12),0,86);
+ const safeTop=hudSafe+judgmentReserve,headRoom=Math.min(boardBase,Math.max(h*.38,safeTop+104*scale+deckMargin));
+ return {scale,boardBase,headRoom,safeTop,hudSafe,judgmentReserve};
+}
+function cameraFrame(height,elapsed,h,w,demo=false,layout=null){
  const u=demo?.5:clamp(elapsed/flight(height),0,1),arc=4*u*(1-u),meters=demo?0:height*arc;
- const lift=demo?h*.075:worldHeight(meters,h),boardBase=h*.79,headRoom=h*.38;
+ const lift=demo?h*.075:worldHeight(meters,h),boardBase=!demo&&layout?layout.boardBase:h*.79,headRoom=!demo&&layout?layout.headRoom:h*.38;
  const offset=demo?0:Math.max(lift*.18,lift-(boardBase-headRoom));
  return {u,arc,meters,lift,offset,boardY:boardBase+offset,boardBase,zone:worldFor(meters),width:w};
 }
