@@ -45,3 +45,13 @@ assert.match(html,/id="selectClose"/);assert.match(html,/id="selectBack"/);asser
 console.log('PASS: 6 ordered pairs, 3 existing characters, independent judgment timing and native back hook');
 
 const nativeBack=read('./app/src/main/java/com/factory/jumpup/MainActivity.java');assert.match(nativeBack,/Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK/);assert.match(nativeBack,/event.isTracking\(\) && !event.isCanceled\(\)/);assert.doesNotMatch(nativeBack,/void onBackPressed\(/);assert.match(read('./app/src/main/AndroidManifest.xml'),/android:enableOnBackInvokedCallback="true"/);console.log('PASS: native API 33+ callback and legacy tracked back key');
+
+const tg=new Function(game+';return {makeGame,flight,windowFor,timingQuality,timingGauge,tap,advance}')();
+for(const height of [3,80,400,12000,100000,150000])for(const jumps of [0,10,40,80,120]){
+ const g=tg.makeGame();g.height=height;g.jumps=jumps;const f=tg.flight(height),w=tg.windowFor(g),v=tg.timingGauge(g);
+ assert.equal(v.cursor,0);assert(v.goodStart<v.perfectStart&&v.perfectStart<v.landing&&v.landing<v.perfectEnd&&v.perfectEnd<v.goodEnd&&v.goodEnd<1);
+ let prev=-1;for(let j=0;j<=400;j++){g.elapsed=(f+.36)*j/400;const x=tg.timingGauge(g);assert(x.cursor>=prev);prev=x.cursor;assert.equal(x.quality,tg.timingQuality(g));assert.equal(tg.tap({...g}),x.quality);const z=x.cursor>=x.perfectStart&&x.cursor<=x.perfectEnd?'perfect':x.cursor>=x.goodStart&&x.cursor<=x.goodEnd?'good':'miss';assert.equal(x.quality,z)}
+ for(const [e,q,key] of [[-w.good-.001,'miss',null],[-w.good,'good','goodStart'],[-w.perfect,'perfect','perfectStart'],[0,'perfect','landing'],[w.perfect,'perfect','perfectEnd'],[w.good,'good','goodEnd'],[w.good+.001,'miss',null]]){g.elapsed=f+e;const x=tg.timingGauge(g);assert.equal(x.quality,q);assert.equal(tg.tap({...g}),q);if(key)assert(Math.abs(x.cursor-x[key])<1e-8)}
+ g.elapsed=f+w.good-.005;const before=g.impacts;tg.advance(g,.01);assert.equal(g.last,'miss');assert.equal(g.impacts,before+1);assert.equal(g.elapsed,0);assert.equal(tg.timingGauge(g).cursor,0);
+}
+assert(hud.indexOf('id="altitude"')<hud.indexOf('id="timingGauge"'));assert(hud.indexOf('id="timingGauge"')<hud.indexOf('id="flash"'));assert(hud.indexOf('id="prompt"')<hud.indexOf('class="bottom"'));assert.equal((html.match(/id="prompt"/g)||[]).length,1);assert.match(ui,/renderGauge\(\);renderJudgment\(\)/);assert.match(html,/\.timingGauge\{[^}]*pointer-events:none!important/);console.log('PASS: upper gauge, 30 flight/difficulty combinations, exact tap classification, automatic late miss and reset');

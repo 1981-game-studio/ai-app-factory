@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id),app=$('app'),c=$('scene'),ctx=c.getContext('2d');let saved={};try{saved=JSON.parse(localStorage.getItem('jump-up-v1')||'{}')||{}}catch{}const num=x=>Number.isFinite(x)&&x>=0?Math.floor(x):0;
 const data={best:Number.isFinite(saved.best)?clamp(saved.best,0,MAX_HEIGHT):0,coins:num(saved.coins),owned:Array.from(new Set([0,...(Array.isArray(saved.owned)?saved.owned.filter(i=>Number.isInteger(i)&&i>=0&&i<SKINS.length):[])])),skin:0,team:TEAMS[saved.team]&&Number.isInteger(saved.team)?saved.team:0,sound:saved.sound!==false,haptic:saved.haptic!==false};if(data.owned.includes(saved.skin))data.skin=saved.skin;
-let selectDraft=null,selectStep=0,selectPulse=-1,previewAt=-1000,judgmentSeq=-1;let state='home',previous='home',g=makeGame(),last=0,clock=0,impactAt=-10000,rewardRun=null,seq=0,audio=null,W=180,H=360;
+let selectDraft=null,selectStep=0,selectPulse=-1,previewAt=-1000,judgmentSeq=-1,gaugeJumps=-1;let state='home',previous='home',g=makeGame(),last=0,clock=0,impactAt=-10000,rewardRun=null,seq=0,audio=null,W=180,H=360;
 function formatHeight(m){return m>=1000?(m/1000).toFixed(2)+' km':m.toFixed(1)+' m'}
 function persist(){try{localStorage.setItem('jump-up-v1',JSON.stringify(data))}catch{}}
 const bridge=()=>window.JumpUpRewardAds;
@@ -9,9 +9,18 @@ function show(s){for(const n of ['home','hud','result','modal','select'])$(n).cl
 function clearReward(){if(rewardRun?.pending)try{bridge()?.cancel(rewardRun.pending)}catch{}rewardRun=null}
 function home(){selectDraft=null;clearReward();state='home';show('home');$('coins').textContent='코인 '+data.coins;$('best').textContent='최고 '+formatHeight(data.best)}
 function primeAudio(){if(!data.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(A){audio??=new A();if(audio.state==='suspended')audio.resume().catch(()=>{})}}catch{}}
-function start(){if(!art.ready)return;clearReward();g=makeGame();last=0;impactAt=-10000;judgmentSeq=-1;state='play';show('hud');refresh();primeAudio()}
+function start(){if(!art.ready)return;clearReward();g=makeGame();last=0;impactAt=-10000;judgmentSeq=-1;gaugeJumps=-1;state='play';show('hud');refresh();primeAudio()}
 function feedback(q){if(data.haptic&&navigator.vibrate)navigator.vibrate(q==='perfect'?18:q==='good'?9:35);if(!data.sound)return;primeAudio();try{if(!audio)return;const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type='triangle';o.frequency.setValueAtTime(q==='miss'?140:350,t);o.frequency.exponentialRampToValueAtTime(q==='miss'?80:q==='perfect'?1050:650,t+.12);v.gain.setValueAtTime(.055,t);v.gain.exponentialRampToValueAtTime(.001,t+.17);o.connect(v);v.connect(audio.destination);o.onended=()=>{o.disconnect();v.disconnect()};o.start();o.stop(t+.18)}catch{}}
-function refresh(){const f=cameraFrame(g.height,g.elapsed,H,W);$('height').textContent=formatHeight(g.best);$('altitude').textContent='현재 '+formatHeight(f.meters);$('lives').textContent='♥'.repeat(Math.max(0,g.lives))+'♡'.repeat(3-Math.max(0,g.lives));$('world').textContent=WORLDS[f.zone];const e=timing(g),w=windowFor(g),ready=Math.abs(e)<=w.good;const p=$('prompt');p.textContent=ready?'지금 터치!':e<-.45?'점프 중…':'착지 준비!';p.classList.toggle('goodzone',ready);renderJudgment()}
+function refresh(){const f=cameraFrame(g.height,g.elapsed,H,W);$('height').textContent=formatHeight(g.best);$('altitude').textContent='현재 '+formatHeight(f.meters);$('lives').textContent='♥'.repeat(Math.max(0,g.lives))+'♡'.repeat(3-Math.max(0,g.lives));$('world').textContent=WORLDS[f.zone];renderGauge();renderJudgment()}
+function renderGauge(){
+ const model=timingGauge(g),gauge=$('timingGauge'),track=$('timingTrack'),p=$('prompt');
+ if(gaugeJumps!==g.jumps){gaugeJumps=g.jumps;for(const [key,value] of [['good-start',model.goodStart],['perfect-start',model.perfectStart],['perfect-end',model.perfectEnd],['good-end',model.goodEnd],['landing',model.landing]])track.style.setProperty('--'+key,(100*value).toFixed(4)+'%')}
+ track.style.setProperty('--cursor',(100*model.cursor).toFixed(4)+'%');
+ const phase=model.quality!=='miss'?model.quality:model.early?'flight':'late';
+ if(gauge.dataset.phase!==phase)gauge.dataset.phase=phase;
+ const message=model.quality==='perfect'?'지금 터치!':model.quality==='good'?'터치!':!model.early?'시간 초과':timing(g)<-.45?'점프 중…':'착지 준비!';
+ if(p.textContent!==message)p.textContent=message;
+}
 function renderJudgment(){const flash=$('flash'),j=judgmentFor(g,clock-impactAt);if(!j){flash.classList.remove('judgment-on');flash.dataset.quality='';return}if(judgmentSeq===g.impacts)return;judgmentSeq=g.impacts;flash.classList.remove('judgment-on');flash.dataset.quality=j.quality;$('judgmentText').textContent=j.label;$('judgmentCombo').textContent=j.combo;void flash.offsetWidth;flash.classList.add('judgment-on')}
 function action(){if(state!=='play')return;const q=tap(g);if(q==='ignored')return;impactAt=clock;feedback(q);refresh();if(g.done)finish()}
 function finish(){if(state!=='play')return;const record=g.best>data.best;data.best=Math.max(data.best,g.best);data.coins+=g.coins;persist();rewardRun={amount:g.coins,pending:0,claimed:false};state='result';show('result');$('resultTitle').textContent=record?'NEW RECORD!':'도전 종료';$('resultScore').textContent=formatHeight(g.best);$('stats').textContent='성공 '+g.jumps+'회 · 최고 콤보 '+g.maxCombo;$('reward').textContent='코인 +'+g.coins;renderAd()}
@@ -33,7 +42,7 @@ for(let i=0;i<3;i++)$('pick'+i).onclick=()=>selectPick(i);
 $('selectNext').onclick=selectNext;$('selectBack').onclick=selectBack;$('selectClose').onclick=home;$('costumesBtn').onclick=costumes;
 window.jumpUpBack=()=>{if(state==='select'){selectBack();return true}if(state==='modal'){closeModal();return true}if(state==='play'){$('pauseBtn').click();return true}if(state==='result'){home();return true}return false};
 $('settingsBtn').onclick=()=>{modal('설정','<label class="setting">효과음<input id="sound" type="checkbox" '+(data.sound?'checked':'')+'></label><label class="setting">진동<input id="haptic" type="checkbox" '+(data.haptic?'checked':'')+'></label>'+(bridge()?'<button id="privacy" class="btn secondary">광고 개인정보 설정</button><p id="privacyNote"></p>':''));for(const k of ['sound','haptic'])$(k).onchange=e=>{data[k]=e.target.checked;persist()};if(bridge())$('privacy').onclick=()=>{try{bridge().privacy()}catch{window.jumpUpAdPrivacy(false)}}};
-$('helpBtn').onclick=()=>modal('게임 방법','<p>캐릭터가 널판에 착지하는 순간 화면을 터치하세요.<br>반대편 친구가 더 높이 날아갑니다.<br>PERFECT 콤보로 높이와 코인을 모으세요.<br>실수 3회면 종료됩니다.</p>');$('skinBtn').onclick=skins;
+$('helpBtn').onclick=()=>modal('게임 방법','<p>상단 게이지의 커서가 황금색 PERFECT 구간에 들어오면 터치하세요.<br>초록색은 GOOD, 너무 빠르거나 늦으면 MISS입니다.<br>반대편 친구가 더 높이 날아갑니다.<br>PERFECT 콤보로 높이와 코인을 모으세요.<br>실수 3회면 종료됩니다.</p>');$('skinBtn').onclick=skins;
 $('pauseBtn').onclick=()=>{if(state==='play'){modal('일시정지','<button id="quit" class="btn secondary">홈으로</button>');$('quit').onclick=home}};$('play').onclick=$('retry').onclick=start;$('toHome').onclick=home;$('jump').onclick=action;$('rewardAd').onclick=requestAd;
 c.addEventListener('pointerup',e=>{if(state==='play'){e.preventDefault();action()}});document.addEventListener('keydown',e=>{if(e.code==='Escape'&&window.jumpUpBack()){e.preventDefault();return}if(e.code==='Space'&&!e.repeat&&state==='play'){e.preventDefault();action()}});document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&state==='play')$('pauseBtn').click()});
 function resize(){const r=app.getBoundingClientRect();W=Math.max(120,Math.round(r.width));H=Math.max(180,Math.round(r.height));c.width=W;c.height=H;ctx.imageSmoothingEnabled=false}window.addEventListener('resize',resize);resize();

@@ -6,7 +6,17 @@ function makeGame(){return {height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,max
 function timing(g){return g.elapsed-flight(g.height)}
 function windowFor(g){return {perfect:Math.max(.06,.12-g.jumps*.001),good:Math.max(.16,.24-g.jumps*.0012)}}
 function impact(g,quality){if(g.done)return;g.impacts++;g.last=quality;if(quality==='miss'){g.lives--;g.combo=0;g.height=Math.max(3,g.height*.72);g.flash='MISS';if(g.lives===0){g.done=true;return}}else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);g.height=Math.min(MAX_HEIGHT,g.height*(quality==='perfect'?1.24:1.09)+(quality==='perfect'?1.8:.65));g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5;g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}g.best=Math.max(g.best,g.height);g.turn=1-g.turn;g.elapsed=0}
-function tap(g){if(g.done)return 'ignored';const e=Math.abs(timing(g)),w=windowFor(g),q=e<=w.perfect+1e-8?'perfect':e<=w.good+1e-8?'good':'miss';impact(g,q);return q}
+// One timing classifier drives both actual taps and the visible timing guide.
+function timingQuality(g){const e=Math.abs(timing(g)),w=windowFor(g);return e<=w.perfect+1e-8?'perfect':e<=w.good+1e-8?'good':'miss'}
+const GAUGE_FOCUS=.36;
+function timingGauge(g){
+ const f=flight(g.height),w=windowFor(g),span=GAUGE_FOCUS;
+ // The first half tracks ascent/flight. The second half magnifies the final
+ // 720ms symmetrically around landing, without changing input or physics.
+ const position=t=>clamp(t<=f-span?.5*t/(f-span):.5+.5*(t-f+span)/(2*span),0,1);
+ return {cursor:position(g.elapsed),goodStart:position(f-w.good),perfectStart:position(f-w.perfect),perfectEnd:position(f+w.perfect),goodEnd:position(f+w.good),landing:position(f),quality:timingQuality(g),early:timing(g)<0};
+}
+function tap(g){if(g.done)return 'ignored';const q=timingQuality(g);impact(g,q);return q}
 function advance(g,dt){if(g.done)return;g.elapsed+=clamp(dt,0,.08);if(timing(g)>windowFor(g).good)impact(g,'miss')}
 function visual(g){const u=clamp(g.elapsed/flight(g.height),0,1);return {u,height:4*u*(1-u),falling:u>=.5}}
 function rewardAmount(run,id,earned){return run&&run.pending===id&&id>0&&earned===true&&!run.claimed?run.amount:0}
