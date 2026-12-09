@@ -21,8 +21,9 @@ import java.time.temporal.WeekFields;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
- private final BackupUi backup=new BackupUi(this,"shiftkit",R.string.backup_menu,R.string.backup_export,R.string.backup_import,R.string.backup_privacy,R.string.backup_confirm,R.string.backup_saved,R.string.backup_restored,R.string.backup_invalid,R.string.backup_failed,this::snapshotBackup,MainActivity::validateBackup,this::restoreBackup,v->v.optJSONObject("overrides").length());
+ private final BackupUi backup=new BackupUi(this,"shiftkit",R.string.backup_menu,R.string.backup_export,R.string.backup_import,R.string.backup_privacy,R.string.backup_confirm,R.string.backup_saved,R.string.backup_restored,R.string.backup_invalid,R.string.backup_failed,this::snapshotBackup,MainActivity::validateBackup,this::restoreBackup,v->v.optJSONArray("schedules").length(),2,1,2);
 
+    private ShiftMath.Book book;
     private LocalDate anchor;
     private YearMonth month;
     private String cycle;
@@ -38,21 +39,22 @@ public final class MainActivity extends Activity {
     private YearMonth bounded(YearMonth m){return m.isBefore(MIN)?MIN:m.isAfter(MAX)?MAX:m;}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        anchor=LocalDate.now();cycle="DDNNOO";
+        android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+        ShiftMath.Book loaded;
         try{
-            LocalDate stored=LocalDate.parse(getPreferences(MODE_PRIVATE).getString("anchor",anchor.toString()));
-            if(stored.getYear()<1900||stored.getYear()>2100)throw new IllegalArgumentException();
-            String saved=ShiftMath.normalize(getPreferences(MODE_PRIVATE).getString("cycle",cycle));
-            anchor=stored;cycle=saved;
-        }catch(RuntimeException ignored){}
-        try{
-            org.json.JSONObject data=new org.json.JSONObject(getPreferences(MODE_PRIVATE).getString("overrides","{}"));
-            java.util.Iterator<String> keys=data.keys();
-            while(keys.hasNext()){
-                String k=keys.next();LocalDate d=LocalDate.parse(k);String code=data.getString(k);
-                if(d.getYear()>=1900&&d.getYear()<=2100&&code.matches("[DENO]"))overrides.put(d,code.charAt(0));
+            if(prefs.contains("schedule_book_v2")){
+                loaded=decodeBook(new JSONObject(prefs.getString("schedule_book_v2","")));
+            }else{
+                JSONObject legacy=new JSONObject().put("anchor",prefs.getString("anchor",bounded(YearMonth.now()).atDay(1).toString()))
+                    .put("cycle",prefs.getString("cycle","DDNNOO"))
+                    .put("overrides",new JSONObject(prefs.getString("overrides","{}")));
+                loaded=decodeBook(legacy);
             }
-        }catch(Exception ignored){}
+        }catch(Exception ex){
+            loaded=new ShiftMath.Book(java.util.Collections.singletonList(defaultSchedule("")),0);
+            Toast.makeText(this,R.string.load_error,Toast.LENGTH_LONG).show();
+        }
+        applyBook(loaded);
         month=bounded(YearMonth.now());
         if(state!=null)try{month=bounded(YearMonth.parse(state.getString("month")));}catch(RuntimeException ignored){}
         render();
@@ -60,45 +62,108 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("month",month.toString());}
  @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);backup.result(request,result,data);}
     @Override protected void onDestroy(){backup.close();super.onDestroy();}
-    private JSONObject snapshotBackup() throws JSONException {
-        JSONObject data=new JSONObject();
-        for(java.util.Map.Entry<LocalDate,Character> e:overrides.entrySet())data.put(e.getKey().toString(),String.valueOf(e.getValue()));
-        return new JSONObject().put("anchor",anchor.toString()).put("cycle",cycle).put("overrides",data);
+    private static ShiftMath.Schedule defaultSchedule(String title){
+        LocalDate now=LocalDate.now();
+        if(!ShiftMath.validDate(now))now=LocalDate.of(2000,1,1);
+        return new ShiftMath.Schedule(title,now,"DDNNOO",java.util.Collections.emptyMap());
     }
-    private static LocalDate backupDate(Object value) throws JSONException {
+    private static LocalDate backupDate(Object value)throws JSONException{
         String text=LocalBackup.text(value,10,true);
         LocalDate d=LocalDate.parse(text);
-        if(d.getYear()<1900||d.getYear()>2100||!d.toString().equals(text))throw new JSONException("Invalid date");
+        if(!ShiftMath.validDate(d)||!d.toString().equals(text))throw new JSONException("Invalid date");
         return d;
     }
-    private static JSONObject validateBackup(JSONObject raw) throws JSONException {
-        LocalDate anchor=backupDate(raw.get("anchor"));
-        String cycle=ShiftMath.normalize(LocalBackup.text(raw.get("cycle"),60,true));
-        JSONObject edits=raw.getJSONObject("overrides"),clean=new JSONObject();
+    private static ShiftMath.Schedule decodeSchedule(JSONObject raw)throws JSONException{
+        LocalDate start=backupDate(raw.get("anchor"));
+        String pattern=LocalBackup.text(raw.get("cycle"),60,true);
+        String title=raw.has("title")?LocalBackup.text(raw.get("title"),60,false):"";
+        JSONObject edits=raw.getJSONObject("overrides");
         if(edits.length()>73414)throw new JSONException("Too many overrides");
+        java.util.Map<LocalDate,Character> map=new java.util.TreeMap<>();
         java.util.Iterator<String> keys=edits.keys();
         while(keys.hasNext()){
-            String key=keys.next();backupDate(key);
+            String key=keys.next();LocalDate d=backupDate(key);
             String code=LocalBackup.text(edits.get(key),1,true);
             if(!code.matches("[DENO]"))throw new JSONException("Invalid shift");
-            clean.put(key,code);
+            map.put(d,code.charAt(0));
         }
-        return new JSONObject().put("anchor",anchor.toString()).put("cycle",cycle).put("overrides",clean);
+        return new ShiftMath.Schedule(title,start,pattern,map);
     }
-    private boolean restoreBackup(JSONObject valid) throws JSONException {
-        LocalDate next=backupDate(valid.get("anchor"));String pattern=valid.getString("cycle");
-        JSONObject edits=valid.getJSONObject("overrides");java.util.Map<LocalDate,Character> replacement=new java.util.TreeMap<>();
-        java.util.Iterator<String> keys=edits.keys();while(keys.hasNext()){String k=keys.next();replacement.put(LocalDate.parse(k),edits.getString(k).charAt(0));}
+    private static ShiftMath.Book decodeBook(JSONObject raw)throws JSONException{
+        if(!raw.has("schedules"))return new ShiftMath.Book(java.util.Collections.singletonList(decodeSchedule(raw)),0);
+        JSONArray entries=raw.getJSONArray("schedules");
+        if(entries.length()<1||entries.length()>ShiftMath.MAX_SCHEDULES)throw new JSONException("Invalid schedule count");
+        java.util.List<ShiftMath.Schedule> schedules=new java.util.ArrayList<>();
+        for(int i=0;i<entries.length();i++)schedules.add(decodeSchedule(entries.getJSONObject(i)));
+        return new ShiftMath.Book(schedules,LocalBackup.boundedInt(raw.get("active"),0,entries.length()-1));
+    }
+    private static JSONObject encodeBook(ShiftMath.Book book)throws JSONException{
+        JSONArray entries=new JSONArray();
+        for(ShiftMath.Schedule schedule:book.schedules()){
+            JSONObject edits=new JSONObject();
+            for(var entry:schedule.overrides().entrySet())edits.put(entry.getKey().toString(),String.valueOf(entry.getValue()));
+            entries.put(new JSONObject().put("title",schedule.title()).put("anchor",schedule.anchor().toString())
+                .put("cycle",schedule.cycle()).put("overrides",edits));
+        }
+        return new JSONObject().put("schedules",entries).put("active",book.active());
+    }
+    private JSONObject snapshotBackup()throws JSONException{return encodeBook(book);}
+    private static JSONObject validateBackup(JSONObject raw)throws JSONException{return encodeBook(decodeBook(raw));}
+    private void applyBook(ShiftMath.Book value){
+        book=value;ShiftMath.Schedule selected=book.current();
+        anchor=selected.anchor();cycle=selected.cycle();overrides.clear();overrides.putAll(selected.overrides());
+    }
+    private boolean store(ShiftMath.Book next)throws JSONException{
         java.util.Map<String,Object> prefs=new java.util.HashMap<>();
-        prefs.put("anchor",next.toString());prefs.put("cycle",pattern);prefs.put("overrides",edits.toString());
+        prefs.put("schedule_book_v2",encodeBook(next).toString());
+        prefs.put("anchor",null);prefs.put("cycle",null);prefs.put("overrides",null);
         if(!LocalBackup.replace(getPreferences(MODE_PRIVATE),prefs))return false;
-        anchor=next;cycle=pattern;overrides.clear();overrides.putAll(replacement);month=YearMonth.from(anchor);render();return true;
+        applyBook(next);return true;
+    }
+    private boolean restoreBackup(JSONObject valid)throws JSONException{
+        if(!store(decodeBook(valid)))return false;
+        month=YearMonth.from(anchor);render();return true;
+    }
+    private void changeBook(ShiftMath.Book next){
+        try{if(store(next)){render();return;}}catch(Exception ignored){}
+        applyBook(book);Toast.makeText(this,R.string.save_error,Toast.LENGTH_LONG).show();render();
     }
     private void save(){
-        org.json.JSONObject data=new org.json.JSONObject();
-        try{for(java.util.Map.Entry<LocalDate,Character> e:overrides.entrySet())data.put(e.getKey().toString(),String.valueOf(e.getValue()));}
-        catch(org.json.JSONException ex){Toast.makeText(this,R.string.save_error,Toast.LENGTH_LONG).show();return;}
-        getPreferences(MODE_PRIVATE).edit().putString("anchor",anchor.toString()).putString("cycle",cycle).putString("overrides",data.toString()).apply();
+        try{
+            ShiftMath.Book next=book.replaceCurrent(new ShiftMath.Schedule(book.current().title(),anchor,cycle,overrides));
+            if(store(next))return;
+        }catch(Exception ignored){}
+        applyBook(book);Toast.makeText(this,R.string.save_error,Toast.LENGTH_LONG).show();
+    }
+    private String scheduleName(int index){
+        String name=book.schedules().get(index).title();
+        return name.isEmpty()?getString(R.string.schedule_number,index+1):name;
+    }
+    private void chooseSchedule(){
+        String[] names=new String[book.schedules().size()];
+        for(int i=0;i<names.length;i++)names[i]=scheduleName(i);
+        new AlertDialog.Builder(this).setTitle(R.string.schedule_choose)
+            .setSingleChoiceItems(names,book.active(),(d,i)->{d.dismiss();changeBook(book.select(i));})
+            .setNegativeButton(android.R.string.cancel,null).show();
+    }
+    private void nameSchedule(boolean adding){
+        if(adding&&book.schedules().size()>=ShiftMath.MAX_SCHEDULES){
+            Toast.makeText(this,R.string.schedule_limit,Toast.LENGTH_SHORT).show();return;
+        }
+        EditText input=new EditText(this);input.setSingleLine(true);input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(60)});
+        input.setHint(R.string.schedule_name);input.setText(adding?"":book.current().title());KitUi.field(input);
+        new AlertDialog.Builder(this).setTitle(adding?R.string.schedule_add:R.string.schedule_rename).setView(input)
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{
+                String name=input.getText().toString().trim();
+                ShiftMath.Schedule old=book.current();
+                changeBook(adding?book.add(defaultSchedule(name)):
+                    book.replaceCurrent(new ShiftMath.Schedule(name,old.anchor(),old.cycle(),old.overrides())));
+            }).show();
+    }
+    private void deleteSchedule(){
+        if(book.schedules().size()<=1)return;
+        new AlertDialog.Builder(this).setMessage(getString(R.string.schedule_delete_confirm,scheduleName(book.active())))
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.schedule_delete,(d,w)->changeBook(book.removeCurrent())).show();
     }
     private char effective(LocalDate d){return ShiftMath.effectiveShift(anchor,cycle,d,overrides);}
     private void selectPreset(){
@@ -127,6 +192,12 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(16),dp(18),dp(16),dp(24));scroll.addView(body);
         body.addView(KitUi.header(this,getString(R.string.subtitle)),KitUi.margin(this,-1,-2));
+        TextView selected=text(scheduleName(book.active()),22);KitUi.title(selected);body.addView(selected);
+        body.addView(button(getString(R.string.schedule_choose),this::chooseSchedule));
+        LinearLayout actions=row();
+        Button add=button(getString(R.string.schedule_add),()->nameSchedule(true));add.setEnabled(book.schedules().size()<ShiftMath.MAX_SCHEDULES);
+        actions.addView(add,new LinearLayout.LayoutParams(0,-2,1));
+        actions.addView(button(getString(R.string.schedule_rename),()->nameSchedule(false)),new LinearLayout.LayoutParams(0,-2,1));body.addView(actions);
         TextView current=text(date(LocalDate.now())+" · "+shiftName(effective(LocalDate.now())),20);KitUi.hero(current);body.addView(current,KitUi.margin(this,-1,-2));
         LinearLayout nav=row();
         Button prev=button("‹",()->{month=month.minusMonths(1);render();});
@@ -173,6 +244,7 @@ public final class MainActivity extends Activity {
         body.addView(button(getString(R.string.change_cycle),()->editCycle()));
         body.addView(text(getString(R.string.explanation),14));
         body.addView(button(getString(R.string.backup_menu),backup::menu));
+        Button remove=button(getString(R.string.schedule_delete),this::deleteSchedule);remove.setEnabled(book.schedules().size()>1);body.addView(remove);
         setContentView(scroll);SystemInsets.apply(this,body);
     }
     private void pickAnchor(){

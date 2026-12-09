@@ -23,10 +23,18 @@ public final class BackupUi {
     private final Validate validate;
     private final Restore apply;
     private final Count count;
+    private final int version;
+    private final int[] acceptedVersions;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private boolean busy,closed;
     public BackupUi(Activity activity,String appId,int menu,int export,int restore,int privacy,int confirm,
             int saved,int restored,int invalid,int failed,Snapshot snapshot,Validate validate,Restore apply,Count count){
+        this(activity,appId,menu,export,restore,privacy,confirm,saved,restored,invalid,failed,snapshot,validate,apply,count,1,1);
+    }
+    public BackupUi(Activity activity,String appId,int menu,int export,int restore,int privacy,int confirm,
+            int saved,int restored,int invalid,int failed,Snapshot snapshot,Validate validate,Restore apply,Count count,
+            int version,int... acceptedVersions){
+        this.version=version;this.acceptedVersions=acceptedVersions.clone();
         this.activity=activity;this.appId=appId;this.menu=menu;this.export=export;this.restore=restore;
         this.privacy=privacy;this.confirm=confirm;this.saved=saved;this.restored=restored;
         this.invalid=invalid;this.failed=failed;this.snapshot=snapshot;this.validate=validate;this.apply=apply;this.count=count;
@@ -53,7 +61,7 @@ public final class BackupUi {
         Uri uri=intent.getData();busy=true;
         if(request==EXPORT){
             final JSONObject data;
-            try{data=LocalBackup.envelope(appId,validate.apply(snapshot.get()));}
+            try{data=LocalBackup.envelope(appId,validate.apply(snapshot.get()),version);}
             catch(Exception error){busy=false;
                 try{android.provider.DocumentsContract.deleteDocument(activity.getContentResolver(),uri);}catch(Exception ignored){}
                 toast(failed);return true;}
@@ -64,7 +72,7 @@ public final class BackupUi {
             });
         }else worker.execute(()->{
             JSONObject data=null;
-            try{data=validate.apply(LocalBackup.read(activity.getContentResolver(),uri,appId));}catch(Exception ignored){}
+            try{data=validate.apply(LocalBackup.read(activity.getContentResolver(),uri,appId,acceptedVersions));}catch(Exception ignored){}
             final JSONObject valid=data;
             activity.runOnUiThread(()->{
                 busy=false;if(!alive())return;

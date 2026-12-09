@@ -26,9 +26,18 @@
 <string name="backup_export">Export backup</string>
 <string name="backup_import">Restore backup</string>
 <string name="backup_privacy">The backup contains your local data in unencrypted JSON. Your chosen storage provider may store it externally.</string>
-<string name="backup_confirm">Restore this backup (%1$d records)? All current saved data will be replaced. Cancel and export your current data first if needed.</string>
+<string name="backup_confirm">Restore %1$d schedules? All current schedules will be replaced. Cancel and export your data first if needed.</string>
 <string name="backup_saved">Backup saved</string>
 <string name="backup_restored">Restore complete</string>
 <string name="backup_invalid">Invalid backup or unsupported app/version. Current data was not changed.</string>
 <string name="backup_failed">Backup operation failed.</string>
+<string name="schedule_number">Schedule %1$d</string>
+<string name="schedule_choose">Switch schedule</string>
+<string name="schedule_add">New schedule</string>
+<string name="schedule_rename">Rename</string>
+<string name="schedule_name">Schedule name (optional)</string>
+<string name="schedule_limit">Maximum 5 schedules.</string>
+<string name="schedule_delete">Delete schedule</string>
+<string name="schedule_delete_confirm">Delete %1$s and its shifts?</string>
+<string name="load_error">Could not load saved schedules.</string>
 </resources>

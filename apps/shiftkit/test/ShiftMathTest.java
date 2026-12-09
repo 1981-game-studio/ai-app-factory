@@ -27,6 +27,31 @@ public class ShiftMathTest {
   check(ShiftMath.effectiveShift(a,"DENO",a,edits)=='D');
   edits.put(a,'X');
   try{ShiftMath.effectiveShift(a,"DENO",a,edits);throw new AssertionError();}catch(IllegalArgumentException expected){}
-  System.out.println("ShiftKit calendar and override checks passed");
+  var originalEdits=new java.util.HashMap<LocalDate,Character>();
+  originalEdits.put(a,'N');
+  var first=new ShiftMath.Schedule("A",a,"DENO",originalEdits);
+  originalEdits.put(a,'O');
+  check(first.overrides().get(a)=='N');
+  var second=new ShiftMath.Schedule("B",a.plusDays(2),"OO",java.util.Collections.emptyMap());
+  var book=new ShiftMath.Book(java.util.List.of(first),0).add(second);
+  check(book.active()==1&&book.current().equals(second));
+  check(book.select(0).current().overrides().get(a)=='N');
+  check(book.current().overrides().isEmpty());
+  var renamed=new ShiftMath.Schedule("B2",second.anchor(),second.cycle(),second.overrides());
+  var changed=book.replaceCurrent(renamed);
+  check(changed.current().title().equals("B2")&&book.current().title().equals("B"));
+  check(changed.select(0).current().equals(first));
+  var removed=changed.removeCurrent();
+  check(removed.active()==0&&removed.current().equals(first));
+  try{removed.removeCurrent();throw new AssertionError();}catch(IllegalArgumentException expected){}
+  try{book.select(2);throw new AssertionError();}catch(IllegalArgumentException expected){}
+  var full=removed;
+  for(int i=1;i<ShiftMath.MAX_SCHEDULES;i++)full=full.add(second);
+  try{full.add(second);throw new AssertionError();}catch(IllegalArgumentException expected){}
+  try{new ShiftMath.Schedule("bad",LocalDate.of(2101,1,1),"D",java.util.Collections.emptyMap());throw new AssertionError();}catch(IllegalArgumentException expected){}
+  try{new ShiftMath.Schedule("bad",a,"D",java.util.Map.of(a,'X'));throw new AssertionError();}catch(IllegalArgumentException expected){}
+  check(ShiftMath.effectiveShift(first.anchor(),first.cycle(),a,first.overrides())=='N');
+  check(ShiftMath.effectiveShift(second.anchor(),second.cycle(),a,second.overrides())=='O');
+  System.out.println("ShiftKit calendar, overrides and independent schedule book checks passed");
  }
 }

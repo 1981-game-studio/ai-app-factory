@@ -26,9 +26,18 @@
 <string name="backup_export">バックアップを保存</string>
 <string name="backup_import">バックアップを復元</string>
 <string name="backup_privacy">バックアップには端末内のデータが暗号化されていないJSONで含まれます。選択した保存先に外部保存される場合があります。</string>
-<string name="backup_confirm">バックアップの%1$d件を復元しますか？現在の保存データを置き換えます。必要なら先にバックアップしてください。</string>
+<string name="backup_confirm">%1$d件の勤務表を復元しますか？現在の勤務表を置き換えます。必要なら先にバックアップしてください。</string>
 <string name="backup_saved">バックアップを保存しました</string>
 <string name="backup_restored">復元完了</string>
 <string name="backup_invalid">無効なバックアップ、または未対応のアプリ・バージョンです。現在のデータは変更していません。</string>
 <string name="backup_failed">バックアップ操作に失敗しました。</string>
+<string name="schedule_number">勤務表 %1$d</string>
+<string name="schedule_choose">勤務表を選択</string>
+<string name="schedule_add">新しい勤務表</string>
+<string name="schedule_rename">名前を変更</string>
+<string name="schedule_name">勤務表名 (任意)</string>
+<string name="schedule_limit">最大5件の勤務表を保存できます。</string>
+<string name="schedule_delete">勤務表を削除</string>
+<string name="schedule_delete_confirm">%1$s とその勤務を削除しますか？</string>
+<string name="load_error">保存済みの勤務表を読み込めませんでした。</string>
 </resources>
