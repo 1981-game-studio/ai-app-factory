@@ -33,4 +33,9 @@
 <string name="backup_restored">復元完了</string>
 <string name="backup_invalid">無効なバックアップ、または未対応のアプリ・バージョンです。現在のデータは変更していません。</string>
 <string name="backup_failed">バックアップ操作に失敗しました。</string>
+<string name="import_text">TXT台本を読み込む</string>
+<string name="import_failed">UTF-8テキストを読み込めませんでした（1～30,000文字）。</string>
+<string name="import_saved">台本を読み込みました</string>
+<string name="countdown_setting">開始カウントダウン：%1$d秒</string>
+<string name="countdown_remaining">%1$d秒後に開始・タップで中止</string>
 </resources>

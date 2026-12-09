@@ -33,4 +33,9 @@
 <string name="backup_restored">복원 완료</string>
 <string name="backup_invalid">잘못된 백업 또는 지원하지 않는 앱·버전입니다. 기존 데이터는 변경하지 않았습니다.</string>
 <string name="backup_failed">백업 작업에 실패했습니다.</string>
+<string name="import_text">TXT 대본 가져오기</string>
+<string name="import_failed">UTF-8 텍스트 파일을 가져오지 못했습니다. (1~30,000자)</string>
+<string name="import_saved">대본 가져오기 완료</string>
+<string name="countdown_setting">시작 카운트다운: %1$d초</string>
+<string name="countdown_remaining">%1$d초 후 시작 · 눌러 취소</string>
 </resources>

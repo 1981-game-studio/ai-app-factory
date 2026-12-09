@@ -30,7 +30,12 @@ public final class MainActivity extends Activity {
  private int activeScript=0;
  private boolean focusMode=false;
  private static final int MAX_SCRIPTS=50;
- private int speed=50,size=36;
+ private int speed=50,size=36,countdown=3;
+ private long countdownDeadline;
+ private boolean counting,importing;
+ private static final int IMPORT_TEXT=213;
+ private final java.util.concurrent.ExecutorService importer=java.util.concurrent.Executors.newSingleThreadExecutor();
+ private final Runnable countdownTick=new Runnable(){public void run(){if(!counting||!reading||prompt==null)return;int seconds=PromptMath.secondsLeft(countdownDeadline,SystemClock.elapsedRealtime());if(seconds==0){counting=false;beginScroll();}else{play.setText(getString(R.string.countdown_remaining,seconds));status.setText(getString(R.string.countdown_remaining,seconds));handler.postDelayed(this,100);}}};
  private boolean mirror=false,reading=false,running=false;
  private double position=0;
  private long last;
@@ -53,7 +58,7 @@ public final class MainActivity extends Activity {
   loadLibrary(pref);
   speed=Math.max(10,Math.min(180,pref.getInt("speed",50)));
   size=Math.max(20,Math.min(72,pref.getInt("size",36)));
-  mirror=pref.getBoolean("mirror",false);
+  mirror=pref.getBoolean("mirror",false);countdown=Math.max(0,Math.min(10,pref.getInt("countdown",3)));
   if(state!=null){reading=state.getBoolean("reading")&&PromptMath.validScript(script);focusMode=reading&&state.getBoolean("focus");position=Math.max(0,state.getDouble("position"));}
   render();
  }
@@ -72,10 +77,35 @@ public final class MainActivity extends Activity {
   activeScript=0;library.add(entry("",script));
  }
  private void readScript(int index){activeScript=index;scriptTitle=library.get(index).optString("title","");script=library.get(index).optString("text","");position=0;}
- @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);backup.result(request,result,data);}
+ @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);if(backup.result(request,result,data))return;
+  if(request!=IMPORT_TEXT||result!=RESULT_OK||data==null||data.getData()==null||importing)return;
+  if(library.size()>=MAX_SCRIPTS){Toast.makeText(this,R.string.script_limit,Toast.LENGTH_LONG).show();return;}
+  android.net.Uri uri=data.getData();importing=true;
+  importer.execute(()->{
+   String text=null;try(java.io.InputStream in=getContentResolver().openInputStream(uri)){text=PromptMath.importedText(factory.core.BackupStreams.read(in,120004));}catch(Exception ignored){}
+   final String imported=text;
+   runOnUiThread(()->{
+    importing=false;if(isDestroyed()||isFinishing())return;
+    if(imported==null){Toast.makeText(this,R.string.import_failed,Toast.LENGTH_LONG).show();return;}
+    if(reading||library.size()>=MAX_SCRIPTS){Toast.makeText(this,R.string.import_failed,Toast.LENGTH_LONG).show();return;}
+    save();java.util.ArrayList<JSONObject> next=new java.util.ArrayList<>(library);
+    next.add(entry("",imported));int selected=next.size()-1;
+    java.util.Map<String,Object> prefs=new java.util.HashMap<>();
+    prefs.put("script_library",new JSONArray(next).toString());prefs.put("active_script",selected);prefs.put("script",imported);
+    if(!LocalBackup.replace(getPreferences(MODE_PRIVATE),prefs)){Toast.makeText(this,R.string.import_failed,Toast.LENGTH_LONG).show();return;}
+    scriptEditor=null;library.clear();library.addAll(next);readScript(selected);render();Toast.makeText(this,R.string.import_saved,Toast.LENGTH_SHORT).show();
+   });
+  });
+ }
+ private void importText(){
+  if(importing)return;
+  if(library.size()>=MAX_SCRIPTS){Toast.makeText(this,R.string.script_limit,Toast.LENGTH_LONG).show();return;}
+  save();try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).setType("text/plain").addCategory(android.content.Intent.CATEGORY_OPENABLE),IMPORT_TEXT);}
+  catch(RuntimeException error){Toast.makeText(this,R.string.import_failed,Toast.LENGTH_LONG).show();}
+ }
  private JSONObject snapshotBackup() throws JSONException {
   save();return new JSONObject().put("scripts",new JSONArray(library)).put("active",activeScript)
-   .put("speed",speed).put("size",size).put("mirror",mirror);
+   .put("speed",speed).put("size",size).put("mirror",mirror).put("countdown",countdown);
  }
  private static JSONObject validateBackup(JSONObject raw) throws JSONException {
   JSONArray source=raw.getJSONArray("scripts"),clean=new JSONArray();
@@ -89,7 +119,7 @@ public final class MainActivity extends Activity {
    .put("active",LocalBackup.boundedInt(raw.get("active"),0,clean.length()-1))
    .put("speed",LocalBackup.boundedInt(raw.get("speed"),10,180))
    .put("size",LocalBackup.boundedInt(raw.get("size"),20,72))
-   .put("mirror",LocalBackup.bool(raw.get("mirror")));
+   .put("mirror",LocalBackup.bool(raw.get("mirror"))).put("countdown",raw.has("countdown")?LocalBackup.boundedInt(raw.get("countdown"),0,10):3);
  }
  private boolean restoreBackup(JSONObject valid) throws JSONException {
   JSONArray entries=valid.getJSONArray("scripts");int selected=valid.getInt("active");
@@ -98,14 +128,14 @@ public final class MainActivity extends Activity {
   int nextSpeed=valid.getInt("speed"),nextSize=valid.getInt("size");boolean nextMirror=valid.getBoolean("mirror");
   java.util.Map<String,Object> prefs=new java.util.HashMap<>();
   prefs.put("script_library",entries.toString());prefs.put("active_script",selected);
-  prefs.put("script",next.get(selected).getString("text"));prefs.put("speed",nextSpeed);prefs.put("size",nextSize);prefs.put("mirror",nextMirror);
+  prefs.put("script",next.get(selected).getString("text"));prefs.put("speed",nextSpeed);prefs.put("size",nextSize);prefs.put("mirror",nextMirror);int nextCountdown=valid.getInt("countdown");prefs.put("countdown",nextCountdown);
   if(!LocalBackup.replace(getPreferences(MODE_PRIVATE),prefs))return false;
-  stop();scriptEditor=null;library.clear();library.addAll(next);readScript(selected);speed=nextSpeed;size=nextSize;mirror=nextMirror;
+  stop();scriptEditor=null;library.clear();library.addAll(next);readScript(selected);speed=nextSpeed;size=nextSize;mirror=nextMirror;countdown=nextCountdown;
   reading=false;focusMode=false;render();return true;
  }
  private void save(){if(scriptEditor!=null)script=scriptEditor.getText().toString();
   library.set(activeScript,entry(scriptTitle,script));
-  getPreferences(MODE_PRIVATE).edit().putString("script",script).putString("script_library",new org.json.JSONArray(library).toString()).putInt("active_script",activeScript).putInt("speed",speed).putInt("size",size).putBoolean("mirror",mirror).apply();
+  getPreferences(MODE_PRIVATE).edit().putString("script",script).putString("script_library",new org.json.JSONArray(library).toString()).putInt("active_script",activeScript).putInt("speed",speed).putInt("size",size).putBoolean("mirror",mirror).putInt("countdown",countdown).apply();
  }
  private String titleOf(int index){String name=library.get(index).optString("title","");return name.isEmpty()?getString(R.string.script_number,index+1):name;}
  private void chooseScript(){
@@ -157,6 +187,7 @@ public final class MainActivity extends Activity {
    root.addView(setup,new LinearLayout.LayoutParams(-1,0,1));
    TextView currentScript=label(titleOf(activeScript),20);KitUi.tile(currentScript);form.addView(currentScript,KitUi.margin(this,-1,-2));
    form.addView(button(R.string.choose_script,()->chooseScript()));
+   form.addView(button(R.string.import_text,this::importText));
    form.addView(button(R.string.backup_menu,backup::menu));
    LinearLayout libraryActions=new LinearLayout(this);
    libraryActions.addView(button(R.string.new_script,()->addScript()),new LinearLayout.LayoutParams(0,-2,1));
@@ -176,7 +207,7 @@ public final class MainActivity extends Activity {
    root.addView(prompt,new LinearLayout.LayoutParams(-1,0,1));
    prompt.post(()->{if(prompt!=null)prompt.scrollTo(0,Math.round((float)(position*getResources().getDisplayMetrics().density)));});
    status=label(getString(R.string.paused),14);if(!focusMode)root.addView(status);
-   LinearLayout actions=new LinearLayout(this);play=button(R.string.play,()->{if(running)stop();else start();});KitUi.primary(play);actions.addView(play,new LinearLayout.LayoutParams(0,-2,1));
+   LinearLayout actions=new LinearLayout(this);play=button(R.string.play,()->{if(running||counting)stop();else start();});KitUi.primary(play);actions.addView(play,new LinearLayout.LayoutParams(0,-2,1));
    if(!focusMode){actions.addView(button(R.string.reset,()->{stop();position=0;prompt.scrollTo(0,0);}),new LinearLayout.LayoutParams(0,-2,1));
    actions.addView(button(R.string.edit,()->{stop();reading=false;focusMode=false;render();}),new LinearLayout.LayoutParams(0,-2,1));}
    actions.addView(button(focusMode?R.string.exit_focus:R.string.focus_mode,()->toggleFocus()),new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
@@ -185,14 +216,16 @@ public final class MainActivity extends Activity {
   setContentView(root);SystemInsets.apply(this,root);updateSystemBars();
  }
  private void addSettings(LinearLayout parent){
+  slider(parent,R.string.countdown_setting,0,10,countdown,n->countdown=n);
   slider(parent,R.string.speed,10,180,speed,n->speed=n);
   slider(parent,R.string.size,20,72,size,n->{size=n;if(promptText!=null)promptText.setTextSize(n);});
   Switch toggle=new Switch(this);toggle.setText(R.string.mirror);toggle.setChecked(mirror);toggle.setOnCheckedChangeListener((v,on)->{mirror=on;if(promptText!=null)promptText.setScaleX(on?-1:1);save();});parent.addView(toggle);
  }
- private void start(){if(prompt==null)return;position=prompt.getScrollY()/getResources().getDisplayMetrics().density;running=true;last=SystemClock.elapsedRealtime();play.setText(R.string.pause);status.setText(R.string.playing);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);handler.post(tick);}
- private void stop(){running=false;handler.removeCallbacks(tick);getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);if(play!=null)play.setText(R.string.play);if(reading&&status!=null)status.setText(R.string.paused);}
+ private void start(){if(prompt==null||running||counting)return;if(countdown==0){beginScroll();return;}counting=true;countdownDeadline=SystemClock.elapsedRealtime()+countdown*1000L;getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);handler.post(countdownTick);}
+ private void beginScroll(){if(prompt==null)return;position=prompt.getScrollY()/getResources().getDisplayMetrics().density;running=true;last=SystemClock.elapsedRealtime();play.setText(R.string.pause);status.setText(R.string.playing);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);handler.post(tick);}
+ private void stop(){counting=false;handler.removeCallbacks(countdownTick);running=false;handler.removeCallbacks(tick);getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);if(play!=null)play.setText(R.string.play);if(reading&&status!=null)status.setText(R.string.paused);}
  @Override public void onBackPressed(){if(reading&&focusMode){toggleFocus();}else if(reading){stop();reading=false;render();}else super.onBackPressed();}
  @Override protected void onPause(){stop();save();super.onPause();}
- @Override protected void onDestroy(){backup.close();handler.removeCallbacks(tick);super.onDestroy();}
+ @Override protected void onDestroy(){backup.close();importer.shutdown();handler.removeCallbacks(countdownTick);handler.removeCallbacks(tick);super.onDestroy();}
  @Override protected void onSaveInstanceState(Bundle state){if(prompt!=null)position=prompt.getScrollY()/getResources().getDisplayMetrics().density;state.putBoolean("reading",reading);state.putBoolean("focus",focusMode);state.putDouble("position",position);save();super.onSaveInstanceState(state);}
 }

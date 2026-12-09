@@ -33,4 +33,9 @@
 <string name="backup_restored">Restore complete</string>
 <string name="backup_invalid">Invalid backup or unsupported app/version. Current data was not changed.</string>
 <string name="backup_failed">Backup operation failed.</string>
+<string name="import_text">Import TXT script</string>
+<string name="import_failed">Could not import a UTF-8 text file (1–30,000 characters).</string>
+<string name="import_saved">Script imported</string>
+<string name="countdown_setting">Start countdown: %1$d s</string>
+<string name="countdown_remaining">Start in %1$d s · tap to cancel</string>
 </resources>
