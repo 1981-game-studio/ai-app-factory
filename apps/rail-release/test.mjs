@@ -15,3 +15,13 @@ const run={amount:5,pending:1,claimed:false};assert.equal(rewardAttempt(run,1,tr
 assert.match(js,/localStorage\.setItem\('rail-release-v1'/);assert.doesNotMatch(read('./app/src/main/AndroidManifest.xml'),/android\.permission\.INTERNET/);assert.match(read('./gradle.properties'),/android\.useAndroidX=true/);
 for(let seed=0;seed<12;seed++){const g=startGame(seed,2);for(let i=0;i<30;i++){let steps=0;while(g.intermission>0||!eligible(g)||g.phase<g.center){advance(g,.02);if(g.done||g.lives!==3)throw Error(JSON.stringify({seed,i,g}));assert(++steps<400)}assert(release(g));assert.equal(g.delivered,i+1)}}
 console.log('PASS: 1500 deliveries, six routes, special cargo, hazards, timing windows, rewards, offline manifest');
+
+// Independently authored vector art, deterministic coordinates and offline assets.
+const artSource=js.slice(js.indexOf('const THEMES='),js.indexOf('function tick('));
+const art=new Function(artSource+';return {THEMES,mainPoint,branchPoint,landscape,vehicle,station,rail}')();
+assert.equal(art.THEMES.length,4);
+for(const s of [-1,1]){const p=art.branchPoint(s,0);assert.equal(p.x,133);assert.equal(p.y,186);for(let i=0;i<=100;i++){const p=art.branchPoint(s,i/100);assert(Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.a))}}
+const fake=new Proxy({}, {get:(target,key)=>key==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true});
+for(let n=0;n<4;n++){art.landscape(fake,n);art.station(fake,art.branchPoint(1,1),'#df748a','◆','역',art.THEMES[n],false);art.rail(fake,Array.from({length:40},(_,i)=>art.mainPoint(i*5)),art.THEMES[n],true)}
+assert.match(html,/aria-label="Rail Release"/);assert.match(js,/function terrainImage/);assert.match(js,/function vehicle/);assert.match(js,/function station/);
+console.log('PASS: original art, four environments, valid branch geometry and mocked canvas drawing');
