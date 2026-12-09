@@ -73,3 +73,24 @@ assert.match(adsTest,/consent\.canRequestAds\(\)/);
 assert.match(adsTest,/onAdDismissedFullScreenContent/);
 assert.match(adsTest,/if \(current\(id\)\) earned = true/);
 console.log('PASS: one-run reward eligibility, stale/duplicate/failure handling and test ad isolation.');
+
+// Native bottom banner must be isolated from the full-screen touch surface.
+const activity=readFileSync(new URL('./app/src/main/java/com/perfectstack/game/MainActivity.java',import.meta.url),'utf8');
+assert.match(js,/StackUpRewardAds\?\.screen\(s\)/);
+assert.match(adsTest,/ca-app-pub-3940256099942544\/9214589741/);
+assert.match(adsTest,/root\.addView\(web, new LinearLayout\.LayoutParams\(-1,0,1\)\)/);
+assert.match(adsTest,/root\.addView\(footer,new LinearLayout\.LayoutParams\(-1,-2\)\)/);
+assert.match(adsTest,/footer\.setPadding\(0,dp\(24\)/);
+assert.match(adsTest,/return "home"\.equals\(screen\) \|\| "result"\.equals\(screen\)/);
+assert.match(adsTest,/getCurrentOrientationAnchoredAdaptiveBannerAdSize/);
+assert.match(adsTest,/boolean visible = reserve && resumed && !showing && !privacyOpen && bannerLoaded && allowed\(\)/);
+assert.match(adsTest,/consentSettled && granted && consent\.canRequestAds\(\)/);
+assert.match(adsTest,/old\.destroy\(\)/);
+assert.match(adsTest,/banner\.resume\(\); else banner\.pause\(\)/);
+assert.match(adsTest,/retryBannerAt = SystemClock\.elapsedRealtime\(\)\+60000/);
+assert.match(adsOff,/View contentView\(\) \{ return web; \}/);
+assert.doesNotMatch(adsOff,/AdView|TEST_BANNER/);
+assert.match(activity,/setContentView\(rewardAds\.contentView\(\)\)/);
+assert.match(activity,/rewardAds\.pause\(\)/);
+assert.match(activity,/rewardAds\.resume\(\)/);
+console.log('PASS: isolated adaptive banner footer, menu screen bridge, consent gate, lifecycle, backoff and standard build isolation.');

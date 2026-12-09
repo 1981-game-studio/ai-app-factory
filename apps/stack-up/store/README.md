@@ -12,3 +12,6 @@ HTML5 Canvas + Android WebView 유지. v0.6.0 출시 후보의 게임 기능 동
 
 ## 0.7.0 test-only ads
 Existing v0.6 listing describes the ad-free release candidate; v0.7 adds a separate debug-only test-ad variant. Standard build remains ad-free. Do not submit the .adtest package or use these data-safety drafts for a live-ad release. Review Google SDK disclosures, target audience, consent and actual collection before enabling production ads. Regenerate/version release notes for v0.7 if promoting it.
+
+## 0.8.0 test banner
+Home/result adaptive sample banner and rewarded sample ad are available only in .adtest APK. Standard release remains ad-free. No gameplay banner or forced interstitial. Before live release, review real-device layouts for accidental clicks and all applicable Google Play/AdMob disclosures; no store gate or live ad configuration was changed.
