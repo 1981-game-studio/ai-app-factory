@@ -56,3 +56,6 @@ Home and result link to the nine-entry atlas collection, actual sprites for disc
 
 ## v0.9.5 — offline arcade audio
 Original synthesized 8-bit home/play/space melodies, separate music/effects preferences (old mute migrated), short READY/GO, PERFECT/GOOD/MISS, super, discovery, record, milestone and reward cues, character-specific synthesized vocal-like chirps (not recorded voices). Web Audio starts after user interaction; scene, pause, background and native lifecycle stop queued notes. Bounded scheduler, no remote audio, permissions or external libraries. Fake Web Audio unit checks exercise timing, mute and background cleanup; actual listening and physical device QA remain required. Existing mechanics, saved progression, art and ads unchanged.
+
+## v0.9.6 — idol fan character
+Fourth selectable character (아이돌 덕후): round glasses, purple fan outfit, pink scarf, photocard bag, heart lightstick. Six generated poses adapted into the existing 48-slot 192px animation layout with subtle squash/stretch/bob, not 48 individually drawn poses. Original three characters and saved team indices 0–5 preserved; six new ordered pairs appended. New character uses fixed original colors like Yongpal, new synthetic reaction cue, existing free character selection. Home protagonist and game physics unchanged. Visual preview inspected; actual browser/device QA and CI pending.

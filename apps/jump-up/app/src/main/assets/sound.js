@@ -17,7 +17,7 @@ const EFFECT_PATTERNS=Object.freeze({
  record:[[659,.09,0,'square'],[784,.09,.09,'triangle'],[988,.09,.18,'triangle'],[1319,.20,.27,'triangle']],
  claim:[[523,.07,0,'triangle'],[1047,.13,.08,'triangle']],
  finish:[[392,.12,0,'triangle'],[330,.12,.12,'triangle'],[262,.20,.24,'triangle']],
- voice0:[[260,.09,0,'triangle',390]],voice1:[[310,.10,0,'triangle',180]],voice2:[[160,.085,0,'triangle',230],[245,.10,.07,'triangle',145]]
+ voice0:[[260,.09,0,'triangle',390]],voice1:[[310,.10,0,'triangle',180]],voice2:[[160,.085,0,'triangle',230],[245,.10,.07,'triangle',145]],voice3:[[520,.075,0,'triangle',780],[784,.09,.07,'triangle',1047]]
 });
 const midiHz=n=>440*2**((n-69)/12);
 function audioScene(state,ready,alt,visible,enabled){
