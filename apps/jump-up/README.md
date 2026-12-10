@@ -70,3 +70,7 @@ Adds 김부장 and 수능 여고생 with two independent 1536×1152 transparent 
 ## v0.9.9 — character motion
 
 Kim boss and student reuse the approved v0.9.8 atlases with distinct idle tempo, animated ready countdown, long-flight midair pose replay, foot-anchored compression/recovery and animated selection previews. Deformation stays inside the original sprite bounds and is disabled for reduced-motion preferences. No physics, save, roster or other app changes. Full CI and device visual QA required before merging.
+
+## v0.10.0 — scoring and feedback
+
+PERFECT 100 × consecutive-perfect multiplier (1/2/3/4/5 at 0/5/10/20/30), GOOD 50, MISS 0; every fifth consecutive PERFECT adds a flat 500 super-jump bonus. GOOD/MISS reset the streak, not accumulated score. Home, play HUD, judgment and results display score; best completed-run score persists in the existing save key (old saves default to zero). Additional PERFECT particles, reduced-motion particle suppression. Physics, heights, rewards and original assets unchanged. Full CI and real-device layout/visual QA required before merge.
