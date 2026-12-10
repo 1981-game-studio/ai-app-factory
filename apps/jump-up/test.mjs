@@ -99,7 +99,8 @@ console.log('PASS: every fifth consecutive PERFECT, GOOD/MISS reset, actual flig
 
 const homeV81=new Function(game+';return {initialTeam,teamFor,MAIN_CHARACTER,homeSceneLayout,gameSceneVisible,homeBackdropVisible,CHAR_NAMES}')();
 assert.equal(homeV81.MAIN_CHARACTER,2);assert.equal(homeV81.CHAR_NAMES[2],'용팔이 아저씨');assert.deepEqual(homeV81.teamFor(homeV81.initialTeam(undefined)),[2,1]);
-for(let i=0;i<6;i++)assert.equal(homeV81.initialTeam(i),i);for(const n of [-1,12,null,'1',NaN])assert.equal(homeV81.initialTeam(n),1);
+const teamCount=homeV81.CHAR_NAMES.length*(homeV81.CHAR_NAMES.length-1);
+for(let i=0;i<teamCount;i++)assert.equal(homeV81.initialTeam(i),i);for(const n of [-1,teamCount,teamCount+1,1.5,null,'1',NaN,Infinity])assert.equal(homeV81.initialTeam(n),1);
 for(const [w,h] of [[300,70],[320,120],[360,220],[390,350],[480,500]]){const p=homeV81.homeSceneLayout(w,h);assert(p.x>=0&&p.x<=w);assert(p.foot<=h);assert(p.scale>=0&&p.scale*104<=h);assert(p.scale*104<=w)}
 for(const [s,p,g,b] of [['home','home',false,true],['hud','home',true,false],['result','home',true,false],['select','home',false,false],['modal','home',false,true],['modal','select',false,true],['modal','play',true,false]]){assert.equal(homeV81.gameSceneVisible(s,p),g);assert.equal(homeV81.homeBackdropVisible(s,p),b)}
 assert.match(html,/id="homeScene"/);assert.match(html,/id="homeBackdrop"/);assert.match(ui,/if\(state==='home'\)\{drawHome\(\);return\}/);assert.match(ui,/team:initialTeam\(saved.team\)/);assert.match(ui,/data.bestCombo=Math.max\(data.bestCombo,g.maxCombo\)/);
