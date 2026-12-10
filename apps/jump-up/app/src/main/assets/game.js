@@ -50,11 +50,11 @@ const FANGIRL_FRAMES=Object.freeze(Object.fromEntries(Object.entries({
  air:[16,17,19,20,21,23,21,19],fall:[24,25,26,27,28,29],
  land:[30,31,32,33,34,35,36,37],success:[38,39,40,39,38,37],fail:[44,45,46,47]
 }).map(([name,frames])=>[name,Object.freeze(frames)])));
-function idleDuration(variant){return variant===3?1600:variant===4?1050:variant===5?780:650}
+function idleDuration(variant){return [650,650,650,1600,1050,780,1200,1000,740,900,1350,1450][variant]||650}
 const GUEST_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,6],success:[36,4],fail:[40,8]});
 // Preserve indices from every released roster; append only new pairings.
 const LEGACY_TEAMS=[[0,1],[2,1],[0,2],[1,0],[1,2],[2,0],[0,3],[3,0],[1,3],[3,1],[2,3],[3,2]];
-const CHAR_NAMES=Object.freeze(['빨간 오타쿠','파란 오타쿠','용팔이 아저씨','아이돌 덕후','김부장','수능 여고생']);
+const CHAR_NAMES=Object.freeze(['빨간 오타쿠','파란 오타쿠','용팔이 아저씨','아이돌 덕후','김부장','수능 여고생','요구르트 아줌마','치킨집 사장님','택배 기사','헬스장 형','PC방 알바','예비군 아저씨']);
 const TEAMS=Object.freeze([...LEGACY_TEAMS,...CHAR_NAMES.flatMap((_,n)=>n<4?[]:Array.from({length:n},(_,i)=>[[i,n],[n,i]]).flat())].map(Object.freeze));
 function teamFor(n){return TEAMS[Number.isInteger(n)&&n>=0&&n<TEAMS.length?n:0]}
 const MAIN_CHARACTER=2,DEFAULT_TEAM=1;
@@ -88,7 +88,7 @@ function neighborhoodAir(p,duration,variant){
  return i%2?1-local:local;
 }
 function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1.32,ready=0}){
- const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant),local=variant===4||variant===5;
+ const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant),local=variant>=4;
  if(ready>0&&local)return frame('prep',1-clamp(ready/READY_SECONDS,0,1));
  if(demo&&!flying)return frame('idle',clock/(local||variant===3?idleDuration(variant):600),true);
  if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68){const p=(u-.31)/.37;return frame('air',local?neighborhoodAir(p,duration,variant):p)}return frame('fall',(u-.68)/.32)}
@@ -100,9 +100,9 @@ function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1
 }
 // Foot-anchored deformation stays inside the existing sprite rectangle, without changing physics.
 function neighborhoodMotion({variant,flying,u,age,clock,last,combo,ready=0,quiet=false}){
- if(quiet||(variant!==4&&variant!==5))return {sx:1,sy:1};
- const boss=variant===4,p=clamp(u,0,1),wave=x=>Math.sin(Math.PI*clamp(x,0,1));
- const pulse=(clock/(boss?1050:780))*Math.PI*2;
+ if(quiet||variant<4)return {sx:1,sy:1};
+ const boss=[4,6,7,9,11].includes(variant),p=clamp(u,0,1),wave=x=>Math.sin(Math.PI*clamp(x,0,1));
+ const pulse=(clock/idleDuration(variant))*Math.PI*2;
  let sx=1,sy=1;
  if(ready>0){const k=1-clamp(ready/READY_SECONDS,0,1);sy=1-(boss?.20:.15)*k}
  else if(flying){if(p<.31){const k=wave(p/.31);sx=1-(boss?.10:.15)*k;sy=1-.04*k}
@@ -212,7 +212,7 @@ function claimChallenge(data,id){
 }
 function claimableCount(data){return CHALLENGES.filter(c=>!(data.claimedChallenges&c.bit)&&challengeProgress(data,c)>=c.target).length}
 function collectionEntry(mask,o){return {known:Boolean(mask&o.bit),name:mask&o.bit?o.name:'미발견',tier:o.tier,min:o.min,max:o.max,cell:o.cell}}
-function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-rooftop-retro-v082.png'),load('home-yongpal-v082.png'),load('sky-objects-v083.png'),load('anim-fangirl-v097.png'),load('anim-boss-v098.png'),load('anim-student-v098.png')]).then(([red,blue,guest,roof,sky,clouds,room,hero,objects,fangirl,boss,student])=>{for(const a of [red,blue,guest,fangirl,boss,student])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest,fangirl,boss,student];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==360||room.naturalHeight!==640||hero.naturalWidth!==256||hero.naturalHeight!==129)throw Error('home asset size');if(objects.naturalWidth!==576||objects.naturalHeight!==576)throw Error('sky object atlas size');art.objects=objects;art.homeRoof=room;art.homeHero=hero;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
+function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-rooftop-retro-v082.png'),load('home-yongpal-v082.png'),load('sky-objects-v083.png'),load('anim-fangirl-v097.png'),load('anim-boss-v098.png'),load('anim-student-v098.png'),load('anim-yogurt-v120.png'),load('anim-chicken-v120.png'),load('anim-courier-v120.png'),load('anim-gym-v120.png'),load('anim-pc-v120.png'),load('anim-reserve-v120.png')]).then(([red,blue,guest,roof,sky,clouds,room,hero,objects,fangirl,boss,student,...neighborhood])=>{for(const a of [red,blue,guest,fangirl,boss,student,...neighborhood])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest,fangirl,boss,student,...neighborhood];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==360||room.naturalHeight!==640||hero.naturalWidth!==256||hero.naturalHeight!==129)throw Error('home asset size');if(objects.naturalWidth!==576||objects.naturalHeight!==576)throw Error('sky object atlas size');art.objects=objects;art.homeRoof=room;art.homeHero=hero;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
 function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true,body=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);if(body)q.scale(body.sx,body.sy);q.imageSmoothingEnabled=smooth;const skin=side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}

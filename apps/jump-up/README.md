@@ -78,3 +78,7 @@ PERFECT 100 × consecutive-perfect multiplier (1/2/3/4/5 at 0/5/10/20/30), GOOD 
 ## v0.11.0 — black-hole ending
 
 Replaces 150 km cap with a fictional arcade destination at 1 light-year, eight additional altitude zones, procedural world-anchored space landmarks, m/km/AU/light-year formatting, per-run actual-crossing score bonuses (24,000 total), and a 2.4-second absorption cinematic for both characters. A successful ascent to the endpoint triggers GAME CLEAR, not MISS; inputs no longer alter the run during absorption. Completed runs persist personal best score, clear count and fastest active play time, excluding pauses and cinematic. Existing roster, physics below the endpoint, coins, discovery indices and old save key retained. Local all-PERFECT simulation: 120 jumps, 474.684 seconds, 89,900 points. Full CI and device visual QA pending. No store release.
+
+## v0.12.0 — six more neighborhood characters
+
+Adds 요구르트 아줌마, 치킨집 사장님, 택배 기사, 헬스장 형, PC방 알바 and 예비군 아저씨. Six original procedurally drawn transparent PNG atlases, 48 distinct poses each; source in tools/neighborhood-v120.mjs. Twelve total characters, 132 ordered combinations, original 30 save indices unchanged. Scrollable four-column roster, distinct synthetic reaction cues, individual idle cadence and animated props. No changes to physics, scoring or black-hole clear. New artwork is a simplified 64px native pixel-art style, not an approved illustration-quality replacement. Full CI and visual device QA pending.

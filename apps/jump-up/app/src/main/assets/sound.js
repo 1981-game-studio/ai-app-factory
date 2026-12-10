@@ -17,7 +17,7 @@ const EFFECT_PATTERNS=Object.freeze({
  record:[[659,.09,0,'square'],[784,.09,.09,'triangle'],[988,.09,.18,'triangle'],[1319,.20,.27,'triangle']],
  claim:[[523,.07,0,'triangle'],[1047,.13,.08,'triangle']],
  finish:[[392,.12,0,'triangle'],[330,.12,.12,'triangle'],[262,.20,.24,'triangle']],
- voice0:[[260,.09,0,'triangle',390]],voice1:[[310,.10,0,'triangle',180]],voice2:[[160,.085,0,'triangle',230],[245,.10,.07,'triangle',145]],voice3:[[520,.075,0,'triangle',780],[784,.09,.07,'triangle',1047]],voice4:[[145,.11,0,'triangle',100],[210,.08,.08,'triangle',135]],voice5:[[410,.08,0,'triangle',325],[660,.07,.09,'triangle',530]]
+ voice0:[[260,.09,0,'triangle',390]],voice1:[[310,.10,0,'triangle',180]],voice2:[[160,.085,0,'triangle',230],[245,.10,.07,'triangle',145]],voice3:[[520,.075,0,'triangle',780],[784,.09,.07,'triangle',1047]],voice4:[[145,.11,0,'triangle',100],[210,.08,.08,'triangle',135]],voice5:[[410,.08,0,'triangle',325],[660,.07,.09,'triangle',530]],voice6:[[330,.09,0,'triangle',460],[520,.11,.1,'triangle',360]],voice7:[[185,.11,0,'triangle',255],[290,.08,.11,'triangle',170]],voice8:[[380,.055,0,'triangle',550],[480,.055,.06,'triangle',640]],voice9:[[105,.14,0,'triangle',190],[155,.11,.12,'triangle',80]],voice10:[[295,.075,0,'sine',420],[440,.065,.075,'triangle',350]],voice11:[[140,.14,0,'triangle',95],[175,.10,.13,'triangle',120]]
 });
 const midiHz=n=>440*2**((n-69)/12);
 function audioScene(state,ready,alt,visible,enabled){
