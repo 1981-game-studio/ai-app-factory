@@ -36,6 +36,13 @@ function rewardAmount(run,id,earned){return run&&run.pending===id&&id>0&&earned=
 function pixel(q,x,y,w,h,c){q.fillStyle=c;q.fillRect(Math.round(x),Math.round(y),w,h)}
 const art={atlas:[],roof:null,sky:null,clouds:null,homeRoof:null,homeHero:null,objects:null,ready:false};
 const CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,8],success:[38,6],fail:[44,4]});
+// Idol fan uses curated frame order: no cheering in idle, no disappearing lightstick in flight.
+const FANGIRL_FRAMES=Object.freeze(Object.fromEntries(Object.entries({
+ idle:[0,5,0,1,0,5],prep:[6,7,8,9],rise:[10,11,12,13,14,15],
+ air:[16,17,19,20,21,23,21,19],fall:[24,25,26,27,28,29],
+ land:[30,31,32,33,34,35,36,37],success:[38,39,40,39,38,37],fail:[44,45,46,47]
+}).map(([name,frames])=>[name,Object.freeze(frames)])));
+function idleDuration(variant){return variant===3?1600:650}
 const GUEST_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,6],success:[36,4],fail:[40,8]});
 // Preserve indices from every released roster; append only new pairings.
 const LEGACY_TEAMS=[[0,1],[2,1],[0,2],[1,0],[1,2],[2,0],[0,3],[3,0],[1,3],[3,1],[2,3],[3,2]];
@@ -65,8 +72,8 @@ function homeBackdropVisible(screen,previous){return screen==='home'||screen==='
 function teamIndex(pair){return Array.isArray(pair)?TEAMS.findIndex(t=>t[0]===pair[0]&&t[1]===pair[1]):-1}
 function chooseCharacter(pair,step,id){if(!Array.isArray(pair)||teamIndex(pair)<0||![0,1].includes(step)||!Number.isInteger(id)||id<0||id>=CHAR_NAMES.length)return pair;const next=pair.slice();if(id===next[1-step]){if(step===1)return pair;next[1]=next[0]}next[step]=id;return next}
 function judgmentFor(g,age){const quality=g.last,duration=quality==='perfect'?(g.superJump?1050:780):quality==='good'?520:quality==='miss'?540:0;return age>=0&&age<duration?{quality,label:quality.toUpperCase()+'!',combo:quality==='miss'?'':g.superJump?'SUPER JUMP! · × '+g.combo:'× '+g.combo}:null}
-function clipFrame(name,progress,loop=false,variant=0){const clips=variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);return first+Math.min(count-1,Math.floor(p*count))}
-function animationFrame({flying,demo,u,age,clock,last,combo,variant=0}){const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant);if(demo&&!flying)return frame('idle',clock/600,true);if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68)return frame('air',(u-.31)/.37);return frame('fall',(u-.68)/.32)}if(age>=0&&last==='miss'&&age<430)return frame('fail',age/430);if(age>=0&&age<480)return frame('land',age/480);if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940)return frame('success',(age-480)/460);if(u>.78)return frame('prep',(u-.78)/.22);return frame('idle',clock/650,true)}
+function clipFrame(name,progress,loop=false,variant=0){const clips=variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
+function animationFrame({flying,demo,u,age,clock,last,combo,variant=0}){const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant);if(demo&&!flying)return frame('idle',clock/(variant===3?idleDuration(variant):600),true);if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68)return frame('air',(u-.31)/.37);return frame('fall',(u-.68)/.32)}if(age>=0&&last==='miss'&&age<430)return frame('fail',age/430);if(age>=0&&age<480)return frame('land',age/480);if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940)return frame('success',(age-480)/460);if(u>.78)return frame('prep',(u-.78)/.22);return frame('idle',clock/idleDuration(variant),true)}
 // v0.8.3: optional, non-interactive, world-anchored background encounters.
 const SKY_OBJECTS=Object.freeze([
  {id:'helicopter',name:'헬리콥터',min:80,max:250,tier:'normal',sw:153,sh:88,width:92,depth:.86},
