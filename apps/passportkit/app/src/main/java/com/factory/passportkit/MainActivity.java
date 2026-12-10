@@ -133,7 +133,8 @@ public final class MainActivity extends Activity {
   menu.getMenu().add(0,1,0,R.string.pk_029).setEnabled(source!=null&&!exportBlocked());
   menu.getMenu().add(0,2,1,R.string.studio_references);
   menu.getMenu().add(0,3,2,R.string.pk_030);
-  if(banner!=null&&banner.privacyRequired())menu.getMenu().add(0,4,3,banner.privacyTitle());
+  menu.getMenu().add(0,5,3,R.string.privacy_policy);
+  if(banner!=null&&banner.privacyRequired())menu.getMenu().add(0,4,4,banner.privacyTitle());
   menu.setOnMenuItemClickListener(item->{
    switch(item.getItemId()){
     case 1: clear(); return true;
@@ -147,10 +148,19 @@ public final class MainActivity extends Activity {
       .setMessage(R.string.pk_031).setPositiveButton(android.R.string.ok,null).show();
      return true;
     case 4: if(banner!=null)banner.showPrivacy(); return true;
+    case 5: showPrivacyPolicy(); return true;
     default: return false;
    }
   });
   menu.show();
+ }
+
+ private void showPrivacyPolicy(){
+  final String policyUrl="https://sdchoi1981.github.io/passportkit/privacy.html";
+  try{ startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(policyUrl))); }
+  catch(android.content.ActivityNotFoundException | SecurityException e){
+   new android.app.AlertDialog.Builder(this).setTitle(R.string.privacy_policy).setMessage(policyUrl).setPositiveButton(android.R.string.ok,null).show();
+  }
  }
 
  private SeekBar slider(String s,int max,int value,boolean crop){label(s,15);SeekBar bar=new SeekBar(this);bar.setMax(max);bar.setProgress(value);bar.setContentDescription(s);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ui.accent));bar.setThumbTintList(android.content.res.ColorStateList.valueOf(ui.accent));content.addView(bar,new LinearLayout.LayoutParams(-1,dp(52)));bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
