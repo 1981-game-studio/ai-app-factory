@@ -8,3 +8,9 @@ Signed artifact verified by GitHub Actions run 47545610965, attempt 2: https://g
 4. Enable Google Play Developer API and app-scoped service account access before subsequent Fastlane uploads. See docs/PLAY-AUTOMATION-ONBOARDING.md when merged. Do not enable publishing before review and authorization.
 
 No Play upload or automatic production publication was performed. Fastlane requires at least one manual initial upload: https://docs.fastlane.tools/actions/supply/ .
+
+## 2026-12-10 first-release restart
+
+Owner reports developer identity verification complete and requests launch. Historical code 10 signed artifact expired December 7 (run artifact listing empty). Candidate code 11 (1.5.4) adds the in-app privacy link. Use the existing signing-passportkit key, not a new key. After merge and validation, run Sign Android AAB only on main with app=passportkit, passport-ads=true, owner-approved=true; retain signed bundle securely. Do not upload standard unsigned/offline AAB or .bannerpreview/.adtest APK. Key access is not independently verified here; workflow dispatch and first Play upload require authorized interaction.
+
+Submission: free app, Photography, Korean default, ads=yes, independent non-government photo utility. Existing bilingual metadata and actual screenshots with non-sensitive samples. Finalize public policy and verify SDK disclosures before data safety submission; do not reuse offline declaration. If personal account created after 2023-11-13, confirm applicable closed-test requirements in Console. No actual store upload performed.
