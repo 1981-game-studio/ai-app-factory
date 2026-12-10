@@ -59,3 +59,6 @@ Original synthesized 8-bit home/play/space melodies, separate music/effects pref
 
 ## v0.9.6 — idol fan character
 Fourth selectable character (아이돌 덕후): round glasses, purple fan outfit, pink scarf, photocard bag, heart lightstick. Six generated poses adapted into the existing 48-slot 192px animation layout with subtle squash/stretch/bob, not 48 individually drawn poses. Original three characters and saved team indices 0–5 preserved; six new ordered pairs appended. New character uses fixed original colors like Yongpal, new synthetic reaction cue, existing free character selection. Home protagonist and game physics unchanged. Visual preview inspected; actual browser/device QA and CI pending.
+
+## v0.9.7 — idol fan animation
+Replaces six reused poses with a 48-cell idol fan atlas: blinking and lightstick cheering, crouching, airborne fan gestures, landing recovery, celebration and surprise. All 48 cells differ; normalized to 192px cells with bottom anchors at 186–187px. Existing clips, physics, camera, other characters, saves and audio unchanged. Source integration is pending the exact PNG asset upload; CI and device QA required.
