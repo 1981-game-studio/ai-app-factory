@@ -227,3 +227,14 @@ for(const variant of [4,5]){
 for(const variant of [0,1,2,3])assert.deepEqual(v99.neighborhoodMotion({variant,flying:true,u:.5,age:0,clock:300}),{sx:1,sy:1});
 assert.match(ui,/neighborhoodMotion\(anim\)/);assert.match(ui,/duration:flightFor\(g\)/);
 console.log('PASS: neighborhood motion phases, long-air pose replay, grounded squash, original characters and reduced-motion path');
+
+// v0.10.0: independent score accounting, streak boundaries, migration and final miss.
+const v100=new Function(game+';return {makeGame,impact,scoreMultiplier,scoreAward,safeScore,tap,advance,flightFor}')();
+for(const [s,m] of [[0,1],[1,1],[4,1],[5,2],[9,2],[10,3],[19,3],[20,4],[29,4],[30,5],[100,5]])assert.equal(v100.scoreMultiplier(s),m);
+const scored=v100.makeGame();let total=0;for(let n=1;n<=35;n++){scored.elapsed=v100.flightFor(scored);assert.equal(v100.tap(scored),'perfect');const m=n>=30?5:n>=20?4:n>=10?3:n>=5?2:1;const earned=100*m+(n%5===0?500:0);total+=earned;assert.equal(scored.lastScore,earned);assert.equal(scored.score,total);assert.equal(scored.perfectCount,n);}
+v100.impact(scored,'good');total+=50;assert.equal(scored.score,total);assert.equal(scored.goodCount,1);assert.equal(scored.perfectStreak,0);v100.impact(scored,'perfect');total+=100;assert.equal(scored.score,total);assert.equal(scored.lastScore,100);for(let n=1;n<=3;n++){v100.impact(scored,'miss');assert.equal(scored.score,total);assert.equal(scored.lastScore,0);assert.equal(scored.missCount,n)}assert(scored.done);v100.impact(scored,'perfect');assert.equal(scored.score,total);assert.equal(scored.perfectCount,36);
+const auto=v100.makeGame();auto.elapsed=v100.flightFor(auto)+1;v100.advance(auto,.01);assert.equal(auto.missCount,1);assert.equal(auto.score,0);assert.equal(v100.makeGame().score,0);
+for(const n of [undefined,null,-1,1.1,NaN,Infinity,'200',Number.MAX_SAFE_INTEGER+1])assert.equal(v100.safeScore(n),0);assert.equal(v100.safeScore(100),100);
+for(const id of ['homeBestScore','runScore','runBestScore','scoreMultiplier','judgmentPoints','resultBestScore','resultHeight','resultCombo']){assert.equal(html.split('id="'+id+'"').length,2);assert(ui.includes("$('"+id+"')"))}
+assert.match(ui,/bestScore:safeScore\(saved.bestScore\)/);assert.match(ui,/data.bestScore=Math.max\(data.bestScore,g.score\)/);
+console.log('PASS: scoring, 5x streak thresholds, super bonuses, misses, migration, UI and reset');
