@@ -7,12 +7,16 @@ const SUPER_EVERY=5,SUPER_HEIGHT_MULTIPLIER=1.45;
 function milestoneMask(m){return MILESTONES.reduce((mask,v,i)=>m>=v?mask|(1<<i):mask,0)}
 function newMilestones(m,mask){return milestoneMask(m)&~mask&15}
 function milestoneLabel(mask){for(let i=MILESTONES.length-1;i>=0;i--)if(mask&(1<<i))return (MILESTONES[i]<1000?MILESTONES[i]+'m':MILESTONES[i]/1000+'km')+' 돌파!';return ''}
-function makeGame(){return {height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
+function scoreMultiplier(streak){return streak>=30?5:streak>=20?4:streak>=10?3:streak>=5?2:1}
+function scoreAward(quality,streak,superJump){return quality==='perfect'?100*scoreMultiplier(streak)+(superJump?500:0):quality==='good'?50:0}
+function safeScore(n){return Number.isSafeInteger(n)&&n>=0?n:0}
+function makeGame(){return {score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
 function flightFor(g){return Math.max(.96,flight(g.height)*(1-Math.min(.18,g.combo*.006)-(g.superJump?.09:0)))}
 function timing(g){return g.elapsed-flightFor(g)}
 function windowFor(g){return {perfect:Math.max(.06,.12-g.jumps*.001),good:Math.max(.16,.24-g.jumps*.0012)}}
 function impact(g,quality){
  if(g.done)return;g.impacts++;g.last=quality;g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
+ g.lastScore=scoreAward(quality,g.perfectStreak,g.superJump);g.score=Math.min(Number.MAX_SAFE_INTEGER,safeScore(g.score)+g.lastScore);if(quality==='perfect')g.perfectCount++;else if(quality==='good')g.goodCount++;else if(quality==='miss')g.missCount++;
  if(quality==='miss'){g.lives--;g.combo=0;g.height=Math.max(3,g.height*.72);g.flash='MISS';if(g.lives===0){g.done=true;return}}
  else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);const normal=g.height*(quality==='perfect'?1.24:1.09)+(quality==='perfect'?1.8:.65);g.height=Math.min(MAX_HEIGHT,normal*(g.superJump?SUPER_HEIGHT_MULTIPLIER:1));g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5;g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}
  g.best=Math.max(g.best,g.height);g.turn=1-g.turn;g.elapsed=0
