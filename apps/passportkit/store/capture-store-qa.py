@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Capture real PassportKit Store QA screens on a disposable Android emulator."""
+import argparse
 import io
 import re
 import subprocess
@@ -10,8 +11,17 @@ from PIL import Image, ImageDraw
 
 PACKAGE = "com.factory.passportkit.storeqa"
 ACTIVITY = PACKAGE + "/com.factory.passportkit.MainActivity"
-OUT = Path("store-screenshots")
-OUT.mkdir(exist_ok=True)
+PROFILES = {
+    "phone": (1080, 1920, 360),
+    "tablet-7": (1080, 1920, 280),
+    "tablet-10": (1440, 2560, 280),
+}
+parser = argparse.ArgumentParser()
+parser.add_argument("--profile", choices=PROFILES, default="phone")
+profile = parser.parse_args().profile
+WIDTH, HEIGHT, DENSITY = PROFILES[profile]
+OUT = Path("store-screenshots") / profile
+OUT.mkdir(parents=True, exist_ok=True)
 
 def adb(*args, data=None, check=True):
     return subprocess.run(["adb", *args], input=data, stdout=subprocess.PIPE,
@@ -47,7 +57,7 @@ def shot(name, expect):
     find(expect)
     time.sleep(.6)
     im=Image.open(io.BytesIO(adb("exec-out","screencap","-p"))).convert("RGB")
-    assert im.size == (1080,1920), im.size
+    assert im.size == (WIDTH, HEIGHT), im.size
     assert len(im.getcolors(2) or []) != 1, "Blank screen"
     im.save(OUT / (name+".png"), optimize=True)
     print("Captured",name,im.size,flush=True)
@@ -75,8 +85,11 @@ d.text((18,18),"ILLUSTRATION / SAMPLE",fill="#64748b")
 fixture=io.BytesIO()
 im.save(fixture,format="JPEG",quality=95)
 
-adb("shell","wm","size","1080x1920")
-adb("shell","wm","density","360")
+adb("shell","wm","size",f"{WIDTH}x{HEIGHT}")
+adb("shell","wm","density",str(DENSITY))
+# Verify actual device configuration, rather than resizing a phone PNG.
+print("Profile", profile, adb("shell","wm","size").decode().strip(),
+      adb("shell","wm","density").decode().strip(), flush=True)
 adb("shell","settings","put","global","window_animation_scale","0")
 adb("shell","settings","put","global","transition_animation_scale","0")
 adb("shell","settings","put","global","animator_duration_scale","0")
@@ -96,4 +109,5 @@ tap("머리 길이 안내선")
 shot("04-head-guides","2. 머리 길이 직접 확인")
 tap("3 · 저장")
 shot("05-export","3. 파일 저장")
+assert len(list(OUT.glob("*.png"))) == 5
 print("Five real app screens captured; the example is an illustration, not a photo acceptance test.",flush=True)
