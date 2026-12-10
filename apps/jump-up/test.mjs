@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
@@ -197,5 +198,7 @@ const frames96=[];for(const [name,[first,count]] of Object.entries(v96.CLIPS))fo
 assert.equal(v96.animationFrame({flying:false,demo:false,u:.1,age:20,clock:20,last:'miss',combo:0,variant:3}),44);
 assert.equal(v96.animationFrame({flying:true,demo:false,u:.4,age:200,clock:200,last:'perfect',combo:5,variant:3}),17);
 let atlas96=null;v96.art.ready=true;v96.art.atlas=[0,1,2,3];const q96={save(){},restore(){},translate(){},scale(){},drawImage(a){atlas96=a}};v96.sprite(q96,50,100,1,undefined,'stand',true,3,20);assert.equal(atlas96,3);v96.art.ready=false;
-assert.match(html,/id="pick3"/);assert.match(html,/id="face3"/);assert.match(ui,/i<CHAR_NAMES.length/);assert.match(game,/anim-fangirl-v096.png/);assert.match(sound,/voice3:/);
-const fan96=readFileSync(new URL('./app/src/main/assets/anim-fangirl-v096.png',import.meta.url));assert.equal(fan96.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(fan96.readUInt32BE(16),1536);assert.equal(fan96.readUInt32BE(20),1152);console.log('PASS: fourth character, twelve ordered teams, legacy indices preserved, 48 animation slots, fourth character audio');
+assert.match(html,/id="pick3"/);assert.match(html,/id="face3"/);assert.match(ui,/i<CHAR_NAMES.length/);assert.match(game,/anim-fangirl-v097.png/);assert.match(sound,/voice3:/);
+const fan96=readFileSync(new URL('./app/src/main/assets/anim-fangirl-v097.png',import.meta.url));assert.equal(fan96.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(fan96.readUInt32BE(16),1536);assert.equal(fan96.readUInt32BE(20),1152);console.log('PASS: fourth character, twelve ordered teams, legacy indices preserved, 48 animation slots, fourth character audio');
+
+assert.equal(createHash('sha256').update(fan96).digest('hex'),'678e0818117bfed3318a5c5746499d96f4c4e935ff14c5c6c4526151ee81edeb','Approved v0.9.7 animation PNG must be present and unmodified');
