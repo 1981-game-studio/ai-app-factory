@@ -62,3 +62,7 @@ Fourth selectable character (아이돌 덕후): round glasses, purple fan outfit
 
 ## v0.9.7 — idol fan animation
 Replaces six reused poses with a 48-cell idol fan atlas: blinking and lightstick cheering, crouching, airborne fan gestures, landing recovery, celebration and surprise. All 48 cells differ; normalized to 192px cells with bottom anchors at 186–187px. Existing clips, physics, camera, other characters, saves and audio unchanged. Source integration is pending the exact PNG asset upload; CI and device QA required.
+
+## v0.9.8 — neighborhood characters
+
+Adds 김부장 and 수능 여고생 with two independent 1536×1152 transparent 48-cell atlases. Six selectable characters and 30 ordered teams, legacy team indices 0–11 unchanged. Three-column roster and individual synthetic reaction cues. Existing saves, physics, costumes and 150km cap retained. Local repackaged debug APK and source checks available; normal repository CI and device verification pending. Do not merge without both original PNGs and passing CI.
