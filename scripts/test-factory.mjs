@@ -26,7 +26,7 @@ test('Factory CLI scaffolds, validates, tests, builds and selects apps', t => {
 
   const read = path => readFileSync(join(sandbox, path), 'utf8');
   const write = (path, contents) => writeFileSync(join(sandbox, path), contents);
-  // This synthetic scaffold fixture copies UnitKit only. The merge gate separately tests every real registry entry.
+  // This synthetic scaffold fixture copies UnitKit only. The merge gate separately tests affected real registry entries.
   const fixtureRegistry = JSON.parse(read('apps/registry.json'));
   fixtureRegistry.apps = fixtureRegistry.apps.filter(app => app.appId === 'unitkit');
   assert.equal(fixtureRegistry.apps.length, 1);
@@ -139,6 +139,31 @@ test('Factory CLI scaffolds, validates, tests, builds and selects apps', t => {
   git('commit', '--quiet', '-m', 'Change shared core');
   assert.deepEqual(matrixIds('--base', webOnly), ['smoke-android', 'smoke-web']);
   assert.deepEqual(matrixIds('--base', webOnly, '--app', 'unitkit'), []);
+
+  // Isolated app and registry-only changes must not fan out to other apps.
+  const coreOnly = git('rev-parse', 'HEAD');
+  appendFileSync(join(sandbox, 'apps/smoke-web/src/index.html'), '\n<!-- change -->\n');
+  git('add', 'apps/smoke-web/src/index.html');
+  git('commit', '--quiet', '-m', 'Change only web app');
+  assert.deepEqual(matrixIds('--base', coreOnly), ['smoke-web']);
+  assert.deepEqual(matrixIds('--base', coreOnly, '--platform', 'android', '--test-ads'), []);
+  const beforeRegistry = git('rev-parse', 'HEAD');
+  const adRegistry = JSON.parse(read(registryPath));
+  for (const entry of adRegistry.apps) delete entry.monetization.testBannerPrepared;
+  adRegistry.apps.find(entry => entry.appId === 'smoke-android').monetization.testBannerPrepared = true;
+  write(registryPath, JSON.stringify(adRegistry));
+  git('add', registryPath);
+  git('commit', '--quiet', '-m', 'Prepare test ads for one app');
+  assert.deepEqual(matrixIds('--test-ads'), ['smoke-android']);
+  assert.deepEqual(matrixIds('--base', beforeRegistry, '--test-ads'), ['smoke-android']);
+  assert.deepEqual(matrixIds('--app', 'unitkit', '--test-ads'), []);
+  const beforeGate = git('rev-parse', 'HEAD');
+  mkdirSync(join(sandbox, '.github/workflows'), { recursive: true });
+  write('.github/workflows/factory-merge-gate.yml', '# fixture\n');
+  git('add', '.github/workflows/factory-merge-gate.yml');
+  git('commit', '--quiet', '-m', 'Change required CI');
+  assert.deepEqual(matrixIds('--base', beforeGate), ['smoke-android', 'smoke-web', 'unitkit']);
+  assert.deepEqual(matrixIds('--base', '0'.repeat(40)), ['smoke-android', 'smoke-web', 'unitkit']);
 });
 
 // Signing fixture uses a disposable key only; no production credentials.

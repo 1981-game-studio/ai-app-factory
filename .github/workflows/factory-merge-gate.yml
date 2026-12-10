@@ -16,17 +16,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Validate registry
         run: node scripts/validate-apps.mjs
-      - name: Test factory and all registered apps
+      - name: Test factory and affected registered apps
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
           node --test packages/test.mjs scripts/test-factory.mjs dashboard/build.test.mjs
-          node scripts/validate-apps.mjs --matrix > "$RUNNER_TEMP/factory-apps.json"
+          # Missing history or manual dispatch intentionally falls back to all apps.
+          args=(--matrix)
+          if [[ "$EVENT" == pull_request && -n "$PR_BASE" ]] && git cat-file -e "$PR_BASE^{commit}"; then
+            args+=(--base "$(git merge-base "$PR_BASE" HEAD)")
+          fi
+          node scripts/validate-apps.mjs "${args[@]}" > "$RUNNER_TEMP/factory-apps.json"
+          jq -r '"Selected apps: " + ([.include[].appId] | join(", "))' "$RUNNER_TEMP/factory-apps.json"
           while IFS= read -r app; do
             node scripts/test-app.mjs "$app"
           done < <(jq -r '.include[].appId' "$RUNNER_TEMP/factory-apps.json")
@@ -50,7 +60,7 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: 'false'
-      - name: Build all registered apps
+      - name: Build and verify affected registered apps
         run: |
           set -euo pipefail
           while IFS= read -r app; do

@@ -2,32 +2,29 @@ name: Build test ads APKs
 on:
   pull_request:
     branches: [main]
-    paths: ['apps/**', 'packages/ads/**', '.github/workflows/build-test-ads.yml']
+    paths: ['apps/**', 'packages/**', 'scripts/**', 'templates/**', '.github/workflows/build-test-ads.yml', '.github/workflows/validate-apps.yml']
   push:
     branches: [main]
-    paths: ['apps/**', 'packages/ads/**', '.github/workflows/build-test-ads.yml']
+    paths: ['apps/**', 'packages/**', 'scripts/**', 'templates/**', '.github/workflows/build-test-ads.yml', '.github/workflows/validate-apps.yml']
   workflow_dispatch:
+    inputs:
+      app:
+        description: Android app ID or all
+        default: all
+        type: string
 permissions:
   contents: read
 jobs:
   select:
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.select.outputs.matrix }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - id: select
-        run: |
-          set -euo pipefail
-          echo "matrix=$(node scripts/validate-apps.mjs --matrix --platform android | jq -c --slurpfile registry apps/registry.json '.include |= map(select(.appId as $id | any($registry[0].apps[]; .appId == $id and .monetization.testBannerPrepared == true)))')" >> "$GITHUB_OUTPUT"
+    uses: ./.github/workflows/validate-apps.yml
+    with:
+      platform: android
+      app: ${{ inputs.app || 'all' }}
+      test-ads: true
   build:
     name: ${{ matrix.appName }} test ads
     needs: select
+    if: needs.select.outputs.has-apps == 'true'
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.select.outputs.matrix) }}

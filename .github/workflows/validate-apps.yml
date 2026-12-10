@@ -10,6 +10,10 @@ on:
         description: Registered app ID or all
         type: string
         default: all
+      test-ads:
+        description: Select only Android apps with an isolated test banner
+        type: boolean
+        default: false
     outputs:
       matrix:
         description: Validated application matrix
@@ -42,9 +46,10 @@ permissions:
   contents: read
 jobs:
   registry:
-    # A same-repository Codex push already validates each synchronized head.
+    # A same-repository Codex push already validates normal synchronized heads.
+    # Test-ad workflows only run on main pushes, so keep their PR selection active.
     if: >-
-      ${{ github.event_name != 'pull_request' || github.event.action != 'synchronize' ||
+      ${{ inputs.test-ads || github.event_name != 'pull_request' || github.event.action != 'synchronize' ||
       github.event.pull_request.head.repo.full_name != github.repository ||
       !startsWith(github.event.pull_request.head.ref, 'codex/') }}
     runs-on: ubuntu-latest
@@ -68,6 +73,7 @@ jobs:
         env:
           PLATFORM: ${{ inputs.platform }}
           APP: ${{ inputs.app }}
+          TEST_ADS: ${{ inputs.test-ads }}
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
@@ -77,9 +83,12 @@ jobs:
           if [[ -n "$PLATFORM" ]]; then
             args+=(--platform "$PLATFORM")
           fi
+          if [[ "$TEST_ADS" == true ]]; then args+=(--test-ads); fi
           base=
           if [[ "$EVENT" == "pull_request" ]]; then
-            base="$(git merge-base "$PR_BASE" HEAD)"
+            if [[ -n "$PR_BASE" ]] && git cat-file -e "$PR_BASE^{commit}"; then
+              base="$(git merge-base "$PR_BASE" HEAD)"
+            fi
           elif [[ "$EVENT" == "push" && -n "$BEFORE" ]] && git cat-file -e "$BEFORE^{commit}"; then
             base="$BEFORE"
           fi
