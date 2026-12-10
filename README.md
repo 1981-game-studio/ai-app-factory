@@ -23,7 +23,7 @@ node scripts/test-app.mjs unitkit
 node scripts/build-app.mjs unitkit
 ```
 
-APK와 서명되지 않은 AAB는 각각 `apps/unitkit/app/build/outputs/apk/debug/app-debug.apk`, `apps/unitkit/app/build/outputs/bundle/release/app-release.aab`에 생성됩니다. 로컬 및 PR 검증에는 디버그 APK를 사용합니다. main의 push/수동 Android 빌드는 등록된 고정 키로 서명한 비디버그 설치용 `signed-APK`를 제공합니다. 기존 임시 Debug 서명 앱과는 업데이트 호환되지 않으며, 최초 1회 데이터 백업 및 재설치가 필요할 수 있습니다. 이후 동일 키와 패키지명, 증가하는 versionCode를 유지하면 업데이트할 수 있습니다. 키는 `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD` (기존 `ANDROID_KEYSTORE_PASSWORD`도 지원), `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` Secrets에서 복원하며, 값이 없으면 main 설치용 빌드는 실패합니다. PR 빌드에는 키를 전달하지 않습니다. Google Play 배포 및 AAB 서명은 기존 별도 승인 절차를 유지합니다. Play App Signing 키로 설치한 앱과는 호환을 보장하지 않습니다. SnakeKit 및 광고 테스트 전용 워크플로는 별도 관리 대상입니다.
+APK와 서명되지 않은 AAB는 각각 `apps/unitkit/app/build/outputs/apk/debug/app-debug.apk`, `apps/unitkit/app/build/outputs/bundle/release/app-release.aab`에 생성됩니다. 로컬 및 PR 검증에는 디버그 APK를 사용합니다. main의 일반 빌드는 비밀정보 없이 검증합니다. 고정 키 설치용 `signed-APK`는 Build Android apps 워크플로에서 main, 단일 앱 ID, `sign-apk: true`를 선택하여 명시적으로 승인합니다. 서명은 별도 `signing-APP_ID` 보호 환경에서 실행하며, 해당 앱의 기존 키만 사용합니다. 공개 저장소 산출물은 1일 후 만료됩니다. 기존 임시 Debug 서명 앱과는 업데이트 호환되지 않으며, 최초 1회 데이터 백업 및 재설치가 필요할 수 있습니다. 이후 동일 키와 패키지명, 증가하는 versionCode를 유지하면 업데이트할 수 있습니다. 키는 `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD` (기존 `ANDROID_KEYSTORE_PASSWORD`도 지원), `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` 환경 Secrets에서 복원하며, 값이 없으면 요청한 설치용 서명 단계만 실패합니다. 저장소 전체 Secrets를 새로 만들지 않습니다. PR 빌드에는 키를 전달하지 않습니다. Google Play 배포 및 AAB 서명은 기존 별도 승인 절차를 유지합니다. Play App Signing 키로 설치한 앱과는 호환을 보장하지 않습니다. SnakeKit 및 광고 테스트 전용 워크플로는 별도 관리 대상입니다.
 
 ## 새 앱 추가
 
