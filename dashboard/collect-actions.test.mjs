@@ -15,3 +15,8 @@ test('records failed builds without inventing artifacts',()=>{
  const [row]=extractRuns(apps,run,[{name:'UnitKit Android',status:'completed',conclusion:'failure'}],[],'android');
  assert.equal(row.build,'failure');assert.deepEqual(row.artifacts,{});
 });
+
+test('prefers persistent signed APK to legacy debug APK',()=>{
+ const rows=extractRuns(apps,run,[{name:'UnitKit Android',status:'completed',conclusion:'success'}],[{name:'unitkit-UnitKit-1.1-debug-APK',id:10,expired:false},{name:'unitkit-UnitKit-1.1-signed-APK',id:12,expired:false}], 'android');
+ assert.deepEqual(rows[0].artifacts,{apk:12});
+});

@@ -1,9 +1,10 @@
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { git, readRegistry } from './registry.mjs';
+import { git, readRegistry, packageNames } from './registry.mjs';
 
 const { values } = parseArgs({
   options: {
     matrix: { type: 'boolean' },
+    'test-ads': { type: 'boolean' },
     platform: { type: 'string' },
     app: { type: 'string' },
     base: { type: 'string' }
@@ -37,15 +38,19 @@ const affected = app => !changed || changed.some(file => {
   if (file === 'apps/registry.json') return !isDeepStrictEqual(previous.get(app.appId), app);
   if (file === '.github/workflows/build-android.yml') return app.platform === 'android';
   if (file === '.github/workflows/build-web.yml') return app.platform === 'web';
+  if (file === '.github/workflows/build-test-ads.yml') return app.platform === 'android';
+  if (file === '.github/workflows/factory-merge-gate.yml') return true;
+  if (file.startsWith('packages/') && !packageNames.includes(file.split('/')[1])) return true;
   return file.startsWith(`${app.buildConfiguration.path}/`) ||
-    file.startsWith('scripts/') ||
+    file.startsWith('scripts/') || file.startsWith('templates/') ||
     file === '.github/workflows/test-apps.yml' ||
     file === '.github/workflows/validate-apps.yml' ||
     app.buildConfiguration.sharedPackages.some(name => file.startsWith(`packages/${name}/`));
 });
 
 const selected = apps.filter(app => (!values.platform || app.platform === values.platform) &&
-  (!values.app || values.app === 'all' || app.appId === values.app) && affected(app));
+  (!values.app || values.app === 'all' || app.appId === values.app) &&
+  (!values['test-ads'] || (app.platform === 'android' && app.monetization.testBannerPrepared === true)) && affected(app));
 if (values.matrix) {
   console.log(JSON.stringify({ include: selected.map(({ appId, appName, versionName, versionCode, platform, buildConfiguration }) =>
     ({ appId, appName, versionName, versionCode, platform, path: buildConfiguration.path })) }));
