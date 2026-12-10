@@ -38,7 +38,7 @@ const guestPng=readFileSync(new URL('./app/src/main/assets/anim-guest-v071.png',
 const hud=html.slice(html.indexOf('id="hud"'),html.indexOf('id="result"'));assert(hud.indexOf('id="height"')<hud.indexOf('id="world"'));assert(hud.indexOf('id="world"')<hud.indexOf('id="altitude"'));assert(hud.indexOf('id="altitude"')<hud.indexOf('id="flash"'));assert.match(html,/\.hud \.flash\{position:absolute/);assert.match(html,/\.hud \.judgmentAnchor\{position:absolute;top:100%/);assert.match(html,/\.hud \.bottom\{margin-top:auto\}/);assert.match(ui,/flash\.dataset\.quality/);console.log('PASS: independent judgment overlay, original upper HUD order, bottom controls anchored');
 
 const sel=new Function(game+';return {teamFor,teamIndex,TEAMS,CHAR_NAMES,chooseCharacter,judgmentFor}')();
-assert.equal(sel.TEAMS.length,12);assert.equal(sel.CHAR_NAMES.length,4);
+assert.equal(sel.TEAMS.length,30);assert.equal(sel.CHAR_NAMES.length,6);
 for(let i=0;i<sel.TEAMS.length;i++){const pair=sel.teamFor(i);assert.equal(sel.teamIndex(pair),i);for(let step=0;step<2;step++)for(let id=0;id<sel.CHAR_NAMES.length;id++){const next=sel.chooseCharacter(pair,step,id);assert(next[0]!==next[1]);assert(sel.teamIndex(next)>=0);if(step===1&&id===pair[0])assert.equal(next,pair);else assert.equal(next[step],id)}}
 assert.deepEqual(sel.chooseCharacter([0,1],0,1),[1,0]);assert.equal(sel.teamIndex([2,2]),-1);
 for(const [last,duration] of [['perfect',780],['good',520],['miss',540]]){assert.equal(sel.judgmentFor({last,combo:12},0).quality,last);assert(sel.judgmentFor({last,combo:12},duration-1));assert.equal(sel.judgmentFor({last,combo:12},duration),null);assert.equal(sel.judgmentFor({last,combo:12},-1),null)}
@@ -192,7 +192,7 @@ console.log('PASS: original offline audio patterns, scene transitions, separate 
 const v96=new Function(game+';return {TEAMS,teamFor,teamIndex,initialTeam,CHAR_NAMES,clipFrame,CLIPS,animationFrame,art,sprite}')();
 assert.equal(v96.CHAR_NAMES[3],'아이돌 덕후');
 assert.deepEqual(v96.TEAMS.slice(0,6),[[0,1],[2,1],[0,2],[1,0],[1,2],[2,0]]);
-assert.equal(new Set(v96.TEAMS.map(t=>t.join(','))).size,12);
+assert.equal(new Set(v96.TEAMS.map(t=>t.join(','))).size,30);
 for(let i=0;i<12;i++){assert.equal(v96.initialTeam(i),i);assert.equal(v96.teamIndex(v96.teamFor(i)),i)}
 const frames96=[];for(const [name,[first,count]] of Object.entries(v96.CLIPS))for(let i=0;i<count;i++){const frame=v96.clipFrame(name,(i+.5)/count,false,3);assert.equal(frame,first+i);frames96.push(frame)}assert.equal(new Set(frames96).size,48);
 assert.equal(v96.animationFrame({flying:false,demo:false,u:.1,age:20,clock:20,last:'miss',combo:0,variant:3}),44);
@@ -202,3 +202,10 @@ assert.match(html,/id="pick3"/);assert.match(html,/id="face3"/);assert.match(ui,
 const fan96=readFileSync(new URL('./app/src/main/assets/anim-fangirl-v097.png',import.meta.url));assert.equal(fan96.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(fan96.readUInt32BE(16),1536);assert.equal(fan96.readUInt32BE(20),1152);console.log('PASS: fourth character, twelve ordered teams, legacy indices preserved, 48 animation slots, fourth character audio');
 
 assert.equal(createHash('sha256').update(fan96).digest('hex'),'678e0818117bfed3318a5c5746499d96f4c4e935ff14c5c6c4526151ee81edeb','Approved v0.9.7 animation PNG must be present and unmodified');
+
+// v0.9.8: two independently generated atlases, append-only save indices.
+assert.deepEqual(v96.TEAMS.slice(0,12),[[0,1],[2,1],[0,2],[1,0],[1,2],[2,0],[0,3],[3,0],[1,3],[3,1],[2,3],[3,2]]);
+for(let i=0;i<30;i++){assert.equal(v96.initialTeam(i),i);assert.equal(v96.teamIndex(v96.teamFor(i)),i)}
+for(const [id,name,file,digest] of [[4,'김부장','anim-boss-v098.png','c041356dab11e6a1c5f7810fe4da62f89a41b75c1e7781846f621113e9631b0d'],[5,'수능 여고생','anim-student-v098.png','ed8e315ce7934d45ebf82932be192cd3c65cc2a2dea2d7f65c1fb50f7de1639f']]){
+ assert.equal(v96.CHAR_NAMES[id],name);assert(html.includes('id="pick'+id+'"'));assert(html.includes('id="face'+id+'"'));assert(sound.includes('voice'+id+':'));assert(game.includes(file));const png=readFileSync(new URL('./app/src/main/assets/'+file,import.meta.url));assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),1536);assert.equal(png.readUInt32BE(20),1152);assert.equal(createHash('sha256').update(png).digest('hex'),digest);v96.art.ready=true;v96.art.atlas=[0,1,2,3,4,5];v96.sprite(q96,50,100,1,undefined,'stand',false,id,20);assert.equal(atlas96,id);v96.art.ready=false;}
+console.log('PASS: six characters, 30 ordered teams, previous 12 team IDs, two approved 48-cell atlases and reaction cues');
