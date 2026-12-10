@@ -46,9 +46,10 @@ permissions:
   contents: read
 jobs:
   registry:
-    # A same-repository Codex push already validates each synchronized head.
+    # A same-repository Codex push already validates normal synchronized heads.
+    # Test-ad workflows only run on main pushes, so keep their PR selection active.
     if: >-
-      ${{ github.event_name != 'pull_request' || github.event.action != 'synchronize' ||
+      ${{ inputs.test-ads || github.event_name != 'pull_request' || github.event.action != 'synchronize' ||
       github.event.pull_request.head.repo.full_name != github.repository ||
       !startsWith(github.event.pull_request.head.ref, 'codex/') }}
     runs-on: ubuntu-latest
