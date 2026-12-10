@@ -74,3 +74,7 @@ Kim boss and student reuse the approved v0.9.8 atlases with distinct idle tempo,
 ## v0.10.0 — scoring and feedback
 
 PERFECT 100 × consecutive-perfect multiplier (1/2/3/4/5 at 0/5/10/20/30), GOOD 50, MISS 0; every fifth consecutive PERFECT adds a flat 500 super-jump bonus. GOOD/MISS reset the streak, not accumulated score. Home, play HUD, judgment and results display score; best completed-run score persists in the existing save key (old saves default to zero). Additional PERFECT particles, reduced-motion particle suppression. Physics, heights, rewards and original assets unchanged. Full CI and real-device layout/visual QA required before merge.
+
+## v0.11.0 — black-hole ending
+
+Replaces 150 km cap with a fictional arcade destination at 1 light-year, eight additional altitude zones, procedural world-anchored space landmarks, m/km/AU/light-year formatting, per-run actual-crossing score bonuses (24,000 total), and a 2.4-second absorption cinematic for both characters. A successful ascent to the endpoint triggers GAME CLEAR, not MISS; inputs no longer alter the run during absorption. Completed runs persist personal best score, clear count and fastest active play time, excluding pauses and cinematic. Existing roster, physics below the endpoint, coins, discovery indices and old save key retained. Local all-PERFECT simulation: 120 jumps, 474.684 seconds, 89,900 points. Full CI and device visual QA pending. No store release.
