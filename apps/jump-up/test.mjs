@@ -215,3 +215,15 @@ for(let i=0;i<30;i++){assert.equal(v96.initialTeam(i),i);assert.equal(v96.teamIn
 for(const [id,name,file,digest] of [[4,'김부장','anim-boss-v098.png','c041356dab11e6a1c5f7810fe4da62f89a41b75c1e7781846f621113e9631b0d'],[5,'수능 여고생','anim-student-v098.png','ed8e315ce7934d45ebf82932be192cd3c65cc2a2dea2d7f65c1fb50f7de1639f']]){
  assert.equal(v96.CHAR_NAMES[id],name);assert(html.includes('id="pick'+id+'"'));assert(html.includes('id="face'+id+'"'));assert(sound.includes('voice'+id+':'));assert(game.includes(file));const png=readFileSync(new URL('./app/src/main/assets/'+file,import.meta.url));assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),1536);assert.equal(png.readUInt32BE(20),1152);assert.equal(createHash('sha256').update(png).digest('hex'),digest);v96.art.ready=true;v96.art.atlas=[0,1,2,3,4,5];v96.sprite(q96,50,100,1,undefined,'stand',false,id,20);assert.equal(atlas96,id);v96.art.ready=false;}
 console.log('PASS: six characters, 30 ordered teams, previous 12 team IDs, two approved 48-cell atlases and reaction cues');
+
+// v0.9.9: character-specific motion, long flight clips and stable foot bounds.
+const v99=new Function(game+';return {animationFrame,neighborhoodMotion,neighborhoodAir,art,sprite}')();
+for(const variant of [4,5]){
+ for(const duration of [1.32,2.4,4,5.6]){const ids=new Set();for(let j=0;j<=1000;j++){const u=j/1000,anim={variant,flying:true,u,age:600,clock:u*duration*1000,last:'perfect',combo:5,duration};const id=v99.animationFrame(anim),body=v99.neighborhoodMotion(anim);assert(id>=10&&id<=29);ids.add(id);assert(body.sx>=.76&&body.sx<=1&&body.sy>=.76&&body.sy<=1);assert.deepEqual(v99.neighborhoodMotion({...anim,quiet:true}),{sx:1,sy:1});}assert.equal(ids.size,20);}
+ assert.equal(v99.neighborhoodAir(0,5.6,variant),0);assert.equal(v99.neighborhoodAir(1,5.6,variant),1);assert(v99.neighborhoodAir(.35,5.6,variant)!==.35);
+ const idle={variant,flying:false,u:0,age:-1,clock:0,last:'',combo:0};assert.equal(v99.animationFrame({...idle,ready:.8}),6);assert.equal(v99.animationFrame({...idle,ready:.001}),9);assert(v99.neighborhoodMotion({...idle,ready:.01}).sy<.9);assert(v99.neighborhoodMotion({...idle,last:'miss',age:0}).sy<.8);assert(v99.neighborhoodMotion({...idle,clock:200}).sy!==v99.neighborhoodMotion(idle).sy);
+ for(const last of ['good','perfect','miss'])for(let age=0;age<=1000;age+=5){const body=v99.neighborhoodMotion({...idle,last,age,combo:5,u:.95,clock:age});assert(body.sx>=.76&&body.sx<=1&&body.sy>=.76&&body.sy<=1);}
+}
+for(const variant of [0,1,2,3])assert.deepEqual(v99.neighborhoodMotion({variant,flying:true,u:.5,age:0,clock:300}),{sx:1,sy:1});
+assert.match(ui,/neighborhoodMotion\(anim\)/);assert.match(ui,/duration:flightFor\(g\)/);
+console.log('PASS: neighborhood motion phases, long-air pose replay, grounded squash, original characters and reduced-motion path');
