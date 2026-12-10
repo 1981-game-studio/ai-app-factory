@@ -54,3 +54,7 @@ A local debug APK is for testing. An unsigned release AAB requires authorized si
 ## Historical UnitKit baseline
 
 [Run 45940014820](https://github.com/sdchoi1981/ai-app-factory/actions/runs/45940014820) verified 94 conversions, Android lint and builds, APK signature verification, and artifact upload before the monorepo migration. Validate current changes on their own commit and look up their corresponding Actions artifacts.
+
+## Changed-app CI policy
+
+Automatic PR and push builds use the registry's changed-path selector: app directories and individual registry entries select their own app; declared shared packages select their consumers; shared scripts, templates and required-check workflow changes select all applicable apps. Build Android/web and test-ad workflow changes select the relevant platform. The always-present `Factory required checks` job still validates the whole registry and runs the factory test suite, then runs all existing app tests, builds, APK verification and AAB existence checks for the selected apps. Missing base history and manual runs conservatively select all applicable apps. A manual `app` selection still targets one registered app; test-ad selection additionally requires `testBannerPrepared`. No branch-protection or release policy changes.
