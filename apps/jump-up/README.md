@@ -66,3 +66,7 @@ Replaces six reused poses with a 48-cell idol fan atlas: blinking and lightstick
 ## v0.9.8 — neighborhood characters
 
 Adds 김부장 and 수능 여고생 with two independent 1536×1152 transparent 48-cell atlases. Six selectable characters and 30 ordered teams, legacy team indices 0–11 unchanged. Three-column roster and individual synthetic reaction cues. Existing saves, physics, costumes and 150km cap retained. Local repackaged debug APK and source checks available; normal repository CI and device verification pending. Do not merge without both original PNGs and passing CI.
+
+## v0.9.9 — character motion
+
+Kim boss and student reuse the approved v0.9.8 atlases with distinct idle tempo, animated ready countdown, long-flight midair pose replay, foot-anchored compression/recovery and animated selection previews. Deformation stays inside the original sprite bounds and is disabled for reduced-motion preferences. No physics, save, roster or other app changes. Full CI and device visual QA required before merging.
