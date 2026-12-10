@@ -189,12 +189,17 @@ audioTest95.setActive(true);audioTest95.setMode('space');audioTest95.pump();asse
 assert.match(html,/src="sound.js"/);assert.match(ui,/audio\.cue\('discovery'\)/);assert.match(ui,/audio\.cue\('milestone'\)/);assert.match(ui,/audio\.cue\('record'\)/);assert.match(ui,/syncAudio\(\);audio\.pump\(\)/);assert.match(ui,/id="music"/);assert.match(sound,/voices.size>=48/);
 console.log('PASS: original offline audio patterns, scene transitions, separate mute controls, scheduler bound and background cleanup');
 
-const v96=new Function(game+';return {TEAMS,teamFor,teamIndex,initialTeam,CHAR_NAMES,clipFrame,CLIPS,animationFrame,art,sprite}')();
+const v96=new Function(game+';return {TEAMS,teamFor,teamIndex,initialTeam,CHAR_NAMES,clipFrame,CLIPS,FANGIRL_FRAMES,idleDuration,animationFrame,art,sprite}')();
 assert.equal(v96.CHAR_NAMES[3],'아이돌 덕후');
 assert.deepEqual(v96.TEAMS.slice(0,6),[[0,1],[2,1],[0,2],[1,0],[1,2],[2,0]]);
 assert.equal(new Set(v96.TEAMS.map(t=>t.join(','))).size,30);
 for(let i=0;i<12;i++){assert.equal(v96.initialTeam(i),i);assert.equal(v96.teamIndex(v96.teamFor(i)),i)}
-const frames96=[];for(const [name,[first,count]] of Object.entries(v96.CLIPS))for(let i=0;i<count;i++){const frame=v96.clipFrame(name,(i+.5)/count,false,3);assert.equal(frame,first+i);frames96.push(frame)}assert.equal(new Set(frames96).size,48);
+// The idol atlas deliberately omits visually inconsistent poses; all other characters retain their original maps.
+const frames96=[];for(const [name,[first,count]] of Object.entries(v96.CLIPS))for(let i=0;i<count;i++){const frame=v96.clipFrame(name,(i+.5)/count,false,3);assert.equal(frame,v96.FANGIRL_FRAMES[name][i]);assert(frame>=0&&frame<48);frames96.push(frame);for(const other of [0,1,4,5])assert.equal(v96.clipFrame(name,(i+.5)/count,false,other),first+i)}assert.equal(frames96.length,48);
+assert.deepEqual(v96.FANGIRL_FRAMES.idle,[0,5,0,1,0,5]);assert.equal(v96.idleDuration(3),1600);assert.equal(v96.idleDuration(0),650);
+assert(!v96.FANGIRL_FRAMES.air.includes(22));assert(v96.FANGIRL_FRAMES.success.every(id=>id>=37&&id<=40));assert.match(ui,/t\/idleDuration\(v\)/);
+for(let i=0;i<=1000;i++){const u=i/1000;const id=v96.animationFrame({flying:true,demo:false,u,age:600,clock:0,last:'perfect',combo:5,variant:3});assert(id>=10&&id<=29&&id!==22)}
+console.log('PASS: idol-specific continuous prop poses, slower idle, and unchanged other character clips');
 assert.equal(v96.animationFrame({flying:false,demo:false,u:.1,age:20,clock:20,last:'miss',combo:0,variant:3}),44);
 assert.equal(v96.animationFrame({flying:true,demo:false,u:.4,age:200,clock:200,last:'perfect',combo:5,variant:3}),17);
 let atlas96=null;v96.art.ready=true;v96.art.atlas=[0,1,2,3];const q96={save(){},restore(){},translate(){},scale(){},drawImage(a){atlas96=a}};v96.sprite(q96,50,100,1,undefined,'stand',true,3,20);assert.equal(atlas96,3);v96.art.ready=false;
