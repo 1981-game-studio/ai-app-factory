@@ -17,7 +17,10 @@ export function extractRuns(apps, history, jobs, artifacts, platform, test = fal
     const prefix = app.appId + '-' + app.appName + '-' + app.versionName + '-';
     const ids = {};
     for (const [key,suffix] of Object.entries(test ? {test:'test-results'} : platform === 'android' ? {apk:'debug-APK',aab:'unsigned-release-AAB'} : {web:'web'})) {
-      const artifact = artifacts.find(a => a.name === prefix + suffix && !a.expired && Number.isSafeInteger(a.id) && a.id > 0);
+      const valid = a => !a.expired && Number.isSafeInteger(a.id) && a.id > 0;
+      const artifact = key === 'apk'
+        ? artifacts.find(a => a.name === prefix + 'signed-APK' && valid(a)) ?? artifacts.find(a => a.name === prefix + suffix && valid(a))
+        : artifacts.find(a => a.name === prefix + suffix && valid(a));
       if (artifact && (test || result === 'success')) ids[key] = artifact.id;
     }
     output.push({ appId:app.appId,versionName:app.versionName,runId:history.id,updatedAt:history.updated_at,build:result,artifacts:ids });
