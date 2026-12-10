@@ -165,3 +165,14 @@ assert.equal(run('["move","move","move"].reduce(campAction,campStart()).position
 assert.ok(run('(()=>{let s=["rain","hatch","night","stars"].reduce(campAction,campStart());return s.stars&&s.hatch&&!s.rain&&s.view==="inside"})()'));
 assert.ok(html.includes('function campRainSound()'));
 console.log('SnakeKit cozy camping: first-person view, sea, hatch, rain and movement passed');
+
+
+assert.equal(run('campVoiceKind({tail:"rattle"})'),'rattle');
+assert.equal(run('campVoiceKind({tail:"point"})'),'hiss');
+assert.equal(run('campVoiceKind(null)'),'hiss');
+assert.ok(html.includes("function stopSound(){stopCampVoice();"));
+assert.ok(html.includes("function campVoiceSound(kind)"));
+assert.ok(html.includes("target.addEventListener('click',voice)"));
+assert.ok(html.includes("voiceButton.disabled=state.slept||state.finished"));
+assert.ok(html.includes("snake.classList.add('camp-friend')"));
+console.log('SnakeKit camping voice: tail selection, touch wiring and lifecycle guards verified');
