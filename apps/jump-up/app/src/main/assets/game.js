@@ -1,21 +1,24 @@
-const MAX_HEIGHT=150000, WORLDS=['도시 옥상','도시 상공','구름층','구름 위','고고도 하늘','성층권','상층 대기','우주'], ZONE_HEIGHTS=[0,80,250,800,6000,12000,50000,100000],SKINS=[{name:'레트로 듀오',cost:0,c:['#b94b55','#657aa9']},{name:'숲속 듀오',cost:80,c:['#64b481','#a380d0']},{name:'별빛 듀오',cost:180,c:['#69b6e1','#e99a4d']},{name:'우주 듀오',cost:350,c:['#a5c5dc','#78d6c2']}];
+// Fictional arcade destination, not a real black-hole location.
+const AU_METERS=149597870700, LY_METERS=9.4607304725808e15, MAX_HEIGHT=LY_METERS, BLACK_HOLE_SECONDS=2.4, WORLDS=['도시 옥상','도시 상공','구름층','구름 위','고고도 하늘','성층권','상층 대기','우주','저궤도','지구 궤도','정지궤도','달','심우주','태양계','태양계 외곽','블랙홀'], ZONE_HEIGHTS=[0,80,250,800,6000,12000,50000,100000,400000,1e6,35786000,384400000,1e9,1e11,1e12,MAX_HEIGHT],SKINS=[{name:'레트로 듀오',cost:0,c:['#b94b55','#657aa9']},{name:'숲속 듀오',cost:80,c:['#64b481','#a380d0']},{name:'별빛 듀오',cost:180,c:['#69b6e1','#e99a4d']},{name:'우주 듀오',cost:350,c:['#a5c5dc','#78d6c2']}];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function worldFor(h){for(let i=ZONE_HEIGHTS.length-1;i>0;i--)if(h>=ZONE_HEIGHTS[i])return i;return 0}
 function flight(h){return clamp(1.15+Math.log1p(h)*.12+Math.log1p(h/80)*.36,1.32,5.6)}
-const MILESTONES=Object.freeze([100,1000,10000,100000]);
+const MILESTONES=Object.freeze([100,1000,10000,100000,400000,1e6,35786000,384400000,1e9,1e11,1e12,MAX_HEIGHT]);
+const MILESTONE_MASK=(1<<MILESTONES.length)-1;
+function formatAltitude(m){m=Math.max(0,Number.isFinite(m)?m:0);return m>=LY_METERS?(m/LY_METERS).toFixed(2)+' 광년':m>=AU_METERS?(m/AU_METERS).toFixed(2)+' AU':m>=1000?(m/1000).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' km':m.toFixed(1)+' m'}
 const SUPER_EVERY=5,SUPER_HEIGHT_MULTIPLIER=1.45;
 function milestoneMask(m){return MILESTONES.reduce((mask,v,i)=>m>=v?mask|(1<<i):mask,0)}
-function newMilestones(m,mask){return milestoneMask(m)&~mask&15}
-function milestoneLabel(mask){for(let i=MILESTONES.length-1;i>=0;i--)if(mask&(1<<i))return (MILESTONES[i]<1000?MILESTONES[i]+'m':MILESTONES[i]/1000+'km')+' 돌파!';return ''}
+function newMilestones(m,mask){return milestoneMask(m)&~mask&MILESTONE_MASK}
+function milestoneLabel(mask){for(let i=MILESTONES.length-1;i>=0;i--)if(mask&(1<<i))return (i===MILESTONES.length-1?'블랙홀':i<4?(MILESTONES[i]<1000?MILESTONES[i]+'m':MILESTONES[i]/1000+'km'):formatAltitude(MILESTONES[i]))+' 돌파!';return ''}
 function scoreMultiplier(streak){return streak>=30?5:streak>=20?4:streak>=10?3:streak>=5?2:1}
 function scoreAward(quality,streak,superJump){return quality==='perfect'?100*scoreMultiplier(streak)+(superJump?500:0):quality==='good'?50:0}
 function safeScore(n){return Number.isSafeInteger(n)&&n>=0?n:0}
-function makeGame(){return {score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
+function makeGame(){return {ending:false,cleared:false,endingTime:0,playTime:0,spaceMilestones:0,spaceBonus:0,score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
 function flightFor(g){return Math.max(.96,flight(g.height)*(1-Math.min(.18,g.combo*.006)-(g.superJump?.09:0)))}
 function timing(g){return g.elapsed-flightFor(g)}
 function windowFor(g){return {perfect:Math.max(.06,.12-g.jumps*.001),good:Math.max(.16,.24-g.jumps*.0012)}}
 function impact(g,quality){
- if(g.done)return;g.impacts++;g.last=quality;g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
+ if(g.done||g.ending)return;g.impacts++;g.last=quality;g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
  g.lastScore=scoreAward(quality,g.perfectStreak,g.superJump);g.score=Math.min(Number.MAX_SAFE_INTEGER,safeScore(g.score)+g.lastScore);if(quality==='perfect')g.perfectCount++;else if(quality==='good')g.goodCount++;else if(quality==='miss')g.missCount++;
  if(quality==='miss'){g.lives--;g.combo=0;g.height=Math.max(3,g.height*.72);g.flash='MISS';if(g.lives===0){g.done=true;return}}
  else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);const normal=g.height*(quality==='perfect'?1.24:1.09)+(quality==='perfect'?1.8:.65);g.height=Math.min(MAX_HEIGHT,normal*(g.superJump?SUPER_HEIGHT_MULTIPLIER:1));g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5;g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}
@@ -31,8 +34,9 @@ function timingGauge(g){
  const position=t=>clamp(t<=f-span?.5*t/(f-span):.5+.5*(t-f+span)/(2*span),0,1);
  return {cursor:position(g.elapsed),goodStart:position(f-w.good),perfectStart:position(f-w.perfect),perfectEnd:position(f+w.perfect),goodEnd:position(f+w.good),landing:position(f),quality:timingQuality(g),early:timing(g)<0};
 }
-function tap(g){if(g.done)return 'ignored';const q=timingQuality(g);impact(g,q);return q}
-function advance(g,dt){if(g.done)return;g.elapsed+=clamp(dt,0,.08);if(timing(g)>windowFor(g).good)impact(g,'miss')}
+function tap(g){if(g.done||g.ending)return 'ignored';const q=timingQuality(g);impact(g,q);return q}
+function awardSpaceMilestones(g,m){const fresh=newMilestones(m,g.spaceMilestones)&~15;if(!fresh)return 0;g.spaceMilestones|=fresh;let bonus=0;for(let i=4;i<MILESTONES.length;i++)if(fresh&(1<<i))bonus+=i===MILESTONES.length-1?10000:(i-3)*500;g.spaceBonus+=bonus;g.score=Math.min(Number.MAX_SAFE_INTEGER,g.score+bonus);return bonus}
+function advance(g,dt){if(g.done)return;const step=clamp(dt,0,.08);if(g.ending){g.endingTime=Math.min(BLACK_HOLE_SECONDS,g.endingTime+step);if(g.endingTime>=BLACK_HOLE_SECONDS){g.cleared=true;g.done=true}return}const duration=flightFor(g),before=g.elapsed;g.elapsed+=step;const final=g.height>=MAX_HEIGHT&&g.elapsed>=duration/2;if(final)g.elapsed=duration/2;g.playTime+=final?Math.max(0,g.elapsed-before):step;const u=clamp(g.elapsed/duration,0,1);awardSpaceMilestones(g,final?MAX_HEIGHT:g.height*(4*u*(1-u)));if(final){g.ending=true;return}if(timing(g)>windowFor(g).good)impact(g,'miss')}
 function visual(g){const u=clamp(g.elapsed/flightFor(g),0,1);return {u,height:4*u*(1-u),falling:u>=.5}}
 function rewardAmount(run,id,earned){return run&&run.pending===id&&id>0&&earned===true&&!run.claimed?run.amount:0}
 
@@ -126,7 +130,7 @@ const SKY_MASK=(1<<SKY_OBJECTS.length)-1;
 function skyTier(roll){return roll<.02?'rare':roll<.12?'special':roll<.47?'normal':null}
 function chooseSkyObject(peak,roll,pick){
  const tier=skyTier(roll);if(!tier)return null;
- const list=SKY_OBJECTS.filter(o=>o.tier===tier&&peak>=o.min&&(peak<o.max||o.max===MAX_HEIGHT&&peak<=o.max));
+ const list=SKY_OBJECTS.filter(o=>o.tier===tier&&peak>=o.min&&(peak<o.max||o.max===150000&&peak<=o.max));
  return list.length?list[Math.min(list.length-1,Math.floor(clamp(pick,0,1)*list.length))]:null;
 }
 function makeSkyRun(seed){return {rng:(seed>>>0)||0x6d2b79f5,impact:-1,nextAt:0,node:null,seenMs:0,seenMask:0,newMask:0}}
@@ -231,4 +235,4 @@ function cameraFrame(height,elapsed,h,w,demo=false,layout=null,duration=flight(h
  return {u,arc,meters,lift,offset,boardY:boardBase+offset,boardBase,zone:worldFor(meters),width:w};
 }
 function mixColor(a,b,t){return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('')}
-function skyColor(m){const stops=[[0,'#3379df'],[80,'#4298ed'],[400,'#439cee'],[2000,'#398de6'],[6000,'#2476cc'],[12000,'#2458a4'],[25000,'#233873'],[50000,'#18234d'],[100000,'#101439'],[MAX_HEIGHT,'#080e29']];for(let i=1;i<stops.length;i++)if(m<=stops[i][0])return mixColor(stops[i-1][1],stops[i][1],clamp((m-stops[i-1][0])/(stops[i][0]-stops[i-1][0]),0,1));return stops.at(-1)[1]}
+function skyColor(m){const stops=[[0,'#3379df'],[80,'#4298ed'],[400,'#439cee'],[2000,'#398de6'],[6000,'#2476cc'],[12000,'#2458a4'],[25000,'#233873'],[50000,'#18234d'],[100000,'#101439'],[150000,'#080e29'],[400000,'#080d22'],[384400000,'#100f2a'],[1e11,'#20102d'],[1e12,'#0d0c23'],[MAX_HEIGHT,'#07040e']];for(let i=1;i<stops.length;i++)if(m<=stops[i][0])return mixColor(stops[i-1][1],stops[i][1],clamp((m-stops[i-1][0])/(stops[i][0]-stops[i-1][0]),0,1));return stops.at(-1)[1]}
