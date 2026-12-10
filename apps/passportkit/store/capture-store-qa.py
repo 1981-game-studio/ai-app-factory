@@ -14,7 +14,8 @@ ACTIVITY = PACKAGE + "/com.factory.passportkit.MainActivity"
 PROFILES = {
     "phone": (1080, 1920, 360),
     "tablet-7": (1080, 1920, 280),
-    "tablet-10": (1440, 2560, 280),
+    # 4:3 portrait, 10-inch diagonal at 240 dpi; fits emulator display cap.
+    "tablet-10": (1440, 1920, 240),
 }
 parser = argparse.ArgumentParser()
 parser.add_argument("--profile", choices=PROFILES, default="phone")
