@@ -60,6 +60,10 @@ jobs:
           retention-days: 7
   screenshots:
     needs: qa-apk
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [phone, tablet-7, tablet-10]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -92,18 +96,18 @@ jobs:
           adb install qa-apk/passportkit-store-qa.apk
           python3 -m venv "$RUNNER_TEMP/storeqa-venv"
           "$RUNNER_TEMP/storeqa-venv/bin/pip" install --disable-pip-version-check Pillow==11.3.0
-          "$RUNNER_TEMP/storeqa-venv/bin/python" apps/passportkit/store/capture-store-qa.py
+          "$RUNNER_TEMP/storeqa-venv/bin/python" apps/passportkit/store/capture-store-qa.py --profile "${{ matrix.profile }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: PassportKit-store-screenshots-ko
-          path: store-screenshots/*.png
+          name: PassportKit-store-screenshots-ko-${{ matrix.profile }}
+          path: store-screenshots/${{ matrix.profile }}/*.png
           if-no-files-found: warn
           retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: PassportKit-store-emulator-log
+          name: PassportKit-store-emulator-log-${{ matrix.profile }}
           path: emulator.log
           if-no-files-found: ignore
           retention-days: 7
