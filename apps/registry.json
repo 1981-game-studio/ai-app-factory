@@ -1025,6 +1025,39 @@
         "dataCollected": [],
         "notes": "Offline prototype. Best score and coins are saved locally; no ads, accounts, network or analytics."
       }
+    },
+    {
+      "appId": "living-dungeon",
+      "appName": "Living Dungeon",
+      "description": "Portrait real-time reverse dungeon defense with hero pathfinding, room strategy and live gate control.",
+      "platform": "android",
+      "applicationId": "com.factory.livingdungeon",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "category": "game",
+      "status": "development",
+      "supportedLanguages": [
+        "ko"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false,
+        "testBannerPrepared": false
+      },
+      "buildConfiguration": {
+        "path": "apps/living-dungeon",
+        "testFile": "test.mjs",
+        "sharedPackages": []
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Offline MVP. Local checkpoint saves only; no network, accounts, ads or analytics."
+      }
     }
   ]
 }
