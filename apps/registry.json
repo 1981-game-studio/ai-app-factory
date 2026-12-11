@@ -992,6 +992,39 @@
         "dataCollected": [],
         "notes": "Scores, coins, worlds and settings stay on device. No network, ads, analytics or account. Vibration is optional."
       }
+    },
+    {
+      "appId": "sock-curling",
+      "appName": "Sock Curling",
+      "description": "One-thumb human curling arcade with surface friction, a single posture brake, and bumper challenges.",
+      "platform": "android",
+      "applicationId": "com.factory.sockcurling",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "category": "game",
+      "status": "development",
+      "supportedLanguages": [
+        "ko"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false,
+        "testBannerPrepared": false
+      },
+      "buildConfiguration": {
+        "path": "apps/sock-curling",
+        "testFile": "test.mjs",
+        "sharedPackages": []
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Offline prototype. Best score and coins are saved locally; no ads, accounts, network or analytics."
+      }
     }
   ]
 }
