@@ -7,15 +7,15 @@ const MILESTONES=Object.freeze([100,1000,10000,100000,400000,1e6,35786000,384400
 const MILESTONE_MASK=(1<<MILESTONES.length)-1;
 function formatAltitude(m){m=Math.max(0,Number.isFinite(m)?m:0);return m>=LY_METERS?(m/LY_METERS).toFixed(2)+' 광년':m>=AU_METERS?(m/AU_METERS).toFixed(2)+' AU':m>=1000?(m/1000).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' km':m.toFixed(1)+' m'}
 const SUPER_EVERY=7,SUPER_HEIGHT_MULTIPLIER=1.35;
-// One stable difficulty/rhythm per flight; the gauge and landing share flightFor.
+// Ordinary flights shorten in the upper tiers while keeping their absolute timing windows.
 const DIFFICULTY=Object.freeze([
- {height:0,name:'도시',perfect:.12,good:.24,variation:0},
- {height:250,name:'구름',perfect:.095,good:.19,variation:.07},
- {height:12000,name:'성층권',perfect:.075,good:.15,variation:.12},
- {height:100000,name:'우주',perfect:.060,good:.12,variation:.18},
- {height:384400000,name:'달',perfect:.055,good:.12,variation:.22},
- {height:1e9,name:'심우주',perfect:.050,good:.11,variation:.25},
- {height:1e12,name:'태양계 외곽',perfect:.045,good:.105,variation:.28}
+ {height:0,name:'도시',perfect:.12,good:.24,variation:0,pace:1},
+ {height:250,name:'구름',perfect:.095,good:.19,variation:.07,pace:1},
+ {height:12000,name:'성층권',perfect:.075,good:.15,variation:.14,pace:.96},
+ {height:100000,name:'우주',perfect:.060,good:.12,variation:.20,pace:.93},
+ {height:384400000,name:'달',perfect:.055,good:.12,variation:.23,pace:.90},
+ {height:1e9,name:'심우주',perfect:.050,good:.11,variation:.26,pace:.87},
+ {height:1e12,name:'태양계 외곽',perfect:.045,good:.105,variation:.28,pace:.85}
 ]);
 const BREAKTHROUGHS=Object.freeze([
  {height:250,name:'구름층 돌파',boss:'강풍 돌파',required:5,perfect:.066,good:.19,pattern:[1,.78,1.08,.83,.96],warp:.85},
@@ -29,7 +29,20 @@ function nextBreakthrough(g){return BREAKTHROUGHS[g.gateIndex||0]||null}
 function gateCeiling(b){return b.height*.999}
 function activeBreakthrough(g){const b=nextBreakthrough(g);return b&&g.height>=gateCeiling(b)?b:null}
 function difficultyFor(g){const b=activeBreakthrough(g);if(b)return {name:b.boss,perfect:b.perfect,good:b.good,variation:0};let d=DIFFICULTY[0];for(const row of DIFFICULTY)if(g.height>=row.height)d=row;return d}
-function rhythmFor(g){const b=activeBreakthrough(g);if(b){const n=g.gateAttempt||0,pattern=b.pattern, factor=pattern[n%pattern.length];return {factor,label:factor<.85?'빠른':factor>1.03?'느린':'보통',name:b.boss,boss:true}}const d=difficultyFor(g);let x=((g.rhythmSeed||1)^Math.imul((g.impacts||0)+1,0x9e3779b9))>>>0;x=Math.imul(x^(x>>>16),0x21f0aaad);x=Math.imul(x^(x>>>15),0x735a2d97);x=(x^(x>>>15))>>>0;const v=d.variation*x/4294967295;return {factor:1-v,label:d.variation===0?'기본':v>d.variation*.66?'빠름':v>d.variation*.33?'보통':'느림',name:d.name}}
+function rhythmFor(g){
+ const b=activeBreakthrough(g);
+ if(b){
+  const pattern=b.pattern,factor=pattern[(g.gateAttempt||0)%pattern.length];
+  return {factor,pace:1,label:factor<.85?'빠른':factor>1.03?'느린':'보통',name:b.boss,boss:true};
+ }
+ const d=difficultyFor(g);
+ let x=((g.rhythmSeed||1)^Math.imul((g.impacts||0)+1,0x9e3779b9))>>>0;
+ x=Math.imul(x^(x>>>16),0x21f0aaad);x=Math.imul(x^(x>>>15),0x735a2d97);x=(x^(x>>>15))>>>0;
+ const v=d.variation*x/4294967295;
+ // Preserve the final ascent into the existing black-hole cinematic.
+ const pace=g.height>=MAX_HEIGHT?1:d.pace;
+ return {factor:1-v,pace,label:d.variation===0?'기본':v>d.variation*.66?'빠름':v>d.variation*.33?'보통':'느림',name:d.name};
+}
 function breakthroughGrowth(g,quality,proposed){const b=nextBreakthrough(g);if(!b)return Math.min(MAX_HEIGHT,proposed);if(activeBreakthrough(g)){g.gateAttempt++;g.gateProgress=quality==='perfect'?g.gateProgress+1:0;g.gateBest=[...g.gateBest];g.gateBest[g.gateIndex]=Math.max(g.gateBest[g.gateIndex],g.gateProgress);if(g.gateProgress>=b.required){
  if(g.practiceGate!==null){g.gateNotice=b.name+' 성공!';g.done=true;return gateCeiling(b)}
  g.gateIndex++;g.gateProgress=0;g.gateAttempt=0;g.gateNotice=b.name+' 성공! +'+GATE_REWARD+' 코인';g.coins+=GATE_REWARD;return Math.min(MAX_HEIGHT,proposed)}}else if(proposed>=gateCeiling(b)){g.gateProgress=0;g.gateAttempt=0;g.gateNotice='WARNING · '+b.boss}return Math.min(gateCeiling(b),proposed)}
@@ -66,7 +79,11 @@ function settleRun(g,data,peak){
  else{data.bestScore=Math.max(data.bestScore,g.score);if(g.cleared){data.clearCount++;data.bestClearTime=data.bestClearTime?Math.min(data.bestClearTime,g.playTime):g.playTime;}data.best=Math.max(data.best,g.best);data.bestCombo=Math.max(data.bestCombo,g.maxCombo);data.actualBest=Math.max(data.actualBest,peak)}
  data.coins+=g.coins;return true;
 }
-function flightFor(g){return Math.max(.96,flight(g.height)*(1-Math.min(.18,g.combo*.006)-(g.superJump&&!activeBreakthrough(g)?.09:0))*rhythmFor(g).factor)}
+function flightFor(g){
+ const rhythm=rhythmFor(g),combo=1-Math.min(.18,g.combo*.006);
+ const boost=g.superJump&&!rhythm.boss?.09:0;
+ return Math.max(.96,flight(g.height)*(combo-boost)*rhythm.factor*rhythm.pace);
+}
 function timing(g){return g.elapsed-flightFor(g)}
 function windowFor(g){const d=difficultyFor(g);return {perfect:d.perfect,good:d.good}}
 function impact(g,quality){

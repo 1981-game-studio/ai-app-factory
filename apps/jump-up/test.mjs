@@ -263,4 +263,4 @@ console.log('PASS: three unchanged indexed PNG atlases decoded and all 144 frame
 // v0.14.1: independent QA regression suites.
 const {execFileSync:runQa}=await import('node:child_process');
 const {fileURLToPath:qaPath}=await import('node:url');
-for(const name of ['verify-v0131.mjs','verify-continue.mjs','verify-boss.mjs'])runQa(process.execPath,[qaPath(new URL('./'+name,import.meta.url)),qaPath(new URL('./app/src/main/assets/',import.meta.url))],{stdio:'inherit'});
+for(const name of ['verify-v0131.mjs','verify-continue.mjs','verify-boss.mjs','verify-pacing.mjs'])runQa(process.execPath,[qaPath(new URL('./'+name,import.meta.url)),qaPath(new URL('./app/src/main/assets/',import.meta.url))],{stdio:'inherit'});
