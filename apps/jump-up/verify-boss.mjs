@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {resolve} from 'node:path';
+const root=resolve(process.argv[2]||'assets');const read=n=>fs.readFileSync(resolve(root,n),'utf8');
+const a=new Function(read('game.js')+';return {makeGame,flightFor,windowFor,impact,tap,timingGauge,timingQuality,advance,BREAKTHROUGHS,gateCeiling,activeBreakthrough,rhythmFor,MAX_HEIGHT,superCharge,continueRun}')();
+assert.deepEqual(a.BREAKTHROUGHS.map(b=>b.required),[5,7,10,12,15]);
+for(let i=0;i<5;i++){
+ const b=a.BREAKTHROUGHS[i],g=a.makeGame(42);g.gateIndex=i;g.height=a.gateCeiling(b)/1.08;g.perfectStreak=20;g.gateProgress=2;g.gateAttempt=4;a.impact(g,'perfect');assert(a.activeBreakthrough(g));assert.equal(g.gateProgress,0);assert.equal(g.gateAttempt,0);assert.equal(a.superCharge(g),0);
+ const lengths=new Set();for(let j=0;j<b.required-1;j++){const f=a.flightFor(g),w=a.windowFor(g);lengths.add(a.rhythmFor(g).factor);assert.equal(w.perfect,b.perfect);assert.equal(a.superCharge(g),0);let cursor=-1;for(let k=0;k<=200;k++){g.elapsed=(f+.36)*k/200;const model=a.timingGauge(g);assert(model.cursor>=cursor-1e-9);cursor=model.cursor;assert.equal(a.flightFor(g),f);assert.equal(model.quality,a.timingQuality(g));assert.equal(model.quality,Math.abs(g.elapsed-f)<=w.perfect+1e-8?'perfect':Math.abs(g.elapsed-f)<=w.good+1e-8?'good':'miss');}for(const [delta,key] of [[-w.good,'goodStart'],[-w.perfect,'perfectStart'],[0,'landing'],[w.perfect,'perfectEnd'],[w.good,'goodEnd']]){g.elapsed=f+delta;let m=a.timingGauge(g);assert(Math.abs(m.cursor-m[key])<1e-9)}g.elapsed=f;assert.equal(a.tap(g),'perfect');assert(!g.superJump);assert.equal(g.gateProgress,j+1);assert.equal(g.gateIndex,i);assert(g.height<b.height)}assert(lengths.size>1);
+ g.elapsed=a.flightFor(g)+(.5*(b.perfect+b.good));assert.equal(a.tap(g),'good');assert.equal(g.gateProgress,0);assert.equal(g.gateIndex,i);
+ for(let j=0;j<b.required;j++){g.elapsed=a.flightFor(g);assert.equal(a.tap(g),'perfect');assert(!g.superJump)}assert.equal(g.gateIndex,i+1);assert.equal(g.gateProgress,0);assert(g.height>=b.height);assert(g.gateNotice.includes('+50'));
+ const boundary=a.makeGame();
+ boundary.gateIndex=i;
+ boundary.height=a.gateCeiling(b);
+ boundary.elapsed=a.flightFor(boundary)+a.windowFor(boundary).good;
+ assert.equal(a.timingQuality(boundary),'good');
+ a.advance(boundary,0);
+ assert.equal(boundary.impacts,0,'The inclusive late GOOD edge must survive clock synchronization');
+ assert.equal(a.tap(boundary),'good');
+ boundary.elapsed=a.flightFor(boundary)+a.windowFor(boundary).good;
+ a.advance(boundary,.001);
+ assert.equal(boundary.timingStats.timeout,1);
+ const m=a.makeGame();m.height=a.gateCeiling(b);m.gateIndex=i;a.impact(m,'perfect');a.impact(m,'miss');assert.equal(m.gateProgress,0);assert.equal(m.gateAttempt,0);assert.equal(m.lives,2);assert(!a.activeBreakthrough(m));assert(m.height<b.height);
+ if(i===4){while(!g.done)a.advance(g,.05);assert(g.cleared)}
+}
+const g=a.makeGame();let guard=0;while(!g.done&&guard++<50000){if(g.ending){a.advance(g,.025);continue}const dt=Math.min(.025,a.flightFor(g)-g.elapsed);if(dt>1e-9)a.advance(g,dt);if(!g.ending&&g.elapsed>=a.flightFor(g)-1e-8)a.tap(g)}assert(g.cleared&&g.gateIndex===5);assert.equal(g.perfectCount,218);assert.equal(g.coins,1119);assert.equal(g.score,139400);console.log('PASS: 5 independent bosses, caps, retry/reset, exact gauge boundaries, monotonic cursor, rhythm changes, super suppressed, one-time rewards, full clear');
+for(const id of ['bossBand','bossTitle','bossMeter','bossCount','normalSuperBand'])assert(read('index.html').includes('id="'+id+'"'));assert(read('ui.js').includes("$('bossBand').classList.toggle('hidden',!b)"));console.log('PASS: boss HUD wiring');

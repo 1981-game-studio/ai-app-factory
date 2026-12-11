@@ -62,3 +62,35 @@ Fourth selectable character (아이돌 덕후): round glasses, purple fan outfit
 
 ## v0.9.7 — idol fan animation
 Replaces six reused poses with a 48-cell idol fan atlas: blinking and lightstick cheering, crouching, airborne fan gestures, landing recovery, celebration and surprise. All 48 cells differ; normalized to 192px cells with bottom anchors at 186–187px. Existing clips, physics, camera, other characters, saves and audio unchanged. Source integration is pending the exact PNG asset upload; CI and device QA required.
+
+## v0.9.8 — neighborhood characters
+
+Adds 김부장 and 수능 여고생 with two independent 1536×1152 transparent 48-cell atlases. Six selectable characters and 30 ordered teams, legacy team indices 0–11 unchanged. Three-column roster and individual synthetic reaction cues. Existing saves, physics, costumes and 150km cap retained. Local repackaged debug APK and source checks available; normal repository CI and device verification pending. Do not merge without both original PNGs and passing CI.
+
+## v0.9.9 — character motion
+
+Kim boss and student reuse the approved v0.9.8 atlases with distinct idle tempo, animated ready countdown, long-flight midair pose replay, foot-anchored compression/recovery and animated selection previews. Deformation stays inside the original sprite bounds and is disabled for reduced-motion preferences. No physics, save, roster or other app changes. Full CI and device visual QA required before merging.
+
+## v0.10.0 — scoring and feedback
+
+PERFECT 100 × consecutive-perfect multiplier (1/2/3/4/5 at 0/5/10/20/30), GOOD 50, MISS 0; every fifth consecutive PERFECT adds a flat 500 super-jump bonus. GOOD/MISS reset the streak, not accumulated score. Home, play HUD, judgment and results display score; best completed-run score persists in the existing save key (old saves default to zero). Additional PERFECT particles, reduced-motion particle suppression. Physics, heights, rewards and original assets unchanged. Full CI and real-device layout/visual QA required before merge.
+
+## v0.11.0 — black-hole ending
+
+Replaces 150 km cap with a fictional arcade destination at 1 light-year, eight additional altitude zones, procedural world-anchored space landmarks, m/km/AU/light-year formatting, per-run actual-crossing score bonuses (24,000 total), and a 2.4-second absorption cinematic for both characters. A successful ascent to the endpoint triggers GAME CLEAR, not MISS; inputs no longer alter the run during absorption. Completed runs persist personal best score, clear count and fastest active play time, excluding pauses and cinematic. Existing roster, physics below the endpoint, coins, discovery indices and old save key retained. Local all-PERFECT simulation: 120 jumps, 474.684 seconds, 89,900 points. Full CI and device visual QA pending. No store release.
+
+## v0.12.0 — six more neighborhood characters
+
+Adds 요구르트 아줌마, 치킨집 사장님, 택배 기사, 헬스장 형, PC방 알바 and 예비군 아저씨. Six original procedurally drawn transparent PNG atlases, 48 distinct poses each; source in tools/neighborhood-v120.mjs. Twelve total characters, 132 ordered combinations, original 30 save indices unchanged. Scrollable four-column roster, distinct synthetic reaction cues, individual idle cadence and animated props. No changes to physics, scoring or black-hole clear. New artwork is a simplified 64px native pixel-art style, not an approved illustration-quality replacement. Full CI and visual device QA pending.
+
+## v0.13.1
+Four approved 48-frame RGBA character atlases (boss, yogurt, chicken, courier), 3.5s base flight cap, logarithmic journey progress, super-jump charge, accuracy and seven coin cosmetics. Legacy saves, 12 free characters and score rules retained. Test-only ads retained; billing, live ads, accounts and ranking not included. Device QA pending.
+
+## v0.13.3
+One continue per failed run, 100 existing coins or completed test rewarded ad; one life restored at post-miss height. Settlement deferred until decision; assisted records separate; existing discovery/collection shared. No live ads or online ranking. QA APK retains base native manifest; target build uses 0.14.2 / 30.
+
+## v0.14.1
+Altitude-dependent timing, 7-PERFECT super jump, and five independent bosses requiring 5/7/10/12/15 consecutive PERFECT hits. Gate-specific rhythms and nonlinear timing gauges use actual landing boundaries. No account or ranking changes. Device QA pending.
+
+## v0.14.2
+Input event timestamp synchronization, early/late and timeout feedback, and per-run best gate progress across a continue. The late GOOD boundary remains inclusive during timestamp synchronization. Regression coverage includes all five gate boundaries and the full black-hole clear.

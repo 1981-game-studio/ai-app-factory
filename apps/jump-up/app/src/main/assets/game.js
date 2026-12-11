@@ -1,34 +1,96 @@
-const MAX_HEIGHT=150000, WORLDS=['도시 옥상','도시 상공','구름층','구름 위','고고도 하늘','성층권','상층 대기','우주'], ZONE_HEIGHTS=[0,80,250,800,6000,12000,50000,100000],SKINS=[{name:'레트로 듀오',cost:0,c:['#b94b55','#657aa9']},{name:'숲속 듀오',cost:80,c:['#64b481','#a380d0']},{name:'별빛 듀오',cost:180,c:['#69b6e1','#e99a4d']},{name:'우주 듀오',cost:350,c:['#a5c5dc','#78d6c2']}];
+// Fictional arcade destination, not a real black-hole location.
+const AU_METERS=149597870700, LY_METERS=9.4607304725808e15, MAX_HEIGHT=LY_METERS, BLACK_HOLE_SECONDS=2.4, WORLDS=['도시 옥상','도시 상공','구름층','구름 위','고고도 하늘','성층권','상층 대기','우주','저궤도','지구 궤도','정지궤도','달','심우주','태양계','태양계 외곽','블랙홀'], ZONE_HEIGHTS=[0,80,250,800,6000,12000,50000,100000,400000,1e6,35786000,384400000,1e9,1e11,1e12,MAX_HEIGHT],SKINS=[{name:'레트로 듀오',cost:0,c:['#b94b55','#657aa9']},{name:'숲속 듀오',cost:80,c:['#64b481','#a380d0']},{name:'별빛 듀오',cost:180,c:['#69b6e1','#e99a4d']},{name:'우주 듀오',cost:350,c:['#a5c5dc','#78d6c2']}];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function worldFor(h){for(let i=ZONE_HEIGHTS.length-1;i>0;i--)if(h>=ZONE_HEIGHTS[i])return i;return 0}
-function flight(h){return clamp(1.15+Math.log1p(h)*.12+Math.log1p(h/80)*.36,1.32,5.6)}
-const MILESTONES=Object.freeze([100,1000,10000,100000]);
-const SUPER_EVERY=5,SUPER_HEIGHT_MULTIPLIER=1.45;
+function flight(h){return clamp(1.15+Math.log1p(h)*.12+Math.log1p(h/80)*.36,1.32,3.5)}
+const MILESTONES=Object.freeze([100,1000,10000,100000,400000,1e6,35786000,384400000,1e9,1e11,1e12,MAX_HEIGHT]);
+const MILESTONE_MASK=(1<<MILESTONES.length)-1;
+function formatAltitude(m){m=Math.max(0,Number.isFinite(m)?m:0);return m>=LY_METERS?(m/LY_METERS).toFixed(2)+' 광년':m>=AU_METERS?(m/AU_METERS).toFixed(2)+' AU':m>=1000?(m/1000).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' km':m.toFixed(1)+' m'}
+const SUPER_EVERY=7,SUPER_HEIGHT_MULTIPLIER=1.35;
+// One stable difficulty/rhythm per flight; the gauge and landing share flightFor.
+const DIFFICULTY=Object.freeze([
+ {height:0,name:'도시',perfect:.12,good:.24,variation:0},
+ {height:250,name:'구름',perfect:.095,good:.19,variation:.07},
+ {height:12000,name:'성층권',perfect:.075,good:.15,variation:.12},
+ {height:100000,name:'우주',perfect:.060,good:.12,variation:.18},
+ {height:384400000,name:'달',perfect:.055,good:.12,variation:.22},
+ {height:1e9,name:'심우주',perfect:.050,good:.11,variation:.25},
+ {height:1e12,name:'태양계 외곽',perfect:.045,good:.105,variation:.28}
+]);
+const BREAKTHROUGHS=Object.freeze([
+ {height:250,name:'구름층 돌파',boss:'강풍 돌파',required:5,perfect:.066,good:.19,pattern:[1,.78,1.08,.83,.96],warp:.85},
+ {height:100000,name:'대기권 돌파',boss:'대기권 가속',required:7,perfect:.045,good:.145,pattern:[1,.96,.91,.86,.81,.76,.71],warp:.92},
+ {height:384400000,name:'달 도달',boss:'저중력 돌파',required:10,perfect:.033,good:.12,pattern:[1.17,.75,1.10,.82,.96,1.14,.72,.89],warp:1.08},
+ {height:1e12,name:'태양계 탈출',boss:'중력 폭풍',required:12,perfect:.028,good:.105,pattern:[1.12,.70,.98,.76,1.18,.82],warp:1.12},
+ {height:MAX_HEIGHT,name:'블랙홀 진입',boss:'최종 중력장',required:15,perfect:.021,good:.09,pattern:[1,.88,.77,.68,.94,.74,.85],warp:1.15}
+]);
+const GATE_REWARD=50;
+function nextBreakthrough(g){return BREAKTHROUGHS[g.gateIndex||0]||null}
+function gateCeiling(b){return b.height*.999}
+function activeBreakthrough(g){const b=nextBreakthrough(g);return b&&g.height>=gateCeiling(b)?b:null}
+function difficultyFor(g){const b=activeBreakthrough(g);if(b)return {name:b.boss,perfect:b.perfect,good:b.good,variation:0};let d=DIFFICULTY[0];for(const row of DIFFICULTY)if(g.height>=row.height)d=row;return d}
+function rhythmFor(g){const b=activeBreakthrough(g);if(b){const n=g.gateAttempt||0,pattern=b.pattern, factor=pattern[n%pattern.length];return {factor,label:factor<.85?'빠른':factor>1.03?'느린':'보통',name:b.boss,boss:true}}const d=difficultyFor(g);let x=((g.rhythmSeed||1)^Math.imul((g.impacts||0)+1,0x9e3779b9))>>>0;x=Math.imul(x^(x>>>16),0x21f0aaad);x=Math.imul(x^(x>>>15),0x735a2d97);x=(x^(x>>>15))>>>0;const v=d.variation*x/4294967295;return {factor:1-v,label:d.variation===0?'기본':v>d.variation*.66?'빠름':v>d.variation*.33?'보통':'느림',name:d.name}}
+function breakthroughGrowth(g,quality,proposed){const b=nextBreakthrough(g);if(!b)return Math.min(MAX_HEIGHT,proposed);if(activeBreakthrough(g)){g.gateAttempt++;g.gateProgress=quality==='perfect'?g.gateProgress+1:0;g.gateBest=[...g.gateBest];g.gateBest[g.gateIndex]=Math.max(g.gateBest[g.gateIndex],g.gateProgress);if(g.gateProgress>=b.required){g.gateIndex++;g.gateProgress=0;g.gateAttempt=0;g.gateNotice=b.name+' 성공! +'+GATE_REWARD+' 코인';g.coins+=GATE_REWARD;return Math.min(MAX_HEIGHT,proposed)}}else if(proposed>=gateCeiling(b)){g.gateProgress=0;g.gateAttempt=0;g.gateNotice='WARNING · '+b.boss}return Math.min(gateCeiling(b),proposed)}
+// Progress is logarithmic, based on actual reached altitude, not projected height.
+function routeProgress(m){const n=Number.isFinite(m)?clamp(m,3,MAX_HEIGHT):3;return clamp(Math.log(n/3)/Math.log(MAX_HEIGHT/3),0,1)}
+function nextRouteGoal(m){const n=Number.isFinite(m)?m:0;const i=ZONE_HEIGHTS.findIndex(h=>h>n);return i<0?{name:'블랙홀 도달',height:MAX_HEIGHT,done:true}:{name:WORLDS[i],height:ZONE_HEIGHTS[i],done:false}}
+function superCharge(g){if(activeBreakthrough(g))return 0;return g.superJump?SUPER_EVERY:Math.max(0,g.perfectStreak%SUPER_EVERY)}
 function milestoneMask(m){return MILESTONES.reduce((mask,v,i)=>m>=v?mask|(1<<i):mask,0)}
-function newMilestones(m,mask){return milestoneMask(m)&~mask&15}
-function milestoneLabel(mask){for(let i=MILESTONES.length-1;i>=0;i--)if(mask&(1<<i))return (MILESTONES[i]<1000?MILESTONES[i]+'m':MILESTONES[i]/1000+'km')+' 돌파!';return ''}
-function makeGame(){return {height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
-function flightFor(g){return Math.max(.96,flight(g.height)*(1-Math.min(.18,g.combo*.006)-(g.superJump?.09:0)))}
+function newMilestones(m,mask){return milestoneMask(m)&~mask&MILESTONE_MASK}
+function milestoneLabel(mask){for(let i=MILESTONES.length-1;i>=0;i--)if(mask&(1<<i))return (i===MILESTONES.length-1?'블랙홀':i<4?(MILESTONES[i]<1000?MILESTONES[i]+'m':MILESTONES[i]/1000+'km'):formatAltitude(MILESTONES[i]))+' 돌파!';return ''}
+function scoreMultiplier(streak){return streak>=30?5:streak>=20?4:streak>=10?3:streak>=5?2:1}
+function scoreAward(quality,streak,superJump){return quality==='perfect'?100*scoreMultiplier(streak)+(superJump?500:0):quality==='good'?50:0}
+function safeScore(n){return Number.isSafeInteger(n)&&n>=0?n:0}
+function makeGame(seed=1){return {rhythmSeed:seed>>>0,gateIndex:0,gateProgress:0,gateAttempt:0,gateNotice:"",gateBest:Array(BREAKTHROUGHS.length).fill(0),timingStats:{early:0,late:0,timeout:0,offsetTotal:0,taps:0},lastTiming:null,continued:false,settled:false,ending:false,cleared:false,endingTime:0,playTime:0,spaceMilestones:0,spaceBonus:0,score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
+const CONTINUE_COST=100;
+function canContinue(g){return g.done&&!g.cleared&&!g.ending&&g.lives===0&&!g.continued&&!g.settled}
+function continueRun(g,data,method){
+ if(!canContinue(g)||!['coin','ad'].includes(method))return false;
+ if(method==='coin'){if(!Number.isSafeInteger(data.coins)||data.coins<CONTINUE_COST)return false;data.coins-=CONTINUE_COST}
+ g.gateProgress=0;g.gateAttempt=0;g.gateNotice="";g.continued=true;g.done=false;g.lives=1;g.elapsed=0;g.turn=1-g.turn;g.combo=0;g.perfectStreak=0;g.superJump=false;g.last='';g.flash='';g.lastScore=0;g.lastTiming=null;return true;
+}
+function assistedState(saved){return {assistedBestScore:safeScore(saved.assistedBestScore),assistedBestHeight:Number.isFinite(saved.assistedBestHeight)?clamp(saved.assistedBestHeight,0,MAX_HEIGHT):0,assistedBestCombo:safeScore(saved.assistedBestCombo),assistedClearCount:safeScore(saved.assistedClearCount),assistedBestClearTime:Number.isFinite(saved.assistedBestClearTime)&&saved.assistedBestClearTime>0?saved.assistedBestClearTime:0}}
+function settleRun(g,data,peak){
+ if(!g.done||g.settled)return false;g.settled=true;
+ if(g.continued){data.assistedBestScore=Math.max(data.assistedBestScore,g.score);data.assistedBestHeight=Math.max(data.assistedBestHeight,peak);data.assistedBestCombo=Math.max(data.assistedBestCombo,g.maxCombo);if(g.cleared){data.assistedClearCount++;data.assistedBestClearTime=data.assistedBestClearTime?Math.min(data.assistedBestClearTime,g.playTime):g.playTime}}
+ else{data.bestScore=Math.max(data.bestScore,g.score);if(g.cleared){data.clearCount++;data.bestClearTime=data.bestClearTime?Math.min(data.bestClearTime,g.playTime):g.playTime;}data.best=Math.max(data.best,g.best);data.bestCombo=Math.max(data.bestCombo,g.maxCombo);data.actualBest=Math.max(data.actualBest,peak)}
+ data.coins+=g.coins;return true;
+}
+function flightFor(g){return Math.max(.96,flight(g.height)*(1-Math.min(.18,g.combo*.006)-(g.superJump&&!activeBreakthrough(g)?.09:0))*rhythmFor(g).factor)}
 function timing(g){return g.elapsed-flightFor(g)}
-function windowFor(g){return {perfect:Math.max(.06,.12-g.jumps*.001),good:Math.max(.16,.24-g.jumps*.0012)}}
+function windowFor(g){const d=difficultyFor(g);return {perfect:d.perfect,good:d.good}}
 function impact(g,quality){
- if(g.done)return;g.impacts++;g.last=quality;g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
- if(quality==='miss'){g.lives--;g.combo=0;g.height=Math.max(3,g.height*.72);g.flash='MISS';if(g.lives===0){g.done=true;return}}
- else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);const normal=g.height*(quality==='perfect'?1.24:1.09)+(quality==='perfect'?1.8:.65);g.height=Math.min(MAX_HEIGHT,normal*(g.superJump?SUPER_HEIGHT_MULTIPLIER:1));g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5;g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}
+ if(g.done||g.ending)return;const boss=activeBreakthrough(g);g.impacts++;g.last=quality;g.gateNotice="";g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=!boss&&quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
+ g.lastScore=scoreAward(quality,g.perfectStreak,g.superJump);g.score=Math.min(Number.MAX_SAFE_INTEGER,safeScore(g.score)+g.lastScore);if(quality==='perfect')g.perfectCount++;else if(quality==='good')g.goodCount++;else if(quality==='miss')g.missCount++;
+ if(quality==='miss'){g.lives--;g.combo=0;g.gateProgress=0;g.gateAttempt=0;g.height=Math.max(3,g.height*.60);g.flash='MISS';if(g.lives===0){g.done=true;return}}
+ else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);const normal=g.height*(quality==='perfect'?1.17:1.03)+(quality==='perfect'?1.8:.65);g.height=breakthroughGrowth(g,quality,normal*(g.superJump?SUPER_HEIGHT_MULTIPLIER:1));g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5;g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}
  g.best=Math.max(g.best,g.height);g.turn=1-g.turn;g.elapsed=0
 }
-// One timing classifier drives both actual taps and the visible timing guide.
-function timingQuality(g){const e=Math.abs(timing(g)),w=windowFor(g);return e<=w.perfect+1e-8?'perfect':e<=w.good+1e-8?'good':'miss'}
+const TIMING_EPSILON=1e-8;
+// Allow for floating-point error at inclusive timing boundaries.
+function timingQuality(g){const e=Math.abs(timing(g)),w=windowFor(g);return e<=w.perfect+TIMING_EPSILON?'perfect':e<=w.good+TIMING_EPSILON?'good':'miss'}
 const GAUGE_FOCUS=.36;
 function timingGauge(g){
  const f=flightFor(g),w=windowFor(g),span=GAUGE_FOCUS;
  // The first half tracks ascent/flight. The second half magnifies the final
  // 720ms symmetrically around landing, without changing input or physics.
- const position=t=>clamp(t<=f-span?.5*t/(f-span):.5+.5*(t-f+span)/(2*span),0,1);
+ const boss=activeBreakthrough(g);
+ const position=t=>{if(!boss)return clamp(t<=f-span?.5*t/(f-span):.5+.5*(t-f+span)/(2*span),0,1);if(t<=f-span)return clamp(.5*Math.pow(Math.max(0,t)/(f-span),boss.warp),0,.5);const z=clamp((t-f)/span,-1,1);return .75+.25*Math.sign(z)*Math.pow(Math.abs(z),boss.warp);};
  return {cursor:position(g.elapsed),goodStart:position(f-w.good),perfectStart:position(f-w.perfect),perfectEnd:position(f+w.perfect),goodEnd:position(f+w.good),landing:position(f),quality:timingQuality(g),early:timing(g)<0};
 }
-function tap(g){if(g.done)return 'ignored';const q=timingQuality(g);impact(g,q);return q}
-function advance(g,dt){if(g.done)return;g.elapsed+=clamp(dt,0,.08);if(timing(g)>windowFor(g).good)impact(g,'miss')}
+// Record the actual pre-impact timing, not the newly started flight.
+function noteTiming(g,quality,offset){
+ const stats={...g.timingStats};
+ if(offset===null){stats.timeout++;g.lastTiming={kind:'timeout',ms:null}}
+ else{const ms=Math.round(offset*1000);stats.taps++;stats.offsetTotal+=Math.abs(offset*1000);if(quality!=='perfect'){if(offset<0)stats.early++;else stats.late++}g.lastTiming={kind:quality==='perfect'?'perfect':offset<0?'early':'late',ms:Math.abs(ms)}}
+ g.timingStats=stats;
+}
+function timingFeedback(g){const t=g.lastTiming;if(!t||t.kind==='perfect')return '';return t.kind==='timeout'?'시간 초과':(t.kind==='early'?'빠름 ':'늦음 ')+t.ms+'ms'}
+function timingSummary(g){const s=g.timingStats;return '평균 착지 오차 '+(s.taps?Math.round(s.offsetTotal/s.taps)+'ms':'—')+' · 빠름 '+s.early+' / 늦음 '+s.late+' / 미입력 '+s.timeout}
+function gateSummary(g){const b=nextBreakthrough(g);return '관문 '+g.gateIndex+'/'+BREAKTHROUGHS.length+(b&&g.gateBest[g.gateIndex]>0?' · '+b.name+' 최고 '+g.gateBest[g.gateIndex]+'/'+b.required:'')}
+function tap(g){if(g.done||g.ending)return 'ignored';const q=timingQuality(g);noteTiming(g,q,timing(g));impact(g,q);return q}
+function awardSpaceMilestones(g,m){const fresh=newMilestones(m,g.spaceMilestones)&~15;if(!fresh)return 0;g.spaceMilestones|=fresh;let bonus=0;for(let i=4;i<MILESTONES.length;i++)if(fresh&(1<<i))bonus+=i===MILESTONES.length-1?10000:(i-3)*500;g.spaceBonus+=bonus;g.score=Math.min(Number.MAX_SAFE_INTEGER,g.score+bonus);return bonus}
+function advance(g,dt){if(g.done)return;const step=clamp(dt,0,.08);if(g.ending){g.endingTime=Math.min(BLACK_HOLE_SECONDS,g.endingTime+step);if(g.endingTime>=BLACK_HOLE_SECONDS){g.cleared=true;g.done=true}return}const duration=flightFor(g),before=g.elapsed;g.elapsed+=step;const final=g.height>=MAX_HEIGHT&&g.elapsed>=duration/2;if(final)g.elapsed=duration/2;g.playTime+=final?Math.max(0,g.elapsed-before):step;const u=clamp(g.elapsed/duration,0,1);awardSpaceMilestones(g,final?MAX_HEIGHT:g.height*(4*u*(1-u)));if(final){g.ending=true;return}if(timing(g)>windowFor(g).good+TIMING_EPSILON){noteTiming(g,'miss',null);impact(g,'miss')}}
 function visual(g){const u=clamp(g.elapsed/flightFor(g),0,1);return {u,height:4*u*(1-u),falling:u>=.5}}
 function rewardAmount(run,id,earned){return run&&run.pending===id&&id>0&&earned===true&&!run.claimed?run.amount:0}
 
@@ -36,11 +98,20 @@ function rewardAmount(run,id,earned){return run&&run.pending===id&&id>0&&earned=
 function pixel(q,x,y,w,h,c){q.fillStyle=c;q.fillRect(Math.round(x),Math.round(y),w,h)}
 const art={atlas:[],roof:null,sky:null,clouds:null,homeRoof:null,homeHero:null,objects:null,ready:false};
 const CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,8],success:[38,6],fail:[44,4]});
+// Idol fan uses curated frame order: no cheering in idle, no disappearing lightstick in flight.
+const FANGIRL_FRAMES=Object.freeze(Object.fromEntries(Object.entries({
+ idle:[0,5,0,1,0,5],prep:[6,7,8,9],rise:[10,11,12,13,14,15],
+ air:[16,17,19,20,21,23,21,19],fall:[24,25,26,27,28,29],
+ land:[30,31,32,33,34,35,36,37],success:[38,39,40,39,38,37],fail:[44,45,46,47]
+}).map(([name,frames])=>[name,Object.freeze(frames)])));
+function idleDuration(variant){return [650,650,650,1600,1050,780,1200,1000,740,900,1350,1450][variant]||650}
 const GUEST_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,6],success:[36,4],fail:[40,8]});
-const TEAMS=Object.freeze([[0,1],[2,1],[0,2],[1,0],[1,2],[2,0],[0,3],[3,0],[1,3],[3,1],[2,3],[3,2]].map(Object.freeze));
+// Preserve indices from every released roster; append only new pairings.
+const LEGACY_TEAMS=[[0,1],[2,1],[0,2],[1,0],[1,2],[2,0],[0,3],[3,0],[1,3],[3,1],[2,3],[3,2]];
+const CHAR_NAMES=Object.freeze(['빨간 오타쿠','파란 오타쿠','용팔이 아저씨','아이돌 덕후','김부장','수능 여고생','요구르트 아줌마','치킨집 사장님','택배 기사','헬스장 형','PC방 알바','예비군 아저씨']);
+const TEAMS=Object.freeze([...LEGACY_TEAMS,...CHAR_NAMES.flatMap((_,n)=>n<4?[]:Array.from({length:n},(_,i)=>[[i,n],[n,i]]).flat())].map(Object.freeze));
 function teamFor(n){return TEAMS[Number.isInteger(n)&&n>=0&&n<TEAMS.length?n:0]}
 const MAIN_CHARACTER=2,DEFAULT_TEAM=1;
-const CHAR_NAMES=Object.freeze(['빨간 오타쿠','파란 오타쿠','용팔이 아저씨','아이돌 덕후']);
 const READY_SECONDS=.8,GO_SECONDS=.4;
 function startGate(){return {ready:READY_SECONDS,go:0}}
 function stepGate(gate,dt){
@@ -62,9 +133,48 @@ function gameSceneVisible(screen,previous){return screen==='hud'||screen==='resu
 function homeBackdropVisible(screen,previous){return screen==='home'||screen==='modal'&&previous!=='play'}
 function teamIndex(pair){return Array.isArray(pair)?TEAMS.findIndex(t=>t[0]===pair[0]&&t[1]===pair[1]):-1}
 function chooseCharacter(pair,step,id){if(!Array.isArray(pair)||teamIndex(pair)<0||![0,1].includes(step)||!Number.isInteger(id)||id<0||id>=CHAR_NAMES.length)return pair;const next=pair.slice();if(id===next[1-step]){if(step===1)return pair;next[1]=next[0]}next[step]=id;return next}
-function judgmentFor(g,age){const quality=g.last,duration=quality==='perfect'?(g.superJump?1050:780):quality==='good'?520:quality==='miss'?540:0;return age>=0&&age<duration?{quality,label:quality.toUpperCase()+'!',combo:quality==='miss'?'':g.superJump?'SUPER JUMP! · × '+g.combo:'× '+g.combo}:null}
-function clipFrame(name,progress,loop=false,variant=0){const clips=variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);return first+Math.min(count-1,Math.floor(p*count))}
-function animationFrame({flying,demo,u,age,clock,last,combo,variant=0}){const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant);if(demo&&!flying)return frame('idle',clock/600,true);if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68)return frame('air',(u-.31)/.37);return frame('fall',(u-.68)/.32)}if(age>=0&&last==='miss'&&age<430)return frame('fail',age/430);if(age>=0&&age<480)return frame('land',age/480);if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940)return frame('success',(age-480)/460);if(u>.78)return frame('prep',(u-.78)/.22);return frame('idle',clock/650,true)}
+function judgmentFor(g,age){const quality=g.last,duration=quality==='perfect'?(g.superJump?1050:780):quality==='good'?520:quality==='miss'?540:0;return age>=0&&age<duration?{quality,label:g.superJump&&quality==='perfect'?'SUPER JUMP!':quality.toUpperCase()+'!',combo:quality==='miss'?timingFeedback(g):g.superJump?'PERFECT · × '+g.combo:'× '+g.combo+(quality==='good'&&timingFeedback(g)?' · '+timingFeedback(g):'')}:null}
+// Yogurt-only clip boundaries follow the generated pose sequence; no other character changes.
+const YOGURT_CLIPS=Object.freeze({idle:[0,8],prep:[8,4],rise:[12,8],air:[20,5],fall:[25,4],land:[29,11],success:[40,5],fail:[45,3]});
+// Boss-only frames retain the wig-loss, retrieval and recovery sequence.
+const BOSS_QA_CLIPS=Object.freeze({idle:[0,4],prep:[4,5],rise:[9,7],air:[16,5],fall:[21,2],land:[23,13],success:[36,6],fail:[42,6]});
+// Chicken-specific poses: airborne drumstick catch and separate missed catch.
+const CHICKEN_QA_CLIPS=Object.freeze({idle:[0,6],prep:[6,3],rise:[9,7],air:[16,12],fall:[28,5],land:[33,6],success:[39,5],fail:[44,4]});
+const COURIER_QA_CLIPS=Object.freeze({idle:[0,6],prep:[6,5],rise:[11,6],air:[17,8],fall:[25,7],land:[32,6],success:[38,6],fail:[44,4]});
+function clipFrame(name,progress,loop=false,variant=0){const clips=variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
+// v0.9.9: replay midair poses on long flights; keep the takeoff/fall endpoints.
+function neighborhoodAir(p,duration,variant){
+ const legs=1+2*Math.min(3,Math.floor(Math.max(0,duration-.9)/(variant===4?1.25:.9)));
+ const t=clamp(p,0,1)*legs,i=Math.min(legs-1,Math.floor(t)),local=t-i;
+ return i%2?1-local:local;
+}
+function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1.32,ready=0}){
+ const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant),local=variant>=4;
+ if(ready>0&&local)return frame('prep',1-clamp(ready/READY_SECONDS,0,1));
+ if(demo&&!flying)return frame('idle',clock/(local||variant===3?idleDuration(variant):600),true);
+ if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68){const p=(u-.31)/.37;return frame('air',local?neighborhoodAir(p,duration,variant):p)}return frame('fall',(u-.68)/.32)}
+ if(age>=0&&last==='miss'&&age<430)return frame('fail',age/430);
+ if(age>=0&&age<480)return frame('land',age/480);
+ if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940)return frame('success',(age-480)/460);
+ if(u>.78)return frame('prep',(u-.78)/.22);
+ return frame('idle',clock/idleDuration(variant),true);
+}
+// Foot-anchored deformation stays inside the existing sprite rectangle, without changing physics.
+function neighborhoodMotion({variant,flying,u,age,clock,last,combo,ready=0,quiet=false}){
+ if(quiet||variant<4)return {sx:1,sy:1};
+ const boss=[4,6,7,9,11].includes(variant),p=clamp(u,0,1),wave=x=>Math.sin(Math.PI*clamp(x,0,1));
+ const pulse=(clock/idleDuration(variant))*Math.PI*2;
+ let sx=1,sy=1;
+ if(ready>0){const k=1-clamp(ready/READY_SECONDS,0,1);sy=1-(boss?.20:.15)*k}
+ else if(flying){if(p<.31){const k=wave(p/.31);sx=1-(boss?.10:.15)*k;sy=1-.04*k}
+ else if(p<.68){const k=wave((p-.31)/.37),beat=(1+Math.sin(pulse))/2;sx=1-(boss?.06:.12)*k*beat;sy=1-(boss?.08:.13)*k*(1-beat)}
+ else {const k=wave((p-.68)/.32);sx=1-(boss?.06:.10)*k;sy=1-.07*k}}
+ else if(age>=0&&age<(last==='miss'?430:480)){const k=1-clamp(age/(last==='miss'?430:480),0,1);sy=1-(last==='miss'?.24:boss?.22:.17)*k*k;sx=1-.06*wave(1-k)}
+ else if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940){const k=wave((age-480)/460);sx=1-.10*k;sy=1-.08*k}
+ else if(p>.78){sy=1-(boss?.20:.15)*((p-.78)/.22)}
+ else {sy=1-(boss?.045:.065)*(1+Math.sin(pulse))/2;sx=1-.025*(1+Math.cos(pulse))/2}
+ return {sx,sy};
+}
 // v0.8.3: optional, non-interactive, world-anchored background encounters.
 const SKY_OBJECTS=Object.freeze([
  {id:'helicopter',name:'헬리콥터',min:80,max:250,tier:'normal',sw:153,sh:88,width:92,depth:.86},
@@ -81,7 +191,7 @@ const SKY_MASK=(1<<SKY_OBJECTS.length)-1;
 function skyTier(roll){return roll<.02?'rare':roll<.12?'special':roll<.47?'normal':null}
 function chooseSkyObject(peak,roll,pick){
  const tier=skyTier(roll);if(!tier)return null;
- const list=SKY_OBJECTS.filter(o=>o.tier===tier&&peak>=o.min&&(peak<o.max||o.max===MAX_HEIGHT&&peak<=o.max));
+ const list=SKY_OBJECTS.filter(o=>o.tier===tier&&peak>=o.min&&(peak<o.max||o.max===150000&&peak<=o.max));
  return list.length?list[Math.min(list.length-1,Math.floor(clamp(pick,0,1)*list.length))]:null;
 }
 function makeSkyRun(seed){return {rng:(seed>>>0)||0x6d2b79f5,impact:-1,nextAt:0,node:null,seenMs:0,seenMask:0,newMask:0}}
@@ -163,8 +273,8 @@ function claimChallenge(data,id){
 }
 function claimableCount(data){return CHALLENGES.filter(c=>!(data.claimedChallenges&c.bit)&&challengeProgress(data,c)>=c.target).length}
 function collectionEntry(mask,o){return {known:Boolean(mask&o.bit),name:mask&o.bit?o.name:'미발견',tier:o.tier,min:o.min,max:o.max,cell:o.cell}}
-function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-rooftop-retro-v082.png'),load('home-yongpal-v082.png'),load('sky-objects-v083.png'),load('anim-fangirl-v097.png')]).then(([red,blue,guest,roof,sky,clouds,room,hero,objects,fangirl])=>{for(const a of [red,blue,guest,fangirl])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest,fangirl];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==360||room.naturalHeight!==640||hero.naturalWidth!==256||hero.naturalHeight!==129)throw Error('home asset size');if(objects.naturalWidth!==576||objects.naturalHeight!==576)throw Error('sky object atlas size');art.objects=objects;art.homeRoof=room;art.homeHero=hero;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
-function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);q.imageSmoothingEnabled=smooth;const skin=side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
+function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-rooftop-retro-v082.png'),load('home-yongpal-v082.png'),load('sky-objects-v083.png'),load('anim-fangirl-v097.png'),load('anim-boss-v098.png'),load('anim-student-v098.png'),load('anim-yogurt-v120.png'),load('anim-chicken-v120.png'),load('anim-courier-v120.png'),load('anim-gym-v120.png'),load('anim-pc-v120.png'),load('anim-reserve-v120.png')]).then(([red,blue,guest,roof,sky,clouds,room,hero,objects,fangirl,boss,student,...neighborhood])=>{for(const a of [red,blue,guest,fangirl,boss,student,...neighborhood])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest,fangirl,boss,student,...neighborhood];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==360||room.naturalHeight!==640||hero.naturalWidth!==256||hero.naturalHeight!==129)throw Error('home asset size');if(objects.naturalWidth!==576||objects.naturalHeight!==576)throw Error('sky object atlas size');art.objects=objects;art.homeRoof=room;art.homeHero=hero;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
+function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true,body=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);if(body)q.scale(body.sx,body.sy);q.imageSmoothingEnabled=smooth;const skin=side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}
 function worldAltitude(y,h){return 18*Math.expm1(Math.max(0,y)/Math.max(1,h)*Math.LN2/.8)}
@@ -186,4 +296,4 @@ function cameraFrame(height,elapsed,h,w,demo=false,layout=null,duration=flight(h
  return {u,arc,meters,lift,offset,boardY:boardBase+offset,boardBase,zone:worldFor(meters),width:w};
 }
 function mixColor(a,b,t){return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('')}
-function skyColor(m){const stops=[[0,'#3379df'],[80,'#4298ed'],[400,'#439cee'],[2000,'#398de6'],[6000,'#2476cc'],[12000,'#2458a4'],[25000,'#233873'],[50000,'#18234d'],[100000,'#101439'],[MAX_HEIGHT,'#080e29']];for(let i=1;i<stops.length;i++)if(m<=stops[i][0])return mixColor(stops[i-1][1],stops[i][1],clamp((m-stops[i-1][0])/(stops[i][0]-stops[i-1][0]),0,1));return stops.at(-1)[1]}
+function skyColor(m){const stops=[[0,'#3379df'],[80,'#4298ed'],[400,'#439cee'],[2000,'#398de6'],[6000,'#2476cc'],[12000,'#2458a4'],[25000,'#233873'],[50000,'#18234d'],[100000,'#101439'],[150000,'#080e29'],[400000,'#080d22'],[384400000,'#100f2a'],[1e11,'#20102d'],[1e12,'#0d0c23'],[MAX_HEIGHT,'#07040e']];for(let i=1;i<stops.length;i++)if(m<=stops[i][0])return mixColor(stops[i-1][1],stops[i][1],clamp((m-stops[i-1][0])/(stops[i][0]-stops[i-1][0]),0,1));return stops.at(-1)[1]}
