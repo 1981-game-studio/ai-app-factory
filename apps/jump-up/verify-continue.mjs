@@ -15,10 +15,10 @@ g=dead();d=wallet(100);assert(api.settleRun(g,d,80));assert.equal(d.bestScore,g.
 assert.equal(api.assistedState({assistedBestScore:-1,assistedBestHeight:Infinity,assistedBestClearTime:-1}).assistedBestScore,0);
 console.log('PASS model: balance, 1-life revive, no second revive, no early or duplicate payout, score/height/clear segregation, saved fields');
 // Execute the actual UI in a deterministic DOM/bridge harness. No device rendering.
-const elements=new Map(),store=new Map(),events=[];
+const elements=new Map(),store=new Map(),events=[],screens=[];
 function elem(id){if(elements.has(id))return elements.get(id);const cls=new Set();const e={id,textContent:'',disabled:false,dataset:{},style:{setProperty(){}},children:Array.from({length:15},()=>({classList:{toggle(){}}})),classList:{toggle(k,v){if(v===undefined)v=!cls.has(k);v?cls.add(k):cls.delete(k)},add(k){cls.add(k)},remove(k){cls.delete(k)},contains(k){return cls.has(k)}},getContext(){return new Proxy({},{get(){return ()=>{}}})},setAttribute(){},addEventListener(){},getBoundingClientRect(){return {width:390,height:844,bottom:200,top:0}},offsetWidth:390};elements.set(id,e);return e;}
 for(const m of html.matchAll(/id="([^"]+)"/g))elem(m[1]);
-const window={addEventListener(){},JumpUpRewardAds:{show(id){events.push(id)},cancel(){},screen(){}}};const document={getElementById:elem,addEventListener(){},hidden:false};const ctx=vm.createContext({window,document,navigator:{},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},requestAnimationFrame(){},console,Math,Image:class{set src(v){}},matchMedia:()=>({matches:false})});
+const window={addEventListener(){},JumpUpRewardAds:{show(id){events.push(id)},cancel(){},screen(name){screens.push(name)}}};const document={getElementById:elem,addEventListener(){},hidden:false};const ctx=vm.createContext({window,document,navigator:{},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},requestAnimationFrame(){},console,Math,performance,Image:class{set src(v){}},matchMedia:()=>({matches:false})});
 for(const n of ['game.js','effects.js','sound.js','ui.js'])vm.runInContext(read(n),ctx,{filename:n});const run=s=>vm.runInContext(s,ctx);const ok=s=>assert(run(s),s);
 run(`art.ready=true; data.coins=200; data.bestScore=20; start(); gate.ready=0; for(let i=0;i<7;i++){g.elapsed=flightFor(g);action()} for(let i=0;i<3;i++){g.elapsed=0;action()}`);ok("continueOffer && state==='result' && !g.settled && data.coins===200 && data.bestScore===20");assert(!elem('continuePanel').classList.contains('hidden'));
 run(`requestContinueAd()`);assert.equal(events.length,1);let id=events[0];run(`window.jumpUpRewardComplete(${id},false)`);ok('continueOffer&&!continueAdId&&data.coins===200');run(`window.jumpUpRewardComplete(${id},true)`);ok('continueOffer&&!g.continued');
@@ -40,3 +40,34 @@ run(`g.elapsed=0;action();g.elapsed=0;action()`);ok('continueOffer && !g.settled
 run(`data.coins=200; resumeContinue('coin')`);ok('g.gateBest[4]===1 && g.timingStats.timeout===1 && g.lastTiming===null');
 run(`start()`);ok('g.gateBest.every(x=>x===0) && g.timingStats.taps===0 && g.lastTiming===null');
 console.log('PASS timing UI: event-time correction, remainder, early/late, no double timeout, best gate across continue, new run reset');
+
+// Practice uses the normal timing model while isolating all progression and native ad surfaces.
+run(`home();const beforePractice=JSON.stringify(data),beforeSave=localStorage.getItem('jump-up-v1');$('practiceBtn').onclick()`);
+ok("state==='modal'");
+assert.match(elem('panel').innerHTML,/practice-4.*블랙홀 진입 · 15회/);
+assert.equal(screens.at(-1),'modal');
+run(`$('practice-4').onclick();gate.ready=0;g.elapsed=flightFor(g)/2;refresh()`);
+ok("state==='play' && g.practiceGate===4 && g.gateIndex===4 && !recordRun.target && !skyRun.node");
+assert.equal(screens.at(-1),'hud');
+assert.equal(elem('bossCount').textContent,'0/15');
+run(`g.elapsed=flightFor(g);action();for(let i=0;i<3;i++){g.elapsed=0;action()}`);
+ok("state==='result' && g.gateBest[4]===1 && !continueOffer && !rewardRun");
+assert.equal(screens.at(-1),'modal');
+assert.equal(elem('gateSummary').textContent,'최고 연속 PERFECT 1/15');
+assert.equal(elem('resultTitle').textContent,'연습 종료');
+assert.match(elem('timingSummary').textContent,/평균 착지 오차/);
+assert(elem('continuePanel').classList.contains('hidden'));
+assert(elem('rewardAd').classList.contains('hidden'));
+run(`$('retry').onclick();gate.ready=0`);
+ok("state==='play' && g.practiceGate===4 && g.gateBest[4]===0 && g.lives===3");
+run(`for(let i=0;i<15;i++){g.elapsed=flightFor(g);action()}`);
+ok("state==='result' && g.gateBest[4]===15 && !g.ending && !g.cleared && !g.coins && !g.score");
+assert.equal(elem('resultTitle').textContent,'연습 성공!');
+assert.equal(elem('gateSummary').textContent,'최고 연속 PERFECT 15/15');
+ok("JSON.stringify(data)===beforePractice && localStorage.getItem('jump-up-v1')===beforeSave");
+run(`$('toHome').onclick();$('skinBtn').onclick()`);
+assert.equal(screens.at(-1),'modal');
+run(`home();$('play').onclick()`);
+ok("state==='play' && g.practiceGate===null && g.gateIndex===0 && g.height===3");
+assert.equal(elem('result').dataset.practice,'false');
+console.log('PASS practice UI: picker, native ad screen isolation, fail/retry/success, timing, no save changes, regular run reset');
