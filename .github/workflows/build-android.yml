@@ -105,14 +105,14 @@ jobs:
           name: ${{ matrix.appId }}-${{ matrix.appName }}-${{ matrix.versionName }}-debug-APK
           path: ${{ matrix.path }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         if: matrix.appId != 'snakekit'
         with:
           name: ${{ matrix.appId }}-${{ matrix.appName }}-${{ matrix.versionName }}-unsigned-release-AAB
           path: ${{ matrix.path }}/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         if: always() && matrix.appId != 'snakekit'
         with:
