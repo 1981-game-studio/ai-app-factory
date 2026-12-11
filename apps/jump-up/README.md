@@ -82,3 +82,15 @@ Replaces 150 km cap with a fictional arcade destination at 1 light-year, eight a
 ## v0.12.0 — six more neighborhood characters
 
 Adds 요구르트 아줌마, 치킨집 사장님, 택배 기사, 헬스장 형, PC방 알바 and 예비군 아저씨. Six original procedurally drawn transparent PNG atlases, 48 distinct poses each; source in tools/neighborhood-v120.mjs. Twelve total characters, 132 ordered combinations, original 30 save indices unchanged. Scrollable four-column roster, distinct synthetic reaction cues, individual idle cadence and animated props. No changes to physics, scoring or black-hole clear. New artwork is a simplified 64px native pixel-art style, not an approved illustration-quality replacement. Full CI and visual device QA pending.
+
+## v0.13.1
+Four approved 48-frame RGBA character atlases (boss, yogurt, chicken, courier), 3.5s base flight cap, logarithmic journey progress, super-jump charge, accuracy and seven coin cosmetics. Legacy saves, 12 free characters and score rules retained. Test-only ads retained; billing, live ads, accounts and ranking not included. Device QA pending.
+
+## v0.13.3
+One continue per failed run, 100 existing coins or completed test rewarded ad; one life restored at post-miss height. Settlement deferred until decision; assisted records separate; existing discovery/collection shared. No live ads or online ranking. QA APK retains base native manifest; target build uses 0.14.2 / 30.
+
+## v0.14.1
+Altitude-dependent timing, 7-PERFECT super jump, and five independent bosses requiring 5/7/10/12/15 consecutive PERFECT hits. Gate-specific rhythms and nonlinear timing gauges use actual landing boundaries. No account or ranking changes. Device QA pending.
+
+## v0.14.2
+Input event timestamp synchronization, early/late and timeout feedback, and per-run best gate progress across a continue. The late GOOD boundary remains inclusive during timestamp synchronization. Regression coverage includes all five gate boundaries and the full black-hole clear.

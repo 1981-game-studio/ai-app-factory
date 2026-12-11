@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {inflateSync} from 'node:zlib';
+import {resolve} from 'node:path';
+const root=resolve(process.argv[2]||'.');
+const read=n=>readFileSync(resolve(root,n),'utf8');
+const game=read('game.js'), effects=read('effects.js'), ui=read('ui.js'), html=read('index.html');
+new Function(game+effects+ui);
+const g=new Function(game+effects+';return {flight,flightFor,makeGame,tap,advance,MAX_HEIGHT,routeProgress,nextRouteGoal,activeBreakthrough,superCharge,judgmentFor,CLIPS,BOSS_QA_CLIPS,YOGURT_CLIPS,CHICKEN_QA_CLIPS,COURIER_QA_CLIPS,clipFrame,animationFrame,cosmeticState,cosmeticAction,COSMETICS,cosmeticDraw}')();
+const expected={4:['anim-boss-v098.png',g.BOSS_QA_CLIPS,'d922f0961e5ccd279106737bff0c5d1282b145e6fd29635af5768e6b9008b1ac'],6:['anim-yogurt-v120.png',g.YOGURT_CLIPS,'ebd20e828da0e08cc99205e732318c01ce47f7623f51b9331ae8ac644428cf39'],7:['anim-chicken-v120.png',g.CHICKEN_QA_CLIPS,'6306e4baf9afd9db269226d3d915ac5a1559e2ca8fc582ac5f61a699e5798da0'],8:['anim-courier-v120.png',g.COURIER_QA_CLIPS,'ed8d16c6a652a07bbd30434feee2860c0ad9e000f0e507480f21f5d93f2f86d5']};
+function paeth(a,b,c){const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);return pa<=pb&&pa<=pc?a:pb<=pc?b:c;}
+for(const [k,[file,clips,digest]] of Object.entries(expected)){
+ const variant=Number(k),png=readFileSync(resolve(root,file));assert.equal(createHash('sha256').update(png).digest('hex'),digest);assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),1536);assert.equal(png.readUInt32BE(20),1152);assert.equal(png[24],8);assert.equal(png[25],6);assert.equal(png[28],0);
+ const chunks=[];for(let i=8;i<png.length;){const n=png.readUInt32BE(i),tag=png.toString('ascii',i+4,i+8);if(tag==='IDAT')chunks.push(png.subarray(i+8,i+8+n));i+=n+12;}
+ const w=1536,h=1152,stride=w*4,raw=inflateSync(Buffer.concat(chunks)),px=Buffer.alloc(stride*h);assert.equal(raw.length,(stride+1)*h);
+ for(let y=0;y<h;y++){const row=y*stride,src=y*(stride+1),f=raw[src];assert(f<=4);for(let x=0;x<stride;x++){const a=x>=4?px[row+x-4]:0,b=y?px[row+x-stride]:0,c=y&&x>=4?px[row+x-stride-4]:0;px[row+x]=(raw[src+1+x]+[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][f])&255;}}
+ const hashes=new Set(),covered=new Set();for(let i=0;i<48;i++){const x=i%8*192,y=Math.floor(i/8)*192,hash=createHash('sha256');let count=0;for(let j=0;j<192;j++){const line=px.subarray((y+j)*stride+x*4,(y+j)*stride+(x+192)*4);hash.update(line);for(let k=3;k<line.length;k+=4)if(line[k])count++;}assert(count>2000,file+' empty frame '+i);hashes.add(hash.digest('hex'));}assert.equal(hashes.size,48);
+ for(const [clip,[start,count]] of Object.entries(clips)){for(let f=0;f<count;f++){const n=g.clipFrame(clip,(f+.5)/count,false,variant);assert.equal(n,start+f);covered.add(n);}}assert.equal(covered.size,48);
+ for(const duration of [1.32,2.4,3.5,5.6]){const seen=new Set();for(let n=0;n<=1000;n++){const u=n/1000,id=g.animationFrame({variant,flying:true,u,age:600,clock:u*duration*1000,last:'perfect',combo:5,duration});assert(id>=clips.rise[0]&&id<clips.fall[0]+clips.fall[1]);seen.add(id);}assert.equal(seen.size,clips.rise[1]+clips.air[1]+clips.fall[1]);}
+ console.log('PASS '+file+': SHA-256, alpha decode, 48 unique frames, clips');
+}
+assert.equal(g.flight(g.MAX_HEIGHT),3.5);assert.equal(g.routeProgress(0),0);assert.equal(g.routeProgress(g.MAX_HEIGHT),1);assert(g.nextRouteGoal(g.MAX_HEIGHT).done);let prev=0;for(let i=0;i<100;i++){const p=g.routeProgress(Math.pow(10,i/6));assert(p>=prev);prev=p;}
+const run=g.makeGame();let seconds=0;while(!run.done&&run.jumps<400){if(run.ending){g.advance(run,.025);continue;}const dt=Math.min(.025,g.flightFor(run)-run.elapsed);if(dt>1e-9){g.advance(run,dt);seconds+=dt;}if(run.ending)continue;if(run.elapsed>=g.flightFor(run)-1e-8){assert.equal(g.tap(run),'perfect');assert.equal(g.superCharge(run),g.activeBreakthrough(run)?0:run.superJump?7:run.perfectStreak%7);if(run.superJump)assert.equal(g.judgmentFor(run,100).label,'SUPER JUMP!');}}
+assert(run.done&&run.cleared);assert.equal(run.perfectCount,218);assert.equal(run.score,139400);assert.equal(run.coins,1119);assert(seconds>500&&seconds<560);console.log('PASS clear: '+run.perfectCount+' perfect / '+run.score+' score / '+run.coins+' coins / '+seconds.toFixed(1)+' s (excluding ending animation)');
+const d={coins:10000,...g.cosmeticState({})};for(const item of g.COSMETICS){const b=d.coins;assert.equal(g.cosmeticAction(d,item.id),'bought');assert.equal(d.coins,b-item.cost);assert.equal(g.cosmeticAction(d,item.id),'off');assert.equal(g.cosmeticAction(d,item.id),'on');assert.equal(d.coins,b-item.cost);}assert.deepEqual(g.cosmeticState(JSON.parse(JSON.stringify(d))),{cosmeticOwned:d.cosmeticOwned,cosmeticEquip:d.cosmeticEquip});const poor={coins:0,...g.cosmeticState({})};assert.equal(g.cosmeticAction(poor,'fire'),'poor');assert.equal(g.cosmeticAction(poor,'fake'),'invalid');assert.equal(g.cosmeticState({cosmeticOwned:['fake'],cosmeticEquip:{trail:'fake'}}).cosmeticEquip.trail,'');console.log('PASS seven cosmetic purchases, toggles, balance, restore, invalid items');
+for(const id of ['routeGoal','routePercent','routeProgress','superMeter','superCount','accuracy','coins','jump','timingGauge'])assert(html.includes('id="'+id+'"'),id);assert(ui.includes('cosmeticDraw(ctx'));assert(ui.includes('effectShop'));console.log('PASS HUD and game effect wiring (static source checks only)');

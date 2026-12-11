@@ -2,41 +2,95 @@
 const AU_METERS=149597870700, LY_METERS=9.4607304725808e15, MAX_HEIGHT=LY_METERS, BLACK_HOLE_SECONDS=2.4, WORLDS=['도시 옥상','도시 상공','구름층','구름 위','고고도 하늘','성층권','상층 대기','우주','저궤도','지구 궤도','정지궤도','달','심우주','태양계','태양계 외곽','블랙홀'], ZONE_HEIGHTS=[0,80,250,800,6000,12000,50000,100000,400000,1e6,35786000,384400000,1e9,1e11,1e12,MAX_HEIGHT],SKINS=[{name:'레트로 듀오',cost:0,c:['#b94b55','#657aa9']},{name:'숲속 듀오',cost:80,c:['#64b481','#a380d0']},{name:'별빛 듀오',cost:180,c:['#69b6e1','#e99a4d']},{name:'우주 듀오',cost:350,c:['#a5c5dc','#78d6c2']}];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function worldFor(h){for(let i=ZONE_HEIGHTS.length-1;i>0;i--)if(h>=ZONE_HEIGHTS[i])return i;return 0}
-function flight(h){return clamp(1.15+Math.log1p(h)*.12+Math.log1p(h/80)*.36,1.32,5.6)}
+function flight(h){return clamp(1.15+Math.log1p(h)*.12+Math.log1p(h/80)*.36,1.32,3.5)}
 const MILESTONES=Object.freeze([100,1000,10000,100000,400000,1e6,35786000,384400000,1e9,1e11,1e12,MAX_HEIGHT]);
 const MILESTONE_MASK=(1<<MILESTONES.length)-1;
 function formatAltitude(m){m=Math.max(0,Number.isFinite(m)?m:0);return m>=LY_METERS?(m/LY_METERS).toFixed(2)+' 광년':m>=AU_METERS?(m/AU_METERS).toFixed(2)+' AU':m>=1000?(m/1000).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' km':m.toFixed(1)+' m'}
-const SUPER_EVERY=5,SUPER_HEIGHT_MULTIPLIER=1.45;
+const SUPER_EVERY=7,SUPER_HEIGHT_MULTIPLIER=1.35;
+// One stable difficulty/rhythm per flight; the gauge and landing share flightFor.
+const DIFFICULTY=Object.freeze([
+ {height:0,name:'도시',perfect:.12,good:.24,variation:0},
+ {height:250,name:'구름',perfect:.095,good:.19,variation:.07},
+ {height:12000,name:'성층권',perfect:.075,good:.15,variation:.12},
+ {height:100000,name:'우주',perfect:.060,good:.12,variation:.18},
+ {height:384400000,name:'달',perfect:.055,good:.12,variation:.22},
+ {height:1e9,name:'심우주',perfect:.050,good:.11,variation:.25},
+ {height:1e12,name:'태양계 외곽',perfect:.045,good:.105,variation:.28}
+]);
+const BREAKTHROUGHS=Object.freeze([
+ {height:250,name:'구름층 돌파',boss:'강풍 돌파',required:5,perfect:.066,good:.19,pattern:[1,.78,1.08,.83,.96],warp:.85},
+ {height:100000,name:'대기권 돌파',boss:'대기권 가속',required:7,perfect:.045,good:.145,pattern:[1,.96,.91,.86,.81,.76,.71],warp:.92},
+ {height:384400000,name:'달 도달',boss:'저중력 돌파',required:10,perfect:.033,good:.12,pattern:[1.17,.75,1.10,.82,.96,1.14,.72,.89],warp:1.08},
+ {height:1e12,name:'태양계 탈출',boss:'중력 폭풍',required:12,perfect:.028,good:.105,pattern:[1.12,.70,.98,.76,1.18,.82],warp:1.12},
+ {height:MAX_HEIGHT,name:'블랙홀 진입',boss:'최종 중력장',required:15,perfect:.021,good:.09,pattern:[1,.88,.77,.68,.94,.74,.85],warp:1.15}
+]);
+const GATE_REWARD=50;
+function nextBreakthrough(g){return BREAKTHROUGHS[g.gateIndex||0]||null}
+function gateCeiling(b){return b.height*.999}
+function activeBreakthrough(g){const b=nextBreakthrough(g);return b&&g.height>=gateCeiling(b)?b:null}
+function difficultyFor(g){const b=activeBreakthrough(g);if(b)return {name:b.boss,perfect:b.perfect,good:b.good,variation:0};let d=DIFFICULTY[0];for(const row of DIFFICULTY)if(g.height>=row.height)d=row;return d}
+function rhythmFor(g){const b=activeBreakthrough(g);if(b){const n=g.gateAttempt||0,pattern=b.pattern, factor=pattern[n%pattern.length];return {factor,label:factor<.85?'빠른':factor>1.03?'느린':'보통',name:b.boss,boss:true}}const d=difficultyFor(g);let x=((g.rhythmSeed||1)^Math.imul((g.impacts||0)+1,0x9e3779b9))>>>0;x=Math.imul(x^(x>>>16),0x21f0aaad);x=Math.imul(x^(x>>>15),0x735a2d97);x=(x^(x>>>15))>>>0;const v=d.variation*x/4294967295;return {factor:1-v,label:d.variation===0?'기본':v>d.variation*.66?'빠름':v>d.variation*.33?'보통':'느림',name:d.name}}
+function breakthroughGrowth(g,quality,proposed){const b=nextBreakthrough(g);if(!b)return Math.min(MAX_HEIGHT,proposed);if(activeBreakthrough(g)){g.gateAttempt++;g.gateProgress=quality==='perfect'?g.gateProgress+1:0;g.gateBest=[...g.gateBest];g.gateBest[g.gateIndex]=Math.max(g.gateBest[g.gateIndex],g.gateProgress);if(g.gateProgress>=b.required){g.gateIndex++;g.gateProgress=0;g.gateAttempt=0;g.gateNotice=b.name+' 성공! +'+GATE_REWARD+' 코인';g.coins+=GATE_REWARD;return Math.min(MAX_HEIGHT,proposed)}}else if(proposed>=gateCeiling(b)){g.gateProgress=0;g.gateAttempt=0;g.gateNotice='WARNING · '+b.boss}return Math.min(gateCeiling(b),proposed)}
+// Progress is logarithmic, based on actual reached altitude, not projected height.
+function routeProgress(m){const n=Number.isFinite(m)?clamp(m,3,MAX_HEIGHT):3;return clamp(Math.log(n/3)/Math.log(MAX_HEIGHT/3),0,1)}
+function nextRouteGoal(m){const n=Number.isFinite(m)?m:0;const i=ZONE_HEIGHTS.findIndex(h=>h>n);return i<0?{name:'블랙홀 도달',height:MAX_HEIGHT,done:true}:{name:WORLDS[i],height:ZONE_HEIGHTS[i],done:false}}
+function superCharge(g){if(activeBreakthrough(g))return 0;return g.superJump?SUPER_EVERY:Math.max(0,g.perfectStreak%SUPER_EVERY)}
 function milestoneMask(m){return MILESTONES.reduce((mask,v,i)=>m>=v?mask|(1<<i):mask,0)}
 function newMilestones(m,mask){return milestoneMask(m)&~mask&MILESTONE_MASK}
 function milestoneLabel(mask){for(let i=MILESTONES.length-1;i>=0;i--)if(mask&(1<<i))return (i===MILESTONES.length-1?'블랙홀':i<4?(MILESTONES[i]<1000?MILESTONES[i]+'m':MILESTONES[i]/1000+'km'):formatAltitude(MILESTONES[i]))+' 돌파!';return ''}
 function scoreMultiplier(streak){return streak>=30?5:streak>=20?4:streak>=10?3:streak>=5?2:1}
 function scoreAward(quality,streak,superJump){return quality==='perfect'?100*scoreMultiplier(streak)+(superJump?500:0):quality==='good'?50:0}
 function safeScore(n){return Number.isSafeInteger(n)&&n>=0?n:0}
-function makeGame(){return {ending:false,cleared:false,endingTime:0,playTime:0,spaceMilestones:0,spaceBonus:0,score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
-function flightFor(g){return Math.max(.96,flight(g.height)*(1-Math.min(.18,g.combo*.006)-(g.superJump?.09:0)))}
+function makeGame(seed=1){return {rhythmSeed:seed>>>0,gateIndex:0,gateProgress:0,gateAttempt:0,gateNotice:"",gateBest:Array(BREAKTHROUGHS.length).fill(0),timingStats:{early:0,late:0,timeout:0,offsetTotal:0,taps:0},lastTiming:null,continued:false,settled:false,ending:false,cleared:false,endingTime:0,playTime:0,spaceMilestones:0,spaceBonus:0,score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
+const CONTINUE_COST=100;
+function canContinue(g){return g.done&&!g.cleared&&!g.ending&&g.lives===0&&!g.continued&&!g.settled}
+function continueRun(g,data,method){
+ if(!canContinue(g)||!['coin','ad'].includes(method))return false;
+ if(method==='coin'){if(!Number.isSafeInteger(data.coins)||data.coins<CONTINUE_COST)return false;data.coins-=CONTINUE_COST}
+ g.gateProgress=0;g.gateAttempt=0;g.gateNotice="";g.continued=true;g.done=false;g.lives=1;g.elapsed=0;g.turn=1-g.turn;g.combo=0;g.perfectStreak=0;g.superJump=false;g.last='';g.flash='';g.lastScore=0;g.lastTiming=null;return true;
+}
+function assistedState(saved){return {assistedBestScore:safeScore(saved.assistedBestScore),assistedBestHeight:Number.isFinite(saved.assistedBestHeight)?clamp(saved.assistedBestHeight,0,MAX_HEIGHT):0,assistedBestCombo:safeScore(saved.assistedBestCombo),assistedClearCount:safeScore(saved.assistedClearCount),assistedBestClearTime:Number.isFinite(saved.assistedBestClearTime)&&saved.assistedBestClearTime>0?saved.assistedBestClearTime:0}}
+function settleRun(g,data,peak){
+ if(!g.done||g.settled)return false;g.settled=true;
+ if(g.continued){data.assistedBestScore=Math.max(data.assistedBestScore,g.score);data.assistedBestHeight=Math.max(data.assistedBestHeight,peak);data.assistedBestCombo=Math.max(data.assistedBestCombo,g.maxCombo);if(g.cleared){data.assistedClearCount++;data.assistedBestClearTime=data.assistedBestClearTime?Math.min(data.assistedBestClearTime,g.playTime):g.playTime}}
+ else{data.bestScore=Math.max(data.bestScore,g.score);if(g.cleared){data.clearCount++;data.bestClearTime=data.bestClearTime?Math.min(data.bestClearTime,g.playTime):g.playTime;}data.best=Math.max(data.best,g.best);data.bestCombo=Math.max(data.bestCombo,g.maxCombo);data.actualBest=Math.max(data.actualBest,peak)}
+ data.coins+=g.coins;return true;
+}
+function flightFor(g){return Math.max(.96,flight(g.height)*(1-Math.min(.18,g.combo*.006)-(g.superJump&&!activeBreakthrough(g)?.09:0))*rhythmFor(g).factor)}
 function timing(g){return g.elapsed-flightFor(g)}
-function windowFor(g){return {perfect:Math.max(.06,.12-g.jumps*.001),good:Math.max(.16,.24-g.jumps*.0012)}}
+function windowFor(g){const d=difficultyFor(g);return {perfect:d.perfect,good:d.good}}
 function impact(g,quality){
- if(g.done||g.ending)return;g.impacts++;g.last=quality;g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
+ if(g.done||g.ending)return;const boss=activeBreakthrough(g);g.impacts++;g.last=quality;g.gateNotice="";g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=!boss&&quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
  g.lastScore=scoreAward(quality,g.perfectStreak,g.superJump);g.score=Math.min(Number.MAX_SAFE_INTEGER,safeScore(g.score)+g.lastScore);if(quality==='perfect')g.perfectCount++;else if(quality==='good')g.goodCount++;else if(quality==='miss')g.missCount++;
- if(quality==='miss'){g.lives--;g.combo=0;g.height=Math.max(3,g.height*.72);g.flash='MISS';if(g.lives===0){g.done=true;return}}
- else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);const normal=g.height*(quality==='perfect'?1.24:1.09)+(quality==='perfect'?1.8:.65);g.height=Math.min(MAX_HEIGHT,normal*(g.superJump?SUPER_HEIGHT_MULTIPLIER:1));g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5;g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}
+ if(quality==='miss'){g.lives--;g.combo=0;g.gateProgress=0;g.gateAttempt=0;g.height=Math.max(3,g.height*.60);g.flash='MISS';if(g.lives===0){g.done=true;return}}
+ else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);const normal=g.height*(quality==='perfect'?1.17:1.03)+(quality==='perfect'?1.8:.65);g.height=breakthroughGrowth(g,quality,normal*(g.superJump?SUPER_HEIGHT_MULTIPLIER:1));g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5;g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}
  g.best=Math.max(g.best,g.height);g.turn=1-g.turn;g.elapsed=0
 }
-// One timing classifier drives both actual taps and the visible timing guide.
-function timingQuality(g){const e=Math.abs(timing(g)),w=windowFor(g);return e<=w.perfect+1e-8?'perfect':e<=w.good+1e-8?'good':'miss'}
+const TIMING_EPSILON=1e-8;
+// Allow for floating-point error at inclusive timing boundaries.
+function timingQuality(g){const e=Math.abs(timing(g)),w=windowFor(g);return e<=w.perfect+TIMING_EPSILON?'perfect':e<=w.good+TIMING_EPSILON?'good':'miss'}
 const GAUGE_FOCUS=.36;
 function timingGauge(g){
  const f=flightFor(g),w=windowFor(g),span=GAUGE_FOCUS;
  // The first half tracks ascent/flight. The second half magnifies the final
  // 720ms symmetrically around landing, without changing input or physics.
- const position=t=>clamp(t<=f-span?.5*t/(f-span):.5+.5*(t-f+span)/(2*span),0,1);
+ const boss=activeBreakthrough(g);
+ const position=t=>{if(!boss)return clamp(t<=f-span?.5*t/(f-span):.5+.5*(t-f+span)/(2*span),0,1);if(t<=f-span)return clamp(.5*Math.pow(Math.max(0,t)/(f-span),boss.warp),0,.5);const z=clamp((t-f)/span,-1,1);return .75+.25*Math.sign(z)*Math.pow(Math.abs(z),boss.warp);};
  return {cursor:position(g.elapsed),goodStart:position(f-w.good),perfectStart:position(f-w.perfect),perfectEnd:position(f+w.perfect),goodEnd:position(f+w.good),landing:position(f),quality:timingQuality(g),early:timing(g)<0};
 }
-function tap(g){if(g.done||g.ending)return 'ignored';const q=timingQuality(g);impact(g,q);return q}
+// Record the actual pre-impact timing, not the newly started flight.
+function noteTiming(g,quality,offset){
+ const stats={...g.timingStats};
+ if(offset===null){stats.timeout++;g.lastTiming={kind:'timeout',ms:null}}
+ else{const ms=Math.round(offset*1000);stats.taps++;stats.offsetTotal+=Math.abs(offset*1000);if(quality!=='perfect'){if(offset<0)stats.early++;else stats.late++}g.lastTiming={kind:quality==='perfect'?'perfect':offset<0?'early':'late',ms:Math.abs(ms)}}
+ g.timingStats=stats;
+}
+function timingFeedback(g){const t=g.lastTiming;if(!t||t.kind==='perfect')return '';return t.kind==='timeout'?'시간 초과':(t.kind==='early'?'빠름 ':'늦음 ')+t.ms+'ms'}
+function timingSummary(g){const s=g.timingStats;return '평균 착지 오차 '+(s.taps?Math.round(s.offsetTotal/s.taps)+'ms':'—')+' · 빠름 '+s.early+' / 늦음 '+s.late+' / 미입력 '+s.timeout}
+function gateSummary(g){const b=nextBreakthrough(g);return '관문 '+g.gateIndex+'/'+BREAKTHROUGHS.length+(b&&g.gateBest[g.gateIndex]>0?' · '+b.name+' 최고 '+g.gateBest[g.gateIndex]+'/'+b.required:'')}
+function tap(g){if(g.done||g.ending)return 'ignored';const q=timingQuality(g);noteTiming(g,q,timing(g));impact(g,q);return q}
 function awardSpaceMilestones(g,m){const fresh=newMilestones(m,g.spaceMilestones)&~15;if(!fresh)return 0;g.spaceMilestones|=fresh;let bonus=0;for(let i=4;i<MILESTONES.length;i++)if(fresh&(1<<i))bonus+=i===MILESTONES.length-1?10000:(i-3)*500;g.spaceBonus+=bonus;g.score=Math.min(Number.MAX_SAFE_INTEGER,g.score+bonus);return bonus}
-function advance(g,dt){if(g.done)return;const step=clamp(dt,0,.08);if(g.ending){g.endingTime=Math.min(BLACK_HOLE_SECONDS,g.endingTime+step);if(g.endingTime>=BLACK_HOLE_SECONDS){g.cleared=true;g.done=true}return}const duration=flightFor(g),before=g.elapsed;g.elapsed+=step;const final=g.height>=MAX_HEIGHT&&g.elapsed>=duration/2;if(final)g.elapsed=duration/2;g.playTime+=final?Math.max(0,g.elapsed-before):step;const u=clamp(g.elapsed/duration,0,1);awardSpaceMilestones(g,final?MAX_HEIGHT:g.height*(4*u*(1-u)));if(final){g.ending=true;return}if(timing(g)>windowFor(g).good)impact(g,'miss')}
+function advance(g,dt){if(g.done)return;const step=clamp(dt,0,.08);if(g.ending){g.endingTime=Math.min(BLACK_HOLE_SECONDS,g.endingTime+step);if(g.endingTime>=BLACK_HOLE_SECONDS){g.cleared=true;g.done=true}return}const duration=flightFor(g),before=g.elapsed;g.elapsed+=step;const final=g.height>=MAX_HEIGHT&&g.elapsed>=duration/2;if(final)g.elapsed=duration/2;g.playTime+=final?Math.max(0,g.elapsed-before):step;const u=clamp(g.elapsed/duration,0,1);awardSpaceMilestones(g,final?MAX_HEIGHT:g.height*(4*u*(1-u)));if(final){g.ending=true;return}if(timing(g)>windowFor(g).good+TIMING_EPSILON){noteTiming(g,'miss',null);impact(g,'miss')}}
 function visual(g){const u=clamp(g.elapsed/flightFor(g),0,1);return {u,height:4*u*(1-u),falling:u>=.5}}
 function rewardAmount(run,id,earned){return run&&run.pending===id&&id>0&&earned===true&&!run.claimed?run.amount:0}
 
@@ -79,8 +133,15 @@ function gameSceneVisible(screen,previous){return screen==='hud'||screen==='resu
 function homeBackdropVisible(screen,previous){return screen==='home'||screen==='modal'&&previous!=='play'}
 function teamIndex(pair){return Array.isArray(pair)?TEAMS.findIndex(t=>t[0]===pair[0]&&t[1]===pair[1]):-1}
 function chooseCharacter(pair,step,id){if(!Array.isArray(pair)||teamIndex(pair)<0||![0,1].includes(step)||!Number.isInteger(id)||id<0||id>=CHAR_NAMES.length)return pair;const next=pair.slice();if(id===next[1-step]){if(step===1)return pair;next[1]=next[0]}next[step]=id;return next}
-function judgmentFor(g,age){const quality=g.last,duration=quality==='perfect'?(g.superJump?1050:780):quality==='good'?520:quality==='miss'?540:0;return age>=0&&age<duration?{quality,label:quality.toUpperCase()+'!',combo:quality==='miss'?'':g.superJump?'SUPER JUMP! · × '+g.combo:'× '+g.combo}:null}
-function clipFrame(name,progress,loop=false,variant=0){const clips=variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
+function judgmentFor(g,age){const quality=g.last,duration=quality==='perfect'?(g.superJump?1050:780):quality==='good'?520:quality==='miss'?540:0;return age>=0&&age<duration?{quality,label:g.superJump&&quality==='perfect'?'SUPER JUMP!':quality.toUpperCase()+'!',combo:quality==='miss'?timingFeedback(g):g.superJump?'PERFECT · × '+g.combo:'× '+g.combo+(quality==='good'&&timingFeedback(g)?' · '+timingFeedback(g):'')}:null}
+// Yogurt-only clip boundaries follow the generated pose sequence; no other character changes.
+const YOGURT_CLIPS=Object.freeze({idle:[0,8],prep:[8,4],rise:[12,8],air:[20,5],fall:[25,4],land:[29,11],success:[40,5],fail:[45,3]});
+// Boss-only frames retain the wig-loss, retrieval and recovery sequence.
+const BOSS_QA_CLIPS=Object.freeze({idle:[0,4],prep:[4,5],rise:[9,7],air:[16,5],fall:[21,2],land:[23,13],success:[36,6],fail:[42,6]});
+// Chicken-specific poses: airborne drumstick catch and separate missed catch.
+const CHICKEN_QA_CLIPS=Object.freeze({idle:[0,6],prep:[6,3],rise:[9,7],air:[16,12],fall:[28,5],land:[33,6],success:[39,5],fail:[44,4]});
+const COURIER_QA_CLIPS=Object.freeze({idle:[0,6],prep:[6,5],rise:[11,6],air:[17,8],fall:[25,7],land:[32,6],success:[38,6],fail:[44,4]});
+function clipFrame(name,progress,loop=false,variant=0){const clips=variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
 // v0.9.9: replay midair poses on long flights; keep the takeoff/fall endpoints.
 function neighborhoodAir(p,duration,variant){
  const legs=1+2*Math.min(3,Math.floor(Math.max(0,duration-.9)/(variant===4?1.25:.9)));

@@ -1,12 +1,12 @@
 'use strict';
 // v0.6.0: independent scrolling artwork and damped seesaw feedback.
 const ease=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-function boardMotion(u,age,quality,turn,half,demo=false){
+function boardMotion(u,age,quality,turn,half,demo=false,superJump=false,quiet=false){
  const p=clamp(u,0,1),t=Math.max(0,age)/1000,sign=turn===0?1:-1;
- const hit=demo?0:quality==='perfect'?1:quality==='good'?.72:quality==='miss'?.45:0;
+ const hit=demo?0:quality==='perfect'?(superJump&&!quiet?1.45:1):quality==='good'?.72:quality==='miss'?.45:0;
  const swing=demo?6:Math.sin(Math.PI*p)*7+hit*20*Math.exp(-5.4*t)*Math.sin(t*23);
  const bend=demo?0:hit*5*Math.exp(-9*t)*Math.sin(t*34);
- const shake=demo?0:hit*Math.exp(-16*t)*Math.sin(t*73)*3;
+ const shake=demo||quiet?0:hit*Math.exp(-16*t)*Math.sin(t*73)*3;
  return {slope:sign*clamp(swing,-23,23)/Math.max(1,half),bend,shake};
 }
 function deckY(m,x,half){return m.slope*x+m.bend*(x/Math.max(1,half))**2}
@@ -140,3 +140,29 @@ function drawDeepSpace(q,w,h,f,top){if(f.meters<100000)return;q.save();q.beginPa
 for(let i=0;i<SPACE_LANDMARKS.length;i++){const o=SPACE_LANDMARKS[i],y=layerY(o.alt,f,h,.90),x=w*(i%2?.78:.22),r=Math.min(w*.14,64);if(y+r<top||y-r>h)continue;if(o.kind==='hole'){drawHole(q,x,y,r);continue}if(o.kind==='moon'||o.kind==='planet'){q.fillStyle=o.kind==='moon'?'#b9bccd':'#c7966c';q.beginPath();q.arc(x,y,r*.8,0,Math.PI*2);q.fill();if(o.kind==='moon'){for(let j=0;j<6;j++){q.fillStyle='#84899e';q.beginPath();q.arc(x+Math.sin(j*2.4)*r*.48,y+Math.cos(j*2.4)*r*.45,r*(.08+j%3*.035),0,Math.PI*2);q.fill()}}else{q.strokeStyle='#f4d29f';q.lineWidth=r*.14;q.beginPath();q.ellipse(x,y,r*1.24,r*.28,-.3,0,Math.PI*2);q.stroke()}}else if(o.kind==='station'||o.kind==='satellite'){const s=r/12;pixel(q,x-3*s,y-2*s,6*s,4*s,'#d9deeb');pixel(q,x-10*s,y-s,7*s,2*s,'#698ecb');pixel(q,x+3*s,y-s,7*s,2*s,'#698ecb');for(let j=-9;j<10;j+=2)pixel(q,x+j*s,y-s,s,2*s,'#a6d9f9');pixel(q,x-s,y-5*s,2*s,10*s,'#a7afc0')}else if(o.kind==='comet'){for(let j=0;j<14;j++)pixel(q,x-j*r*.12,y+j*r*.06,r*.15,r*.10,'#8cb0d8');pixel(q,x,y,r*.22,r*.22,'#fff2d7')}else{q.globalAlpha=.40;for(let j=0;j<32;j++){const v=j*2.4;pixel(q,x+Math.cos(v)*r*(j%7)/7,y+Math.sin(v)*r*.55,5,4,j%2?'#b18acc':'#7789cc')}q.globalAlpha=1}}
 q.restore()}
 function drawBlackHoleEnding(q,w,h,g,team,colors,quiet=false){const p=clamp(g.endingTime/BLACK_HOLE_SECONDS,0,1),cx=w*.5,cy=h*.43,r=Math.min(w,h)*(.16+.12*p);q.fillStyle='#090511';q.fillRect(0,0,w,h);q.save();for(let i=0;i<60;i++){const a=i*2.39996+(quiet?0:p*3),d=(.15+(i*17%59)/59)*Math.hypot(w,h)*.55*(1-p*.72),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;q.globalAlpha=.7*(1-p*.45);pixel(q,x,y,i%7===0?3:1,i%7===0?3:1,i%3?'#c5c6ee':'#ffc17a')}q.restore();drawHole(q,cx,cy,r);for(let i=0;i<2;i++){const angle=(i?1:-1)*(quiet?0:p*6)+i*Math.PI,d=(1-p)*Math.min(w*.32,h*.28),scale=Math.min(1.2,w/260,h/320)*(1-p);if(scale<=0)continue;q.save();q.translate(cx+Math.cos(angle)*d,cy+Math.sin(angle)*d);if(!quiet)q.rotate(angle*p);q.globalAlpha=1-p*.65;sprite(q,0,20*scale,scale,colors[team[i]],'fall',i===1,team[i],26,false);q.restore()}if(p>.72){q.fillStyle='rgba(0,0,0,'+clamp((p-.72)/.28,0,1)+')';q.fillRect(0,0,w,h)}}
+
+// Cosmetic effects are rendering-only; never change timing, height, score or RNG.
+const COSMETICS=Object.freeze([
+ {id:'fire',kind:'trail',name:'불꽃 궤적',cost:200,desc:'붉은 불꽃과 잔불'},
+ {id:'bolt',kind:'trail',name:'번개 궤적',cost:350,desc:'푸른 전기와 섬광'},
+ {id:'rainbow',kind:'trail',name:'무지개 궤적',cost:500,desc:'일곱 빛깔 리본'},
+ {id:'gold',kind:'aura',name:'황금 오라',cost:600,desc:'금빛 별과 광채'},
+ {id:'galaxy',kind:'aura',name:'은하수 오라',cost:800,desc:'보랏빛 은하와 별'},
+ {id:'blackhole',kind:'aura',name:'블랙홀 오라',cost:1500,desc:'검은 중심과 보라색 고리'},
+ {id:'nova',kind:'super',name:'슈퍼 점프 폭발',cost:1000,desc:'슈퍼 점프 순간 황금 충격파'}
+].map(Object.freeze));
+const COSMETIC_KINDS=['trail','aura','super'];
+function cosmeticState(saved){const owned=[...new Set(Array.isArray(saved?.cosmeticOwned)?saved.cosmeticOwned.filter(id=>COSMETICS.some(i=>i.id===id)):[])];const equip={};for(const k of COSMETIC_KINDS){const id=saved?.cosmeticEquip?.[k];equip[k]=owned.includes(id)&&COSMETICS.some(i=>i.id===id&&i.kind===k)?id:''}return {cosmeticOwned:owned,cosmeticEquip:equip}}
+function cosmeticAction(d,id){const item=COSMETICS.find(i=>i.id===id);if(!item)return 'invalid';if(!d.cosmeticOwned.includes(id)){if(!Number.isSafeInteger(d.coins)||d.coins<item.cost)return 'poor';d.coins-=item.cost;d.cosmeticOwned.push(id);d.cosmeticEquip[item.kind]=id;return 'bought'}if(d.cosmeticEquip[item.kind]===id){d.cosmeticEquip[item.kind]='';return 'off'}d.cosmeticEquip[item.kind]=id;return 'on'}
+function cosmeticStar(q,x,y,r,color){q.fillStyle=color;q.beginPath();q.moveTo(x,y-r);q.lineTo(x+r*.32,y-r*.32);q.lineTo(x+r,y);q.lineTo(x+r*.32,y+r*.32);q.lineTo(x,y+r);q.lineTo(x-r*.32,y+r*.32);q.lineTo(x-r,y);q.lineTo(x-r*.32,y-r*.32);q.closePath();q.fill()}
+function cosmeticDraw(q,e,x,foot,s,t,u,age,superJump,hudSafe=0,quiet=false){
+ if(!e||(!e.trail&&!e.aura&&!e.super)||s<=0)return;
+ q.save();q.beginPath();q.rect(0,hudSafe,q.canvas.width,Math.max(0,q.canvas.height-hudSafe));q.clip();q.translate(x,foot-44*s);q.scale(s,s);const phase=quiet?0:t/1000,dir=u<.5?1:-1;
+ if(e.trail){const n=quiet?6:15;for(let j=n;j>=1;j--){const v=j/n,yy=dir*(14+v*78),xx=Math.sin(phase*8+j*.72)*(5+v*11);q.globalAlpha=(1-v*.84)*.8;
+ if(e.trail==='fire'){q.fillStyle=['#fff2a1','#ffbc42','#ff6834','#da314c'][Math.min(3,Math.floor(v*4))];q.beginPath();q.ellipse(xx,yy,4+v*5,5+v*8,0,0,Math.PI*2);q.fill();if(j%3===0)cosmeticStar(q,xx+12,yy,3,'#ffdf80')}
+ else if(e.trail==='bolt'){q.strokeStyle=j%2?'#8eeeff':'#c1b4ff';q.lineWidth=2.8-v;q.beginPath();q.moveTo(xx-7,yy);q.lineTo(xx+6,yy+5);q.lineTo(xx-3,yy+10);q.stroke();if(j%3===0)cosmeticStar(q,xx+10,yy,3,'#fff')}
+ else if(e.trail==='rainbow'){for(let k=0;k<7;k++){q.strokeStyle=['#ff5268','#ffad46','#ffe666','#72e99b','#56d9ff','#8098ff','#e6a0ff'][k];q.lineWidth=2.5;q.beginPath();q.moveTo(xx+(k-3)*3,yy);q.lineTo(xx+(k-3)*3,yy+dir*8);q.stroke()}}}}
+ q.globalAlpha=1;
+ if(e.aura){const color=e.aura==='gold'?'#ffd56a':e.aura==='galaxy'?'#c4a4ff':'#bf79ff';q.globalAlpha=.30;q.strokeStyle=color;q.lineWidth=3;q.beginPath();q.ellipse(0,0,41,49,-.25,0,Math.PI*2);q.stroke();q.globalAlpha=.72;q.lineWidth=1.5;q.beginPath();q.ellipse(0,0,46,54,.3,phase,phase+Math.PI*1.6);q.stroke();for(let j=0;j<(quiet?4:10);j++){const a=j*Math.PI*2/(quiet?4:10)+phase*1.3;cosmeticStar(q,Math.cos(a)*48,Math.sin(a)*55,2.5+(j%3),j%3===0?'#fff6da':color)}if(e.aura==='blackhole'){q.globalAlpha=.75;q.strokeStyle='#37214f';q.lineWidth=5;q.beginPath();q.ellipse(0,0,52,26,-.42,0,Math.PI*2);q.stroke();q.strokeStyle='#d797ff';q.lineWidth=2;q.stroke()}}
+ if(e.super==='nova'&&superJump&&age>=0&&age<650){const k=quiet?.5:age/650;q.globalAlpha=.85*(1-k);for(let j=0;j<3;j++){q.strokeStyle=['#fff5bb','#ffce5c','#ff814a'][j];q.lineWidth=3-j*.5;q.beginPath();q.ellipse(0,15,25+k*65+j*9,18+k*46+j*7,0,0,Math.PI*2);q.stroke()}for(let j=0;j<12;j++){const a=j*Math.PI/6;cosmeticStar(q,Math.cos(a)*(27+k*70),Math.sin(a)*(24+k*45)+15,4,'#fff1ac')}}q.restore();
+}
