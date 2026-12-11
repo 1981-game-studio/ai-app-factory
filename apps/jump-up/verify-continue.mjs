@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 const dir=process.argv[2]?pathToFileURL(resolve(process.argv[2])+'/'):new URL('./app/src/main/assets/',import.meta.url);
 const read=n=>fs.readFileSync(new URL(n,dir),'utf8');
 const html=read('index.html'),game=read('game.js'),ui=read('ui.js');
-const api=new Function(game+';return {makeGame,tap,impact,continueRun,canContinue,settleRun,assistedState,flightFor,MAX_HEIGHT}')();
+const api=new Function(game+';return {makeGame,tap,impact,continueRun,canContinue,settleRun,assistedState,flightFor,nextScoreTarget,timingAdvice,MAX_HEIGHT}')();
 const wallet=coins=>({coins,bestScore:20,best:3,bestCombo:0,actualBest:3,clearCount:0,bestClearTime:0,...api.assistedState({})});
 function dead(){const g=api.makeGame();for(let i=0;i<7;i++){g.elapsed=api.flightFor(g);api.tap(g)}for(let i=0;i<3;i++)api.impact(g,'miss');return g;}
 let g=dead(),d=wallet(99);assert(api.canContinue(g));assert(!api.continueRun(g,d,'coin'));assert.equal(d.coins,99);d.coins=200;const before={score:g.score,height:g.height,coins:g.coins,jumps:g.jumps};assert(api.continueRun(g,d,'coin'));assert.equal(d.coins,100);assert.equal(g.lives,1);assert(!g.done);assert.equal(g.elapsed,0);for(const k of Object.keys(before))assert.equal(g[k],before[k]);assert(!api.continueRun(g,d,'coin'));assert(!api.settleRun(g,d,900));api.impact(g,'miss');assert(g.done&&!api.canContinue(g));assert(api.settleRun(g,d,900));assert.equal(d.bestScore,20);assert.equal(d.actualBest,3);assert.equal(d.assistedBestScore,g.score);assert.equal(d.assistedBestHeight,900);assert.equal(d.coins,100+g.coins);assert(!api.settleRun(g,d,1000));assert.equal(d.coins,100+g.coins);
@@ -71,3 +71,57 @@ run(`home();$('play').onclick()`);
 ok("state==='play' && g.practiceGate===null && g.gateIndex===0 && g.height===3");
 assert.equal(elem('result').dataset.practice,'false');
 console.log('PASS practice UI: picker, native ad screen isolation, fail/retry/success, timing, no save changes, regular run reset');
+
+// Goals use the historic score for comparison and the actual result for the next target.
+for(const [score,prior,target] of [
+ [0,0,100],[50,0,100],[100,0,150],[100,275,300],[150,150,200],[250,150,300],
+ [0,149,150],[0,150,200],
+ [Number.MAX_SAFE_INTEGER-1,10,Number.MAX_SAFE_INTEGER],
+ [Number.MAX_SAFE_INTEGER,10,null],
+])assert.equal(api.nextScoreTarget(score,prior),target);
+for(const [early,late,timeout,match] of [
+ [2,1,0,/빠른 터치/],[0,2,1,/늦은 터치/],[2,0,3,/미입력이 가장/],
+ [2,2,1,/가운데/],[1,0,1,/가운데/],[0,0,0,/가운데/],
+]){
+ const practice=api.makeGame();
+ Object.assign(practice.timingStats,{early,late,timeout});
+ assert.match(api.timingAdvice(practice),match);
+}
+const precise=api.makeGame();
+precise.elapsed=api.flightFor(precise);
+api.tap(precise);
+assert.match(api.timingAdvice(precise),/모든 터치가 PERFECT/);
+
+run(`data.bestScore=0; data.assistedBestScore=800; start(); gate.ready=0;
+    for (let i=0;i<3;i++){g.elapsed=0;action()}`);
+assert(elem('retryGoal').classList.contains('hidden'));
+assert(elem('retryTiming').classList.contains('hidden'));
+run(`endContinue()`);
+assert.equal(elem('retryGoal').textContent,'다음 목표 100점');
+assert.match(elem('retryTiming').textContent,/빠른 터치/);
+assert(!elem('retryGoal').classList.contains('hidden'));
+assert(!elem('retryTiming').classList.contains('hidden'));
+
+run(`data.bestScore=150; start(); g.score=250; g.done=true; finalizeRun()`);
+assert.equal(elem('retryGoal').textContent,'이전 최고보다 +100점 · 다음 목표 300점');
+ok("data.bestScore===250 && data.assistedBestScore===800");
+run(`start(); g.score=250; g.done=true; finalizeRun()`);
+assert.equal(elem('retryGoal').textContent,'이전 최고와 동점 · 다음 목표 300점');
+run(`start(); g.score=100; g.done=true; finalizeRun()`);
+assert.equal(elem('retryGoal').textContent,'이전 최고까지 150점 · 다음 목표 300점');
+
+run(`start(); g.score=100; g.done=true; g.continued=true; finalizeRun()`);
+assert.equal(elem('retryGoal').textContent,'이전 최고까지 700점 · 다음 이어하기 목표 850점');
+ok("data.bestScore===250 && data.assistedBestScore===800");
+run(`start(); g.score=900; g.done=true; g.continued=true; finalizeRun()`);
+assert.equal(elem('retryGoal').textContent,'이전 최고보다 +100점 · 다음 이어하기 목표 950점');
+ok("data.bestScore===250 && data.assistedBestScore===900");
+
+run(`start(0); gate.ready=0; g.elapsed=flightFor(g); action();
+    for(let i=0;i<3;i++){g.elapsed=0;action()}`);
+assert.equal(elem('retryGoal').textContent,'다음 연습 목표 · 연속 PERFECT 2회');
+run(`start(0); gate.ready=0; for(let i=0;i<5;i++){g.elapsed=flightFor(g);action()}`);
+assert.equal(elem('retryGoal').textContent,'다음 연습에서도 연속 PERFECT 5회에 도전');
+assert.match(elem('retryTiming').textContent,/모든 터치가 PERFECT/);
+ok("data.bestScore===250 && data.assistedBestScore===900");
+console.log('PASS retry feedback: fresh/below/tie/new records, separate assisted goals, hidden continue offer, attainable practice targets, timing advice and score cap');

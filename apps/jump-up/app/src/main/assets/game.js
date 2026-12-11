@@ -97,6 +97,21 @@ function noteTiming(g,quality,offset){
 }
 function timingFeedback(g){const t=g.lastTiming;if(!t||t.kind==='perfect')return '';return t.kind==='timeout'?'시간 초과':(t.kind==='early'?'빠름 ':'늦음 ')+t.ms+'ms'}
 function timingSummary(g){const s=g.timingStats;return '평균 착지 오차 '+(s.taps?Math.round(s.offsetTotal/s.taps)+'ms':'—')+' · 빠름 '+s.early+' / 늦음 '+s.late+' / 미입력 '+s.timeout}
+function timingAdvice(g){
+ const {early,late,timeout}=g.timingStats;
+ const center='게이지 커서가 금색 구간 가운데에 올 때 터치해 보세요.';
+ if(timeout>early&&timeout>late)return '미입력이 가장 많았어요. 금색 구간에 들어오면 바로 터치해 보세요.';
+ if(early>late&&early>timeout)return '빠른 터치가 가장 많았어요. 커서가 금색 구간에 들어올 때까지 기다려 보세요.';
+ if(late>early&&late>timeout)return '늦은 터치가 가장 많았어요. 커서가 금색 구간에 닿는 순간을 노려 보세요.';
+ if(g.perfectCount>0&&early+late+timeout===0)return '모든 터치가 PERFECT였어요. 같은 착지 리듬을 유지해 보세요.';
+ return center;
+}
+function nextScoreTarget(score,priorBest){
+ const best=Math.max(safeScore(score),safeScore(priorBest));
+ if(best===Number.MAX_SAFE_INTEGER)return null;
+ const next=Math.floor(best/50)*50+50;
+ return Math.min(Number.MAX_SAFE_INTEGER,Math.max(priorBest>0?50:100,next));
+}
 function gateSummary(g){const b=nextBreakthrough(g);return '관문 '+g.gateIndex+'/'+BREAKTHROUGHS.length+(b&&g.gateBest[g.gateIndex]>0?' · '+b.name+' 최고 '+g.gateBest[g.gateIndex]+'/'+b.required:'')}
 function tap(g){if(g.done||g.ending)return 'ignored';const q=timingQuality(g);noteTiming(g,q,timing(g));impact(g,q);return q}
 function awardSpaceMilestones(g,m){if(g.practiceGate!==null)return 0;const fresh=newMilestones(m,g.spaceMilestones)&~15;if(!fresh)return 0;g.spaceMilestones|=fresh;let bonus=0;for(let i=4;i<MILESTONES.length;i++)if(fresh&(1<<i))bonus+=i===MILESTONES.length-1?10000:(i-3)*500;g.spaceBonus+=bonus;g.score=Math.min(Number.MAX_SAFE_INTEGER,g.score+bonus);return bonus}

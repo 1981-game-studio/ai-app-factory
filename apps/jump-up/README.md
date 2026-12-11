@@ -97,3 +97,7 @@ Input event timestamp synchronization, early/late and timeout feedback, and per-
 
 ## v0.15.0
 Gate Practice opens any of the five gates at its normal timing windows and rhythms. Three misses or completing the required PERFECT streak ends the session. The result shows accuracy, timing and the longest PERFECT streak, with a shortcut to retry the same gate. Practice leaves coins, records, discoveries and challenge progress untouched.
+
+## v0.16.0
+
+Completed runs compare the score with the previous best for the same mode and suggest a higher target. Gate practice suggests the next PERFECT streak for the selected gate. The result screen uses this run's early, late and missed inputs to suggest a timing adjustment. This uses the existing local records and does not add save fields, rewards or gameplay rules.
