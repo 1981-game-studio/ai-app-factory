@@ -94,3 +94,6 @@ Altitude-dependent timing, 7-PERFECT super jump, and five independent bosses req
 
 ## v0.14.2
 Input event timestamp synchronization, early/late and timeout feedback, and per-run best gate progress across a continue. The late GOOD boundary remains inclusive during timestamp synchronization. Regression coverage includes all five gate boundaries and the full black-hole clear.
+
+## v0.15.0
+Gate Practice opens any of the five gates at its normal timing windows and rhythms. Three misses or completing the required PERFECT streak ends the session. The result shows accuracy, timing and the longest PERFECT streak, with a shortcut to retry the same gate. Practice leaves coins, records, discoveries and challenge progress untouched.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {resolve} from 'node:path';
 const root=resolve(process.argv[2]||'assets');const read=n=>fs.readFileSync(resolve(root,n),'utf8');
-const a=new Function(read('game.js')+';return {makeGame,flightFor,windowFor,impact,tap,timingGauge,timingQuality,advance,BREAKTHROUGHS,gateCeiling,activeBreakthrough,rhythmFor,MAX_HEIGHT,superCharge,continueRun}')();
+const a=new Function(read('game.js')+';return {makeGame,makePracticeGame,flightFor,windowFor,impact,tap,timingGauge,timingQuality,advance,BREAKTHROUGHS,gateCeiling,activeBreakthrough,rhythmFor,MAX_HEIGHT,superCharge,continueRun,canContinue,settleRun}')();
 assert.deepEqual(a.BREAKTHROUGHS.map(b=>b.required),[5,7,10,12,15]);
 for(let i=0;i<5;i++){
  const b=a.BREAKTHROUGHS[i],g=a.makeGame(42);g.gateIndex=i;g.height=a.gateCeiling(b)/1.08;g.perfectStreak=20;g.gateProgress=2;g.gateAttempt=4;a.impact(g,'perfect');assert(a.activeBreakthrough(g));assert.equal(g.gateProgress,0);assert.equal(g.gateAttempt,0);assert.equal(a.superCharge(g),0);
@@ -25,3 +25,42 @@ for(let i=0;i<5;i++){
 }
 const g=a.makeGame();let guard=0;while(!g.done&&guard++<50000){if(g.ending){a.advance(g,.025);continue}const dt=Math.min(.025,a.flightFor(g)-g.elapsed);if(dt>1e-9)a.advance(g,dt);if(!g.ending&&g.elapsed>=a.flightFor(g)-1e-8)a.tap(g)}assert(g.cleared&&g.gateIndex===5);assert.equal(g.perfectCount,218);assert.equal(g.coins,1119);assert.equal(g.score,139400);console.log('PASS: 5 independent bosses, caps, retry/reset, exact gauge boundaries, monotonic cursor, rhythm changes, super suppressed, one-time rewards, full clear');
 for(const id of ['bossBand','bossTitle','bossMeter','bossCount','normalSuperBand'])assert(read('index.html').includes('id="'+id+'"'));assert(read('ui.js').includes("$('bossBand').classList.toggle('hidden',!b)"));console.log('PASS: boss HUD wiring');
+
+for(const invalid of [-1,5,1.2,'1',null])assert.equal(a.makePracticeGame(invalid),null);
+for(const [index,b] of a.BREAKTHROUGHS.entries()){
+ const practice=a.makePracticeGame(index);
+ assert.equal(practice.height,a.gateCeiling(b));
+ assert.equal(a.activeBreakthrough(practice),b);
+ const regular=a.makeGame();
+ regular.gateIndex=index;
+ regular.height=practice.height;
+ for(let i=0;i<b.required-1;i++){
+   assert.equal(a.flightFor(practice),a.flightFor(regular));
+   assert.deepEqual(a.windowFor(practice),a.windowFor(regular));
+   practice.elapsed=regular.elapsed=a.flightFor(practice);
+   assert.equal(a.tap(practice),'perfect');
+   assert.equal(a.tap(regular),'perfect');
+ }
+ practice.elapsed=a.flightFor(practice)+a.windowFor(practice).good+.01;
+ a.advance(practice,0);
+ assert.equal(practice.timingStats.timeout,1);
+ assert.equal(practice.lives,2);
+ assert.equal(practice.gateProgress,0);
+ assert.equal(practice.gateBest[index],b.required-1);
+ assert.equal(practice.height,a.gateCeiling(b));
+ for(let i=0;i<b.required;i++){
+   practice.elapsed=a.flightFor(practice);
+   assert.equal(a.tap(practice),'perfect');
+ }
+ assert(practice.done&&!practice.ending&&!practice.cleared);
+ assert.equal(practice.gateIndex,index);
+ assert.equal(practice.gateBest[index],b.required);
+ assert.equal(practice.coins,0);
+ assert.equal(practice.score,0);
+ const wallet={coins:500};
+ assert(!a.canContinue(practice));
+ assert(!a.continueRun(practice,wallet,'coin'));
+ assert(!a.settleRun(practice,wallet,practice.height));
+ assert.deepEqual(wallet,{coins:500});
+}
+console.log('PASS practice rules: all five gates, matching rhythms and timing windows, timeout, retained best, isolated rewards');
