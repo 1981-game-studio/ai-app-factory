@@ -6,8 +6,8 @@
       "description": "One-touch pixel-art seesaw arcade with height progression and costumes.",
       "platform": "android",
       "applicationId": "com.factory.jumpup",
-      "versionName": "0.16.0",
-      "versionCode": 32,
+      "versionName": "0.17.0",
+      "versionCode": 33,
       "category": "game",
       "status": "development",
       "supportedLanguages": [

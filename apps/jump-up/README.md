@@ -101,3 +101,7 @@ Gate Practice opens any of the five gates at its normal timing windows and rhyth
 ## v0.16.0
 
 Completed runs compare the score with the previous best for the same mode and suggest a higher target. Gate practice suggests the next PERFECT streak for the selected gate. The result screen uses this run's early, late and missed inputs to suggest a timing adjustment. This uses the existing local records and does not add save fields, rewards or gameplay rules.
+
+## v0.17.0
+
+Ordinary jumps from 12 km use progressively shorter flights and bounded rhythm variation. Absolute PERFECT and GOOD windows, approach to the black-hole ending, and gate rhythms in regular play and practice retain their previous values. Existing clear-time records remain available. A deterministic seed-1 all-PERFECT simulation now clears in 489.85 seconds of active play, down from 527.68 seconds, with the same 218 PERFECT hits, 139,400 points and 1,119 coins.
