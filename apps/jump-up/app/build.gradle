@@ -7,8 +7,8 @@ android {
         applicationId 'com.factory.jumpup'
         minSdk 24
         targetSdk 36
-        versionCode 42
-        versionName '0.18.7'
+        versionCode 43
+        versionName '0.18.8'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
