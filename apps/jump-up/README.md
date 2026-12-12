@@ -137,3 +137,7 @@ Four optional seeded bonus events in ordinary flights (cloud sprint 3/4 +12 coin
 ## v0.18.5 — altitude scenery
 
 World-anchored procedural aurora, Earth, stations and satellites, shaded cratered Moon, comet, Mars, ringed planet, nebulae, spiral galaxy and existing black hole. Fixed star field spans altitude decades rather than replacing the field at each boundary. Scenery is clipped below HUD, follows camera on ascent and descent, and adds no collisions, collectibles, rewards, score, physics, random gameplay state or network assets. Existing encounter atlas, discovery logic and ending retained. Isolated 52 canvas-call checks across four viewports passed; visual/device QA and full CI pending.
+
+## v0.18.6 — effect shop preview
+
+Adds confetti trail (450 coins), frost aura (950), comic super burst (1350). Existing seven prices, identifiers, purchase and equip rules remain. One animated preview uses the selected team character and actual effect renderer; free solo/combined comparison does not mutate wallet or saved equipment. Static thumbnails remain; only active shop animates, at up to 20 fps with reduced-motion still frame. Existing saved ownership and equipped effects preserved. Isolated 320 combined preview frames and purchase tests passed; CI and device visual/performance QA pending.
