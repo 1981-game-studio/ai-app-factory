@@ -64,6 +64,23 @@ selectionFlow.skins({type:'click'});selectionFlow.selectNext();selectionFlow.sel
 selectionFlow.skins(true);selectionFlow.selectBack();assert.equal(selectionFlow.snapshot().state,'home');assert.equal(selectionFlow.snapshot().selectStartsGame,false);
 console.log('PASS: play opens team selection, confirm starts, collection selection returns home, back cancels, retry stays direct');
 
+const selectGagSource=ui.slice(ui.indexOf('const SELECT_GAGS='),ui.indexOf('function skins('));
+const gagPreview=new Function(game+selectGagSource+';return {SELECT_GAGS,SELECT_REACTION_MS,selectionFrame,clipFrame,CHAR_NAMES}')();
+assert.equal(gagPreview.SELECT_GAGS.length,gagPreview.CHAR_NAMES.length);
+assert.equal(new Set(gagPreview.SELECT_GAGS.map(g=>g[0])).size,12);
+assert.equal(new Set(gagPreview.SELECT_GAGS.map(g=>g[1])).size,12);
+for(let v=0;v<gagPreview.CHAR_NAMES.length;v++){
+ const gag=gagPreview.SELECT_GAGS[v];
+ assert.equal(gagPreview.selectionFrame(v,0,0),gagPreview.clipFrame(gag[2],0,false,v));
+ assert.equal(gagPreview.selectionFrame(v,0,550),gagPreview.clipFrame(gag[3],1/6,false,v));
+ assert.equal(gagPreview.selectionFrame(v,0,0,true),gagPreview.clipFrame(gag[3],1,false,v));
+ assert.equal(gagPreview.selectionFrame(v,0,gagPreview.SELECT_REACTION_MS),gagPreview.clipFrame('idle',0,true,v));
+ for(let t=-1;t<=1200;t+=17){const frame=gagPreview.selectionFrame(v,t,t);assert(Number.isInteger(frame)&&frame>=0&&frame<48)}
+}
+for(let i=0;i<2;i++)for(const name of ['heroGag','heroQuote','heroBurst'])assert(html.includes('id="'+name+i+'"'));
+console.log('PASS: 12 unique selection gags, bounded two-stage atlas animation, reduced-motion pose and UI fields');
+
+
 
 const nativeBack=read('./app/src/main/java/com/factory/jumpup/MainActivity.java');assert.match(nativeBack,/Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK/);assert.match(nativeBack,/event.isTracking\(\) && !event.isCanceled\(\)/);assert.doesNotMatch(nativeBack,/void onBackPressed\(/);assert.match(read('./app/src/main/AndroidManifest.xml'),/android:enableOnBackInvokedCallback="true"/);console.log('PASS: native API 33+ callback and legacy tracked back key');
 
