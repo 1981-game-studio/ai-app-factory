@@ -492,6 +492,8 @@ console.log('PASS distinct comedy stories for all 12 characters; boss wig and st
 
 assert.match(html,/id="splash"/);
 assert.match(html,/id="splashRetry"/);
+assert.match(html,/src="studio-logo\.webp"/);
+const studioLogo=readFileSync(new URL("./app/src/main/assets/studio-logo.webp",import.meta.url));assert.equal(studioLogo.toString("ascii",0,4),"RIFF");assert.equal(studioLogo.toString("ascii",8,12),"WEBP");
 assert.match(html,/class="splashBeam"/);
 assert.match(read('./app/src/main/AndroidManifest.xml'),/@style\/JumpUpTheme/);
 assert.match(read('./app/src/main/res/values-v31/styles.xml'),/windowSplashScreenAnimatedIcon/);
@@ -508,8 +510,8 @@ const splashHarness=new Function(ui.slice(ui.indexOf('function bootSplash(){'))+
 `)();
 const sh=splashHarness;
 sh.bootSplash();assert(sh.$('play').disabled);assert(!sh.$('splash').classList.contains('hidden'));
-sh.attempts[0].resolve(true);sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
+sh.attempts[0].resolve(true);assert.equal(sh.$('splash').dataset.stage,'studio');sh.advance(899);assert.equal(sh.$('splash').dataset.stage,'studio');sh.advance(1);assert.equal(sh.$('splash').dataset.stage,'game');sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
 sh.bootSplash();sh.attempts[1].resolve(false);assert.equal(sh.$('splash').dataset.error,'true');assert(!sh.$('splashRetry').classList.contains('hidden'));
 sh.bootSplash();sh.advance(12000);assert.equal(sh.$('splash').dataset.error,'true');sh.attempts[2].resolve(true);assert(sh.$('play').disabled);
-sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(600);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
+sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(1500);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
 console.log('PASS: branded splash, load gating, minimum display, asset failure, timeout and retry');
