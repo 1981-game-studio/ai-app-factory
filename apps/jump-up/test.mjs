@@ -519,13 +519,20 @@ sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(600);assert(sh.$('splash
 console.log('PASS: branded splash, load gating, minimum display, asset failure, timeout and retry');
 
 assert.doesNotMatch(html,/\.homePoster\{right:39%/);
-assert.match(html,/@media\(min-aspect-ratio:4\/5\)/);
-assert.match(html,/#homeBackdrop::before\{[^}]*home-ensemble-v190\.png[^}]*blur/);
-assert.match(html,/\.homePoster\{[^}]*aspect-ratio:2\/3[^}]*background-size:contain/);
+assert.match(html,/@media\(min-aspect-ratio:1\/1\)/);
+assert.match(html,/\.homePoster\{background-image:url\('jump-up-wide\.webp'\);background-size:cover;background-position:center center\}/);
+assert.doesNotMatch(html,/#homeBackdrop::before\{|\.homePoster\{[^}]*mask-image/);
 assert.match(html,/#home \.homeBottom\{align-self:center;margin:0 auto/);
 assert.match(html,/\.splashArtwork img\{[^}]*object-fit:cover/);
-assert.match(html,/\.splashArtwork img\{object-fit:contain/);
+assert.match(html,/<picture class="splashArtwork"[^>]*><source media="\(min-aspect-ratio:1\/1\)" srcset="jump-up-wide\.webp"><img src="jump-up-splash\.webp"/);
+assert.doesNotMatch(html,/\.splashArtwork\{[^}]*grid-column|\.splashArtwork img\{[^}]*object-fit:contain/);
+const wideArt=readFileSync(new URL('./app/src/main/assets/jump-up-wide.webp',import.meta.url));
+assert.equal(wideArt.toString('ascii',0,4),'RIFF');assert.equal(wideArt.toString('ascii',8,12),'WEBP');
+assert.equal(wideArt.toString('ascii',12,16),'VP8 ');
+assert.equal(wideArt.toString('hex',23,26),'9d012a');
+const wideW=wideArt.readUInt16LE(26)&0x3fff,wideH=wideArt.readUInt16LE(28)&0x3fff;
+assert(wideW>=1200&&wideH>=900&&wideW*3===wideH*4,'wide art must be an original high-resolution 4:3 asset');
 assert.match(read('./app/src/main/res/values-v31/styles.xml'),/@drawable\/splash_blank/);
 assert.match(read('./app/src/main/res/drawable/splash_blank.xml'),/@android:color\/transparent/);
 assert.match(read('./app/src/main/java/com/factory/jumpup/MainActivity.java'),/0xFF101333/);
-console.log('PASS: fold and tablet layout rules, independent game art and native startup background');
+console.log('PASS: wide home and splash use original 4:3 artwork with centered controls and portrait fallback');

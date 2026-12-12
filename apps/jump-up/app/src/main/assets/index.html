@@ -191,18 +191,14 @@
 .homeRecordDetail{display:grid;gap:8px;text-align:left;margin:12px 0}.homeRecordDetail>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:#192a48;border-radius:6px}.homeRecordDetail span{font-size:12px;color:#dce8fa}.homeRecordDetail strong{font-size:14px;color:#ffe29a;text-align:right;overflow-wrap:anywhere}
 @media(max-height:620px){#home{padding:5px 8px 8px;gap:3px}#home .homeBottom{gap:5px}#home #play{min-height:42px}#home .row .btn{min-height:37px}#home .tiny{min-height:34px;width:36px}#home #recordBtn{min-height:23px;padding:2px 10px}#home .logo{font-size:clamp(29px,min(11vw,9vh),62px)}}
 @media(max-aspect-ratio:2/3){.homePoster{background-position:center 40%,center}}
-/* Fold inner screens and tablets: one centered composition, never a blank side panel.
-   Keep all of the portrait poster visible and extend its colors behind it. */
-@media(min-aspect-ratio:4/5){
- #homeBackdrop::before{content:'';position:absolute;inset:-28px;background:url('home-ensemble-v190.png') center/cover no-repeat;filter:blur(24px) brightness(.48);transform:scale(1.06);pointer-events:none}
- .homePoster{inset:0 auto auto 50%;height:100%;width:auto;max-width:100%;aspect-ratio:2/3;transform:translateX(-50%);background-image:url('home-ensemble-v190.png');background-size:contain;background-position:center;background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
- #homeBackdrop::after{background:linear-gradient(180deg,#0d183a55 0%,transparent 22%,transparent 64%,#10172e66 83%,#10172ee8 100%)}
- #home{display:flex;flex-direction:column;align-items:center;justify-content:initial}
- #home .top{max-width:960px}
- #homeStage{width:100%;min-height:0;flex:1 1 0}
- #home .homeBottom{align-self:center;margin:0 auto 4px;width:100%;max-width:min(540px,82vw);flex:none}
+/* Wide home: a separately illustrated 4:3 rooftop composition, not a stretched portrait. */
+@media(min-aspect-ratio:1/1){
+ .homePoster{background-image:url('jump-up-wide.webp');background-size:cover;background-position:center center}
+ #homeBackdrop::after{background:linear-gradient(180deg,#0d183a38 0%,transparent 24%,transparent 72%,#10172e50 85%,#10172edb 100%)}
+ #home .top{max-width:1120px}
+ #home .homeBottom{align-self:center;margin:0 auto 4px;width:100%;max-width:min(560px,82vw);flex:none}
+ #home .logo{font-size:clamp(32px,9vh,80px)}
 }
-
 
 /* Team selection: neighborhood arcade showcase. Keep all portraits in the packaged atlases. */
 #select{background:radial-gradient(ellipse at 50% 22%,#784c83 0%,#322b55 43%,#14172e 100%);gap:clamp(5px,1.15vh,11px);padding:10px 12px 14px;isolation:isolate}
@@ -250,17 +246,15 @@
 #splashStatus{margin:0;min-height:1.5em;font-size:13px;font-weight:900;letter-spacing:1.5px;text-shadow:1px 2px #121a39}
 #splashRetry{font-size:15px;min-height:42px;max-width:210px}
 #splash[data-error="true"] .splashTrack{display:none}
-@media(min-aspect-ratio:4/5){
- #splash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background:radial-gradient(ellipse at 70% 32%,#347dc6,#182a58 55%,#111f49 100%)}
- .splashArtwork{position:relative;grid-column:1;grid-row:1/-1;z-index:0;width:100%;height:100%;background:transparent}
- .splashArtwork img{object-fit:contain;padding:12px}
- .splashArtwork::after{display:none}
- .splashHeading{grid-column:2;grid-row:1;align-self:end;margin:0 8px clamp(14px,4vh,36px);font-size:clamp(30px,7vw,90px)}
- .splashLoading{grid-column:2;grid-row:2;align-self:start;width:85%;margin-bottom:clamp(24px,15vh,100px)}
+/* The picture selects an original wide illustration; controls remain centered. */
+@media(min-aspect-ratio:1/1){
+ .splashHeading{font-size:clamp(34px,12vh,92px);margin-top:clamp(12px,4vh,42px)}
+ .splashLoading{width:min(65%,340px);margin-bottom:max(18px,env(safe-area-inset-bottom))}
+ .splashArtwork::after{background:linear-gradient(180deg,#06295e12 0%,transparent 30%,transparent 74%,#101935bf 100%)}
 }
 @media(max-height:420px){.splashLoading{margin-bottom:12px;padding:4px 0;gap:5px}.splashHeading{font-size:clamp(28px,7vw,60px)}}
 @media(prefers-reduced-motion:reduce){.splashTrack::after{animation:none;width:100%;opacity:.65}}
-</style></head><body><main id="app"><section id="splash" aria-label="점프업 시작 화면" aria-busy="true"><div class="splashArtwork" aria-hidden="true"><img src="jump-up-splash.webp" alt="" decoding="async"></div><h1 class="splashHeading">JUMP <span>UP!</span></h1><div class="splashLoading"><p id="splashStatus" role="status">LOADING…</p><div class="splashTrack" aria-hidden="true"></div><button id="splashRetry" class="btn hidden">다시 시도</button></div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
+</style></head><body><main id="app"><section id="splash" aria-label="점프업 시작 화면" aria-busy="true"><picture class="splashArtwork" aria-hidden="true"><source media="(min-aspect-ratio:1/1)" srcset="jump-up-wide.webp"><img src="jump-up-splash.webp" alt="" decoding="async"></picture><h1 class="splashHeading">JUMP <span>UP!</span></h1><div class="splashLoading"><p id="splashStatus" role="status">LOADING…</p><div class="splashTrack" aria-hidden="true"></div><button id="splashRetry" class="btn hidden">다시 시도</button></div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
 <section class="screen" id="home">
  <div class="top"><button id="coins" class="chip coinShop" aria-label="코인 상점" disabled>코인 0</button><div class="homeUtilities"><button id="helpBtn" class="btn secondary tiny" aria-label="게임 방법">?</button><button id="settingsBtn" class="btn secondary tiny" aria-label="설정">⚙</button></div></div>
  <div id="homeStage"><div class="homeBrand"><h1 class="logo">JUMP<span>UP!</span></h1></div></div>
