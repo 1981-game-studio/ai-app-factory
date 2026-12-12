@@ -233,10 +233,10 @@ function bootSplash(){
    if(ok){for(const id of ['play','skinBtn','shopBtn','coins'])$(id).disabled=false;$('play').textContent='GAME START!';splash.classList.add('hidden')}
    else{splash.dataset.error='true';$('splashStatus').textContent='그래픽을 불러오지 못했어요.';retry.classList.remove('hidden');$('play').textContent='그래픽 로딩 실패'}
   };
-  const delay=ok?Math.max(0,1500-(performance.now()-started)):0;
+  const delay=ok?Math.max(0,1800-(performance.now()-started)):0;
   if(delay>0&&typeof setTimeout==='function')setTimeout(reveal,delay);else reveal();
  }
- if(typeof setTimeout==='function'){introTimer=setTimeout(()=>{splash.dataset.stage='game'},900);timeout=setTimeout(()=>finish(false),12000)}else splash.dataset.stage='game';
+ if(typeof setTimeout==='function'){introTimer=setTimeout(()=>{splash.dataset.stage='game'},1200);timeout=setTimeout(()=>finish(false),12000)}else splash.dataset.stage='game';
  loadArt().then(finish,()=>finish(false));
 }
 
