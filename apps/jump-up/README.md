@@ -161,3 +161,20 @@ Fixes the actual device screenshot issue: the approved ensemble is the full view
 ## v0.19.2 — character-specific comedy pass
 
 Visual audit of all twelve actual atlases: gym, PC clerk and reserve soldier still use the low-detail native 64px source, while the other nine use detailed sheets. Those three are the priority for replacement art before roster expansion; this patch does not claim to replace their atlases. Replaces the shared floating prop path with distinct visual sequences per character (11 prop stories plus the student's atlas-driven study gag), with short optional bounded animations, different trajectories, a few secondary icons, unchanged game state, HUD clipping, and reduced-motion suppression. The boss wig-loss/retrieval/recovery atlas remains completely unchanged. No new characters, new assets, scoring or save changes. Isolated 88 reaction cases passed; device visual QA and high-detail replacement artwork still pending.
+
+### Character artwork replacement QA (development tooling)
+
+Before expanding the roster, replace character IDs 9–11 (헬스장 형, PC방 알바, 예비군 아저씨) individually with approved high-detail artwork. Keep current character silhouettes, signature props, IDs, all 132 ordered teams, and the boss wig-loss/recovery and student atlas unchanged. First review the original character concept, then prepare its 48 animation cells. The current standard clip ordering is idle 0–5, ready 6–9, rise 10–15, air 16–23, fall 24–29, landing 30–37, success 38–43, miss 44–47. Review the actual frames in these clips, including face, silhouette, distinct comic action, foot anchor, prop continuity, transparent background and mirrored gameplay.
+
+From apps/jump-up:
+```sh
+node tools/atlas-qa.mjs --self-test
+node tools/atlas-qa.mjs app/src/main/assets/anim-gym-v120.png app/src/main/assets/anim-pc-v120.png app/src/main/assets/anim-reserve-v120.png
+node tools/atlas-qa.mjs --require-detail /path/to/approved-candidate.png
+```
+
+The inspector decodes 8-bit non-interlaced RGBA and indexed PNGs (all five scanline filters), normalizes fully transparent pixels, verifies 1536×1152 dimensions, 48 distinct nonempty visible cells, and reports per-frame bounds and 3×3 block uniformity. The optional detail check rejects exact 3× nearest-neighbor upscales; it is not an artistic quality score and cannot prove native resolution or a good pose. Existing low-detail assets remain valid for current builds, and the automated test will accept approved RGBA replacements. No new assets, runtime changes, or release version changes in this tooling PR. Visual approval and real-device QA are still mandatory.
+
+### Priority character visual review
+
+Use the yogurt lady (ID 6) as the approved visual reference. Review in this order: boss (ID 4), idol fangirl (ID 3), student (ID 5), then the remaining roster before adding any new characters. The first three are not automatically approved just because the PNGs contain detail. Preserve the boss's bald-head/wig gag and the student's study/paper sequences. Open `tools/character-review.html` through a local static server rooted at `apps/jump-up` (for example `python -m http.server 8000`, then `http://localhost:8000/tools/character-review.html`). Compare the 192px cells and 104px gameplay-sized samples, scrub actual game clip selections, inspect every frame, and check mirror and student flight cues. The viewer is development-only; no shipped art or runtime changes are made. Record visual approval separately from automated QA.
