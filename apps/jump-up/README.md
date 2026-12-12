@@ -117,3 +117,7 @@ The same v0.17.1 update combines score, multiplier, live altitude and peak into 
 ## v0.18.0
 
 The student (character ID 5) uses a new transparent 48-frame atlas. Its cells are ordered as 6 idle, 4 ready, 6 rising, 8 airborne, 6 falling, 8 landing, 6 success, and 4 miss frames. The student's notebook, pencil and test paper appear in altitude-dependent visual reactions, with a separate finishing pose. Reduced motion disables the optional airborne gags. Team IDs and gameplay rules use the existing model.
+
+## v0.19.0 — rooftop ensemble home (draft)
+
+Static overhead group portrait, live logo and controls, no idle Yongpal actor or home seesaw. All original 12 playable characters, team IDs, game physics and saved records are preserved. The home uses a separately packaged `home-ensemble-v190.png` (1024×1536), with the old empty rooftop as a safe fallback; the new artwork must be committed and visually verified before marking this draft ready. No new currency, levels or network dependencies. The shop uses the existing effect shop, and help remains accessible beside settings.
