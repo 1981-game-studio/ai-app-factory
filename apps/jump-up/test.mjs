@@ -45,6 +45,43 @@ for(const [last,duration] of [['perfect',780],['good',520],['miss',540]]){assert
 assert.match(html,/id="selectClose"/);assert.match(html,/id="selectBack"/);assert.match(html,/id="selectNext"/);assert.match(html,/@keyframes perfectPop/);assert.match(ui,/window\.jumpUpBack/);assert.match(ui,/selectDraft=teamFor\(data.team\)\.slice\(\)/);assert.match(ui,/judgmentSeq===key/);assert.match(read('./app/src/main/java/com/factory/jumpup/MainActivity.java'),/registerOnBackInvokedCallback/);
 console.log('PASS: 6 ordered pairs, 3 existing characters, independent judgment timing and native back hook');
 
+assert.match(ui,/\$\('play'\)\.onclick=\(\)=>skins\(true\)/);
+assert.match(ui,/\$\('retry'\)\.onclick=\(\)=>start\(\)/);
+assert.match(ui,/\$\('skinBtn'\)\.onclick=skins/);
+assert.match(ui,/selectDraft=null;selectStartsGame=false;clearReward\(\)/);
+assert.match(ui,/selectStartsGame\?'게임 시작':'팀 선택 완료'/);
+const selectionFlow=new Function('teamFor','teamIndex',[
+ "let state='home',selectDraft=null,selectStartsGame=false,selectStep=0,selectPulse=-1,previewAt=0;const art={ready:true},data={team:0},calls=[];",
+ "function show(s){calls.push(s)}function renderSelect(){}function persist(){calls.push('persist')}function home(){state='home';selectDraft=null;selectStartsGame=false;calls.push('home')}function start(){state='play';calls.push('play')}",
+ ...ui.split('\n').filter(line=>/^function (skins|selectNext|selectBack)\(/.test(line)),
+ "return {skins,selectNext,selectBack,snapshot:()=>({state,selectDraft,selectStartsGame,selectStep,calls:[...calls]})}"
+].join('\n'))(sel.teamFor,sel.teamIndex);
+selectionFlow.skins(true);assert.equal(selectionFlow.snapshot().state,'select');
+selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().selectStep,1);assert.equal(selectionFlow.snapshot().state,'select');
+selectionFlow.selectBack();assert.equal(selectionFlow.snapshot().selectStep,0);
+selectionFlow.selectNext();selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().state,'play');assert.deepEqual(selectionFlow.snapshot().calls,['select','persist','play']);assert.equal(selectionFlow.snapshot().selectDraft,null);
+selectionFlow.skins({type:'click'});selectionFlow.selectNext();selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().state,'home');assert.deepEqual(selectionFlow.snapshot().calls.slice(-3),['select','persist','home']);
+selectionFlow.skins(true);selectionFlow.selectBack();assert.equal(selectionFlow.snapshot().state,'home');assert.equal(selectionFlow.snapshot().selectStartsGame,false);
+console.log('PASS: play opens team selection, confirm starts, collection selection returns home, back cancels, retry stays direct');
+
+const selectGagSource=ui.slice(ui.indexOf('const SELECT_GAGS='),ui.indexOf('function skins('));
+const gagPreview=new Function(game+selectGagSource+';return {SELECT_GAGS,SELECT_REACTION_MS,selectionFrame,clipFrame,CHAR_NAMES}')();
+assert.equal(gagPreview.SELECT_GAGS.length,gagPreview.CHAR_NAMES.length);
+assert.equal(new Set(gagPreview.SELECT_GAGS.map(g=>g[0])).size,12);
+assert.equal(new Set(gagPreview.SELECT_GAGS.map(g=>g[1])).size,12);
+for(let v=0;v<gagPreview.CHAR_NAMES.length;v++){
+ const gag=gagPreview.SELECT_GAGS[v];
+ assert.equal(gagPreview.selectionFrame(v,0,0),gagPreview.clipFrame(gag[2],0,false,v));
+ assert.equal(gagPreview.selectionFrame(v,0,600),gagPreview.clipFrame(gag[3],.24,false,v));
+ assert.equal(gagPreview.selectionFrame(v,0,0,true),gagPreview.clipFrame(gag[3],1,false,v));
+ assert.equal(gagPreview.selectionFrame(v,0,gagPreview.SELECT_REACTION_MS),gagPreview.clipFrame('idle',0,true,v));
+ for(let t=-1;t<=1200;t+=17){const frame=gagPreview.selectionFrame(v,t,t);assert(Number.isInteger(frame)&&frame>=0&&frame<48)}
+}
+for(let i=0;i<2;i++)for(const name of ['heroGag','heroQuote','heroBurst'])assert(html.includes('id="'+name+i+'"'));
+console.log('PASS: 12 unique selection gags, bounded two-stage atlas animation, reduced-motion pose and UI fields');
+
+
+
 const nativeBack=read('./app/src/main/java/com/factory/jumpup/MainActivity.java');assert.match(nativeBack,/Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK/);assert.match(nativeBack,/event.isTracking\(\) && !event.isCanceled\(\)/);assert.doesNotMatch(nativeBack,/void onBackPressed\(/);assert.match(read('./app/src/main/AndroidManifest.xml'),/android:enableOnBackInvokedCallback="true"/);console.log('PASS: native API 33+ callback and legacy tracked back key');
 
 const tg=new Function(game+';return {makeGame,flight,flightFor,windowFor,timingQuality,timingGauge,tap,advance}')();
@@ -198,7 +235,7 @@ for(let i=0;i<12;i++){assert.equal(v96.initialTeam(i),i);assert.equal(v96.teamIn
 // The idol atlas deliberately omits visually inconsistent poses; all other characters retain their original maps.
 const frames96=[];for(const [name,[first,count]] of Object.entries(v96.CLIPS))for(let i=0;i<count;i++){const frame=v96.clipFrame(name,(i+.5)/count,false,3);assert.equal(frame,v96.FANGIRL_FRAMES[name][i]);assert(frame>=0&&frame<48);frames96.push(frame);for(const other of [0,1,5])assert.equal(v96.clipFrame(name,(i+.5)/count,false,other),first+i)}assert.equal(frames96.length,48);
 assert.deepEqual(v96.FANGIRL_FRAMES.idle,[0,5,0,1,0,5]);assert.equal(v96.idleDuration(3),1600);assert.equal(v96.idleDuration(0),650);
-assert(!v96.FANGIRL_FRAMES.air.includes(22));assert(v96.FANGIRL_FRAMES.success.every(id=>id>=37&&id<=40));assert.match(ui,/t\/idleDuration\(v\)/);
+assert(!v96.FANGIRL_FRAMES.air.includes(22));assert(v96.FANGIRL_FRAMES.success.every(id=>id>=37&&id<=40));assert.match(ui,/t\/idleDuration\(variant\)/);
 for(let i=0;i<=1000;i++){const u=i/1000;const id=v96.animationFrame({flying:true,demo:false,u,age:600,clock:0,last:'perfect',combo:5,variant:3});assert(id>=10&&id<=29&&id!==22)}
 console.log('PASS: idol-specific continuous prop poses, slower idle, and unchanged other character clips');
 assert.equal(v96.animationFrame({flying:false,demo:false,u:.1,age:20,clock:20,last:'miss',combo:0,variant:3}),44);

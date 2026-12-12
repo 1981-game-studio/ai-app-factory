@@ -49,7 +49,7 @@ ok("state==='modal' && JSON.stringify(data)===beforeShop");
 assert.match(elem('panel').innerHTML,/점프 궤적/);
 assert.doesNotMatch(elem('panel').innerHTML,/기존 의상|fxCostumes/);
 run(`closeModal();$('skinBtn').onclick()`);assert.equal(screens.at(-1),'modal');
-run(`home();$('play').onclick()`);ok("state==='play' && g.practiceGate===null && g.gateIndex===0 && g.height===3");
+run(`home();$('play').onclick()`);ok("state==='select' && selectStep===0");run(`$('selectNext').onclick()`);ok("state==='select' && selectStep===1");run(`$('selectNext').onclick()`);ok("state==='play' && g.practiceGate===null && g.gateIndex===0 && g.height===3");
 console.log('PASS streamlined UI: no retired menus, effect shop and character select remain, normal start');
 
 // Goals use the historic score for comparison and the actual result for the next target.
