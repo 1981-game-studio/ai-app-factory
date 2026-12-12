@@ -92,7 +92,7 @@ function updateAltitudeEvent(g,quality){
  if(event){
   if(quality==='miss'||g.done||g.ending||activeBreakthrough(g)){clearAltitudeEvent(g);return}
   g.eventLeft--;if(quality==='perfect')g.eventHits++;
-  if(g.eventHits>=event.required){g.coins+=event.coins;g.eventBonus+=event.coins;g.eventNotice=event.name+' 성공! +'+event.coins+' 코인';clearAltitudeEvent(g)}
+  if(g.eventHits>=event.required){g.coins+=event.coins;g.eventBonus+=event.coins;g.eventWins++;g.eventNotice=event.name+' 성공! +'+event.coins+' 코인';clearAltitudeEvent(g)}
   else if(g.eventHits+g.eventLeft<event.required||g.eventLeft<=0){g.eventNotice='보너스 미션 종료';clearAltitudeEvent(g)}
   return;
  }
@@ -111,7 +111,7 @@ function altitudeEventText(g){
  const event=altitudeEvent(g);
  return event?'⚡ '+event.name+' '+g.eventHits+'/'+event.required+' · '+g.eventLeft+'회 남음':g.eventNotice||'';
 }
-function makeGame(seed=1,eventsEnabled=false){return {eventsEnabled,eventIndex:-1,eventMask:0,eventHits:0,eventLeft:0,eventBonus:0,eventNotice:'',practiceGate:null,rhythmSeed:seed>>>0,gateIndex:0,gateProgress:0,gateAttempt:0,gateNotice:"",gateBest:Array(BREAKTHROUGHS.length).fill(0),timingStats:{early:0,late:0,timeout:0,offsetTotal:0,taps:0},lastTiming:null,continued:false,settled:false,ending:false,cleared:false,endingTime:0,playTime:0,spaceMilestones:0,spaceBonus:0,score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
+function makeGame(seed=1,eventsEnabled=false){return {eventsEnabled,eventIndex:-1,eventMask:0,eventHits:0,eventLeft:0,eventBonus:0,eventWins:0,eventNotice:'',superCount:0,maxPerfectStreak:0,flawlessPeak:0,dailyRecorded:false,practiceGate:null,rhythmSeed:seed>>>0,gateIndex:0,gateProgress:0,gateAttempt:0,gateNotice:"",gateBest:Array(BREAKTHROUGHS.length).fill(0),timingStats:{early:0,late:0,timeout:0,offsetTotal:0,taps:0},lastTiming:null,continued:false,settled:false,ending:false,cleared:false,endingTime:0,playTime:0,spaceMilestones:0,spaceBonus:0,score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
 function makePracticeGame(index){
  const gate=Number.isInteger(index)?BREAKTHROUGHS[index]:null;
  if(!gate)return null;
@@ -143,6 +143,7 @@ function timing(g){return g.elapsed-flightFor(g)}
 function windowFor(g){const d=difficultyFor(g);return {perfect:d.perfect,good:d.good}}
 function impact(g,quality){
  if(g.done||g.ending)return;const boss=activeBreakthrough(g),practice=g.practiceGate!==null;g.impacts++;g.last=quality;g.gateNotice="";g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=!boss&&quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
+ g.maxPerfectStreak=Math.max(g.maxPerfectStreak,g.perfectStreak);if(g.superJump)g.superCount++;
  g.lastScore=practice?0:scoreAward(quality,g.perfectStreak,g.superJump);g.score=Math.min(Number.MAX_SAFE_INTEGER,safeScore(g.score)+g.lastScore);if(quality==='perfect')g.perfectCount++;else if(quality==='good')g.goodCount++;else if(quality==='miss')g.missCount++;
  if(quality==='miss'){g.lives--;g.combo=0;g.gateProgress=0;g.gateAttempt=0;if(!practice)g.height=Math.max(3,g.height*.60);g.flash='MISS';if(g.lives===0){g.done=true;updateAltitudeEvent(g,quality);return}}
  else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);const normal=g.height*(quality==='perfect'?1.17:1.03)+(quality==='perfect'?1.8:.65);g.height=breakthroughGrowth(g,quality,normal*(g.superJump?SUPER_HEIGHT_MULTIPLIER:1));if(!practice){g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5}g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}
@@ -432,3 +433,57 @@ function cameraFrame(height,elapsed,h,w,demo=false,layout=null,duration=flight(h
 }
 function mixColor(a,b,t){return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('')}
 function skyColor(m){const stops=[[0,'#3379df'],[80,'#4298ed'],[400,'#439cee'],[2000,'#398de6'],[6000,'#2476cc'],[12000,'#2458a4'],[25000,'#233873'],[50000,'#18234d'],[100000,'#101439'],[150000,'#080e29'],[400000,'#080d22'],[384400000,'#100f2a'],[1e11,'#20102d'],[1e12,'#0d0c23'],[MAX_HEIGHT,'#07040e']];for(let i=1;i<stops.length;i++)if(m<=stops[i][0])return mixColor(stops[i-1][1],stops[i][1],clamp((m-stops[i-1][0])/(stops[i][0]-stops[i-1][0]),0,1));return stops.at(-1)[1]}
+
+// Daily missions: local calendar, monotonic saved day, no new server or trusted clock.
+// Only finalized runs can count, and daily wallet bonuses are separate from ad-doubleable run coins.
+const DAILY_POOLS=Object.freeze([
+ [{id:'perfect',name:'가볍게 몸풀기',desc:'PERFECT 누적 20회',target:20,reward:30},{id:'super',name:'슈퍼 점프!',desc:'슈퍼 점프 누적 3회',target:3,reward:30},{id:'coins',name:'동전 모으기',desc:'게임 보상 코인 누적 100개',target:100,reward:30}],
+ [{id:'combo',name:'오늘은 내가 에이스',desc:'한 판에서 15콤보 달성',target:15,reward:60},{id:'events',name:'돌발 미션 해결사',desc:'돌발 미션 누적 2회 성공',target:2,reward:60},{id:'gates',name:'관문 돌파',desc:'돌파 미션 누적 2회 통과',target:2,reward:60}],
+ [{id:'height',name:'우주를 향해서',desc:'한 판에서 10km 도달',target:10000,reward:100},{id:'streak',name:'완벽한 리듬',desc:'한 판에서 20연속 PERFECT',target:20,reward:100},{id:'flawless',name:'무결점 비행',desc:'생명 손실 없이 우주 진입',target:100000,reward:100}]
+].map(pool=>Object.freeze(pool.map(Object.freeze))));
+const DAILY_PAIRS=Object.freeze([[7,9,'치킨은 단백질이다!'],[0,10,'게임은 밤새는 거야!'],[2,8,'오늘도 배송 완료!'],[4,5,'결재보다 시험이 먼저!'],[3,1,'최애와 함께!'],[6,11,'요구르트 보급 작전!']].map(Object.freeze));
+const DAILY_CLEAR_BONUS=50;
+function dailyKey(date=new Date()){
+ const y=date.getFullYear(),m=date.getMonth()+1,d=date.getDate();
+ return Number.isFinite(y)&&y>=1970&&y<=9999?String(y).padStart(4,'0')+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'):'';
+}
+function dailyOrdinal(key){
+ if(typeof key!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(key))return null;
+ const date=new Date(key+'T00:00:00.000Z');const n=date.getTime();
+ return Number.isFinite(n)&&date.toISOString().slice(0,10)===key&&key>='1970-01-01'?Math.floor(n/86400000):null;
+}
+function dailyMissions(key){
+ const day=dailyOrdinal(key);if(day===null)return [];
+ const tasks=DAILY_POOLS.map((pool,i)=>pool[gateMix((day+Math.imul(i+1,0x9e3779b9))>>>0)%pool.length]);
+ if(day%3===0){const pair=DAILY_PAIRS[gateMix(Math.floor(day/3))%DAILY_PAIRS.length];tasks.push({id:'pair',name:pair[2],desc:CHAR_NAMES[pair[0]]+' + '+CHAR_NAMES[pair[1]]+' · 15콤보',target:15,reward:150,pair:pair.slice(0,2)})}
+ return tasks;
+}
+function dailyState(saved,key){
+ const requested=dailyOrdinal(key)!==null?key:'1970-01-01',old=saved&&dailyOrdinal(saved.day)!==null?saved.day:'';
+ const day=old>requested?old:requested,keep=old===day,tasks=dailyMissions(day);
+ return {day,progress:tasks.map((m,i)=>keep?Math.min(m.target,safeScore(saved.progress?.[i])):0),paid:keep&&Number.isInteger(saved.paid)?saved.paid&((1<<tasks.length)-1):0,allPaid:keep&&saved.allPaid===true};
+}
+function syncDaily(data,key){
+ const next=dailyState(data.daily,key);const changed=JSON.stringify(next)!==JSON.stringify(data.daily);if(changed)data.daily=next;
+ return changed;
+}
+function dailyRecord(data,g,peak,team,key){
+ syncDaily(data,key);
+ const day=data.daily;if(!g.settled||g.dailyRecorded||g.practiceGate!==null||key!==day.day)return 0;
+ g.dailyRecorded=true;
+ const tasks=dailyMissions(day.day);let reward=0;
+ const pair=Array.isArray(team)?team:[];
+ for(const [i,m] of tasks.entries()){
+  let value=0,cumulative=true;
+  switch(m.id){
+   case 'perfect':value=g.perfectCount;break;case 'super':value=g.superCount;break;case 'coins':value=g.coins;break;case 'events':value=g.eventWins;break;case 'gates':value=g.gateIndex;break;
+   case 'combo':value=g.maxCombo;cumulative=false;break;case 'height':value=g.continued?0:Math.floor(peak);cumulative=false;break;
+   case 'streak':value=g.continued?0:g.maxPerfectStreak;cumulative=false;break;case 'flawless':value=g.continued?0:Math.floor(g.flawlessPeak);cumulative=false;break;
+   case 'pair':value=m.pair.every(id=>pair.includes(id))?g.maxCombo:0;cumulative=false;break;
+  }
+  const n=safeScore(value);day.progress[i]=Math.min(m.target,cumulative?day.progress[i]+n:Math.max(day.progress[i],n));
+  const bit=1<<i;if(day.progress[i]>=m.target&&!(day.paid&bit)){day.paid|=bit;reward+=m.reward}
+ }
+ if(!day.allPaid&&(day.paid&7)===7){day.allPaid=true;reward+=DAILY_CLEAR_BONUS}
+ data.coins+=reward;return reward;
+}

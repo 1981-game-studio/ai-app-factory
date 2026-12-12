@@ -408,3 +408,17 @@ for(const [id,p] of comicQA.COMIC_PROPS.entries()){
  }
 }
 assert.equal(propSignatures.size,11);console.log('PASS 11 distinct character props, 88 reaction frames, HUD safety, no state mutation, reduced motion');
+
+ // v0.18.8: daily missions and automatic settlement.
+const dailyQA=new Function(game+';return {dailyOrdinal,dailyMissions,dailyState,syncDaily,dailyRecord,makeGame}')();
+const dailyCombos=new Set();
+for(let i=0;i<365;i++){
+ const key=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),tasks=dailyQA.dailyMissions(key);assert(tasks.length===3||tasks.length===4);dailyCombos.add(tasks.slice(0,3).map(m=>m.id).join(','));
+ const d={coins:0,daily:dailyQA.dailyState(null,key)},run=Object.assign(dailyQA.makeGame(),{settled:true,perfectCount:100,superCount:10,coins:300,eventWins:4,gateIndex:5,maxCombo:40,maxPerfectStreak:40,flawlessPeak:100000});
+ const pair=tasks[3]?.pair||[0,1];assert.equal(dailyQA.dailyRecord(d,run,100000,pair,key),tasks.length===4?390:240);assert.equal(dailyQA.dailyRecord(d,run,100000,pair,key),0);
+ assert.equal(dailyQA.dailyRecord(d,{...run,dailyRecorded:false},100000,pair,key),0);const before=JSON.stringify(d.daily);dailyQA.syncDaily(d,'2020-01-01');assert.equal(JSON.stringify(d.daily),before);assert.equal(dailyQA.dailyRecord(d,{...run,dailyRecorded:false},100000,pair,'2020-01-01'),0);
+ const next=new Date(Date.UTC(2027,0,2+i)).toISOString().slice(0,10);dailyQA.syncDaily(d,next);assert.equal(d.daily.day,next);assert(d.daily.progress.every(n=>n===0));assert.equal(d.daily.paid,0);assert.equal(d.daily.allPaid,false);
+ const pending=dailyQA.makeGame();assert.equal(dailyQA.dailyRecord(d,pending,100000,pair,next),0);
+}
+assert.equal(dailyCombos.size,27);assert.equal(dailyQA.dailyOrdinal('2027-02-30'),null);
+console.log('PASS 365 daily rotations, all 27 combinations, reward caps, date rollover, rollback and duplicate settlement');
