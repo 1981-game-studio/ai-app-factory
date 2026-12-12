@@ -519,12 +519,20 @@ sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(600);assert(sh.$('splash
 console.log('PASS: branded splash, load gating, minimum display, asset failure, timeout and retry');
 
 assert.doesNotMatch(html,/\.homePoster\{right:39%/);
-assert.match(html,/@media\(min-aspect-ratio:1\/1\)/);
+assert.match(html,/@media\(min-aspect-ratio:4\/5\)/);
 assert.match(html,/\.homePoster\{background-image:url\('jump-up-wide\.webp'\);background-size:cover;background-position:center center\}/);
 assert.doesNotMatch(html,/#homeBackdrop::before\{|\.homePoster\{[^}]*mask-image/);
+// Home CSS, splash CSS and picture must switch together, including portrait unfolded Fold.
+const wideQueries=[...html.matchAll(/min-aspect-ratio:(\d+)\/(\d+)/g)];
+assert.equal(wideQueries.length,3);
+for(const [,w,h] of wideQueries){
+ for(const [vw,vh,wide] of [[360,800,false],[412,915,false],[690,800,true],[800,800,true],[1024,768,true],[400,500,true],[399,500,false]]){
+  assert.equal(vw*Number(h)>=vh*Number(w),wide,`wide artwork at ${vw}x${vh}`);
+ }
+}
 assert.match(html,/#home \.homeBottom\{align-self:center;margin:0 auto/);
 assert.match(html,/\.splashArtwork img\{[^}]*object-fit:cover/);
-assert.match(html,/<picture class="splashArtwork"[^>]*><source media="\(min-aspect-ratio:1\/1\)" srcset="jump-up-wide\.webp"><img src="jump-up-splash\.webp"/);
+assert.match(html,/<picture class="splashArtwork"[^>]*><source media="\(min-aspect-ratio:4\/5\)" srcset="jump-up-wide\.webp"><img src="jump-up-splash\.webp"/);
 assert.doesNotMatch(html,/\.splashArtwork\{[^}]*grid-column|\.splashArtwork img\{[^}]*object-fit:contain/);
 const wideArt=readFileSync(new URL('./app/src/main/assets/jump-up-wide.webp',import.meta.url));
 assert.equal(wideArt.toString('ascii',0,4),'RIFF');assert.equal(wideArt.toString('ascii',8,12),'WEBP');
