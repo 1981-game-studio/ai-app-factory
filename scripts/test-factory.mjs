@@ -170,3 +170,45 @@ test('Factory CLI scaffolds, validates, tests, builds and selects apps', t => {
 import './sign-aab.test.mjs';
 
 import './android-release-profile.test.mjs';
+
+
+test('Jump Up optional artifacts are manual only; required gate is unaffected', t => {
+  const readWorkflow = name => readFileSync(join(root, '.github/workflows', name + '.yml'), 'utf8');
+  const selector = readWorkflow('validate-apps');
+  for (const name of ['build-android', 'build-test-ads']) {
+    const workflow = readWorkflow(name);
+    assert.match(workflow, /manual-artifact-app: jump-up/);
+    assert.match(workflow, /workflow_dispatch:/);
+  }
+  for (const name of ['factory-merge-gate', 'test-apps', 'build-web']) {
+    assert.doesNotMatch(readWorkflow(name), /manual-artifact-app/);
+  }
+  assert.match(selector, /manual-artifact-app:[\s\S]*?type: string\s+default: ''/);
+  const block = selector.match(/if \[\[ "\$EVENT" != workflow_dispatch && -n "\$MANUAL_ARTIFACT_APP" \]\]; then\n[\s\S]*?\n          fi/);
+  assert.ok(block, 'optional artifact selection must remain event-scoped');
+  assert.match(selector, /has-apps=%s[\s\S]*?\.include \| length > 0/);
+  // Exercise the exact shell used by Actions, not a second implementation.
+  const hasTool = (command, arg) => spawnSync(command, [arg], { encoding: 'utf8' }).status === 0;
+  if (!hasTool('bash', '--version') || !hasTool('jq', '--version')) {
+    assert.notEqual(process.env.GITHUB_ACTIONS, 'true', 'CI must exercise the shell filter');
+    t.diagnostic('Local bash/jq unavailable; shell execution covered by CI');
+    return;
+  }
+  const mixed = [{appId:'jump-up', path:'apps/jump-up'}, {appId:'unitkit', path:'apps/unitkit'}];
+  for (const [event, app, input, expected] of [
+    ['pull_request', 'jump-up', mixed, [mixed[1]]],
+    ['push', 'jump-up', [mixed[0]], []],
+    ['push', 'jump-up', [mixed[1]], [mixed[1]]],
+    ['workflow_dispatch', 'jump-up', [mixed[0]], [mixed[0]]],
+    ['workflow_dispatch', 'jump-up', mixed, mixed],
+    ['pull_request', '', mixed, mixed],
+    ['push', 'jump-up', [], []],
+  ]) {
+    const result = spawnSync('bash', ['-euo', 'pipefail', '-c', 'selected="$MATRIX"\n' + block[0] + '\nprintf "%s" "$selected"'], {
+      encoding: 'utf8', env: {...process.env, EVENT:event, MANUAL_ARTIFACT_APP:app, MATRIX:JSON.stringify({include:input})}
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).include, expected);
+  }
+});
