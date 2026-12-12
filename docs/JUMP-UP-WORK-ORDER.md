@@ -108,6 +108,14 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 - 이번 세션에서 신규 원화 제작/업로드 및 앱 소스 변경은 수행하지 않았다. P0 미해결 및 실제 아틀라스 생성·검증이 남았다.
 - P0 최신 확인: #100 open/mergeable, head 986c996c9f617d42985016a36a333ccd799b9cdf, Factory merge gate 48984900112 success. #101 open/mergeable, head ae19fba364c0dece120196ee23be5828626493a5, Factory merge gate 48985384628 in_progress. #102 open/mergeable, 갱신 직전 head 1bb6fa60a9e5f3a7928dc673f2e08b0efd7d5cba, Factory merge gate 48986255058 success. 문서 갱신 후 새 head CI 재확인 필요. 기존 자동 병합 오류가 해결되었다는 증거 없음. main은 #99 기준.
 
+### P1 김부장 리뉴얼 후보 전처리 — 2026-12-12 23:41 KST 세션
+
+- 사용자가 새 김부장 8×6 원화 PNG(1448×1086, RGBA)를 제공하고 교체를 승인함. 기존 ID 4 / `anim-boss-v098.png`와 육안 비교: 신규 정장/안경/서류가방, 가발 이탈과 회수, 마지막 대머리 오열 포즈 확인.
+- 로컬 후보 `anim-boss-renewal-candidate.png`: 원본 픽셀 확대 없이 192×192 셀에 배치, 공중 프레임의 경계는 알파값을 기반으로 조정, 지상 포즈 접지 기준 y=185, 미세 알파 잔여 제거. 1536×1152 RGBA, 48개 고유 비어 있지 않은 투명 셀, 3배 최근접 확대 아님을 Python/Pillow/NumPy로 검사 통과. 104px 프레임 검수 이미지 생성. 후보 SHA-256 `4571fa0903534f5772f1a0ff790e217ccebd65d511bb648f9cba9f09132cd17e`. 후보 파일은 해당 채팅의 다운로드 파일로 제공하며 저장소에 아직 업로드되지 않음.
+- 기존 `BOSS_QA_CLIPS` (idle 0–3, prep 4–8, rise 9–15, air 16–20, fall 21–22, land 23–35, success 36–41, fail 42–47)와 신규 포즈 흐름 대조. 앱 소스, 캐릭터 ID 및 저장 데이터 변경 없음. 실제 저장소 atlas-qa.mjs 실행, 전체 앱 테스트, 게임 재생 및 기기 검증은 미수행.
+- P0 재조회: #100/#101/#102 모두 열린 상태/충돌 없음, 필수 Factory merge gate 각각 48984900112 / 48985384628 / 48986559528 성공. 세 PR의 자동 병합 요청 모두 `UNKNOWN: Error code: UNKNOWN; Error: Action failed` 실패. main 직접 변경 또는 검사 우회 없음. 이 문서 변경 후 #102 새 head CI 재확인 필요.
+- 로컬 Git 접근도 `Could not resolve host: github.com`로 실패. P0 해소 후 후보 PNG를 확보하여 최신 main 기준 독립 김부장 PR을 만들고 대상 앱 테스트 및 실제 동작 검증부터 재개. 그다음 덕후, 여고생 순서 유지.
+
 ### P2 — 신규 캐릭터 확대
 
 - P1에서 기존 12종 개선과 개별 개그 연출 검수가 끝난 뒤 시작한다.
