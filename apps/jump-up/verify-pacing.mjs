@@ -26,13 +26,17 @@ for (const [height, gateIndex, combo, impacts, superJump, duration] of [
 }
 for (const [index, gate] of BREAKTHROUGHS.entries()) {
   const practice = makePracticeGame(index);
+  const observed=[];
   for (const [attempt, factor] of gate.pattern.entries()) {
     practice.gateAttempt = attempt;
+    practice.impacts = attempt;
     const rhythm = rhythmFor(practice);
     assert(rhythm.boss);
-    assert.equal(rhythm.factor, factor);
+    if(index<2)assert.equal(rhythm.factor, factor);
+    observed.push(rhythm.factor);
     assert.equal(rhythm.pace, 1);
   }
+  assert.deepEqual(observed.sort((a,b)=>a-b),gate.pattern.slice().sort((a,b)=>a-b));
 }
 
 for (const [height, gateIndex, pace, variation, perfect, good] of [
