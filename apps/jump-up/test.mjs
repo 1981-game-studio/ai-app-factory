@@ -330,3 +330,14 @@ assert.match(ui,/cosmeticAction\(data,i\.id\)/);
 console.log('PASS: retired legacy shop, retained palette save compatibility and effect shop');
 
 assert.doesNotMatch(ui+html,/runBestScore/);assert.match(html,/class="hudScoreRow compactStats"/);assert.match(html,/<details id="resultDetails">/);assert.match(ui,/\$\('resultDetails'\)\.open=false/);
+
+// v0.18.1: minimal result default and non-scrolling action area.
+const compactResult=html.slice(html.indexOf('id="result"'),html.indexOf('</section>',html.indexOf('id="result"')));
+const details=compactResult.slice(compactResult.indexOf('<details id="resultDetails">'),compactResult.indexOf('</details>'));
+for(const id of ['stats','accuracy','timingSummary','retryTiming','gateSummary','resultCombo','spaceBonus','clearStats','resultDiscovery'])assert(details.includes('id="'+id+'"'));
+assert.doesNotMatch(compactResult,/id="retryGoal"|일반 랭킹|이론상 최고/);
+assert(compactResult.indexOf('id="retry"')<compactResult.indexOf('id="rewardAd"'));
+assert(compactResult.includes('광고 보고 코인 × 2'));
+assert.match(html,/#result \.resultContent\{[^}]*overflow-y:auto/);
+assert.match(html,/#result \.resultActions\{flex:0 0 auto/);
+console.log('PASS compact result summary, expandable stats, primary retry before optional ad, anchored actions');
