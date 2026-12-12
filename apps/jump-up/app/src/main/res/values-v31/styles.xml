@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="JumpUpTheme" parent="android:style/Theme.Material.Light.NoActionBar.Fullscreen">
-        <item name="android:windowBackground">#211C39</item>
+        <item name="android:windowBackground">#101333</item>
         <item name="android:colorAccent">#FFD76B</item>
-        <item name="android:navigationBarColor">#211C39</item>
-        <item name="android:windowSplashScreenBackground">#211C39</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+        <item name="android:navigationBarColor">#101333</item>
+        <item name="android:windowSplashScreenBackground">#101333</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
     </style>
 </resources>
