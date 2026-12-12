@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jump Up — character artwork review</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#171923;color:#eee;margin:16px}h1{font-size:1.4rem}p{max-width:80ch}label{display:inline-block;margin:5px}select,button{font:inherit;padding:6px}#panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.panel{border:1px solid #626779;border-radius:8px;padding:12px}.preview{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}canvas{background:repeating-conic-gradient(#35394b 0% 25%,#252838 0% 50%) 0 0/20px 20px;image-rendering:pixelated} .frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:5px;margin-top:10px}.frames canvas{width:100%;height:auto;display:block}small{display:block} .active{outline:2px solid #ffc561}button{cursor:pointer}
+</style>
+<h1>캐릭터 품질 비교 — 야쿠르트 아줌마 기준</h1>
+<p>왼쪽은 검토 대상, 오른쪽은 기준 캐릭터. 실제 게임의 clipFrame 및 animationFrame을 사용한다. 이 페이지는 개발 도구이며 APK에 포함되지 않는다.</p>
+<label>검토 대상 <select id="target"><option value="4">1. 김부장</option><option value="3">2. 아이돌 덕후</option><option value="5">3. 수능 여고생</option></select></label>
+<label>동작 <select id="clip"><option value="idle">대기</option><option value="prep">준비</option><option value="rise">상승</option><option value="air">공중</option><option value="fall">하강</option><option value="land">착지</option><option value="success">성공</option><option value="fail">실패</option><option value="flight">실제 비행</option></select></label>
+<label>여고생 연출 <select id="cue"><option value="">기본</option><option>cloud</option><option>stratosphere</option><option>study</option><option>paper</option><option>super</option></select></label>
+<label><input type="checkbox" id="mirror"> 좌우 반전</label><label><input type="checkbox" id="quiet"> 모션 감소</label>
+<button id="play">일시정지</button><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="프레임 진행 위치">
+<p id="status" role="status">Loading…</p>
+<div id="panels"></div>
+<p>검토 항목: 얼굴과 소품 디테일, 동작 사이의 연결, 발 위치와 실루엣, 실패 후 복귀, 캐릭터만의 개그. 김부장 가발 분실·회수·회복과 여고생 공부 연출은 유지한다. 프레임의 이미지 자체가 같은지 여부는 별도 atlas-qa.mjs로 확인한다.</p>
+<script src="../app/src/main/assets/game.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const files={3:'anim-fangirl-v097.png',4:'anim-boss-v098.png',5:'anim-student-v180.png',6:'anim-yogurt-v120.png'};
+const images={},root='../app/src/main/assets/';
+let playing=true,phase=0,lastTime=null,panels=[];
+function getFrame(id,p){const mode=$('clip').value;if(mode==='flight')return animationFrame({variant:id,flying:true,u:p,age:0,clock:p*3000,last:'',combo:0,duration:3,quiet:$('quiet').checked,studentCue:id===5?$('cue').value:''});return clipFrame(mode,p,false,id)}
+function paint(c,id,frame){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.save();ctx.imageSmoothingEnabled=false;if($('mirror').checked){ctx.translate(c.width,0);ctx.scale(-1,1)}ctx.drawImage(images[id],frame%8*192,Math.floor(frame/8)*192,192,192,0,0,c.width,c.height);ctx.restore()}
+function rebuild(){panels=[];$('panels').replaceChildren();for(const id of [Number($('target').value),6]){const section=document.createElement('section');section.className='panel';const h=document.createElement('h2');h.textContent=CHAR_NAMES[id]+(id===6?' · 기준':'');section.append(h);const preview=document.createElement('div');preview.className='preview';const big=document.createElement('canvas');big.width=big.height=192;const actual=document.createElement('canvas');actual.width=actual.height=104;const label=document.createElement('small');preview.append(big,actual,label);section.append(preview);const grid=document.createElement('div');grid.className='frames';const cells=[];for(let f=0;f<48;f++){const item=document.createElement('button');item.type='button';const c=document.createElement('canvas');c.width=c.height=192;paint(c,id,f);const n=document.createElement('small');n.textContent='Frame '+f;item.append(c,n);item.addEventListener('click',()=>{playing=false;$('play').textContent='재생';const found=Array.from({length:1001},(_,i)=>i).find(i=>getFrame(id,i/1000)===f);if(found!==undefined){phase=found/1000;$('scrub').value=found;draw()}else{paint(big,id,f);paint(actual,id,f);label.textContent='Frame '+f+' (개별 검토)';for(const cell of cells)cell.classList.remove('active');item.classList.add('active')}});grid.append(item);cells.push(item)}section.append(grid);$('panels').append(section);panels.push({id,big,actual,label,cells,previous:-1})}draw()}
+function draw(){for(const p of panels){const f=getFrame(p.id,phase);paint(p.big,p.id,f);paint(p.actual,p.id,f);p.label.textContent='Frame '+f+' / 47';if(p.previous!==f){if(p.previous>=0)p.cells[p.previous].classList.remove('active');p.cells[f].classList.add('active');p.previous=f}}}
+function tick(t){if(lastTime===null)lastTime=t;if(playing){phase=(phase+Math.min(t-lastTime,100)/2400)%1;$('scrub').value=Math.floor(phase*1000);draw()}lastTime=t;requestAnimationFrame(tick)}
+Promise.all(Object.entries(files).map(([id,file])=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{if(im.naturalWidth!==1536||im.naturalHeight!==1152)return reject(Error(file+' invalid size'));images[id]=im;resolve()};im.onerror=()=>reject(Error(file));im.src=root+file}))).then(()=>{$('status').textContent='실제 PNG 4개 로드 완료 · 48프레임씩';rebuild();$('target').onchange=rebuild;$('mirror').onchange=rebuild;$('clip').onchange=()=>{phase=0;$('scrub').value=0;draw()};$('cue').onchange=$('quiet').onchange=draw;$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'일시정지':'재생'};$('scrub').oninput=()=>{playing=false;$('play').textContent='재생';phase=Number($('scrub').value)/1000;draw()};requestAnimationFrame(tick)}).catch(e=>$('status').textContent='로드 실패: '+e.message);
+</script>
+</html>
