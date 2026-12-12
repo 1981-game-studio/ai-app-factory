@@ -330,3 +330,98 @@ assert.match(ui,/cosmeticAction\(data,i\.id\)/);
 console.log('PASS: retired legacy shop, retained palette save compatibility and effect shop');
 
 assert.doesNotMatch(ui+html,/runBestScore/);assert.match(html,/class="hudScoreRow compactStats"/);assert.match(html,/<details id="resultDetails">/);assert.match(ui,/\$\('resultDetails'\)\.open=false/);
+
+// v0.18.1: minimal result default and non-scrolling action area.
+const compactResult=html.slice(html.indexOf('id="result"'),html.indexOf('</section>',html.indexOf('id="result"')));
+const details=compactResult.slice(compactResult.indexOf('<details id="resultDetails">'),compactResult.indexOf('</details>'));
+for(const id of ['stats','accuracy','timingSummary','retryTiming','gateSummary','resultCombo','spaceBonus','clearStats','resultDiscovery'])assert(details.includes('id="'+id+'"'));
+assert.doesNotMatch(compactResult,/id="retryGoal"|일반 랭킹|이론상 최고/);
+assert(compactResult.indexOf('id="retry"')<compactResult.indexOf('id="rewardAd"'));
+assert(compactResult.includes('광고 보고 코인 × 2'));
+assert.match(html,/#result \.resultContent\{[^}]*overflow-y:auto/);
+assert.match(html,/#result \.resultActions\{flex:0 0 auto/);
+console.log('PASS compact result summary, expandable stats, primary retry before optional ad, anchored actions');
+
+// v0.18.3 super presentation: no gameplay changes, clear/reset and bounded FX.
+const superQA=new Function(game+effects+';return {makeGame,impact,superVisualState,superLaunchFX,gateCeiling,BREAKTHROUGHS}')();
+const superRun=superQA.makeGame();for(let i=1;i<=7;i++){superQA.impact(superRun,'perfect');assert.equal(superQA.superVisualState(superRun),i===6?'charged':i===7?'launch':'idle')}
+assert.equal(superRun.lastScore,700);superQA.impact(superRun,'good');assert.equal(superQA.superVisualState(superRun),'idle');
+for(const [i,b] of superQA.BREAKTHROUGHS.entries()){const g=Object.assign(superQA.makeGame(),{gateIndex:i,height:superQA.gateCeiling(b),perfectStreak:6});assert.equal(superQA.superVisualState(g),'idle');superQA.impact(g,'perfect');assert(!g.superJump)}
+const fxCalls=[];const superCtx=new Proxy({},{get(o,k){return (...args)=>fxCalls.push([k,...args])},set(){return true}});for(const age of [-1,480,1000])superQA.superLaunchFX(superCtx,390,800,195,300,age,180,false);superQA.superLaunchFX(superCtx,390,800,195,300,100,180,true);assert.equal(fxCalls.length,0);superQA.superLaunchFX(superCtx,390,800,195,300,100,180,false);assert(fxCalls.some(x=>x[0]==='rect'&&x[2]===180));assert.equal(fxCalls.filter(x=>x[0]==='ellipse').length,2);assert.equal(fxCalls.filter(x=>x[0]==='save').length,fxCalls.filter(x=>x[0]==='restore').length);
+assert.match(html,/id="superLabel"/);assert.match(ui,/SUPER \+500 포함/);assert.equal(audio95.EFFECT_PATTERNS.charge.length,3);
+console.log('PASS super anticipation, bonus unchanged, boss suppression, clipped bounded shockwave, reduced motion');
+
+// v0.18.4: seeded altitude events opt in for actual runs, preserve classic QA baseline.
+const eventQA=new Function(game+';return {makeGame,makePracticeGame,impact,tap,advance,flightFor,altitudeEventThreshold,ALTITUDE_EVENTS,gateCeiling,BREAKTHROUGHS,continueRun}')();
+for(const [i,event] of eventQA.ALTITUDE_EVENTS.entries()){
+ const init=()=>{const q=eventQA.makeGame(42,true);q.eventMask=(1<<i)-1;q.gateIndex=i+1;q.height=eventQA.altitudeEventThreshold(q,i);eventQA.impact(q,'perfect');assert.equal(q.eventIndex,i);assert.equal(q.eventHits,0);return q};
+ const success=init();eventQA.impact(success,'good');for(let j=0;j<event.required;j++)eventQA.impact(success,'perfect');assert.equal(success.eventBonus,event.coins);assert.equal(success.eventIndex,-1);for(let j=0;j<3;j++)eventQA.impact(success,'perfect');assert.equal(success.eventBonus,event.coins);
+ const fail=init();eventQA.impact(fail,'good');eventQA.impact(fail,'good');assert.equal(fail.eventBonus,0);assert.equal(fail.eventIndex,-1);assert.equal(fail.lives,3);
+ const death=init();death.lives=1;eventQA.impact(death,'miss');assert(death.done);assert.equal(death.eventIndex,-1);assert(eventQA.continueRun(death,{coins:100},'coin'));assert(death.eventMask&(1<<i));assert.equal(death.eventBonus,0);
+ const gate=init();gate.height=eventQA.gateCeiling(eventQA.BREAKTHROUGHS[i+1]);eventQA.impact(gate,'perfect');assert.equal(gate.eventIndex,-1);assert.equal(gate.eventBonus,0);
+ const practice=eventQA.makePracticeGame(i);practice.eventsEnabled=true;eventQA.impact(practice,'perfect');assert.equal(practice.eventMask,0);
+}
+for(const seed of [0,1,42,1592639710,4294967295]){
+ const q=eventQA.makeGame(seed,true);let guard=0;while(!q.done&&guard++<50000){if(q.ending){eventQA.advance(q,.025);continue}const dt=Math.min(.025,eventQA.flightFor(q)-q.elapsed);if(dt>1e-9)eventQA.advance(q,dt);if(!q.ending&&q.elapsed>=eventQA.flightFor(q)-1e-8)eventQA.tap(q)}assert(q.cleared);assert.equal(q.eventMask,15);assert.equal(q.eventBonus,87);assert.equal(q.coins,1206);assert.equal(q.score,139400);
+}
+assert.match(ui,/makeGame\(Math.floor\(Math.random\(\)\*4294967296\),true\)/);assert.match(html,/id="eventResult"/);console.log('PASS altitude events: 4 types, no overlap or duplicate rewards, five full clears with unchanged score');
+
+ // v0.18.5: deterministic world-anchored scenery.
+const sceneryQA=new Function(game+effects+';return {SPACE_LANDMARKS,DEEP_STARS,spaceLandmarkPose,spaceStarPose,drawDeepSpace,cameraFrame,flight}')();
+assert.equal(sceneryQA.SPACE_LANDMARKS.length,13);assert.equal(sceneryQA.DEEP_STARS.length,360);
+const visibleScenery=new Set();
+for(const [w,h] of [[320,480],[390,844],[673,841],[876,555]])for(const o of sceneryQA.SPACE_LANDMARKS){
+ const f=sceneryQA.cameraFrame(o.alt,sceneryQA.flight(o.alt)/2,h,w),p=sceneryQA.spaceLandmarkPose(o,f,w,h);assert(Number.isFinite(p.y)&&p.r>0&&p.x>=0&&p.x<=w);
+ if(p.y+p.r*1.5>=h*.22&&p.y-p.r*1.5<=h)visibleScenery.add(o.kind);
+ const a=sceneryQA.cameraFrame(o.alt*1.1,sceneryQA.flight(o.alt*1.1)*.3,h,w),b=sceneryQA.cameraFrame(o.alt*1.1,sceneryQA.flight(o.alt*1.1)*.7,h,w);assert(Math.abs(sceneryQA.spaceLandmarkPose(o,a,w,h).y-sceneryQA.spaceLandmarkPose(o,b,w,h).y)<1e-6);
+ let saves=0,restores=0,ops=0;const q=new Proxy({},{get(o,k){if(k==='createLinearGradient')return ()=>({addColorStop(){}});return (...args)=>{if(k==='save')saves++;if(k==='restore')restores++;for(const x of args)if(typeof x==='number')assert(Number.isFinite(x));ops++}},set(){return true}});sceneryQA.drawDeepSpace(q,w,h,f,h*.22);assert.equal(saves,restores);assert(ops<2000);
+ for(const s of sceneryQA.DEEP_STARS.slice(0,3))assert(Math.abs(sceneryQA.spaceStarPose(s,a,w,h).y-sceneryQA.spaceStarPose(s,b,w,h).y)<1e-6);
+}
+assert.equal(visibleScenery.size,11);
+console.log('PASS world-anchored scenery, 13 landmarks, 360 fixed stars, four viewports, finite and bounded canvas operations');
+
+// v0.18.6: shop inventory and preview isolation.
+const shopQA=new Function(game+effects+';return {COSMETICS,cosmeticState,cosmeticAction,cosmeticPreviewEquip,cosmeticPreviewFrame,cosmeticDraw}')();
+assert.equal(shopQA.COSMETICS.length,10);
+const shopWallet={coins:10000,...shopQA.cosmeticState({cosmeticOwned:['fire','gold'],cosmeticEquip:{trail:'fire',aura:'gold'}})};
+const shopBefore=JSON.stringify(shopWallet);
+for(const item of shopQA.COSMETICS){const equip=shopQA.cosmeticPreviewEquip(shopWallet,item.id,true);assert.equal(equip[item.kind],item.id)}
+for(const trail of shopQA.COSMETICS.filter(x=>x.kind==='trail'))for(const aura of shopQA.COSMETICS.filter(x=>x.kind==='aura'))for(const superItem of shopQA.COSMETICS.filter(x=>x.kind==='super'))for(const quiet of [false,true])for(const time of [0,250,600,1000,2399]){
+ const f=shopQA.cosmeticPreviewFrame(time,quiet),equip={trail:trail.id,aura:aura.id,super:superItem.id};
+ let saves=0,restores=0,ops=0;const q=new Proxy({canvas:{width:280,height:240}},{get(o,k){if(k==='canvas')return o.canvas;return (...args)=>{ops++;if(k==='save')saves++;if(k==='restore')restores++;for(const a of args)if(typeof a==='number')assert(Number.isFinite(a))}},set(){return true}});shopQA.cosmeticDraw(q,equip,140,f.foot,.96,f.clock,f.u,f.age,f.superJump,0,quiet);assert.equal(saves,restores);assert(ops<1200);
+}
+assert.equal(JSON.stringify(shopWallet),shopBefore);assert.deepEqual(shopQA.cosmeticPreviewEquip(shopWallet,'confetti',false),{trail:'confetti'});assert.equal(shopQA.cosmeticPreviewEquip(shopWallet,'confetti',true).aura,'gold');assert.equal(shopQA.cosmeticState({cosmeticOwned:['fire','gold'],cosmeticEquip:{trail:'fire',aura:'gold'}}).cosmeticEquip.trail,'fire');
+console.log('PASS ten shop items, 320 combined preview frames, no wallet mutation and legacy saves');
+
+ // v0.18.7: distinct character prop reactions; student retains existing specialized effects.
+const comicQA=new Function(game+effects+';return {COMIC_PROPS,CHAR_NAMES,comicReactionState,drawComicReaction,makeGame}')();
+assert.equal(comicQA.COMIC_PROPS.length,comicQA.CHAR_NAMES.length);assert.equal(comicQA.COMIC_PROPS[5],null);
+const propSignatures=new Set();
+for(const [id,p] of comicQA.COMIC_PROPS.entries()){
+ if(!p)continue;assert.equal(p.rows.length,8);assert(p.rows.every(r=>/^[.123]{8}$/.test(r)));propSignatures.add(p.rows.join(''));
+ for(const flip of [false,true])for(const mode of ['miss','super','cheer','fall']){
+  const g=Object.assign(comicQA.makeGame(),{height:500,impacts:(3-id%3)%3,last:mode==='miss'?'miss':'perfect',combo:5,superJump:mode==='super'});
+  const age=mode==='miss'?210:mode==='cheer'?700:250,u=mode==='super'?.3:mode==='fall'?.8:.5,flying=mode==='super'||mode==='fall',frame={u};assert.equal(comicQA.comicReactionState(g,age,frame,id,flying),mode);
+  let calls=[],saved=0,restored=0;const q={canvas:{width:390,height:844},save(){saved++},restore(){restored++},fillRect(...args){calls.push(args)}};const before=JSON.stringify(g);
+  comicQA.drawComicReaction(q,195,430,1,g,age,frame,id,180,false,'',flying,flip);assert(calls.length>0&&calls.length<=64);assert.equal(saved,restored);assert(calls.every(([x,y,w,h])=>x>=0&&x+w<=390&&y>=180&&y+h<=844));assert.equal(JSON.stringify(g),before);
+  calls=[];comicQA.drawComicReaction(q,195,430,1,g,age,frame,id,180,true,'',flying,flip);assert.equal(calls.length,0);comicQA.drawComicReaction(q,195,205,1,g,age,frame,id,180,false,'',flying,flip);assert.equal(calls.length,0);
+ }
+}
+assert.equal(propSignatures.size,11);console.log('PASS 11 distinct character props, 88 reaction frames, HUD safety, no state mutation, reduced motion');
+
+ // v0.18.8: daily missions and automatic settlement.
+const dailyQA=new Function(game+';return {dailyOrdinal,dailyMissions,dailyState,syncDaily,dailyRecord,makeGame}')();
+const dailyCombos=new Set();
+for(let i=0;i<365;i++){
+ const key=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),tasks=dailyQA.dailyMissions(key);assert(tasks.length===3||tasks.length===4);dailyCombos.add(tasks.slice(0,3).map(m=>m.id).join(','));
+ const d={coins:0,daily:dailyQA.dailyState(null,key)},run=Object.assign(dailyQA.makeGame(),{settled:true,perfectCount:100,superCount:10,coins:300,eventWins:4,gateIndex:5,maxCombo:40,maxPerfectStreak:40,flawlessPeak:100000});
+ const pair=tasks[3]?.pair||[0,1];assert.equal(dailyQA.dailyRecord(d,run,100000,pair,key),tasks.length===4?390:240);assert.equal(dailyQA.dailyRecord(d,run,100000,pair,key),0);
+ assert.equal(dailyQA.dailyRecord(d,{...run,dailyRecorded:false},100000,pair,key),0);const before=JSON.stringify(d.daily);dailyQA.syncDaily(d,'2020-01-01');assert.equal(JSON.stringify(d.daily),before);assert.equal(dailyQA.dailyRecord(d,{...run,dailyRecorded:false},100000,pair,'2020-01-01'),0);
+ const next=new Date(Date.UTC(2027,0,2+i)).toISOString().slice(0,10);dailyQA.syncDaily(d,next);assert.equal(d.daily.day,next);assert(d.daily.progress.every(n=>n===0));assert.equal(d.daily.paid,0);assert.equal(d.daily.allPaid,false);
+ const pending=dailyQA.makeGame();assert.equal(dailyQA.dailyRecord(d,pending,100000,pair,next),0);
+}
+assert.equal(dailyCombos.size,27);assert.equal(dailyQA.dailyOrdinal('2027-02-30'),null);
+console.log('PASS 365 daily rotations, all 27 combinations, reward caps, date rollover, rollback and duplicate settlement');
+
+// Required final home art: deliberately fail until the approved PNG is packaged.
+const ensembleArt=readFileSync(new URL('./app/src/main/assets/home-ensemble-v190.png',import.meta.url));assert.equal(ensembleArt.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(ensembleArt.readUInt32BE(16),1024);assert.equal(ensembleArt.readUInt32BE(20),1536);

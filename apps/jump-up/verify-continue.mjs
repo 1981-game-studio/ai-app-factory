@@ -23,7 +23,7 @@ for(const n of ['game.js','effects.js','sound.js','ui.js'])vm.runInContext(read(
 run(`art.ready=true; data.coins=200; data.bestScore=20; start(); gate.ready=0; for(let i=0;i<7;i++){g.elapsed=flightFor(g);action()} for(let i=0;i<3;i++){g.elapsed=0;action()}`);ok("continueOffer && state==='result' && !g.settled && data.coins===200 && data.bestScore===20");assert(!elem('continuePanel').classList.contains('hidden'));assert.equal(elem('resultDetails').open,false);
 run(`requestContinueAd()`);assert.equal(events.length,1);let id=events[0];run(`window.jumpUpRewardComplete(${id},false)`);ok('continueOffer&&!continueAdId&&data.coins===200');run(`window.jumpUpRewardComplete(${id},true)`);ok('continueOffer&&!g.continued');
 run(`$('continueCoin').onclick()`);ok("state==='play'&&g.continued&&g.lives===1&&data.coins===100");run(`gate.ready=0;g.elapsed=0;action()`);ok("state==='result'&&g.settled&&!continueOffer&&data.bestScore===20&&data.assistedBestScore===g.score&&data.coins===100+g.coins");assert.match(elem('resultMode').textContent,/이어하기 · 별도 기록/);
-run(`const paidBalance=data.coins;finalizeRun();`);ok('data.coins===paidBalance');run(`requestAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');
+assert.equal(elem('rewardAd').textContent,'광고 보고 코인 × 2');assert.equal(elem('reward').textContent,'+'+run('formatScore(g.coins)'));assert(!elem('retry').classList.contains('hidden'));assert(!elem('toHome').classList.contains('hidden'));run(`const paidBalance=data.coins;finalizeRun();`);ok('data.coins===paidBalance');run(`requestAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');
 run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}requestContinueAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('g.continued&&state==="play"&&g.lives===1');run(`window.jumpUpRewardComplete(${id},true)`);ok('g.lives===1');
 run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()} window.jumpUpBack()`);ok('g.settled&&!g.continued&&!continueOffer');
 console.log('PASS UI harness: offer, canceled/stale ad, coin revive, duplicate settlement, duplicate double reward, successful mock ad, back finalizes');
@@ -74,31 +74,23 @@ assert.match(api.timingAdvice(precise),/모든 터치가 PERFECT/);
 
 run(`data.bestScore=0; data.assistedBestScore=800; start(); gate.ready=0;
     for (let i=0;i<3;i++){g.elapsed=0;action()}`);
-assert(elem('retryGoal').classList.contains('hidden'));
 assert(elem('retryTiming').classList.contains('hidden'));
-elem('resultDetails').open=true;run(`endContinue()`);assert.equal(elem('resultDetails').open,false);
-assert.equal(elem('retryGoal').textContent,'다음 목표 100점');
+assert(elem('resultDetails').classList.contains('hidden'));elem('resultDetails').open=true;run(`endContinue()`);assert.equal(elem('resultDetails').open,false);assert(!elem('resultDetails').classList.contains('hidden'));assert.equal(elem('rewardLabel').textContent,'획득 코인');
 assert.match(elem('retryTiming').textContent,/빠른 터치/);
-assert(!elem('retryGoal').classList.contains('hidden'));
 assert(!elem('retryTiming').classList.contains('hidden'));
 
 run(`data.bestScore=150; start(); g.score=250; g.done=true; finalizeRun()`);
-assert.equal(elem('retryGoal').textContent,'이전 최고보다 +100점 · 다음 목표 300점');
 ok("data.bestScore===250 && data.assistedBestScore===800");
 run(`start(); g.score=250; g.done=true; finalizeRun()`);
-assert.equal(elem('retryGoal').textContent,'이전 최고와 동점 · 다음 목표 300점');
 run(`start(); g.score=100; g.done=true; finalizeRun()`);
-assert.equal(elem('retryGoal').textContent,'이전 최고까지 150점 · 다음 목표 300점');
 
 run(`start(); g.score=100; g.done=true; g.continued=true; finalizeRun()`);
-assert.equal(elem('retryGoal').textContent,'이전 최고까지 700점 · 다음 이어하기 목표 850점');
 ok("data.bestScore===250 && data.assistedBestScore===800");
 run(`start(); g.score=900; g.done=true; g.continued=true; finalizeRun()`);
-assert.equal(elem('retryGoal').textContent,'이전 최고보다 +100점 · 다음 이어하기 목표 950점');
 ok("data.bestScore===250 && data.assistedBestScore===900");
 
 run(`$('retry').onclick()`);ok("state==='play' && g.practiceGate===null && g.height===3 && g.lives===3");
-console.log('PASS retry feedback: fresh/below/tie/new records, separate assisted goals, hidden continue offer, normal retry, timing advice and score cap');
+console.log('PASS compact results: hidden details during continue, reset details on finish, separate assisted records, normal retry, timing advice and score cap');
 
 // A normal student miss starts at the fail clip; the actual result keeps its collapse pose.
 run(`const drawnStudent=[],resultStudent=[];
@@ -119,3 +111,10 @@ assert(elem('studentResultPose').classList.contains('hidden'));
 run(`data.team=teamIndex([0,1]);start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);
 assert(elem('studentResultPose').classList.contains('hidden'));
 console.log('PASS student sprite transitions from ordinary MISS to persistent collapse on game-over results');
+
+run(`start();g.gateIndex=1;g.height=altitudeEventThreshold(g,0);g.elapsed=flightFor(g);gate.ready=0;action()`);ok('g.eventsEnabled&&g.eventIndex===0');assert.match(elem('routeGoal').textContent,/구름 질주/);run(`for(let j=0;j<3;j++){g.elapsed=flightFor(g);action()}`);ok('g.eventBonus===12&&g.eventIndex===-1');assert.match(elem('routeGoal').textContent,/성공! \+12 코인/);run(`g.done=true;finalizeRun()`);assert.match(elem('eventResult').textContent,/\+12 코인/);console.log('PASS actual UI: bonus event entry, completion and collapsed result breakdown');
+
+run(`home();data.coins=1000;effectShop('trail');const shopSnapshot=JSON.stringify(data);$('fx-pick-confetti').onclick()`);ok("shopOpen&&shopItem==='confetti'&&JSON.stringify(data)===shopSnapshot");run(`$('fxCompare').onclick()`);ok('JSON.stringify(data)===shopSnapshot');run(`$('fx-buy-confetti').onclick()`);ok("data.coins===550&&data.cosmeticEquip.trail==='confetti'");run(`$('fx-buy-confetti').onclick()`);ok("data.coins===550&&data.cosmeticEquip.trail===''");run(`$('fx-buy-confetti').onclick();closeModal()`);ok("data.coins===550&&data.cosmeticEquip.trail==='confetti'&&!shopOpen&&state==='home'");console.log('PASS shop UI preview, comparison, purchase, toggle, exit');
+
+run(`home();$('challengeBtn').onclick()`);assert.match(elem('panel').innerHTML,/오늘의 도전/);run(`$('lifetimeTab').onclick()`);assert.match(elem('panel').innerHTML,/첫 구름을 향해/);run(`$('dailyTab').onclick()`);assert.match(elem('panel').innerHTML,/판 종료 시 자동 집계/);
+run(`home();start();data.daily=dailyState(null,dailyKey());data.coins=1000;g.perfectCount=100;g.superCount=10;g.coins=300;g.eventWins=4;g.gateIndex=5;g.maxCombo=40;g.maxPerfectStreak=40;g.flawlessPeak=100000;runPeak=100000;g.done=true;finalizeRun()`);ok("data.daily.allPaid&&data.coins>=1540&&rewardRun.amount===300");assert.match(elem('dailyResult').textContent,/오늘의 도전 보상/);run(`const dailyPaidBalance=data.coins;finalizeRun()`);ok('data.coins===dailyPaidBalance');run(`requestAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===dailyPaidBalance+300');console.log('PASS daily UI tabs and reward settlement independent of ad doubling');

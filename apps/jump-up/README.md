@@ -118,6 +118,38 @@ The same v0.17.1 update combines score, multiplier, live altitude and peak into 
 
 The student (character ID 5) uses a new transparent 48-frame atlas. Its cells are ordered as 6 idle, 4 ready, 6 rising, 8 airborne, 6 falling, 8 landing, 6 success, and 4 miss frames. The student's notebook, pencil and test paper appear in altitude-dependent visual reactions, with a separate finishing pose. Reduced motion disables the optional airborne gags. Team IDs and gameplay rules use the existing model.
 
+## v0.18.1 — compact result card
+
+The default result shows score, best score, actual peak and earned coins; timing statistics, accuracy, combo, gates, discoveries and clear details are behind a closed disclosure. Remove the next-score target from the player UI, retain timing advice in details, and keep assisted records separate. Retry is above the optional reward ad (`광고 보고 코인 × 2`), with home below. Only the content area scrolls when details expand; the action area remains visible. The continue offer hides details and distinguishes pending coins. Existing reward settlement, ad callback handling, gameplay and saved fields are unchanged. No new ad integration. Physical viewport QA pending.
+
+## v0.18.2 — late gate rhythm challenge
+
+The first two gates retain their existing rhythm and fixed landing target. Moon, solar-system and final gates shuffle their existing rhythm factors per seed, gate entry and cycle; the visible gold landing target shifts within a bounded range per jump. The target and duration remain fixed during the entire flight, and the gauge is monotonic and synchronized with the unchanged actual PERFECT/GOOD timing windows. Streak requirements, lives, rewards, scores, normal flight progression, and save compatibility are unchanged. In isolated JavaScript simulation all 25 gate/seed cases and four complete runs passed with unchanged scoring and payouts. Device tuning and full CI pending.
+
+## v0.18.3 — super jump feedback
+
+At six consecutive PERFECT hits, the existing seven-cell meter displays NEXT SUPER and a short synthesized charge cue. At seven, the existing SUPER reward receives a clipped, 480 ms gold launch shockwave, stronger original sound and explicit +500 bonus breakdown. The total awarded score, growth, timing, gates and saved data are unchanged. No full-screen flash or gameplay pause; reduced motion disables the extra shockwave and long vibration. Existing sound and haptic preferences remain in force. Isolated engine/FX assertions pass; device review and full CI pending.
+
+## v0.18.4 — altitude bonus encounters
+
+Four optional seeded bonus events in ordinary flights (cloud sprint 3/4 +12 coins, satellite chase 3/4 +20, meteor shower 4/5 +25, starlight sprint 5/6 +30). Each appears at most once per run, with a seed-dependent threshold and room before the next gate. MISS or an impossible remaining target ends the bonus without additional penalties; gates take priority and continuation cannot repeat consumed events. Existing route text and collapsed result details show progress and bonus payout. Actual UI opts in explicitly; legacy deterministic engine fixtures and practice helpers remain unchanged. No extra inputs, new save fields, score multiplier changes, additional ads or permissions. Five isolated full clears passed with +87 coins and unchanged 139,400 points; CI and device QA pending.
+
+## v0.18.5 — altitude scenery
+
+World-anchored procedural aurora, Earth, stations and satellites, shaded cratered Moon, comet, Mars, ringed planet, nebulae, spiral galaxy and existing black hole. Fixed star field spans altitude decades rather than replacing the field at each boundary. Scenery is clipped below HUD, follows camera on ascent and descent, and adds no collisions, collectibles, rewards, score, physics, random gameplay state or network assets. Existing encounter atlas, discovery logic and ending retained. Isolated 52 canvas-call checks across four viewports passed; visual/device QA and full CI pending.
+
+## v0.18.6 — effect shop preview
+
+Adds confetti trail (450 coins), frost aura (950), comic super burst (1350). Existing seven prices, identifiers, purchase and equip rules remain. One animated preview uses the selected team character and actual effect renderer; free solo/combined comparison does not mutate wallet or saved equipment. Static thumbnails remain; only active shop animates, at up to 20 fps with reduced-motion still frame. Existing saved ownership and equipped effects preserved. Isolated 320 combined preview frames and purchase tests passed; CI and device visual/performance QA pending.
+
+## v0.18.7 — character comic reactions
+
+Adds 11 original 8x8 pixel props keyed by existing character IDs: red lightstick, gamepad, glasses, heart lightstick, office papers, yogurt bottle, chicken, parcel, dumbbell, keyboard and reserve cap. Student retains her existing specialized poses and study FX. Bounded short reactions on super launch, landed MISS, five-combo cheer and occasional high-altitude fall; visible side is mirrored, HUD and screen boundaries respected, reduced motion suppresses extra effects. No new sprite atlas, audio, collision, score, timing, saved data or character IDs. Isolated 88 rendered reaction cases passed; full CI and actual device visual QA pending.
+
+## v0.18.8 — daily missions
+
+Existing challenge menu opens daily missions with a separate lifetime tab. Three seeded calendar tasks (30/60/100 coins), +50 for all three, and an additional 150-coin pair mission every third local calendar day. Automatic progress and payout once on finalized runs, assigned to the completion date. Daily bonus is paid separately from run coins and is not doubled by reward ads. Normal single-run hard tasks exclude continued runs; cumulative tasks include them. Save stores day, capped progress and paid flags, rejects earlier device dates and resets on a newer day. Offline device clocks, forward date edits and storage resets cannot be fully secured. Existing lifetime rewards and saves preserved. 365-day isolated model verification passed; full CI and device UI QA pending.
+
 ## v0.19.0 — rooftop ensemble home (draft)
 
-Static overhead group portrait, live logo and controls, no idle Yongpal actor or home seesaw. All original 12 playable characters, team IDs, game physics and saved records are preserved. The home uses a separately packaged `home-ensemble-v190.png` (1024×1536), with the old empty rooftop as a safe fallback; the new artwork must be committed and visually verified before marking this draft ready. No new currency, levels or network dependencies. The shop uses the existing effect shop, and help remains accessible beside settings.
+Reconciled with v0.18.8 main, retaining compact results, late gates, super feedback, altitude events/scenery, effect previews, character reactions and daily missions. Static overhead ensemble poster and live controls replace dedicated Yongpal home canvas. Version code 44. The required 1024×1536 `home-ensemble-v190.png` is still missing; do not merge until uploaded and visually checked. Original twelve playable characters and all saved data preserved.
