@@ -392,3 +392,19 @@ for(const trail of shopQA.COSMETICS.filter(x=>x.kind==='trail'))for(const aura o
 }
 assert.equal(JSON.stringify(shopWallet),shopBefore);assert.deepEqual(shopQA.cosmeticPreviewEquip(shopWallet,'confetti',false),{trail:'confetti'});assert.equal(shopQA.cosmeticPreviewEquip(shopWallet,'confetti',true).aura,'gold');assert.equal(shopQA.cosmeticState({cosmeticOwned:['fire','gold'],cosmeticEquip:{trail:'fire',aura:'gold'}}).cosmeticEquip.trail,'fire');
 console.log('PASS ten shop items, 320 combined preview frames, no wallet mutation and legacy saves');
+
+ // v0.18.7: distinct character prop reactions; student retains existing specialized effects.
+const comicQA=new Function(game+effects+';return {COMIC_PROPS,CHAR_NAMES,comicReactionState,drawComicReaction,makeGame}')();
+assert.equal(comicQA.COMIC_PROPS.length,comicQA.CHAR_NAMES.length);assert.equal(comicQA.COMIC_PROPS[5],null);
+const propSignatures=new Set();
+for(const [id,p] of comicQA.COMIC_PROPS.entries()){
+ if(!p)continue;assert.equal(p.rows.length,8);assert(p.rows.every(r=>/^[.123]{8}$/.test(r)));propSignatures.add(p.rows.join(''));
+ for(const flip of [false,true])for(const mode of ['miss','super','cheer','fall']){
+  const g=Object.assign(comicQA.makeGame(),{height:500,impacts:(3-id%3)%3,last:mode==='miss'?'miss':'perfect',combo:5,superJump:mode==='super'});
+  const age=mode==='miss'?210:mode==='cheer'?700:250,u=mode==='super'?.3:mode==='fall'?.8:.5,flying=mode==='super'||mode==='fall',frame={u};assert.equal(comicQA.comicReactionState(g,age,frame,id,flying),mode);
+  let calls=[],saved=0,restored=0;const q={canvas:{width:390,height:844},save(){saved++},restore(){restored++},fillRect(...args){calls.push(args)}};const before=JSON.stringify(g);
+  comicQA.drawComicReaction(q,195,430,1,g,age,frame,id,180,false,'',flying,flip);assert(calls.length>0&&calls.length<=64);assert.equal(saved,restored);assert(calls.every(([x,y,w,h])=>x>=0&&x+w<=390&&y>=180&&y+h<=844));assert.equal(JSON.stringify(g),before);
+  calls=[];comicQA.drawComicReaction(q,195,430,1,g,age,frame,id,180,true,'',flying,flip);assert.equal(calls.length,0);comicQA.drawComicReaction(q,195,205,1,g,age,frame,id,180,false,'',flying,flip);assert.equal(calls.length,0);
+ }
+}
+assert.equal(propSignatures.size,11);console.log('PASS 11 distinct character props, 88 reaction frames, HUD safety, no state mutation, reduced motion');
