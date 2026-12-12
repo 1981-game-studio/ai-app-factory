@@ -252,7 +252,16 @@
 .splashFoot{position:absolute;bottom:clamp(12px,4vh,30px);font-size:10px;color:#c4b3d5;letter-spacing:1.5px}
 @media(max-height:420px){#splash{gap:8px;padding:22px 12px}.splashLogo{font-size:62px}.splashBrand,.splashFoot{position:static}.splashBoard{height:26px}}
 @media(prefers-reduced-motion:reduce){.splashBeam,.splashBeam::before,.splashBeam::after,.splashTrack::after{animation:none}.splashTrack::after{width:100%;opacity:.6}}
-</style></head><body><main id="app"><section id="splash" aria-label="점프업 시작 화면" aria-busy="true"><div class="splashBrand">1981 GAME STUDIO</div><h1 class="splashLogo">JUMP<span>UP!</span></h1><div class="splashBoard" aria-hidden="true"><div class="splashBeam"></div></div><div class="splashLoading"><div class="splashTrack" aria-hidden="true"></div><p id="splashStatus" role="status">게임 그래픽 불러오는 중…</p></div><button id="splashRetry" class="btn hidden">다시 시도</button><div class="splashFoot">1981 GAME STUDIO · JUMP UP!</div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
+
+/* Studio identity intro: preserve the complete isometric artwork. */
+#splash .studioIntro{display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:#101333;padding:0}
+#splash[data-stage="studio"] .studioIntro{display:flex}
+#splash[data-stage="studio"]>:not(.studioIntro){visibility:hidden}
+.studioIntro img{width:100%;max-width:760px;max-height:90%;object-fit:contain;display:block}
+.studioIntro .studioFallback{display:none;font-size:clamp(22px,6vw,40px);font-weight:900;letter-spacing:2px;color:#fff}
+.studioIntro[data-missing="true"] img{display:none}
+.studioIntro[data-missing="true"] .studioFallback{display:block}
+</style></head><body><main id="app"><section id="splash" data-stage="studio" aria-label="점프업 시작 화면" aria-busy="true"><div class="studioIntro"><img src="studio-logo.webp" alt="1981 GAME STUDIO" onerror="this.parentElement.dataset.missing='true'"><span class="studioFallback" aria-hidden="true">1981 GAME STUDIO</span></div><div class="splashBrand">1981 GAME STUDIO</div><h1 class="splashLogo">JUMP<span>UP!</span></h1><div class="splashBoard" aria-hidden="true"><div class="splashBeam"></div></div><div class="splashLoading"><div class="splashTrack" aria-hidden="true"></div><p id="splashStatus" role="status">게임 그래픽 불러오는 중…</p></div><button id="splashRetry" class="btn hidden">다시 시도</button><div class="splashFoot">1981 GAME STUDIO · JUMP UP!</div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
 <section class="screen" id="home">
  <div class="top"><button id="coins" class="chip coinShop" aria-label="코인 상점" disabled>코인 0</button><div class="homeUtilities"><button id="helpBtn" class="btn secondary tiny" aria-label="게임 방법">?</button><button id="settingsBtn" class="btn secondary tiny" aria-label="설정">⚙</button></div></div>
  <div id="homeStage"><div class="homeBrand"><h1 class="logo">JUMP<span>UP!</span></h1></div></div>
