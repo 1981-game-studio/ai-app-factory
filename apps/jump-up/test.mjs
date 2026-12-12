@@ -364,6 +364,8 @@ console.log('PASS: three packaged PNG atlases decoded, all 144 visible frames di
 // v0.14.1: independent QA regression suites.
 const {execFileSync:runQa}=await import('node:child_process');
 const {fileURLToPath:qaPath}=await import('node:url');
+runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(new URL('./app/src/main/assets/anim-boss-renewal.png',import.meta.url))],{stdio:'pipe'});
+console.log('PASS: renewed Kim boss atlas detail gate');
 for(const name of ['verify-v0131.mjs','verify-continue.mjs','verify-boss.mjs','verify-pacing.mjs'])runQa(process.execPath,[qaPath(new URL('./'+name,import.meta.url)),qaPath(new URL('./app/src/main/assets/',import.meta.url))],{stdio:'inherit'});
 
 // v0.17.1: legacy shop removal is a UI contract; retain save compatibility.
