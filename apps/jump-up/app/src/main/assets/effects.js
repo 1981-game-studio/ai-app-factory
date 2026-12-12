@@ -170,11 +170,75 @@ function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced,st
 }
 
 // Deep-space landmarks use deterministic, world-anchored procedural pixel art.
-const SPACE_LANDMARKS=Object.freeze([{alt:400000,kind:'station'},{alt:1e6,kind:'satellite'},{alt:35786000,kind:'satellite'},{alt:384400000,kind:'moon'},{alt:1e9,kind:'comet'},{alt:1e11,kind:'planet'},{alt:1e12,kind:'nebula'},{alt:MAX_HEIGHT,kind:'hole'}]);
+const SPACE_LANDMARKS=Object.freeze([
+ {alt:42000,kind:'aurora',x:.76,size:.46,depth:.78},
+ {alt:145000,kind:'earth',x:.10,size:.52,depth:.86},
+ {alt:400000,kind:'station',x:.80,size:.16,depth:.92},
+ {alt:1e6,kind:'satellite',x:.20,size:.13,depth:.90},
+ {alt:35786000,kind:'satellite',x:.79,size:.15,depth:.90},
+ {alt:384400000,kind:'moon',x:.17,size:.31,depth:.89},
+ {alt:1e9,kind:'comet',x:.78,size:.21,depth:.94},
+ {alt:1e10,kind:'mars',x:.17,size:.24,depth:.88},
+ {alt:1e11,kind:'planet',x:.78,size:.29,depth:.89},
+ {alt:1e12,kind:'nebula',x:.19,size:.40,depth:.78},
+ {alt:1e14,kind:'galaxy',x:.75,size:.37,depth:.80},
+ {alt:1e15,kind:'nebula',x:.17,size:.33,depth:.82},
+ {alt:MAX_HEIGHT,kind:'hole',x:.78,size:.19,depth:.90}
+].map(Object.freeze));
+// Fixed world coordinates; no random changes while rendering or crossing altitude bands.
+const DEEP_STARS=Object.freeze(Array.from({length:12},(_,band)=>Array.from({length:30},(_,i)=>{
+ const seed=gateMix(Math.imul(band+1,0x9e3779b9)^Math.imul(i+1,0x85ebca6b));
+ return Object.freeze({alt:1e4*Math.pow(10,band+(i+.25)/30),x:(seed%997)/997,depth:.76+(seed%17)/100,size:i%13===0?2:1,color:i%5===0?'#e3bd90':'#a9b9e8'});
+})).flat());
+function spaceLandmarkPose(o,f,w,h){return {x:w*o.x,y:layerY(o.alt,f,h,o.depth),r:Math.min(w,h*.92,480)*o.size}}
+function spaceStarPose(s,f,w,h){return {x:s.x*w,y:layerY(s.alt,f,h,s.depth),size:s.size,color:s.color}}
+function drawPlanetDisk(q,x,y,r,kind){
+ const colors=kind==='moon'?['#454965','#b6c1d4','#e2e7df','#747c98']:kind==='earth'?['#142c65','#316cb0','#9bd9ed','#4b9f98']:kind==='mars'?['#6e3445','#c87951','#f5b783','#8d4945']:['#58404f','#c7956d','#f3d8a4','#966274'];
+ const radius=r*.76;
+ q.save();q.beginPath();q.arc(x,y,radius,0,Math.PI*2);q.clip();
+ const grad=q.createLinearGradient(x-radius,y-radius,x+radius,y+radius);grad.addColorStop(0,colors[2]);grad.addColorStop(.42,colors[1]);grad.addColorStop(1,colors[0]);q.fillStyle=grad;q.fillRect(x-radius,y-radius,radius*2,radius*2);
+ if(kind==='moon'){
+  for(let j=0;j<11;j++){const a=j*2.39996,d=radius*(.18+(j*7%11)/14),cx=x+Math.cos(a)*d,cy=y+Math.sin(a)*d,cr=radius*(.065+(j%4)*.035);q.fillStyle=colors[3];q.beginPath();q.ellipse(cx,cy,cr,cr*.78,0,0,Math.PI*2);q.fill();q.strokeStyle=colors[2];q.lineWidth=Math.max(1,cr*.13);q.beginPath();q.arc(cx,cy,cr,2.7,4.9);q.stroke()}
+ }else if(kind==='earth'){
+  for(let j=0;j<9;j++){const cx=x+radius*(Math.sin(j*2.37)*.65),cy=y+radius*(Math.cos(j*1.73)*.70),s=radius*(.15+j%3*.06);pixel(q,cx-s,cy-s*.4,s*1.8,s*.8,colors[3]);pixel(q,cx-s*.5,cy+s*.3,s*.8,s*.85,'#387969')}
+  q.globalAlpha=.45;for(let j=0;j<7;j++){const cy=y-radius+j*radius*.30,cx=x+Math.sin(j*2.2)*radius*.28;pixel(q,cx-radius*.34,cy,radius*.70,Math.max(2,radius*.06),'#ecf7ff')}q.globalAlpha=1;
+ }else{
+  q.globalAlpha=.36;for(let j=0;j<12;j++){const cy=y-radius+j*radius*.18,cx=x+Math.sin(j*1.8)*radius*.18;pixel(q,cx-radius,cy,radius*2,Math.max(1,radius*(.035+j%3*.025)),j%2?colors[3]:colors[2])}q.globalAlpha=1;
+  if(kind==='mars'){q.fillStyle='#dca18a';q.beginPath();q.ellipse(x-radius*.17,y+radius*.18,radius*.31,radius*.10,-.24,0,Math.PI*2);q.fill()}
+ }
+ q.restore();
+ q.strokeStyle=kind==='earth'?'#73c9f0':colors[3];q.lineWidth=Math.max(1,r*.025);q.beginPath();q.arc(x,y,radius,0,Math.PI*2);q.stroke();
+ if(kind==='earth'){q.globalAlpha=.23;q.strokeStyle='#9edaff';q.lineWidth=Math.max(2,r*.045);q.beginPath();q.arc(x,y,radius+r*.04,0,Math.PI*2);q.stroke();q.globalAlpha=1}
+}
+function drawSpaceLandmark(q,o,p){
+ const {x,y,r}=p;if(r<=0)return;q.save();
+ if(o.kind==='hole')drawHole(q,x,y,r);
+ else if(o.kind==='planet'){
+  const rings=front=>{q.save();q.translate(x,y);q.rotate(-.36);for(let j=0;j<3;j++){q.strokeStyle=['#8a7186','#e8b884','#b68569'][j];q.lineWidth=Math.max(1,r*(.11-j*.025));q.beginPath();q.ellipse(0,0,r*(1.12+j*.09),r*(.24+j*.034),0,0,front?Math.PI:Math.PI*2);q.stroke()}q.restore()};
+  rings(false);drawPlanetDisk(q,x,y,r,'planet');rings(true);
+ }else if(['moon','earth','mars'].includes(o.kind))drawPlanetDisk(q,x,y,r,o.kind);
+ else if(o.kind==='station'||o.kind==='satellite'){
+  const s=r/12;q.save();q.translate(x,y);q.rotate(o.kind==='station'?-.21:.28);
+  for(const side of [-1,1]){const px=side<0?-11*s:4*s;pixel(q,px,-3*s,7*s,6*s,'#344d88');pixel(q,px+s,-2*s,5*s,4*s,'#688fbf');for(let j=1;j<7;j++)pixel(q,px+j*s,-3*s,Math.max(1,s*.16),6*s,'#a6c7e9');pixel(q,px,0,7*s,Math.max(1,s*.3),'#394f83')}
+  pixel(q,-4*s,-s,8*s,2*s,'#aab8cf');pixel(q,-3*s,-4*s,6*s,8*s,'#d9e1e9');pixel(q,-2*s,-3*s,4*s,2*s,'#f4e1b8');pixel(q,-2*s,2*s,4*s,2*s,'#7f8ba5');pixel(q,-s,-6*s,2*s,12*s,'#b4c2d2');pixel(q,-2*s,-2*s,4*s,2*s,'#628ac7');q.strokeStyle='#c7d4e3';q.lineWidth=Math.max(1,s*.5);q.beginPath();q.arc(0,-5*s,3*s,Math.PI,2*Math.PI);q.stroke();q.restore();
+ }else if(o.kind==='comet'){
+  for(let j=19;j>=0;j--){const k=j/20;q.globalAlpha=(1-k)*.48;pixel(q,x-j*r*.105,y+j*r*.035,r*(.15+k*.12),r*(.12+k*.07),j%2?'#78a7cc':'#b3d6eb')}q.globalAlpha=1;pixel(q,x-r*.11,y-r*.09,r*.22,r*.18,'#fff2d7');
+ }else if(o.kind==='aurora'){
+  q.globalAlpha=.22;for(let j=0;j<44;j++){const k=j/43,xx=x-r+2*r*k,yy=y+Math.sin(k*8)*r*.16;pixel(q,xx,yy-r*.28,Math.max(2,r*.055),r*(.32+.16*Math.sin(k*13)**2),j%3?'#59cbbd':'#8dc9f6')}
+ }else{
+  const galaxy=o.kind==='galaxy';for(let j=0;j<78;j++){const a=j*2.39996,d=Math.sqrt((j+.5)/78)*r,arm=galaxy?a+d/r*3:a,xx=x+Math.cos(arm)*d,yy=y+Math.sin(arm)*d*(galaxy?.40:.60);q.globalAlpha=.13+(1-d/r)*.34;const size=Math.max(1,r*(.025+j%4*.012));pixel(q,xx,yy,size*1.6,size,j%4===0?'#f4c6b5':j%2?'#a48bd0':'#7195d5')}q.globalAlpha=.55;pixel(q,x-r*.035,y-r*.025,r*.07,r*.05,'#eee1d8');
+ }
+ q.restore();
+}
 function drawHole(q,x,y,r,t=0){q.save();q.translate(x,y);q.rotate(-.28);for(let i=5;i>=1;i--){q.strokeStyle=['#ffdf9a','#ffb55c','#c45c42','#723650','#39213e'][i-1];q.lineWidth=Math.max(1,r*.065);q.beginPath();q.ellipse(0,0,r*(1+i*.13),r*(.24+i*.045),0,0,Math.PI*2);q.stroke()}q.fillStyle='#030207';q.beginPath();q.arc(0,0,r*.57,0,Math.PI*2);q.fill();q.strokeStyle='#f4bc80';q.lineWidth=Math.max(1,r*.035);q.stroke();q.restore()}
-function drawDeepSpace(q,w,h,f,top){if(f.meters<100000)return;q.save();q.beginPath();q.rect(0,top,w,Math.max(0,h-top));q.clip();const depth=Math.log10(Math.max(1,f.meters/100000));for(let i=0;i<72;i++){const band=Math.floor(depth)+((i*31%73)/73),alt=100000*Math.pow(10,band),y=layerY(alt,f,h,.85),x=(i*127+Math.floor(band)*67)%Math.max(1,w);if(y>=top&&y<h)pixel(q,x,y,i%13===0?2:1,i%13===0?2:1,i%4===0?'#ffd699':'#cbd6f9')}
-for(let i=0;i<SPACE_LANDMARKS.length;i++){const o=SPACE_LANDMARKS[i],y=layerY(o.alt,f,h,.90),x=w*(i%2?.78:.22),r=Math.min(w*.14,64);if(y+r<top||y-r>h)continue;if(o.kind==='hole'){drawHole(q,x,y,r);continue}if(o.kind==='moon'||o.kind==='planet'){q.fillStyle=o.kind==='moon'?'#b9bccd':'#c7966c';q.beginPath();q.arc(x,y,r*.8,0,Math.PI*2);q.fill();if(o.kind==='moon'){for(let j=0;j<6;j++){q.fillStyle='#84899e';q.beginPath();q.arc(x+Math.sin(j*2.4)*r*.48,y+Math.cos(j*2.4)*r*.45,r*(.08+j%3*.035),0,Math.PI*2);q.fill()}}else{q.strokeStyle='#f4d29f';q.lineWidth=r*.14;q.beginPath();q.ellipse(x,y,r*1.24,r*.28,-.3,0,Math.PI*2);q.stroke()}}else if(o.kind==='station'||o.kind==='satellite'){const s=r/12;pixel(q,x-3*s,y-2*s,6*s,4*s,'#d9deeb');pixel(q,x-10*s,y-s,7*s,2*s,'#698ecb');pixel(q,x+3*s,y-s,7*s,2*s,'#698ecb');for(let j=-9;j<10;j+=2)pixel(q,x+j*s,y-s,s,2*s,'#a6d9f9');pixel(q,x-s,y-5*s,2*s,10*s,'#a7afc0')}else if(o.kind==='comet'){for(let j=0;j<14;j++)pixel(q,x-j*r*.12,y+j*r*.06,r*.15,r*.10,'#8cb0d8');pixel(q,x,y,r*.22,r*.22,'#fff2d7')}else{q.globalAlpha=.40;for(let j=0;j<32;j++){const v=j*2.4;pixel(q,x+Math.cos(v)*r*(j%7)/7,y+Math.sin(v)*r*.55,5,4,j%2?'#b18acc':'#7789cc')}q.globalAlpha=1}}
-q.restore()}
+function drawDeepSpace(q,w,h,f,top){
+ if(h<=top||w<=0||f.meters<25000)return;
+ q.save();q.beginPath();q.rect(0,top,w,h-top);q.clip();
+ for(const s of DEEP_STARS){const p=spaceStarPose(s,f,w,h);if(p.y<top||p.y>=h)continue;q.globalAlpha=.46;pixel(q,p.x,p.y,p.size,p.size,p.color)}
+ q.globalAlpha=1;
+ for(const o of SPACE_LANDMARKS){const p=spaceLandmarkPose(o,f,w,h);if(p.y+p.r*1.5<top||p.y-p.r*1.5>h)continue;drawSpaceLandmark(q,o,p)}
+ q.restore();
+}
 function drawBlackHoleEnding(q,w,h,g,team,colors,quiet=false){const p=clamp(g.endingTime/BLACK_HOLE_SECONDS,0,1),cx=w*.5,cy=h*.43,r=Math.min(w,h)*(.16+.12*p);q.fillStyle='#090511';q.fillRect(0,0,w,h);q.save();for(let i=0;i<60;i++){const a=i*2.39996+(quiet?0:p*3),d=(.15+(i*17%59)/59)*Math.hypot(w,h)*.55*(1-p*.72),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;q.globalAlpha=.7*(1-p*.45);pixel(q,x,y,i%7===0?3:1,i%7===0?3:1,i%3?'#c5c6ee':'#ffc17a')}q.restore();drawHole(q,cx,cy,r);for(let i=0;i<2;i++){const angle=(i?1:-1)*(quiet?0:p*6)+i*Math.PI,d=(1-p)*Math.min(w*.32,h*.28),scale=Math.min(1.2,w/260,h/320)*(1-p);if(scale<=0)continue;q.save();q.translate(cx+Math.cos(angle)*d,cy+Math.sin(angle)*d);if(!quiet)q.rotate(angle*p);q.globalAlpha=1-p*.65;sprite(q,0,20*scale,scale,colors[team[i]],'fall',i===1,team[i],team[i]===STUDENT_CHARACTER?studentAbsorptionFrame(p,quiet):26,false);q.restore()}if(p>.72){q.fillStyle='rgba(0,0,0,'+clamp((p-.72)/.28,0,1)+')';q.fillRect(0,0,w,h)}}
 
 // Cosmetic effects are rendering-only; never change timing, height, score or RNG.
