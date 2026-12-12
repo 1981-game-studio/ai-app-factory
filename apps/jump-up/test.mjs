@@ -488,3 +488,28 @@ for(const [id,story] of comicQA.COMIC_STORIES.entries())if(id!==5)for(const mode
 for(const prop of Object.values(comicQA.COMIC_EXTRAS))assert(prop.rows.length===8&&prop.rows.every(r=>/^[.123]{8}$/.test(r)));
 assert.match(game,/Boss-only frames retain the wig-loss, retrieval and recovery sequence/);
 console.log('PASS distinct comedy stories for all 12 characters; boss wig and student atlas retained');
+
+
+assert.match(html,/id="splash"/);
+assert.match(html,/id="splashRetry"/);
+assert.match(html,/class="splashBeam"/);
+assert.match(read('./app/src/main/AndroidManifest.xml'),/@style\/JumpUpTheme/);
+assert.match(read('./app/src/main/res/values-v31/styles.xml'),/windowSplashScreenAnimatedIcon/);
+assert.match(read('./app/src/main/res/values/styles.xml'),/#211C39/);
+const splashHarness=new Function(ui.slice(ui.indexOf('function bootSplash(){'))+ `
+ const nodes=new Map(),timers=new Map(),attempts=[];let now=0,seq=0;
+ function $(id){if(!nodes.has(id)){const classes=new Set();nodes.set(id,{dataset:{},attrs:{},disabled:false,textContent:'',classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},setAttribute(k,v){this.attrs[k]=v}})}return nodes.get(id)}
+ const performance={now:()=>now};
+ function setTimeout(fn,ms){const id=++seq;timers.set(id,{fn,at:now+ms});return id}
+ function clearTimeout(id){timers.delete(id)}
+ function loadArt(){return {then(resolve,reject){attempts.push({resolve,reject})}}}
+ function advance(ms){const end=now+ms;while(true){const next=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;timers.delete(next[0]);now=next[1].at;next[1].fn()}now=end}
+ return {bootSplash,$,attempts,advance}
+`)();
+const sh=splashHarness;
+sh.bootSplash();assert(sh.$('play').disabled);assert(!sh.$('splash').classList.contains('hidden'));
+sh.attempts[0].resolve(true);sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
+sh.bootSplash();sh.attempts[1].resolve(false);assert.equal(sh.$('splash').dataset.error,'true');assert(!sh.$('splashRetry').classList.contains('hidden'));
+sh.bootSplash();sh.advance(12000);assert.equal(sh.$('splash').dataset.error,'true');sh.attempts[2].resolve(true);assert(sh.$('play').disabled);
+sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(600);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
+console.log('PASS: branded splash, load gating, minimum display, asset failure, timeout and retry');
