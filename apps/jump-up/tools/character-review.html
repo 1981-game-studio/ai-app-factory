@@ -21,7 +21,7 @@ body{font:16px system-ui,sans-serif;background:#171923;color:#eee;margin:16px}h1
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const files={3:'anim-fangirl-renewal.png',4:'anim-boss-renewal.png',5:'anim-student-v180.png',6:'anim-yogurt-v120.png'};
+const files={3:'anim-fangirl-renewal.png',4:'anim-boss-renewal.png',5:'anim-student-renewal.png',6:'anim-yogurt-v120.png'};
 const images={},root='../app/src/main/assets/';
 let playing=true,phase=0,lastTime=null,panels=[];
 function getFrame(id,p){const mode=$('clip').value;if(mode==='flight')return animationFrame({variant:id,flying:true,u:p,age:0,clock:p*3000,last:'',combo:0,duration:3,quiet:$('quiet').checked,studentCue:id===5?$('cue').value:''});return clipFrame(mode,p,false,id)}
