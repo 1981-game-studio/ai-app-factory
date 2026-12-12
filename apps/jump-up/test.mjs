@@ -343,7 +343,7 @@ assert.match(ui,/drawBlackHoleEnding\(ctx/);assert.match(ui,/g.cleared\?'GAME CL
 
 // v0.12.0: new 6-character neighborhood roster, source atlas generation and stable old saves.
 const v120=new Function(game+';return {TEAMS,CHAR_NAMES,teamFor,teamIndex,initialTeam,chooseCharacter,clipFrame,CLIPS,YOGURT_CLIPS,CHICKEN_QA_CLIPS,COURIER_QA_CLIPS,animationFrame,neighborhoodMotion,art,sprite}')();
-const newCharacters=[[6,"요구르트 아줌마","anim-yogurt-v120.png"],[7,"치킨집 사장님","anim-chicken-v120.png"],[8,"택배 기사","anim-courier-v120.png"],[9,"헬스장 형","anim-gym-v120.png"],[10,"PC방 알바","anim-pc-v120.png"],[11,"예비군 아저씨","anim-reserve-v120.png"]];
+const newCharacters=[[6,"요구르트 아줌마","anim-yogurt-v120.png"],[7,"치킨집 사장님","anim-chicken-v120.png"],[8,"택배 기사","anim-courier-v120.png"],[9,"헬스장 형","anim-gym-renewal.png"],[10,"PC방 알바","anim-pc-renewal.png"],[11,"예비군 아저씨","anim-reserve-v120.png"]];
 const legacy=[[0,1],[2,1],[0,2],[1,0],[1,2],[2,0],[0,3],[3,0],[1,3],[3,1],[2,3],[3,2]];for(let n=4;n<6;n++)for(let i=0;i<n;i++)legacy.push([i,n],[n,i]);assert.deepEqual(v120.TEAMS.slice(0,30),legacy);
 for(let i=0;i<132;i++){const team=v120.teamFor(i);assert.notEqual(team[0],team[1]);assert.equal(v120.teamIndex(team),i);assert.equal(v120.initialTeam(i),i);for(let s=0;s<2;s++)for(let id=0;id<12;id++)assert(v120.teamIndex(v120.chooseCharacter(team,s,id))>=0)}
 const gen120=await import('./tools/neighborhood-v120.mjs');
@@ -370,6 +370,12 @@ runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),
 console.log('PASS: renewed idol fan atlas detail gate');
 runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(new URL('./app/src/main/assets/anim-student-renewal.png',import.meta.url))],{stdio:'pipe'});
 console.log('PASS: renewed student atlas detail gate');
+for(const [file,digest] of [['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf']]){
+ const url=new URL('./app/src/main/assets/'+file,import.meta.url);
+ assert.equal(createHash('sha256').update(readFileSync(url)).digest('hex'),digest,'Renewed atlas must match uploaded original: '+file);
+ runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(url)],{stdio:'pipe'});
+}
+console.log('PASS: renewed gym and PC atlases digest and detail gates');
 for(const name of ['verify-v0131.mjs','verify-continue.mjs','verify-boss.mjs','verify-pacing.mjs'])runQa(process.execPath,[qaPath(new URL('./'+name,import.meta.url)),qaPath(new URL('./app/src/main/assets/',import.meta.url))],{stdio:'inherit'});
 
 // v0.17.1: legacy shop removal is a UI contract; retain save compatibility.
