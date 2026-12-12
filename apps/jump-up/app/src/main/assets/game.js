@@ -29,10 +29,28 @@ function nextBreakthrough(g){return BREAKTHROUGHS[g.gateIndex||0]||null}
 function gateCeiling(b){return b.height*.999}
 function activeBreakthrough(g){const b=nextBreakthrough(g);return b&&g.height>=gateCeiling(b)?b:null}
 function difficultyFor(g){const b=activeBreakthrough(g);if(b)return {name:b.boss,perfect:b.perfect,good:b.good,variation:0};let d=DIFFICULTY[0];for(const row of DIFFICULTY)if(g.height>=row.height)d=row;return d}
+// Late gates shuffle a bounded rhythm deck per run, entry and cycle.
+// Both timing and the visible target are immutable for a single flight.
+function gateMix(x){x=Math.imul(x^(x>>>16),0x21f0aaad);x=Math.imul(x^(x>>>15),0x735a2d97);return (x^(x>>>15))>>>0}
+function gateDeck(g,b){
+ const attempt=g.gateAttempt||0,index=g.gateIndex||0,n=b.pattern.length;
+ const cycle=Math.floor(attempt/n),entry=Math.max(0,(g.impacts||0)-attempt);
+ let seed=gateMix((g.rhythmSeed>>>0)^Math.imul(index+1,0x9e3779b9)^Math.imul(entry+1,0x85ebca6b)^Math.imul(cycle+1,0xc2b2ae35));
+ const deck=b.pattern.slice();
+ for(let i=n-1;i>0;i--){seed=gateMix((seed+0x9e3779b9)>>>0);const j=seed%(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}
+ return deck;
+}
+const GATE_TARGETS=Object.freeze([null,null,[.67,.73,.80,.70,.77],[.63,.78,.70,.83,.74,.67],[.60,.81,.68,.85,.72,.77,.64]]);
+function gateLanding(g){
+ const targets=GATE_TARGETS[g.gateIndex||0];if(!targets)return .75;
+ const attempt=g.gateAttempt||0,entry=Math.max(0,(g.impacts||0)-attempt);
+ const offset=gateMix((g.rhythmSeed>>>0)^Math.imul(entry+1,0x85ebca6b)^Math.imul(g.gateIndex+1,0x9e3779b9))%targets.length;
+ return targets[(attempt+offset)%targets.length];
+}
 function rhythmFor(g){
  const b=activeBreakthrough(g);
  if(b){
-  const pattern=b.pattern,factor=pattern[(g.gateAttempt||0)%pattern.length];
+  const pattern=g.gateIndex>=2?gateDeck(g,b):b.pattern,factor=pattern[(g.gateAttempt||0)%pattern.length];
   return {factor,pace:1,label:factor<.85?'빠른':factor>1.03?'느린':'보통',name:b.boss,boss:true};
  }
  const d=difficultyFor(g);
@@ -102,7 +120,7 @@ function timingGauge(g){
  // The first half tracks ascent/flight. The second half magnifies the final
  // 720ms symmetrically around landing, without changing input or physics.
  const boss=activeBreakthrough(g);
- const position=t=>{if(!boss)return clamp(t<=f-span?.5*t/(f-span):.5+.5*(t-f+span)/(2*span),0,1);if(t<=f-span)return clamp(.5*Math.pow(Math.max(0,t)/(f-span),boss.warp),0,.5);const z=clamp((t-f)/span,-1,1);return .75+.25*Math.sign(z)*Math.pow(Math.abs(z),boss.warp);};
+ const position=t=>{if(!boss)return clamp(t<=f-span?.5*t/(f-span):.5+.5*(t-f+span)/(2*span),0,1);if(t<=f-span)return clamp(.5*Math.pow(Math.max(0,t)/(f-span),boss.warp),0,.5);const z=clamp((t-f)/span,-1,1);const landing=gateLanding(g);return landing+(z<0?landing-.5:1-landing)*Math.sign(z)*Math.pow(Math.abs(z),boss.warp);};
  return {cursor:position(g.elapsed),goodStart:position(f-w.good),perfectStart:position(f-w.perfect),perfectEnd:position(f+w.perfect),goodEnd:position(f+w.good),landing:position(f),quality:timingQuality(g),early:timing(g)<0};
 }
 // Record the actual pre-impact timing, not the newly started flight.

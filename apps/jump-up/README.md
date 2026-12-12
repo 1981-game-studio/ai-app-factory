@@ -121,3 +121,7 @@ The student (character ID 5) uses a new transparent 48-frame atlas. Its cells ar
 ## v0.18.1 — compact result card
 
 The default result shows score, best score, actual peak and earned coins; timing statistics, accuracy, combo, gates, discoveries and clear details are behind a closed disclosure. Remove the next-score target from the player UI, retain timing advice in details, and keep assisted records separate. Retry is above the optional reward ad (`광고 보고 코인 × 2`), with home below. Only the content area scrolls when details expand; the action area remains visible. The continue offer hides details and distinguishes pending coins. Existing reward settlement, ad callback handling, gameplay and saved fields are unchanged. No new ad integration. Physical viewport QA pending.
+
+## v0.18.2 — late gate rhythm challenge
+
+The first two gates retain their existing rhythm and fixed landing target. Moon, solar-system and final gates shuffle their existing rhythm factors per seed, gate entry and cycle; the visible gold landing target shifts within a bounded range per jump. The target and duration remain fixed during the entire flight, and the gauge is monotonic and synchronized with the unchanged actual PERFECT/GOOD timing windows. Streak requirements, lives, rewards, scores, normal flight progression, and save compatibility are unchanged. In isolated JavaScript simulation all 25 gate/seed cases and four complete runs passed with unchanged scoring and payouts. Device tuning and full CI pending.

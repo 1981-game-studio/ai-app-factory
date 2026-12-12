@@ -64,3 +64,21 @@ for(const [index,b] of a.BREAKTHROUGHS.entries()){
  assert.deepEqual(wallet,{coins:500});
 }
 console.log('PASS practice rules: all five gates, matching rhythms and timing windows, timeout, retained best, isolated rewards');
+
+// v0.18.2: late-gate targets and rhythm decks are stable within each flight.
+for(const [i,b] of a.BREAKTHROUGHS.entries()){
+ const sequences=new Set();
+ for(const seed of [0,1,42,1592639710,4294967295]){
+  const g=a.makeGame(seed);g.gateIndex=i;g.height=a.gateCeiling(b);const factors=[],targets=[];
+  for(let j=0;j<b.pattern.length;j++){
+   g.gateAttempt=j;g.impacts=100+j;g.elapsed=0;
+   const f=a.flightFor(g),m=a.timingGauge(g),w=a.windowFor(g);factors.push(a.rhythmFor(g).factor);targets.push(m.landing);
+   assert(m.landing>=.60&&m.landing<=.85);assert(m.goodStart<m.perfectStart&&m.perfectStart<m.landing&&m.landing<m.perfectEnd&&m.perfectEnd<m.goodEnd);
+   for(let k=0;k<=200;k++){g.elapsed=(f+.36)*k/200;assert.equal(a.flightFor(g),f);assert.equal(a.timingGauge(g).landing,m.landing)}
+   for(const [delta,key] of [[-w.good,'goodStart'],[-w.perfect,'perfectStart'],[0,'landing'],[w.perfect,'perfectEnd'],[w.good,'goodEnd']]){g.elapsed=f+delta;const z=a.timingGauge(g);assert(Math.abs(z.cursor-z[key])<1e-9)}
+  }
+  assert.deepEqual(factors.slice().sort((a,b)=>a-b),b.pattern.slice().sort((a,b)=>a-b));assert.equal(new Set(targets).size===1,i<2);sequences.add(factors.join(','));
+ }
+ if(i>=2)assert(sequences.size>1);
+}
+console.log('PASS late gates: seeded rhythm decks, variable visible target, stable flight and exact timing boundaries');
