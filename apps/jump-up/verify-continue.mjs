@@ -111,3 +111,5 @@ assert(elem('studentResultPose').classList.contains('hidden'));
 run(`data.team=teamIndex([0,1]);start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);
 assert(elem('studentResultPose').classList.contains('hidden'));
 console.log('PASS student sprite transitions from ordinary MISS to persistent collapse on game-over results');
+
+run(`start();g.gateIndex=1;g.height=altitudeEventThreshold(g,0);g.elapsed=flightFor(g);gate.ready=0;action()`);ok('g.eventsEnabled&&g.eventIndex===0');assert.match(elem('routeGoal').textContent,/구름 질주/);run(`for(let j=0;j<3;j++){g.elapsed=flightFor(g);action()}`);ok('g.eventBonus===12&&g.eventIndex===-1');assert.match(elem('routeGoal').textContent,/성공! \+12 코인/);run(`g.done=true;finalizeRun()`);assert.match(elem('eventResult').textContent,/\+12 코인/);console.log('PASS actual UI: bonus event entry, completion and collapsed result breakdown');
