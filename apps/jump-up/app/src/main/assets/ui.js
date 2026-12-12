@@ -44,7 +44,7 @@ function renderStartCue(){
  if(gate.ready>0)$('prompt').textContent='준비!';
 }
 function startTone(){audio.cue('go')}
-function feedback(q){if(g.gateNotice.startsWith('WARNING'))audio.cue('milestone');else if(g.gateNotice.includes('성공!'))audio.cue('record');if(data.haptic&&navigator.vibrate)navigator.vibrate(q==='perfect'?(g.superJump?[24,30,32]:24):q==='good'?9:35);audio.cue(q==='perfect'&&g.superJump?'super':q);if(g.superJump&&q==='perfect'||q==='miss')audio.cue('voice'+teamFor(data.team)[g.turn])}
+function feedback(q){if(g.gateNotice.startsWith('WARNING'))audio.cue('milestone');else if(g.gateNotice.includes('성공!'))audio.cue('record');if(data.haptic&&navigator.vibrate)navigator.vibrate(q==='perfect'?(g.superJump?(reducedMotion()?24:[32,25,45]):24):q==='good'?9:35);audio.cue(q==='perfect'?(g.superJump?'super':superVisualState(g)==='charged'?'charge':'perfect'):q);if(g.superJump&&q==='perfect'||q==='miss')audio.cue('voice'+teamFor(data.team)[g.turn])}
 function refresh(dt=0){const f=cameraFrame(g.height,g.elapsed,H,W,false,playLayout,flightFor(g));if(state==='play'&&gate.ready===0){runPeak=Math.max(runPeak,f.meters);scheduleSkyEncounter(skyRun,g,clock);const fresh=trackSkyEncounter(skyRun,f,W,H,clock,dt,playLayout?.hudSafe??0,data.skySeen);if(fresh){data.skySeen|=fresh;persist();audio.cue('discovery')}}$('height').textContent=formatHeight(runPeak);$('runScore').textContent=formatScore(g.score);$('scoreMultiplier').textContent='×'+scoreMultiplier(g.perfectStreak);$('altitude').textContent=formatHeight(f.meters);renderRoute();$('lives').textContent='♥'.repeat(Math.max(0,g.lives))+'♡'.repeat(3-Math.max(0,g.lives));if(!g.continued&&state==='play'&&gate.ready===0&&trackRecord(recordRun,f.meters,clock))audio.cue('record');const recordFlash=!g.continued&&recordRun.crossed&&clock-recordRun.at<1300;$('world').textContent=g.ending?'블랙홀 · 흡수 중':recordFlash?'NEW RECORD!':WORLDS[f.zone];$('world').classList.toggle('record-crossed',recordFlash);recordMilestones(f.meters);renderGauge();renderJudgment();$('hud').classList.toggle('blackHoleEnding',g.ending);$('assistedHUD').classList.toggle('hidden',!g.continued);$('assistedHUD').textContent='이어하기 · 별도 기록';$('endingCue').classList.toggle('hidden',!g.ending)}
 function renderRoute(){
  const goal=nextRouteGoal(runPeak),pct=Math.floor(routeProgress(runPeak)*100),charge=superCharge(g);
@@ -56,7 +56,7 @@ function renderRoute(){
  $('hud').classList.toggle('bossActive',Boolean(b));$('bossBand').classList.toggle('hidden',!b);$('normalSuperBand').classList.toggle('hidden',Boolean(b));
  if(b){$('bossTitle').textContent='⚠ '+b.boss;$('bossCount').textContent=g.gateProgress+'/'+b.required;for(let i=0;i<15;i++){const cell=$('bossMeter').children[i];cell.classList.toggle('hidden',i>=b.required);cell.classList.toggle('charged',i<g.gateProgress)}}
  $('superCount').textContent=charge+'/'+SUPER_EVERY;
- $('superMeter').dataset.ready=String(charge===SUPER_EVERY);
+ $('superMeter').dataset.ready=String(charge===SUPER_EVERY);const superState=superVisualState(g);$('normalSuperBand').dataset.superState=superState;$('superLabel').textContent=superState==='charged'?'NEXT SUPER':superState==='launch'?'SUPER!':'SUPER';
  for(let i=0;i<SUPER_EVERY;i++)$('superMeter').children[i].classList.toggle('charged',i<charge);
 }
 function renderGauge(){
@@ -72,7 +72,7 @@ function recordMilestones(m){const fresh=newMilestones(m,data.milestones);if(!fr
 function renderJudgment(){const flash=$('flash');let j=judgmentFor(g,clock-impactAt),key='hit-'+g.impacts;
  if(!j&&milestonePending){if(milestoneAt===-10000)milestoneAt=clock;if(clock-milestoneAt<1050){j={quality:'milestone',label:milestonePending,combo:'NEW HEIGHT!'};key='milestone-'+milestoneId}else milestonePending=''}
  if(!j){flash.classList.remove('judgment-on');flash.dataset.quality='';flash.dataset.super='false';return}
- if(judgmentSeq===key)return;judgmentSeq=key;flash.classList.remove('judgment-on');flash.dataset.quality=j.quality;flash.dataset.super=String(j.quality==='perfect'&&g.superJump);$('judgmentText').textContent=j.label;$('judgmentCombo').textContent=j.combo;$('judgmentPoints').textContent=j.quality==='perfect'||j.quality==='good'?'+'+formatScore(g.lastScore):'';void flash.offsetWidth;flash.classList.add('judgment-on')
+ if(judgmentSeq===key)return;judgmentSeq=key;flash.classList.remove('judgment-on');flash.dataset.quality=j.quality;flash.dataset.super=String(j.quality==='perfect'&&g.superJump);$('judgmentText').textContent=j.label;$('judgmentCombo').textContent=j.combo;$('judgmentPoints').textContent=j.quality==='perfect'||j.quality==='good'?'+'+formatScore(g.lastScore)+(j.quality==='perfect'&&g.superJump?' · SUPER +500 포함':''):'';void flash.offsetWidth;flash.classList.add('judgment-on')
 }
 // Event and animation timestamps share the WebView monotonic time origin.
 // Consume the fraction of a frame before judging, then the next frame consumes only its remainder.
@@ -158,6 +158,7 @@ atmosphere(ctx,W,H,clock,frame,skyRun.node,layout?.hudSafe??0,dayTheme);
 if(activeBreakthrough(g)){ctx.save();const storm=ctx.createLinearGradient(0,0,W,0);storm.addColorStop(0,'rgba(190,44,70,.19)');storm.addColorStop(.24,'rgba(190,44,70,0)');storm.addColorStop(.76,'rgba(190,44,70,0)');storm.addColorStop(1,'rgba(190,44,70,.19)');ctx.fillStyle=storm;ctx.fillRect(0,0,W,H);ctx.restore()}
 const quiet=reducedMotion();drawRecordFlag(ctx,recordRun,frame,W,H,layout?.hudSafe??0,formatHeight(recordRun.target));
 if(!demo&&!quiet)comboWind(ctx,W,H,clock,frame,g.combo,g.superJump,layout?.hudSafe??0);
+if(state==='play'&&g.superJump&&g.last==='perfect')superLaunchFX(ctx,W,H,cx,base-7,age,layout?.hudSafe??0,quiet);
 if(base<H+40)paintBoard(ctx,cx,base,half,motion);
 for(let i=0;i<2;i++){const sign=i===0?-1:1,dx=sign*Math.min(half-12,W/2-52*sc-3),x=cx+dx+motion.shake,y=base-7+deckY(motion,dx,half),f=i===turn,variant=teamFor(data.team)[i];
 const studentGameOver=variant===STUDENT_CHARACTER&&g.done&&!g.cleared&&g.last==='miss'&&y>=0&&y<=H+8;
