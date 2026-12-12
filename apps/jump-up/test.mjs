@@ -341,3 +341,12 @@ assert(compactResult.includes('광고 보고 코인 × 2'));
 assert.match(html,/#result \.resultContent\{[^}]*overflow-y:auto/);
 assert.match(html,/#result \.resultActions\{flex:0 0 auto/);
 console.log('PASS compact result summary, expandable stats, primary retry before optional ad, anchored actions');
+
+// v0.18.3 super presentation: no gameplay changes, clear/reset and bounded FX.
+const superQA=new Function(game+effects+';return {makeGame,impact,superVisualState,superLaunchFX,gateCeiling,BREAKTHROUGHS}')();
+const superRun=superQA.makeGame();for(let i=1;i<=7;i++){superQA.impact(superRun,'perfect');assert.equal(superQA.superVisualState(superRun),i===6?'charged':i===7?'launch':'idle')}
+assert.equal(superRun.lastScore,700);superQA.impact(superRun,'good');assert.equal(superQA.superVisualState(superRun),'idle');
+for(const [i,b] of superQA.BREAKTHROUGHS.entries()){const g=Object.assign(superQA.makeGame(),{gateIndex:i,height:superQA.gateCeiling(b),perfectStreak:6});assert.equal(superQA.superVisualState(g),'idle');superQA.impact(g,'perfect');assert(!g.superJump)}
+const fxCalls=[];const superCtx=new Proxy({},{get(o,k){return (...args)=>fxCalls.push([k,...args])},set(){return true}});for(const age of [-1,480,1000])superQA.superLaunchFX(superCtx,390,800,195,300,age,180,false);superQA.superLaunchFX(superCtx,390,800,195,300,100,180,true);assert.equal(fxCalls.length,0);superQA.superLaunchFX(superCtx,390,800,195,300,100,180,false);assert(fxCalls.some(x=>x[0]==='rect'&&x[2]===180));assert.equal(fxCalls.filter(x=>x[0]==='ellipse').length,2);assert.equal(fxCalls.filter(x=>x[0]==='save').length,fxCalls.filter(x=>x[0]==='restore').length);
+assert.match(html,/id="superLabel"/);assert.match(ui,/SUPER \+500 포함/);assert.equal(audio95.EFFECT_PATTERNS.charge.length,3);
+console.log('PASS super anticipation, bonus unchanged, boss suppression, clipped bounded shockwave, reduced motion');

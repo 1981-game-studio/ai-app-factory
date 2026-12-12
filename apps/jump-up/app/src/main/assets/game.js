@@ -68,6 +68,7 @@ function breakthroughGrowth(g,quality,proposed){const b=nextBreakthrough(g);if(!
 function routeProgress(m){const n=Number.isFinite(m)?clamp(m,3,MAX_HEIGHT):3;return clamp(Math.log(n/3)/Math.log(MAX_HEIGHT/3),0,1)}
 function nextRouteGoal(m){const n=Number.isFinite(m)?m:0;const i=ZONE_HEIGHTS.findIndex(h=>h>n);return i<0?{name:'블랙홀 도달',height:MAX_HEIGHT,done:true}:{name:WORLDS[i],height:ZONE_HEIGHTS[i],done:false}}
 function superCharge(g){if(activeBreakthrough(g))return 0;return g.superJump?SUPER_EVERY:Math.max(0,g.perfectStreak%SUPER_EVERY)}
+function superVisualState(g){if(g.done||g.ending||activeBreakthrough(g))return 'idle';if(g.superJump)return 'launch';return superCharge(g)===SUPER_EVERY-1?'charged':'idle'}
 function milestoneMask(m){return MILESTONES.reduce((mask,v,i)=>m>=v?mask|(1<<i):mask,0)}
 function newMilestones(m,mask){return milestoneMask(m)&~mask&MILESTONE_MASK}
 function milestoneLabel(mask){for(let i=MILESTONES.length-1;i>=0;i--)if(mask&(1<<i))return (i===MILESTONES.length-1?'블랙홀':i<4?(MILESTONES[i]<1000?MILESTONES[i]+'m':MILESTONES[i]/1000+'km'):formatAltitude(MILESTONES[i]))+' 돌파!';return ''}

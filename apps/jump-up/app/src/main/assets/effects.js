@@ -99,6 +99,19 @@ function superAura(q,x,foot,scale,u,t,hudSafe){
  for(let i=0;i<12;i++){const xx=x+(i-5.5)*4.5*scale,hh=(9+Math.sin(t*.023+i*2)*5+(i%3)*4)*scale;pixel(q,xx,foot+3,4*scale,hh,'#e88a30');pixel(q,xx+scale,foot,2*scale,hh*.7,'#ffe17a')}
  q.restore();
 }
+// A short world-space launch shockwave. It never covers HUD or changes camera/input.
+function superLaunchFX(q,w,h,x,y,age,hudSafe=0,reduced=false){
+ if(reduced||!Number.isFinite(age)||age<0||age>=480||h<=hudSafe||y<hudSafe-30||y>h+40)return;
+ const p=age/480,k=1-p,r=12+Math.min(w*.43,150)*p;
+ q.save();q.beginPath();q.rect(0,hudSafe,w,h-hudSafe);q.clip();
+ for(let i=0;i<2;i++){
+  q.globalAlpha=k*(i===0?.7:.35);q.strokeStyle=i===0?'#fff3ab':'#ffb647';q.lineWidth=i===0?3:2;
+  q.beginPath();q.ellipse(x,y,r*(1-i*.22),Math.max(3,r*.24*(1-i*.22)),0,0,Math.PI*2);q.stroke();
+ }
+ q.globalAlpha=k*.7;
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,dx=Math.cos(a)*r,dy=Math.sin(a)*r*.32;pixel(q,x+dx,y+dy,3,3,i%2?'#ffe17a':'#fff3ab')}
+ q.restore();
+}
 function impactFX(q,x,y,age,quality,seed,combo=0,superJump=false,reduced=false){
  const perfect=quality==='perfect',bad=quality==='miss',duration=perfect?(superJump?680:520):360;if(age<0||age>duration||!quality)return;const p=age/duration,k=1-p,color=bad?'#ff7893':perfect?'#fff6ab':'#c6ffdd',strength=perfect?1+Math.min(.45,combo*.016)+(superJump?.65:0):.72;
  q.save();q.globalAlpha=k*k;q.strokeStyle=color;q.lineWidth=perfect?2.5:1.5;q.beginPath();q.ellipse(x,y,10+p*58*strength,3+p*15*strength,0,0,Math.PI*2);q.stroke();if(perfect&&!reduced){q.globalAlpha=k*.42;q.beginPath();q.ellipse(x,y,7+p*37*strength,2+p*10*strength,0,0,Math.PI*2);q.stroke();q.globalAlpha=k*k}
