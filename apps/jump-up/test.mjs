@@ -497,7 +497,7 @@ const studioLogo=readFileSync(new URL("./app/src/main/assets/studio-logo.webp",i
 assert.match(html,/class="splashBeam"/);
 assert.match(read('./app/src/main/AndroidManifest.xml'),/@style\/JumpUpTheme/);
 assert.match(read('./app/src/main/res/values-v31/styles.xml'),/windowSplashScreenAnimatedIcon/);
-assert.match(read('./app/src/main/res/values/styles.xml'),/#211C39/);
+assert.match(read('./app/src/main/res/values/styles.xml'),/#101333/);
 const splashHarness=new Function(ui.slice(ui.indexOf('function bootSplash(){'))+ `
  const nodes=new Map(),timers=new Map(),attempts=[];let now=0,seq=0;
  function $(id){if(!nodes.has(id)){const classes=new Set();nodes.set(id,{dataset:{},attrs:{},disabled:false,textContent:'',classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},setAttribute(k,v){this.attrs[k]=v}})}return nodes.get(id)}
@@ -510,8 +510,19 @@ const splashHarness=new Function(ui.slice(ui.indexOf('function bootSplash(){'))+
 `)();
 const sh=splashHarness;
 sh.bootSplash();assert(sh.$('play').disabled);assert(!sh.$('splash').classList.contains('hidden'));
-sh.attempts[0].resolve(true);assert.equal(sh.$('splash').dataset.stage,'studio');sh.advance(899);assert.equal(sh.$('splash').dataset.stage,'studio');sh.advance(1);assert.equal(sh.$('splash').dataset.stage,'game');sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
+sh.attempts[0].resolve(true);assert.equal(sh.$('splash').dataset.stage,'studio');sh.advance(1199);assert.equal(sh.$('splash').dataset.stage,'studio');sh.advance(1);assert.equal(sh.$('splash').dataset.stage,'game');sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
 sh.bootSplash();sh.attempts[1].resolve(false);assert.equal(sh.$('splash').dataset.error,'true');assert(!sh.$('splashRetry').classList.contains('hidden'));
 sh.bootSplash();sh.advance(12000);assert.equal(sh.$('splash').dataset.error,'true');sh.attempts[2].resolve(true);assert(sh.$('play').disabled);
-sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(1500);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
+sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(1800);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
 console.log('PASS: branded splash, load gating, minimum display, asset failure, timeout and retry');
+
+assert.doesNotMatch(html,/\.homePoster\{right:39%/);
+assert.match(html,/@media\(min-aspect-ratio:4\/5\)/);
+assert.match(html,/#homeBackdrop::before\{[^}]*home-ensemble-v190\.png[^}]*blur/);
+assert.match(html,/\.homePoster\{[^}]*aspect-ratio:2\/3[^}]*background-size:contain/);
+assert.match(html,/#home \.homeBottom\{align-self:center;margin:0 auto/);
+assert.match(html,/\.studioIntro img\{[^}]*aspect-ratio:3\/2[^}]*object-fit:contain/);
+assert.match(read('./app/src/main/res/values-v31/styles.xml'),/@drawable\/splash_blank/);
+assert.match(read('./app/src/main/res/drawable/splash_blank.xml'),/@android:color\/transparent/);
+assert.match(read('./app/src/main/java/com/factory/jumpup/MainActivity.java'),/0xFF101333/);
+console.log('PASS: fold and tablet centered layout rules, full studio image, and matched native startup background');
