@@ -172,6 +172,68 @@ const COMIC_PROPS=Object.freeze([
  {name:'키보드',colors:['#59628a','#9d88f4','#f5e7ff'],rows:['........','11111111','12323231','13232321','12323231','13233321','11111111','........']},
  {name:'예비군 전투모',colors:['#465b48','#95a66e','#cfcb8c'],rows:['..2222..','.223322.','22211222','22332222','22112222','11111111','..111111','........']}
 ].map(p=>p?Object.freeze({...p,rows:Object.freeze(p.rows),colors:Object.freeze(p.colors)}):null));
+
+// Each character has a distinct visual joke, not a shared floating-prop animation.
+// Small pixel panels remain optional, visual-only and bounded away from HUD.
+const COMIC_EXTRAS=Object.freeze({
+ spark:{colors:['#9b4a35','#ffb951','#fff5be'],rows:['...3....','...3....','..232...','3333333.','..232...','...3....','...3....','........']},
+ button:{colors:['#26345a','#75c9f2','#fff7ac'],rows:['..1111..','.122221.','12322321','12233221','12222221','12322321','.122221.','..1111..']},
+ sleep:{colors:['#54466d','#8bc9f2','#eaf9ff'],rows:['.11111..','1112221.','12233321','12333321','12333221','.122221.','..1111..','....11..']},
+ heart:{colors:['#a93569','#ee5ca2','#fff0c9'],rows:['.11..11.','12211221','12322221','12222221','.122221.','..1221..','...11...','........']},
+ stamp:{colors:['#73394a','#d76859','#ffedbc'],rows:['..1111..','..1221..','..1221..','.111111.','12222221','11111111','..3333..','........']},
+ drops:{colors:['#7393ae','#a7e4f5','#faffff'],rows:['..2.....','.232....','.232..2.','..2..232','.....232','......2.','........','........']},
+ crumb:{colors:['#a8623b','#efac4d','#fff1a6'],rows:['.2......','232..2..','.2..232.','.....2..','...2....','..232...','...2....','........']},
+ duck:{colors:['#a76236','#ffd151','#fff1a5'],rows:['..111...','.12321..','.122211.','..22221.','1222221.','1222221.','.11111..','........']},
+ muscle:{colors:['#923f36','#eaa36e','#ffddb0'],rows:['..111...','.13321..','.13221..','.132111.','..12221.','.1233221','12322221','.111111.']},
+ ramen:{colors:['#6a3043','#e66349','#fff0b5'],rows:['..3..3..','.3.3.3..','11111111','13333331','.122221.','.123321.','..1221..','..1111..']},
+ boot:{colors:['#392d35','#725b46','#b6a27c'],rows:['..111...','..1321..','..1321..','..1321..','..12211.','..122221','.1111111','........']},
+ whistle:{colors:['#4b465e','#b9cfdd','#f8f2d9'],rows:['........','..11111.','.133321.','1232111.','1221....','.11.....','........','........']}
+});
+// The four modes map to a readable joke specific to each individual.
+// ID 5 has its own atlas-driven study sequence and finishing pose.
+const COMIC_STORIES=Object.freeze([
+ {name:'열혈 덕질',miss:['prop','drop'],super:['prop','burst','spark'],cheer:['spark','wave'],fall:['prop','swing']},
+ {name:'게임 패드 연타',miss:['button','drop'],super:['button','orbit','prop'],cheer:['prop','pulse','button'],fall:['prop','shake']},
+ {name:'용팔이 꿀잠',miss:['prop','drop'],super:['prop','orbit'],cheer:['sleep','float'],fall:['sleep','float']},
+ {name:'팬심 폭발',miss:['prop','drop'],super:['heart','burst','prop'],cheer:['heart','orbit'],fall:['heart','wave']},
+ {name:'김부장 결재 대소동',miss:['prop','scatter'],super:['stamp','pulse'],cheer:['stamp','drop'],fall:['prop','scatter']},
+ {name:'공중 자습',atlas:true},
+ {name:'요구르트 저글링',miss:['prop','scatter','drops'],super:['prop','orbit','prop'],cheer:['drops','wave'],fall:['prop','juggle','prop']},
+ {name:'치킨 공중 먹방',miss:['prop','drop','crumb'],super:['prop','juggle','crumb'],cheer:['crumb','burst'],fall:['prop','swing']},
+ {name:'택배 개봉 사고',miss:['duck','scatter','prop'],super:['prop','pulse','duck'],cheer:['prop','wave'],fall:['duck','juggle']},
+ {name:'덤벨 근육 자랑',miss:['prop','drop'],super:['muscle','pulse','prop'],cheer:['muscle','pulse'],fall:['prop','juggle','prop']},
+ {name:'키보드와 컵라면',miss:['prop','shake','button'],super:['prop','pulse','button'],cheer:['ramen','float'],fall:['ramen','swing']},
+ {name:'예비군 퇴소 소동',miss:['prop','drop','boot'],super:['whistle','burst','prop'],cheer:['prop','wave'],fall:['boot','swing']}
+].map(Object.freeze));
+function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
+ const story=COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
+ const t=mode==='miss'?clamp(age/420,0,1):mode==='cheer'?clamp((age-480)/460,0,1):mode==='super'?clamp((frame.u-.10)/.38,0,1):clamp((frame.u-.72)/.16,0,1);
+ const dir=flip?-1:1, k=p.k, size=8*k,w=q.canvas.width,h=q.canvas.height;
+ const wave=Math.sin(t*Math.PI),beat=Math.sin(t*4*Math.PI),curve=Math.sin(t*2*Math.PI);
+ const plans={
+  drop:[dir*8*t,18*t*t],burst:[dir*12*wave,-8*wave],wave:[dir*6*curve,-5*wave],
+  orbit:[dir*12*curve,-10*wave],swing:[dir*9*curve,5*curve],float:[dir*4*curve,-14*t],
+  scatter:[dir*15*t,9*t-10*wave],pulse:[dir*4*beat,-5*wave],
+  shake:[dir*5*beat,3*curve],juggle:[dir*7*curve,-13*wave]
+ };
+ const [dx,dy]=plans[spec[1]]||[0,0];
+ const out=[];
+ function add(key,x,y,alpha,unit){
+  const prop=key==='prop'?COMIC_PROPS[id]:COMIC_EXTRAS[key];if(!prop)return;
+  const n=8*unit;
+  x=Math.round(x);y=Math.round(y);
+  if(x<3||x+n>w-3||y<hudSafe+4||y+n>h)return;
+  out.push({prop,x,y,k:unit,alpha});
+ }
+ // Never move a boss prop across the face: the original wig-loss atlas remains the gag.
+ add(spec[0],p.x+dx,p.y+dy,p.alpha,k);
+ if(spec[2]){
+  const unit=Math.max(1,k-1),n=8*unit,otherX=p.x+dir*(size+3+5*wave),otherY=p.y-5-8*wave+6*curve;
+  add(spec[2],otherX+(dir<0?size-n:0),otherY,p.alpha*.86,unit);
+ }
+ return out;
+}
+
 function comicReactionState(g,age,frame,variant,flying=false){
  if(!COMIC_PROPS[variant]||!Number.isFinite(age)||!Number.isFinite(frame.u)||g.ending)return '';
  // Miss is shown on the landed character, never duplicated on both.
@@ -196,9 +258,11 @@ function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced,st
  if(variant===STUDENT_CHARACTER){drawStudentStudyEffect(q,x,foot,scale,age,frame,hudSafe,studentCue,flying,flip);return}
  const mode=comicReactionState(g,age,frame,variant,flying);if(!mode)return;
  const p=comicPropPose(q,x,foot,scale,hudSafe,flip,age,frame,mode);if(!p||p.alpha<=0)return;
- const prop=COMIC_PROPS[variant];q.save();q.globalAlpha=p.alpha;
- for(let row=0;row<8;row++)for(let col=0;col<8;col++){const digit=Number(prop.rows[row][col]);if(digit)pixel(q,p.x+col*p.k,p.y+row*p.k,p.k,p.k,prop.colors[digit-1])}
- q.restore();
+ for(const part of comicStorySprites(q,p,frame,age,mode,variant,flip,hudSafe)){
+  const {prop,x:px,y:py,k,alpha}=part;q.save();q.globalAlpha=alpha;
+  for(let row=0;row<8;row++)for(let col=0;col<8;col++){const digit=Number(prop.rows[row][col]);if(digit)pixel(q,px+col*k,py+row*k,k,k,prop.colors[digit-1])}
+  q.restore();
+ }
 }
 
 // Deep-space landmarks use deterministic, world-anchored procedural pixel art.

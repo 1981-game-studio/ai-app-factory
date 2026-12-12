@@ -394,7 +394,7 @@ assert.equal(JSON.stringify(shopWallet),shopBefore);assert.deepEqual(shopQA.cosm
 console.log('PASS ten shop items, 320 combined preview frames, no wallet mutation and legacy saves');
 
  // v0.18.7: distinct character prop reactions; student retains existing specialized effects.
-const comicQA=new Function(game+effects+';return {COMIC_PROPS,CHAR_NAMES,comicReactionState,drawComicReaction,makeGame}')();
+const comicQA=new Function(game+effects+';return {COMIC_PROPS,COMIC_STORIES,COMIC_EXTRAS,CHAR_NAMES,comicReactionState,drawComicReaction,makeGame}')();
 assert.equal(comicQA.COMIC_PROPS.length,comicQA.CHAR_NAMES.length);assert.equal(comicQA.COMIC_PROPS[5],null);
 const propSignatures=new Set();
 for(const [id,p] of comicQA.COMIC_PROPS.entries()){
@@ -403,11 +403,11 @@ for(const [id,p] of comicQA.COMIC_PROPS.entries()){
   const g=Object.assign(comicQA.makeGame(),{height:500,impacts:(3-id%3)%3,last:mode==='miss'?'miss':'perfect',combo:5,superJump:mode==='super'});
   const age=mode==='miss'?210:mode==='cheer'?700:250,u=mode==='super'?.3:mode==='fall'?.8:.5,flying=mode==='super'||mode==='fall',frame={u};assert.equal(comicQA.comicReactionState(g,age,frame,id,flying),mode);
   let calls=[],saved=0,restored=0;const q={canvas:{width:390,height:844},save(){saved++},restore(){restored++},fillRect(...args){calls.push(args)}};const before=JSON.stringify(g);
-  comicQA.drawComicReaction(q,195,430,1,g,age,frame,id,180,false,'',flying,flip);assert(calls.length>0&&calls.length<=64);assert.equal(saved,restored);assert(calls.every(([x,y,w,h])=>x>=0&&x+w<=390&&y>=180&&y+h<=844));assert.equal(JSON.stringify(g),before);
+  comicQA.drawComicReaction(q,195,430,1,g,age,frame,id,180,false,'',flying,flip);assert(calls.length>0&&calls.length<=128);assert.equal(saved,restored);assert(calls.every(([x,y,w,h])=>x>=0&&x+w<=390&&y>=180&&y+h<=844));assert.equal(JSON.stringify(g),before);
   calls=[];comicQA.drawComicReaction(q,195,430,1,g,age,frame,id,180,true,'',flying,flip);assert.equal(calls.length,0);comicQA.drawComicReaction(q,195,205,1,g,age,frame,id,180,false,'',flying,flip);assert.equal(calls.length,0);
  }
 }
-assert.equal(propSignatures.size,11);console.log('PASS 11 distinct character props, 88 reaction frames, HUD safety, no state mutation, reduced motion');
+assert.equal(propSignatures.size,11);console.log('PASS 11 distinct character prop stories, 88 reaction frames, HUD safety, no state mutation, reduced motion');
 
  // v0.18.8: daily missions and automatic settlement.
 const dailyQA=new Function(game+';return {dailyOrdinal,dailyMissions,dailyState,syncDaily,dailyRecord,makeGame}')();
@@ -435,3 +435,12 @@ assert.match(ui,/\$\('recordBtn'\)\.onclick=homeRecords/);
 assert.match(ui,/function homeRecords\(\)/);
 assert.doesNotMatch(html,/id="homeTeam"|id="assistedHome"|id="bestCombo"/);
 console.log('PASS full-bleed home artwork and minimal controls, detailed records remain available');
+
+// Each roster entry must own a distinct joke; students retain their atlas-only study story.
+assert.equal(comicQA.COMIC_STORIES.length,comicQA.CHAR_NAMES.length);
+assert.equal(new Set(comicQA.COMIC_STORIES.map(p=>p.name)).size,12);
+assert.equal(comicQA.COMIC_STORIES[5].atlas,true);
+for(const [id,story] of comicQA.COMIC_STORIES.entries())if(id!==5)for(const mode of ['miss','super','cheer','fall']){const spec=story[mode];assert(spec.length>=2);for(const key of [spec[0],spec[2]].filter(Boolean))assert(key==='prop'||comicQA.COMIC_EXTRAS[key]);}
+for(const prop of Object.values(comicQA.COMIC_EXTRAS))assert(prop.rows.length===8&&prop.rows.every(r=>/^[.123]{8}$/.test(r)));
+assert.match(game,/Boss-only frames retain the wig-loss, retrieval and recovery sequence/);
+console.log('PASS distinct comedy stories for all 12 characters; boss wig and student atlas retained');
