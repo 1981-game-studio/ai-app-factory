@@ -72,7 +72,7 @@ assert.equal(new Set(gagPreview.SELECT_GAGS.map(g=>g[1])).size,12);
 for(let v=0;v<gagPreview.CHAR_NAMES.length;v++){
  const gag=gagPreview.SELECT_GAGS[v];
  assert.equal(gagPreview.selectionFrame(v,0,0),gagPreview.clipFrame(gag[2],0,false,v));
- assert.equal(gagPreview.selectionFrame(v,0,550),gagPreview.clipFrame(gag[3],1/6,false,v));
+ assert.equal(gagPreview.selectionFrame(v,0,600),gagPreview.clipFrame(gag[3],.24,false,v));
  assert.equal(gagPreview.selectionFrame(v,0,0,true),gagPreview.clipFrame(gag[3],1,false,v));
  assert.equal(gagPreview.selectionFrame(v,0,gagPreview.SELECT_REACTION_MS),gagPreview.clipFrame('idle',0,true,v));
  for(let t=-1;t<=1200;t+=17){const frame=gagPreview.selectionFrame(v,t,t);assert(Number.isInteger(frame)&&frame>=0&&frame<48)}
