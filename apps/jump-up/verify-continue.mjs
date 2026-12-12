@@ -44,7 +44,7 @@ console.log('PASS timing UI: event-time correction, remainder, early/late, no do
 // Practice is no longer a public mode; engine coverage stays in verify-boss and verify-pacing.
 assert.doesNotMatch(html,/practiceBtn|data-practice|resultCollection|resultChallenge|actualPeak|costumesBtn/);
 assert.doesNotMatch(ui,/practiceMenu|finishPractice|makePracticeGame|fxCostumes|function costumes\(/);
-run(`home();const beforeShop=JSON.stringify(data);$('coins').onclick()`);
+run(`home();const beforeShop=JSON.stringify(data);$('shopBtn').onclick()`);
 ok("state==='modal' && JSON.stringify(data)===beforeShop");
 assert.match(elem('panel').innerHTML,/점프 궤적/);
 assert.doesNotMatch(elem('panel').innerHTML,/기존 의상|fxCostumes/);
