@@ -23,7 +23,7 @@ for(const n of ['game.js','effects.js','sound.js','ui.js'])vm.runInContext(read(
 run(`art.ready=true; data.coins=200; data.bestScore=20; start(); gate.ready=0; for(let i=0;i<7;i++){g.elapsed=flightFor(g);action()} for(let i=0;i<3;i++){g.elapsed=0;action()}`);ok("continueOffer && state==='result' && !g.settled && data.coins===200 && data.bestScore===20");assert(!elem('continuePanel').classList.contains('hidden'));assert.equal(elem('resultDetails').open,false);
 run(`requestContinueAd()`);assert.equal(events.length,1);let id=events[0];run(`window.jumpUpRewardComplete(${id},false)`);ok('continueOffer&&!continueAdId&&data.coins===200');run(`window.jumpUpRewardComplete(${id},true)`);ok('continueOffer&&!g.continued');
 run(`$('continueCoin').onclick()`);ok("state==='play'&&g.continued&&g.lives===1&&data.coins===100");run(`gate.ready=0;g.elapsed=0;action()`);ok("state==='result'&&g.settled&&!continueOffer&&data.bestScore===20&&data.assistedBestScore===g.score&&data.coins===100+g.coins");assert.match(elem('resultMode').textContent,/이어하기 · 별도 기록/);
-run(`const paidBalance=data.coins;finalizeRun();`);ok('data.coins===paidBalance');run(`requestAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');
+assert.equal(elem('rewardAd').textContent,'광고 보고 코인 × 2');assert.equal(elem('reward').textContent,'+'+run('formatScore(g.coins)'));assert(!elem('retry').classList.contains('hidden'));assert(!elem('toHome').classList.contains('hidden'));run(`const paidBalance=data.coins;finalizeRun();`);ok('data.coins===paidBalance');run(`requestAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');
 run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}requestContinueAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('g.continued&&state==="play"&&g.lives===1');run(`window.jumpUpRewardComplete(${id},true)`);ok('g.lives===1');
 run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()} window.jumpUpBack()`);ok('g.settled&&!g.continued&&!continueOffer');
 console.log('PASS UI harness: offer, canceled/stale ad, coin revive, duplicate settlement, duplicate double reward, successful mock ad, back finalizes');
@@ -74,31 +74,23 @@ assert.match(api.timingAdvice(precise),/모든 터치가 PERFECT/);
 
 run(`data.bestScore=0; data.assistedBestScore=800; start(); gate.ready=0;
     for (let i=0;i<3;i++){g.elapsed=0;action()}`);
-assert(elem('retryGoal').classList.contains('hidden'));
 assert(elem('retryTiming').classList.contains('hidden'));
-elem('resultDetails').open=true;run(`endContinue()`);assert.equal(elem('resultDetails').open,false);
-assert.equal(elem('retryGoal').textContent,'다음 목표 100점');
+assert(elem('resultDetails').classList.contains('hidden'));elem('resultDetails').open=true;run(`endContinue()`);assert.equal(elem('resultDetails').open,false);assert(!elem('resultDetails').classList.contains('hidden'));assert.equal(elem('rewardLabel').textContent,'획득 코인');
 assert.match(elem('retryTiming').textContent,/빠른 터치/);
-assert(!elem('retryGoal').classList.contains('hidden'));
 assert(!elem('retryTiming').classList.contains('hidden'));
 
 run(`data.bestScore=150; start(); g.score=250; g.done=true; finalizeRun()`);
-assert.equal(elem('retryGoal').textContent,'이전 최고보다 +100점 · 다음 목표 300점');
 ok("data.bestScore===250 && data.assistedBestScore===800");
 run(`start(); g.score=250; g.done=true; finalizeRun()`);
-assert.equal(elem('retryGoal').textContent,'이전 최고와 동점 · 다음 목표 300점');
 run(`start(); g.score=100; g.done=true; finalizeRun()`);
-assert.equal(elem('retryGoal').textContent,'이전 최고까지 150점 · 다음 목표 300점');
 
 run(`start(); g.score=100; g.done=true; g.continued=true; finalizeRun()`);
-assert.equal(elem('retryGoal').textContent,'이전 최고까지 700점 · 다음 이어하기 목표 850점');
 ok("data.bestScore===250 && data.assistedBestScore===800");
 run(`start(); g.score=900; g.done=true; g.continued=true; finalizeRun()`);
-assert.equal(elem('retryGoal').textContent,'이전 최고보다 +100점 · 다음 이어하기 목표 950점');
 ok("data.bestScore===250 && data.assistedBestScore===900");
 
 run(`$('retry').onclick()`);ok("state==='play' && g.practiceGate===null && g.height===3 && g.lives===3");
-console.log('PASS retry feedback: fresh/below/tie/new records, separate assisted goals, hidden continue offer, normal retry, timing advice and score cap');
+console.log('PASS compact results: hidden details during continue, reset details on finish, separate assisted records, normal retry, timing advice and score cap');
 
 // A normal student miss starts at the fail clip; the actual result keeps its collapse pose.
 run(`const drawnStudent=[],resultStudent=[];

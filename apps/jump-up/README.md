@@ -117,3 +117,7 @@ The same v0.17.1 update combines score, multiplier, live altitude and peak into 
 ## v0.18.0
 
 The student (character ID 5) uses a new transparent 48-frame atlas. Its cells are ordered as 6 idle, 4 ready, 6 rising, 8 airborne, 6 falling, 8 landing, 6 success, and 4 miss frames. The student's notebook, pencil and test paper appear in altitude-dependent visual reactions, with a separate finishing pose. Reduced motion disables the optional airborne gags. Team IDs and gameplay rules use the existing model.
+
+## v0.18.1 — compact result card
+
+The default result shows score, best score, actual peak and earned coins; timing statistics, accuracy, combo, gates, discoveries and clear details are behind a closed disclosure. Remove the next-score target from the player UI, retain timing advice in details, and keep assisted records separate. Retry is above the optional reward ad (`광고 보고 코인 × 2`), with home below. Only the content area scrolls when details expand; the action area remains visible. The continue offer hides details and distinguishes pending coins. Existing reward settlement, ad callback handling, gameplay and saved fields are unchanged. No new ad integration. Physical viewport QA pending.
