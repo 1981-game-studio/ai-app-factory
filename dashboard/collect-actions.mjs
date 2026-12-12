@@ -28,10 +28,15 @@ export function extractRuns(apps, history, jobs, artifacts, platform, test = fal
   return output;
 }
 
+export function authorizedRepository(token, repo) {
+  if (!token || repo !== '1981-game-studio/ai-app-factory') throw Error('Run from the authorized repository with a read-only token.');
+  return repo;
+}
+
 async function collect() {
   const token = process.env.GH_TOKEN;
   const repo = process.env.GITHUB_REPOSITORY;
-  if (!token || repo !== 'sdchoi1981/ai-app-factory') throw Error('Run from the authorized repository with a read-only token.');
+  authorizedRepository(token, repo);
   const root = 'https://api.github.com/repos/' + repo;
   async function get(path) {
     const response = await fetch(root + path, {headers:{Authorization:'Bearer ' + token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},signal:AbortSignal.timeout(30000),redirect:'error'});
