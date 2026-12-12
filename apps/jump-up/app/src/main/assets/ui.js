@@ -215,4 +215,26 @@ if(f||g.last==='miss'||studentCue==='super'||g.last==='perfect'&&g.combo%5===0)d
 if(!demo&&f&&Math.abs(timing(g))<=windowFor(g).good&&base<H){pixel(ctx,x-19,y+2,38,2,'#fff07a');pixel(ctx,x-21,y,2,5,'#fff07a');pixel(ctx,x+19,y,2,5,'#fff07a')}}
 if(!demo&&base<H+30)impactFX(ctx,cx+(g.turn===0?1:-1)*Math.min(half-12,W/2-52*sc-3)+motion.shake,base-7+deckY(motion,(g.turn===0?1:-1)*Math.min(half-12,W/2-52*sc-3),half),age,g.last,g.impacts,g.combo,g.superJump,quiet)}
 function stepPlay(dt){if(state==='play'){gate=stepGate(gate,dt);if(gate.started)startTone();if(gate.playDt>0){clock+=gate.playDt*1000;const before=g.impacts,wasEnding=g.ending;advance(g,gate.playDt);if(!wasEnding&&g.ending){audio.cue('milestone');if(data.haptic&&navigator.vibrate&&!reducedMotion())navigator.vibrate([30,60,40])}if(g.impacts!==before){impactAt=clock;feedback(g.last)}}refresh(gate.playDt);renderStartCue();if(g.done)finish()}}
-function tick(t){const dt=last?clamp((t-last)/1000,0,.05):0;last=Math.max(last,t);if(state==='home')clock+=dt*1000;stepPlay(dt);syncAudio();audio.pump();if(state==='select')drawSelection(t);else if(state==='modal'&&shopOpen)drawShopPreview(t);else draw();requestAnimationFrame(tick)}home();$('play').disabled=true;$('skinBtn').disabled=true;$('shopBtn').disabled=true;$('play').textContent='그래픽 로딩…';loadArt().then(ok=>{$('play').disabled=!ok;$('skinBtn').disabled=!ok;$('shopBtn').disabled=!ok;$('coins').disabled=!ok;$('play').textContent=ok?'GAME START!':'그래픽 로딩 실패 · 다시 실행';});requestAnimationFrame(tick);
+function tick(t){const dt=last?clamp((t-last)/1000,0,.05):0;last=Math.max(last,t);if(state==='home')clock+=dt*1000;stepPlay(dt);syncAudio();audio.pump();if(state==='select')drawSelection(t);else if(state==='modal'&&shopOpen)drawShopPreview(t);else draw();requestAnimationFrame(tick)}home();$('splashRetry').onclick=bootSplash;bootSplash();requestAnimationFrame(tick);
+function bootSplash(){
+ const splash=$('splash'),retry=$('splashRetry'),started=performance.now();
+ let finished=false,timeout=null;
+ splash.classList.remove('hidden');splash.dataset.error='false';splash.setAttribute('aria-busy','true');
+ retry.classList.add('hidden');$('splashStatus').textContent='게임 그래픽 불러오는 중…';
+ for(const id of ['play','skinBtn','shopBtn','coins'])$(id).disabled=true;
+ $('play').textContent='그래픽 로딩…';
+ function finish(ok){
+  if(finished)return;finished=true;
+  if(timeout!==null&&typeof clearTimeout==='function')clearTimeout(timeout);
+  const reveal=()=>{
+   splash.setAttribute('aria-busy','false');
+   if(ok){for(const id of ['play','skinBtn','shopBtn','coins'])$(id).disabled=false;$('play').textContent='GAME START!';splash.classList.add('hidden')}
+   else{splash.dataset.error='true';$('splashStatus').textContent='그래픽을 불러오지 못했어요.';retry.classList.remove('hidden');$('play').textContent='그래픽 로딩 실패'}
+  };
+  const delay=ok?Math.max(0,600-(performance.now()-started)):0;
+  if(delay>0&&typeof setTimeout==='function')setTimeout(reveal,delay);else reveal();
+ }
+ if(typeof setTimeout==='function')timeout=setTimeout(()=>finish(false),12000);
+ loadArt().then(finish,()=>finish(false));
+}
+
