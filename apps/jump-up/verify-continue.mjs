@@ -99,3 +99,17 @@ ok("data.bestScore===250 && data.assistedBestScore===900");
 
 run(`$('retry').onclick()`);ok("state==='play' && g.practiceGate===null && g.height===3 && g.lives===3");
 console.log('PASS retry feedback: fresh/below/tie/new records, separate assisted goals, hidden continue offer, normal retry, timing advice and score cap');
+
+// A normal student miss starts at the fail clip; the actual result keeps its collapse pose.
+run(`const drawnStudent=[];
+    atmosphere=()=>{};
+    sprite=(q,x,y,scale,color,pose,flip,variant,id)=>{if(variant===5)drawnStudent.push(id)};
+    data.team=teamIndex([5,0]); start(); gate.ready=0;
+    playLayout=playSceneLayout(H,W,180,H-85); g.elapsed=0; action(); draw()`);
+ok("state==='play' && !g.done && drawnStudent.at(-1)===44");
+run(`g.elapsed=0;action();g.elapsed=0;action();draw()`);
+ok("state==='result' && continueOffer && g.done && drawnStudent.at(-1)===47");
+assert(!elem('scene').classList.contains('hidden'));
+run(`endContinue();draw()`);
+ok("state==='result' && g.settled && drawnStudent.at(-1)===47");
+console.log('PASS student sprite transitions from ordinary MISS to persistent collapse on game-over results');
