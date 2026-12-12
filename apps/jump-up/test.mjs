@@ -235,7 +235,7 @@ for(let i=0;i<12;i++){assert.equal(v96.initialTeam(i),i);assert.equal(v96.teamIn
 // The idol atlas deliberately omits visually inconsistent poses; all other characters retain their original maps.
 const frames96=[];for(const [name,[first,count]] of Object.entries(v96.CLIPS))for(let i=0;i<count;i++){const frame=v96.clipFrame(name,(i+.5)/count,false,3);assert.equal(frame,v96.FANGIRL_FRAMES[name][i]);assert(frame>=0&&frame<48);frames96.push(frame);for(const other of [0,1,5])assert.equal(v96.clipFrame(name,(i+.5)/count,false,other),first+i)}assert.equal(frames96.length,48);
 assert.deepEqual(v96.FANGIRL_FRAMES.idle,[0,5,0,1,0,5]);assert.equal(v96.idleDuration(3),1600);assert.equal(v96.idleDuration(0),650);
-assert(!v96.FANGIRL_FRAMES.air.includes(22));assert(v96.FANGIRL_FRAMES.success.every(id=>id>=37&&id<=40));assert.match(ui,/t\/idleDuration\(v\)/);
+assert(!v96.FANGIRL_FRAMES.air.includes(22));assert(v96.FANGIRL_FRAMES.success.every(id=>id>=37&&id<=40));assert.match(ui,/t\/idleDuration\(variant\)/);
 for(let i=0;i<=1000;i++){const u=i/1000;const id=v96.animationFrame({flying:true,demo:false,u,age:600,clock:0,last:'perfect',combo:5,variant:3});assert(id>=10&&id<=29&&id!==22)}
 console.log('PASS: idol-specific continuous prop poses, slower idle, and unchanged other character clips');
 assert.equal(v96.animationFrame({flying:false,demo:false,u:.1,age:20,clock:20,last:'miss',combo:0,variant:3}),44);
