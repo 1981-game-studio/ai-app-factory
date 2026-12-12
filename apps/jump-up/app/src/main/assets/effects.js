@@ -157,15 +157,47 @@ function drawStudentStudyEffect(q,x,foot,scale,age,frame,hudSafe,cue,flying,flip
  }
  q.restore();
 }
+// Original small pixel props: stable IDs match CHAR_NAMES; student keeps her existing animation.
+const COMIC_PROPS=Object.freeze([
+ {name:'불꽃 응원봉',colors:['#6b3545','#ff7d69','#fff0ad'],rows:['...22...','..2332..','..2332..','...22...','...11...','...11...','...11...','...11...']},
+ {name:'파란 게임패드',colors:['#344b83','#84ccff','#f0f7ff'],rows:['........','..2222..','.211112.','21311312','21111112','21222212','.2....2.','........']},
+ {name:'용팔이 안경',colors:['#432d42','#e8c3a2','#b9ecff'],rows:['........','111..111','13311331','13311331','111..111','........','........','........']},
+ {name:'아이돌 응원봉',colors:['#9c417d','#ffa9e2','#fff3bd'],rows:['.22..22.','23322332','23333332','.233332.','..2332..','...22...','...11...','...11...']},
+ {name:'김부장 결재 서류',colors:['#536a94','#f7eee0','#e97571'],rows:['.222222.','.211112.','.222222.','.211112.','.222222.','.233322.','.233322.','.222222.']},
+ null,
+ {name:'요구르트병',colors:['#bc7b52','#f9deaf','#fff4df'],rows:['..1111..','..3333..','...33...','..2222..','.233332.','.232232.','.233332.','..2222..']},
+ {name:'치킨 다리',colors:['#9d503b','#efad5b','#fff0cb'],rows:['...222..','..22222.','.222222.','.22222..','..222...','..11....','.333....','.33.....']},
+ {name:'택배 상자',colors:['#855739','#dca36d','#f9dca6'],rows:['..3333..','.332233.','33322333','22211222','22211222','22211222','22211222','11111111']},
+ {name:'덤벨',colors:['#546083','#bcc9db','#edf3ff'],rows:['.1....1.','121..121','12211221','12233221','12233221','12211221','121..121','.1....1.']},
+ {name:'키보드',colors:['#59628a','#9d88f4','#f5e7ff'],rows:['........','11111111','12323231','13232321','12323231','13233321','11111111','........']},
+ {name:'예비군 전투모',colors:['#465b48','#95a66e','#cfcb8c'],rows:['..2222..','.223322.','22211222','22332222','22112222','11111111','..111111','........']}
+].map(p=>p?Object.freeze({...p,rows:Object.freeze(p.rows),colors:Object.freeze(p.colors)}):null));
+function comicReactionState(g,age,frame,variant,flying=false){
+ if(!COMIC_PROPS[variant]||!Number.isFinite(age)||!Number.isFinite(frame.u)||g.ending)return '';
+ // Miss is shown on the landed character, never duplicated on both.
+ if(g.last==='miss'&&age>=0&&age<420&&!flying)return 'miss';
+ if(flying&&g.superJump&&g.last==='perfect'&&frame.u>.10&&frame.u<.48)return 'super';
+ if(!flying&&g.last==='perfect'&&g.combo>0&&g.combo%5===0&&age>=480&&age<940)return 'cheer';
+ if(flying&&g.height>=250&&frame.u>.72&&frame.u<.88&&(g.impacts+variant)%3===0)return 'fall';
+ return '';
+}
+function comicPropPose(q,x,foot,scale,hudSafe,flip,age,frame,mode){
+ const k=Math.max(1,Math.min(3,Math.round(scale*2))),size=8*k,dir=flip?-1:1;
+ const t=mode==='miss'?clamp(age/420,0,1):mode==='cheer'?clamp((age-480)/460,0,1):mode==='super'?clamp((frame.u-.10)/.38,0,1):clamp((frame.u-.72)/.16,0,1);
+ const bounce=mode==='fall'?0:Math.sin(t*Math.PI)*10*scale;
+ let px=Math.round(x+dir*36*scale-size/2),py=Math.round(foot-94*scale-size/2-bounce);
+ const w=q.canvas.width,h=q.canvas.height;
+ if(px<3||px+size>w-3)px=Math.round(x-dir*36*scale-size/2);
+ if(px<3||px+size>w-3||py<hudSafe+4||py+size>h)return null;
+ return {x:px,y:py,k,alpha:Math.min(1,t*5,(1-t)*5)*.9};
+}
 function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced,studentCue='',flying=false,flip=false){
  if(reduced||scale<=0)return;
  if(variant===STUDENT_CHARACTER){drawStudentStudyEffect(q,x,foot,scale,age,frame,hudSafe,studentCue,flying,flip);return}
- const miss=g.last==='miss'&&age>=0&&age<360,fall=frame.u>.73&&frame.u<.97&&g.height>=250;
- if(!miss&&!fall)return;
- const y=foot-95*scale;if(y<hudSafe+8)return;
- q.save();q.globalAlpha=miss?1-age/420:.65;const k=Math.max(1,Math.round(scale*2)),px=Math.round(x+36*scale),py=Math.round(y);
- if(miss){pixel(q,px,py,2*k,5*k,'#fff2ae');pixel(q,px+k,py+k,2*k,3*k,'#ed9460');pixel(q,px,py+6*k,2*k,2*k,'#fff2ae')}
- else{pixel(q,px,py,k,2*k,'#e0f9ff');pixel(q,px-k,py+2*k,3*k,3*k,'#88d9ff');pixel(q,px,py+2*k,k,k,'#fff')}
+ const mode=comicReactionState(g,age,frame,variant,flying);if(!mode)return;
+ const p=comicPropPose(q,x,foot,scale,hudSafe,flip,age,frame,mode);if(!p||p.alpha<=0)return;
+ const prop=COMIC_PROPS[variant];q.save();q.globalAlpha=p.alpha;
+ for(let row=0;row<8;row++)for(let col=0;col<8;col++){const digit=Number(prop.rows[row][col]);if(digit)pixel(q,p.x+col*p.k,p.y+row*p.k,p.k,p.k,prop.colors[digit-1])}
  q.restore();
 }
 

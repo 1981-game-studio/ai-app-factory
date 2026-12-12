@@ -141,3 +141,7 @@ World-anchored procedural aurora, Earth, stations and satellites, shaded cratere
 ## v0.18.6 — effect shop preview
 
 Adds confetti trail (450 coins), frost aura (950), comic super burst (1350). Existing seven prices, identifiers, purchase and equip rules remain. One animated preview uses the selected team character and actual effect renderer; free solo/combined comparison does not mutate wallet or saved equipment. Static thumbnails remain; only active shop animates, at up to 20 fps with reduced-motion still frame. Existing saved ownership and equipped effects preserved. Isolated 320 combined preview frames and purchase tests passed; CI and device visual/performance QA pending.
+
+## v0.18.7 — character comic reactions
+
+Adds 11 original 8x8 pixel props keyed by existing character IDs: red lightstick, gamepad, glasses, heart lightstick, office papers, yogurt bottle, chicken, parcel, dumbbell, keyboard and reserve cap. Student retains her existing specialized poses and study FX. Bounded short reactions on super launch, landed MISS, five-combo cheer and occasional high-altitude fall; visible side is mirrored, HUD and screen boundaries respected, reduced motion suppresses extra effects. No new sprite atlas, audio, collision, score, timing, saved data or character IDs. Isolated 88 rendered reaction cases passed; full CI and actual device visual QA pending.
