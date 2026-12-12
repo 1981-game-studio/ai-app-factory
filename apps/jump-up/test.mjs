@@ -45,6 +45,26 @@ for(const [last,duration] of [['perfect',780],['good',520],['miss',540]]){assert
 assert.match(html,/id="selectClose"/);assert.match(html,/id="selectBack"/);assert.match(html,/id="selectNext"/);assert.match(html,/@keyframes perfectPop/);assert.match(ui,/window\.jumpUpBack/);assert.match(ui,/selectDraft=teamFor\(data.team\)\.slice\(\)/);assert.match(ui,/judgmentSeq===key/);assert.match(read('./app/src/main/java/com/factory/jumpup/MainActivity.java'),/registerOnBackInvokedCallback/);
 console.log('PASS: 6 ordered pairs, 3 existing characters, independent judgment timing and native back hook');
 
+assert.match(ui,/\$\('play'\)\.onclick=\(\)=>skins\(true\)/);
+assert.match(ui,/\$\('retry'\)\.onclick=\(\)=>start\(\)/);
+assert.match(ui,/\$\('skinBtn'\)\.onclick=skins/);
+assert.match(ui,/selectDraft=null;selectStartsGame=false;clearReward\(\)/);
+assert.match(ui,/selectStartsGame\?'게임 시작':'팀 선택 완료'/);
+const selectionFlow=new Function('teamFor','teamIndex',[
+ "let state='home',selectDraft=null,selectStartsGame=false,selectStep=0,selectPulse=-1,previewAt=0;const art={ready:true},data={team:0},calls=[];",
+ "function show(s){calls.push(s)}function renderSelect(){}function persist(){calls.push('persist')}function home(){state='home';selectDraft=null;selectStartsGame=false;calls.push('home')}function start(){state='play';calls.push('play')}",
+ ...ui.split('\n').filter(line=>/^function (skins|selectNext|selectBack)\(/.test(line)),
+ "return {skins,selectNext,selectBack,snapshot:()=>({state,selectDraft,selectStartsGame,selectStep,calls:[...calls]})}"
+].join('\n'))(sel.teamFor,sel.teamIndex);
+selectionFlow.skins(true);assert.equal(selectionFlow.snapshot().state,'select');
+selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().selectStep,1);assert.equal(selectionFlow.snapshot().state,'select');
+selectionFlow.selectBack();assert.equal(selectionFlow.snapshot().selectStep,0);
+selectionFlow.selectNext();selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().state,'play');assert.deepEqual(selectionFlow.snapshot().calls,['select','persist','play']);assert.equal(selectionFlow.snapshot().selectDraft,null);
+selectionFlow.skins({type:'click'});selectionFlow.selectNext();selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().state,'home');assert.deepEqual(selectionFlow.snapshot().calls.slice(-3),['select','persist','home']);
+selectionFlow.skins(true);selectionFlow.selectBack();assert.equal(selectionFlow.snapshot().state,'home');assert.equal(selectionFlow.snapshot().selectStartsGame,false);
+console.log('PASS: play opens team selection, confirm starts, collection selection returns home, back cancels, retry stays direct');
+
+
 const nativeBack=read('./app/src/main/java/com/factory/jumpup/MainActivity.java');assert.match(nativeBack,/Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK/);assert.match(nativeBack,/event.isTracking\(\) && !event.isCanceled\(\)/);assert.doesNotMatch(nativeBack,/void onBackPressed\(/);assert.match(read('./app/src/main/AndroidManifest.xml'),/android:enableOnBackInvokedCallback="true"/);console.log('PASS: native API 33+ callback and legacy tracked back key');
 
 const tg=new Function(game+';return {makeGame,flight,flightFor,windowFor,timingQuality,timingGauge,tap,advance}')();
