@@ -168,7 +168,7 @@ for(const c of v90.CHALLENGES){const data={actualBest:0,bestCombo:0,skySeen:0,cl
  if(c.kind==='height')data.actualBest=c.target;else if(c.kind==='combo')data.bestCombo=c.target;else data.skySeen=(1<<c.target)-1;
  assert.equal(v90.challengeProgress(data,c),c.target);assert.equal(v90.claimChallenge(data,c.id),c.reward);assert.equal(data.coins,7+c.reward);assert.equal(data.claimedChallenges,c.bit);assert.equal(v90.claimChallenge(data,c.id),0);assert.equal(v90.claimChallenge(data,'bad'),0);assert.equal(data.coins,7+c.reward);}
 const all90={actualBest:150000,bestCombo:30,skySeen:511,coins:0,claimedChallenges:0};assert.equal(v90.claimableCount(all90),10);for(const c of v90.CHALLENGES)v90.claimChallenge(all90,c.id);assert.equal(v90.claimableCount(all90),0);assert.equal(all90.claimedChallenges,1023);
-assert.match(game,/data.actualBest=Math.max\(data.actualBest,peak\)/);assert.match(ui,/claimChallenge\(data,c.id\)\)\{persist\(\);challenges\(\)/);assert.match(ui,/q.globalCompositeOperation='source-in'/);assert.match(html,/id="collectionBtn"/);assert.match(html,/id="challengeBtn"/);assert.match(html,/id="actualPeak"/);
+assert.match(game,/data.actualBest=Math.max\(data.actualBest,peak\)/);assert.match(ui,/claimChallenge\(data,c.id\)\)\{persist\(\);challenges\(\)/);assert.match(ui,/q.globalCompositeOperation='source-in'/);assert.match(html,/id="collectionBtn"/);assert.match(html,/id="challengeBtn"/);assert.doesNotMatch(html,/id="actualPeak"/);
 console.log('PASS: nine discovery entries, ten lifetime challenges, one-time claims, actual peak and existing save migration');
 
 const sound=read('./app/src/main/assets/sound.js');
@@ -235,7 +235,7 @@ const scored=v100.makeGame();let total=0;for(let n=1;n<=35;n++){scored.height=3;
 v100.impact(scored,'good');total+=50;assert.equal(scored.score,total);assert.equal(scored.goodCount,1);assert.equal(scored.perfectStreak,0);v100.impact(scored,'perfect');total+=100;assert.equal(scored.score,total);assert.equal(scored.lastScore,100);for(let n=1;n<=3;n++){v100.impact(scored,'miss');assert.equal(scored.score,total);assert.equal(scored.lastScore,0);assert.equal(scored.missCount,n)}assert(scored.done);v100.impact(scored,'perfect');assert.equal(scored.score,total);assert.equal(scored.perfectCount,36);
 const auto=v100.makeGame();auto.elapsed=v100.flightFor(auto)+1;v100.advance(auto,.01);assert.equal(auto.missCount,1);assert.equal(auto.score,0);assert.equal(v100.makeGame().score,0);
 for(const n of [undefined,null,-1,1.1,NaN,Infinity,'200',Number.MAX_SAFE_INTEGER+1])assert.equal(v100.safeScore(n),0);assert.equal(v100.safeScore(100),100);
-for(const id of ['homeBestScore','runScore','runBestScore','scoreMultiplier','judgmentPoints','resultBestScore','resultHeight','resultCombo']){assert.equal(html.split('id="'+id+'"').length,2);assert(ui.includes("$('"+id+"')"))}
+for(const id of ['homeBestScore','runScore','scoreMultiplier','judgmentPoints','resultBestScore','resultHeight','resultCombo']){assert.equal(html.split('id="'+id+'"').length,2);assert(ui.includes("$('"+id+"')"))}
 assert.match(ui,/bestScore:safeScore\(saved.bestScore\)/);assert.match(game,/data.bestScore=Math.max\(data.bestScore,g.score\)/);
 console.log('PASS: scoring, 5x streak thresholds, super bonuses, misses, migration, UI and reset');
 
@@ -264,3 +264,12 @@ console.log('PASS: three unchanged indexed PNG atlases decoded and all 144 frame
 const {execFileSync:runQa}=await import('node:child_process');
 const {fileURLToPath:qaPath}=await import('node:url');
 for(const name of ['verify-v0131.mjs','verify-continue.mjs','verify-boss.mjs','verify-pacing.mjs'])runQa(process.execPath,[qaPath(new URL('./'+name,import.meta.url)),qaPath(new URL('./app/src/main/assets/',import.meta.url))],{stdio:'inherit'});
+
+// v0.17.1: legacy shop removal is a UI contract; retain save compatibility.
+assert.doesNotMatch(ui,/function costumes\(|fxCostumes|costumesBtn/);
+assert.doesNotMatch(html,/fxCostumes|costumesBtn|shopBalance/);
+assert.match(ui,/saved\.owned/);assert.match(ui,/data\.owned\.includes\(saved\.skin\)/);
+assert.match(ui,/cosmeticAction\(data,i\.id\)/);
+console.log('PASS: retired legacy shop, retained palette save compatibility and effect shop');
+
+assert.doesNotMatch(ui+html,/runBestScore/);assert.match(html,/class="hudScoreRow compactStats"/);assert.match(html,/<details id="resultDetails">/);assert.match(ui,/\$\('resultDetails'\)\.open=false/);

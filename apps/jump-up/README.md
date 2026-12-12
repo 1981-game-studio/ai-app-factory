@@ -105,3 +105,11 @@ Completed runs compare the score with the previous best for the same mode and su
 ## v0.17.0
 
 Ordinary jumps from 12 km use progressively shorter flights and bounded rhythm variation. Absolute PERFECT and GOOD windows, approach to the black-hole ending, and gate rhythms in regular play and practice retain their previous values. Existing clear-time records remain available. A deterministic seed-1 all-PERFECT simulation now clears in 489.85 seconds of active play, down from 527.68 seconds, with the same 218 PERFECT hits, 139,400 points and 1,119 coins.
+
+## v0.17.1 — streamlined arcade flow
+
+Removes the standalone gate-practice mode from player-facing screens (engine helpers remain for deterministic gate verification), duplicate collection/challenge links on results, the theoretical-height display, and the legacy palette costume shop (both entry points, purchase UI and purchase handler). The effect shop remains, previously owned palettes and the currently equipped palette are preserved for compatibility, and home retains discovery and challenge rewards. A future costume shop is intentionally out of scope. Results show newly discovered objects only. Normal gates, timing, continued and unassisted records, coins, owned items, and saved preferences are unchanged. No analytics are present; this cleanup is based on redundancy rather than measured usage. CI and device QA required.
+
+### Compact HUD and results
+
+The same v0.17.1 update combines score, multiplier, live altitude and peak into one compact row; the historical score remains on home/results, not the live HUD. Timing, progress, super and gate meters remain intact. Result score, peak, accuracy, retry guidance and rewards stay visible; detailed timing, gate, combo and space bonus statistics are expandable and reset closed on every result/continue offer. No physics, score, save, ads or purchase changes. Physical layout QA pending.
