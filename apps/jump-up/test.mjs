@@ -249,7 +249,7 @@ assert.equal(createHash('sha256').update(fan96).digest('hex'),'678e0818117bfed33
 // v0.9.8: two independently generated atlases, append-only save indices.
 assert.deepEqual(v96.TEAMS.slice(0,12),[[0,1],[2,1],[0,2],[1,0],[1,2],[2,0],[0,3],[3,0],[1,3],[3,1],[2,3],[3,2]]);
 for(let i=0;i<30;i++){assert.equal(v96.initialTeam(i),i);assert.equal(v96.teamIndex(v96.teamFor(i)),i)}
-for(const [id,name,file,digest] of [[4,'김부장','anim-boss-v098.png','d922f0961e5ccd279106737bff0c5d1282b145e6fd29635af5768e6b9008b1ac'],[5,'수능 여고생','anim-student-v180.png']]){
+for(const [id,name,file,digest] of [[4,'김부장','anim-boss-renewal.png','4571fa0903534f5772f1a0ff790e217ccebd65d511bb648f9cba9f09132cd17e'],[5,'수능 여고생','anim-student-v180.png']]){
  assert.equal(v96.CHAR_NAMES[id],name);assert(html.includes('id="pick'+id+'"'));assert(html.includes('id="face'+id+'"'));assert(sound.includes('voice'+id+':'));assert(game.includes(file));const png=readFileSync(new URL('./app/src/main/assets/'+file,import.meta.url));assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),1536);assert.equal(png.readUInt32BE(20),1152);if(digest)assert.equal(createHash('sha256').update(png).digest('hex'),digest);v96.art.ready=true;v96.art.atlas=[0,1,2,3,4,5];v96.sprite(q96,50,100,1,undefined,'stand',false,id,20);assert.equal(atlas96,id);v96.art.ready=false;}
 console.log('PASS: six characters, 30 ordered teams, previous 12 team IDs, two approved 48-cell atlases and reaction cues');
 
