@@ -365,3 +365,17 @@ for(const seed of [0,1,42,1592639710,4294967295]){
  const q=eventQA.makeGame(seed,true);let guard=0;while(!q.done&&guard++<50000){if(q.ending){eventQA.advance(q,.025);continue}const dt=Math.min(.025,eventQA.flightFor(q)-q.elapsed);if(dt>1e-9)eventQA.advance(q,dt);if(!q.ending&&q.elapsed>=eventQA.flightFor(q)-1e-8)eventQA.tap(q)}assert(q.cleared);assert.equal(q.eventMask,15);assert.equal(q.eventBonus,87);assert.equal(q.coins,1206);assert.equal(q.score,139400);
 }
 assert.match(ui,/makeGame\(Math.floor\(Math.random\(\)\*4294967296\),true\)/);assert.match(html,/id="eventResult"/);console.log('PASS altitude events: 4 types, no overlap or duplicate rewards, five full clears with unchanged score');
+
+ // v0.18.5: deterministic world-anchored scenery.
+const sceneryQA=new Function(game+effects+';return {SPACE_LANDMARKS,DEEP_STARS,spaceLandmarkPose,spaceStarPose,drawDeepSpace,cameraFrame,flight}')();
+assert.equal(sceneryQA.SPACE_LANDMARKS.length,13);assert.equal(sceneryQA.DEEP_STARS.length,360);
+const visibleScenery=new Set();
+for(const [w,h] of [[320,480],[390,844],[673,841],[876,555]])for(const o of sceneryQA.SPACE_LANDMARKS){
+ const f=sceneryQA.cameraFrame(o.alt,sceneryQA.flight(o.alt)/2,h,w),p=sceneryQA.spaceLandmarkPose(o,f,w,h);assert(Number.isFinite(p.y)&&p.r>0&&p.x>=0&&p.x<=w);
+ if(p.y+p.r*1.5>=h*.22&&p.y-p.r*1.5<=h)visibleScenery.add(o.kind);
+ const a=sceneryQA.cameraFrame(o.alt*1.1,sceneryQA.flight(o.alt*1.1)*.3,h,w),b=sceneryQA.cameraFrame(o.alt*1.1,sceneryQA.flight(o.alt*1.1)*.7,h,w);assert(Math.abs(sceneryQA.spaceLandmarkPose(o,a,w,h).y-sceneryQA.spaceLandmarkPose(o,b,w,h).y)<1e-6);
+ let saves=0,restores=0,ops=0;const q=new Proxy({},{get(o,k){if(k==='createLinearGradient')return ()=>({addColorStop(){}});return (...args)=>{if(k==='save')saves++;if(k==='restore')restores++;for(const x of args)if(typeof x==='number')assert(Number.isFinite(x));ops++}},set(){return true}});sceneryQA.drawDeepSpace(q,w,h,f,h*.22);assert.equal(saves,restores);assert(ops<2000);
+ for(const s of sceneryQA.DEEP_STARS.slice(0,3))assert(Math.abs(sceneryQA.spaceStarPose(s,a,w,h).y-sceneryQA.spaceStarPose(s,b,w,h).y)<1e-6);
+}
+assert.equal(visibleScenery.size,11);
+console.log('PASS world-anchored scenery, 13 landmarks, 360 fixed stars, four viewports, finite and bounded canvas operations');

@@ -133,3 +133,7 @@ At six consecutive PERFECT hits, the existing seven-cell meter displays NEXT SUP
 ## v0.18.4 — altitude bonus encounters
 
 Four optional seeded bonus events in ordinary flights (cloud sprint 3/4 +12 coins, satellite chase 3/4 +20, meteor shower 4/5 +25, starlight sprint 5/6 +30). Each appears at most once per run, with a seed-dependent threshold and room before the next gate. MISS or an impossible remaining target ends the bonus without additional penalties; gates take priority and continuation cannot repeat consumed events. Existing route text and collapsed result details show progress and bonus payout. Actual UI opts in explicitly; legacy deterministic engine fixtures and practice helpers remain unchanged. No extra inputs, new save fields, score multiplier changes, additional ads or permissions. Five isolated full clears passed with +87 coins and unchanged 139,400 points; CI and device QA pending.
+
+## v0.18.5 — altitude scenery
+
+World-anchored procedural aurora, Earth, stations and satellites, shaded cratered Moon, comet, Mars, ringed planet, nebulae, spiral galaxy and existing black hole. Fixed star field spans altitude decades rather than replacing the field at each boundary. Scenery is clipped below HUD, follows camera on ascent and descent, and adds no collisions, collectibles, rewards, score, physics, random gameplay state or network assets. Existing encounter atlas, discovery logic and ending retained. Isolated 52 canvas-call checks across four viewports passed; visual/device QA and full CI pending.
