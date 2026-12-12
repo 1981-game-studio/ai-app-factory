@@ -313,10 +313,17 @@ const gen120=await import('./tools/neighborhood-v120.mjs');
 for(const [id,name,file] of newCharacters){assert.equal(v120.CHAR_NAMES[id],name);assert(html.includes('id="pick'+id+'"'));assert(html.includes('id="face'+id+'"'));assert(sound.includes('voice'+id+':'));assert(game.includes(file));const png=readFileSync(new URL('./app/src/main/assets/'+file,import.meta.url));assert.equal(png.readUInt32BE(16),1536);assert.equal(png.readUInt32BE(20),1152);const character=gen120.characters[id-6];assert.equal(character.name,name);const poses=Array.from({length:48},(_,f)=>Buffer.from(gen120.pose(character,f)));assert.equal(new Set(poses.map(p=>p.toString('base64'))).size,48);assert(poses.every(p=>p.some(x=>x!==0)));const clips=({6:v120.YOGURT_CLIPS,7:v120.CHICKEN_QA_CLIPS,8:v120.COURIER_QA_CLIPS})[id]||v120.CLIPS;for(const [clip,[first,count]] of Object.entries(clips))for(let f=0;f<count;f++)assert.equal(v120.clipFrame(clip,(f+.5)/count,false,id),first+f);for(let j=0;j<=100;j++){const u=j/100,anim={variant:id,flying:true,u,age:200,clock:1000,last:'perfect',combo:5,duration:5.6};const frame=v120.animationFrame(anim),body=v120.neighborhoodMotion(anim);assert(frame>=clips.rise[0]&&frame<clips.fall[0]+clips.fall[1]);assert(body.sx>=.76&&body.sx<=1&&body.sy>=.76&&body.sy<=1);}v120.art.ready=true;v120.art.atlas=Array.from({length:12},(_,i)=>i);v120.sprite(q96,50,100,1,undefined,'stand',false,id,20);assert.equal(atlas96,id);v120.art.ready=false;}
 assert.match(html,/overflow-y:auto;overscroll-behavior:contain/);console.log('PASS: 12 characters, 132 teams, 288 distinct new sprite frames, voices and legacy indices');
 
-// Validate packaged PNG data rather than just generator poses / headers.
-const {inflateSync}=await import('node:zlib');
-for(const [,name,file] of newCharacters.filter(([id])=>id>=9)){const png=readFileSync(new URL('./app/src/main/assets/'+file,import.meta.url));assert.equal(png[24],8);assert.equal(png[25],3);const compressed=[];let palette=null;for(let off=8;off<png.length;){const size=png.readUInt32BE(off),tag=png.toString('ascii',off+4,off+8),data=png.subarray(off+8,off+8+size);if(tag==='IDAT')compressed.push(data);if(tag==='PLTE')palette=data;off+=12+size;}assert(palette);const w=1536,h=1152,raw=inflateSync(Buffer.concat(compressed));assert.equal(raw.length,(w+1)*h);const pixels=Buffer.alloc(w*h);for(let y=0;y<h;y++){assert.equal(raw[y*(w+1)],2);for(let x=0;x<w;x++){const p=(raw[y*(w+1)+x+1]+(y?pixels[(y-1)*w+x]:0))&255;assert(p<palette.length/3);pixels[y*w+x]=p;}}const frameHashes=new Set();for(let id=0;id<48;id++){const x=id%8*192,y=Math.floor(id/8)*192,hash=createHash('sha256');let nonzero=0;for(let row=0;row<192;row++){const b=pixels.subarray((y+row)*w+x,(y+row)*w+x+192);hash.update(b);for(const v of b)if(v)nonzero++;}assert(nonzero>2000,name+' empty frame');frameHashes.add(hash.digest('hex'));}assert.equal(frameHashes.size,48,name+' duplicated PNG frame');}
-console.log('PASS: three unchanged indexed PNG atlases decoded and all 144 frames verified');
+// Check actual packaged pixels; supports approved RGBA replacements without relaxing frame validation.
+const {inspectAtlas,selfTest:atlasQASelfTest}=await import('./tools/atlas-qa.mjs');
+atlasQASelfTest();
+for(const [,name,file] of newCharacters.filter(([id])=>id>=9)){
+ const png=readFileSync(new URL('./app/src/main/assets/'+file,import.meta.url));
+ const report=inspectAtlas(png,name);
+ assert.equal(report.frames.length,48);
+ console.log('Atlas QA: '+name+' '+report.format+'; 3x nearest-neighbor='+report.nearest3x);
+}
+console.log('PASS: three packaged PNG atlases decoded, all 144 visible frames distinct, indexed/RGBA fixture checks');
+
 // v0.14.1: independent QA regression suites.
 const {execFileSync:runQa}=await import('node:child_process');
 const {fileURLToPath:qaPath}=await import('node:url');
