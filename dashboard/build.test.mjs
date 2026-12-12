@@ -29,7 +29,7 @@ test('exposes only dashboard fields and leaves absent runs empty', () => {
 test('sorts runs and derives repository URLs from integer IDs', () => {
   const earlier = { ...run, runId: 122, updatedAt: '2026-11-26T05:00:00Z', test: null };
   const [latest, previous] = createDashboardData([app], { runs: [earlier, run] }).apps[0].runs;
-  const url = 'https://github.com/sdchoi1981/ai-app-factory/actions/runs/123';
+  const url = 'https://github.com/1981-game-studio/ai-app-factory/actions/runs/123';
   assert.equal(latest.url, url);
   assert.deepEqual(latest.artifacts, { apk: url + '/artifacts/456' });
   assert.equal(previous.test, null);

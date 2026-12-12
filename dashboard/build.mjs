@@ -5,7 +5,7 @@ const root = new URL('./', import.meta.url);
 const platforms = new Set(['android', 'web']);
 const stages = new Set(['development', 'testing', 'released']);
 const outcomes = new Set(['queued', 'in_progress', 'success', 'failure', 'cancelled', 'skipped']);
-const repositoryUrl = 'https://github.com/sdchoi1981/ai-app-factory';
+const repositoryUrl = 'https://github.com/1981-game-studio/ai-app-factory';
 
 const isText = (value, limit) => typeof value === 'string' && value.length > 0 && value.length <= limit;
 const isId = value => Number.isSafeInteger(value) && value > 0;

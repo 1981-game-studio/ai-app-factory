@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extractRuns } from './collect-actions.mjs';
+import { extractRuns, authorizedRepository } from './collect-actions.mjs';
 const apps=[{appId:'unitkit',appName:'UnitKit',versionName:'1.1',platform:'android'}];
 const run={id:9,updated_at:'2026-11-27T07:00:00Z'};
 test('uses per-app job result and only unexpired matching artifacts',()=>{
@@ -19,4 +19,10 @@ test('records failed builds without inventing artifacts',()=>{
 test('prefers persistent signed APK to legacy debug APK',()=>{
  const rows=extractRuns(apps,run,[{name:'UnitKit Android',status:'completed',conclusion:'success'}],[{name:'unitkit-UnitKit-1.1-debug-APK',id:10,expired:false},{name:'unitkit-UnitKit-1.1-signed-APK',id:12,expired:false}], 'android');
  assert.deepEqual(rows[0].artifacts,{apk:12});
+});
+
+test('authorizes only the transferred factory repository with a token',()=>{
+ assert.equal(authorizedRepository('test-token','1981-game-studio/ai-app-factory'),'1981-game-studio/ai-app-factory');
+ for(const repo of ['sdchoi1981/ai-app-factory','another-owner/ai-app-factory','1981-game-studio/other',undefined]) assert.throws(()=>authorizedRepository('test-token',repo));
+ assert.throws(()=>authorizedRepository('', '1981-game-studio/ai-app-factory'));
 });
