@@ -75,7 +75,43 @@ function milestoneLabel(mask){for(let i=MILESTONES.length-1;i>=0;i--)if(mask&(1<
 function scoreMultiplier(streak){return streak>=30?5:streak>=20?4:streak>=10?3:streak>=5?2:1}
 function scoreAward(quality,streak,superJump){return quality==='perfect'?100*scoreMultiplier(streak)+(superJump?500:0):quality==='good'?50:0}
 function safeScore(n){return Number.isSafeInteger(n)&&n>=0?n:0}
-function makeGame(seed=1){return {practiceGate:null,rhythmSeed:seed>>>0,gateIndex:0,gateProgress:0,gateAttempt:0,gateNotice:"",gateBest:Array(BREAKTHROUGHS.length).fill(0),timingStats:{early:0,late:0,timeout:0,offsetTotal:0,taps:0},lastTiming:null,continued:false,settled:false,ending:false,cleared:false,endingTime:0,playTime:0,spaceMilestones:0,spaceBonus:0,score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
+// Optional arcade bonus encounters. No extra input, penalties, saved fields or score changes.
+const ALTITUDE_EVENTS=Object.freeze([
+ {height:1000,name:'구름 질주',required:3,attempts:4,coins:12},
+ {height:1e6,name:'위성 추월',required:3,attempts:4,coins:20},
+ {height:1e9,name:'유성우 통과',required:4,attempts:5,coins:25},
+ {height:1e13,name:'별빛 질주',required:5,attempts:6,coins:30}
+]);
+function altitudeEvent(g){return ALTITUDE_EVENTS[g.eventIndex]||null}
+function altitudeEventThreshold(g,i){return ALTITUDE_EVENTS[i].height*(1+.5*gateMix((g.rhythmSeed>>>0)^Math.imul(i+1,0x85ebca6b))/4294967295)}
+function clearAltitudeEvent(g){g.eventIndex=-1;g.eventHits=0;g.eventLeft=0}
+function updateAltitudeEvent(g,quality){
+ if(!g.eventsEnabled||g.practiceGate!==null)return;
+ g.eventNotice='';
+ const event=altitudeEvent(g);
+ if(event){
+  if(quality==='miss'||g.done||g.ending||activeBreakthrough(g)){clearAltitudeEvent(g);return}
+  g.eventLeft--;if(quality==='perfect')g.eventHits++;
+  if(g.eventHits>=event.required){g.coins+=event.coins;g.eventBonus+=event.coins;g.eventNotice=event.name+' 성공! +'+event.coins+' 코인';clearAltitudeEvent(g)}
+  else if(g.eventHits+g.eventLeft<event.required||g.eventLeft<=0){g.eventNotice='보너스 미션 종료';clearAltitudeEvent(g)}
+  return;
+ }
+ if(quality==='miss'||g.done||g.ending||activeBreakthrough(g)||g.gateNotice)return;
+ const next=nextBreakthrough(g);
+ for(let i=0;i<ALTITUDE_EVENTS.length;i++){
+  const event=ALTITUDE_EVENTS[i],bit=1<<i;
+  if((g.eventMask&bit)||g.height<altitudeEventThreshold(g,i))continue;
+  // Leave room for the entire event, even with a super jump. Never overlap gates.
+  const end=ALTITUDE_EVENTS[i+1]?.height||MAX_HEIGHT;
+  if(g.height>=end||(next&&g.height*4>=gateCeiling(next))){g.eventMask|=bit;continue}
+  g.eventMask|=bit;g.eventIndex=i;g.eventHits=0;g.eventLeft=event.attempts;break;
+ }
+}
+function altitudeEventText(g){
+ const event=altitudeEvent(g);
+ return event?'⚡ '+event.name+' '+g.eventHits+'/'+event.required+' · '+g.eventLeft+'회 남음':g.eventNotice||'';
+}
+function makeGame(seed=1,eventsEnabled=false){return {eventsEnabled,eventIndex:-1,eventMask:0,eventHits:0,eventLeft:0,eventBonus:0,eventNotice:'',practiceGate:null,rhythmSeed:seed>>>0,gateIndex:0,gateProgress:0,gateAttempt:0,gateNotice:"",gateBest:Array(BREAKTHROUGHS.length).fill(0),timingStats:{early:0,late:0,timeout:0,offsetTotal:0,taps:0},lastTiming:null,continued:false,settled:false,ending:false,cleared:false,endingTime:0,playTime:0,spaceMilestones:0,spaceBonus:0,score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
 function makePracticeGame(index){
  const gate=Number.isInteger(index)?BREAKTHROUGHS[index]:null;
  if(!gate)return null;
@@ -89,7 +125,7 @@ function canContinue(g){return g.practiceGate===null&&g.done&&!g.cleared&&!g.end
 function continueRun(g,data,method){
  if(!canContinue(g)||!['coin','ad'].includes(method))return false;
  if(method==='coin'){if(!Number.isSafeInteger(data.coins)||data.coins<CONTINUE_COST)return false;data.coins-=CONTINUE_COST}
- g.gateProgress=0;g.gateAttempt=0;g.gateNotice="";g.continued=true;g.done=false;g.lives=1;g.elapsed=0;g.turn=1-g.turn;g.combo=0;g.perfectStreak=0;g.superJump=false;g.last='';g.flash='';g.lastScore=0;g.lastTiming=null;return true;
+ clearAltitudeEvent(g);g.eventNotice='';g.gateProgress=0;g.gateAttempt=0;g.gateNotice="";g.continued=true;g.done=false;g.lives=1;g.elapsed=0;g.turn=1-g.turn;g.combo=0;g.perfectStreak=0;g.superJump=false;g.last='';g.flash='';g.lastScore=0;g.lastTiming=null;return true;
 }
 function assistedState(saved){return {assistedBestScore:safeScore(saved.assistedBestScore),assistedBestHeight:Number.isFinite(saved.assistedBestHeight)?clamp(saved.assistedBestHeight,0,MAX_HEIGHT):0,assistedBestCombo:safeScore(saved.assistedBestCombo),assistedClearCount:safeScore(saved.assistedClearCount),assistedBestClearTime:Number.isFinite(saved.assistedBestClearTime)&&saved.assistedBestClearTime>0?saved.assistedBestClearTime:0}}
 function settleRun(g,data,peak){
@@ -108,9 +144,9 @@ function windowFor(g){const d=difficultyFor(g);return {perfect:d.perfect,good:d.
 function impact(g,quality){
  if(g.done||g.ending)return;const boss=activeBreakthrough(g),practice=g.practiceGate!==null;g.impacts++;g.last=quality;g.gateNotice="";g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=!boss&&quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
  g.lastScore=practice?0:scoreAward(quality,g.perfectStreak,g.superJump);g.score=Math.min(Number.MAX_SAFE_INTEGER,safeScore(g.score)+g.lastScore);if(quality==='perfect')g.perfectCount++;else if(quality==='good')g.goodCount++;else if(quality==='miss')g.missCount++;
- if(quality==='miss'){g.lives--;g.combo=0;g.gateProgress=0;g.gateAttempt=0;if(!practice)g.height=Math.max(3,g.height*.60);g.flash='MISS';if(g.lives===0){g.done=true;return}}
+ if(quality==='miss'){g.lives--;g.combo=0;g.gateProgress=0;g.gateAttempt=0;if(!practice)g.height=Math.max(3,g.height*.60);g.flash='MISS';if(g.lives===0){g.done=true;updateAltitudeEvent(g,quality);return}}
  else{g.jumps++;g.combo++;g.maxCombo=Math.max(g.maxCombo,g.combo);const normal=g.height*(quality==='perfect'?1.17:1.03)+(quality==='perfect'?1.8:.65);g.height=breakthroughGrowth(g,quality,normal*(g.superJump?SUPER_HEIGHT_MULTIPLIER:1));if(!practice){g.coins+=quality==='perfect'?3:1;if(g.combo%5===0)g.coins+=5}g.flash=(quality==='perfect'?'PERFECT':'GOOD')+' × '+g.combo}
- g.best=Math.max(g.best,g.height);g.turn=1-g.turn;g.elapsed=0
+ updateAltitudeEvent(g,quality);g.best=Math.max(g.best,g.height);g.turn=1-g.turn;g.elapsed=0
 }
 const TIMING_EPSILON=1e-8;
 // Allow for floating-point error at inclusive timing boundaries.
