@@ -235,7 +235,7 @@ const scored=v100.makeGame();let total=0;for(let n=1;n<=35;n++){scored.height=3;
 v100.impact(scored,'good');total+=50;assert.equal(scored.score,total);assert.equal(scored.goodCount,1);assert.equal(scored.perfectStreak,0);v100.impact(scored,'perfect');total+=100;assert.equal(scored.score,total);assert.equal(scored.lastScore,100);for(let n=1;n<=3;n++){v100.impact(scored,'miss');assert.equal(scored.score,total);assert.equal(scored.lastScore,0);assert.equal(scored.missCount,n)}assert(scored.done);v100.impact(scored,'perfect');assert.equal(scored.score,total);assert.equal(scored.perfectCount,36);
 const auto=v100.makeGame();auto.elapsed=v100.flightFor(auto)+1;v100.advance(auto,.01);assert.equal(auto.missCount,1);assert.equal(auto.score,0);assert.equal(v100.makeGame().score,0);
 for(const n of [undefined,null,-1,1.1,NaN,Infinity,'200',Number.MAX_SAFE_INTEGER+1])assert.equal(v100.safeScore(n),0);assert.equal(v100.safeScore(100),100);
-for(const id of ['homeBestScore','runScore','runBestScore','scoreMultiplier','judgmentPoints','resultBestScore','resultHeight','resultCombo']){assert.equal(html.split('id="'+id+'"').length,2);assert(ui.includes("$('"+id+"')"))}
+for(const id of ['homeBestScore','runScore','scoreMultiplier','judgmentPoints','resultBestScore','resultHeight','resultCombo']){assert.equal(html.split('id="'+id+'"').length,2);assert(ui.includes("$('"+id+"')"))}
 assert.match(ui,/bestScore:safeScore\(saved.bestScore\)/);assert.match(game,/data.bestScore=Math.max\(data.bestScore,g.score\)/);
 console.log('PASS: scoring, 5x streak thresholds, super bonuses, misses, migration, UI and reset');
 
@@ -271,3 +271,5 @@ assert.doesNotMatch(html,/fxCostumes|costumesBtn|shopBalance/);
 assert.match(ui,/saved\.owned/);assert.match(ui,/data\.owned\.includes\(saved\.skin\)/);
 assert.match(ui,/cosmeticAction\(data,i\.id\)/);
 console.log('PASS: retired legacy shop, retained palette save compatibility and effect shop');
+
+assert.doesNotMatch(ui+html,/runBestScore/);assert.match(html,/class="hudScoreRow compactStats"/);assert.match(html,/<details id="resultDetails">/);assert.match(ui,/\$\('resultDetails'\)\.open=false/);

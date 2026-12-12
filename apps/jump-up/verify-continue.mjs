@@ -20,7 +20,7 @@ function elem(id){if(elements.has(id))return elements.get(id);const cls=new Set(
 for(const m of html.matchAll(/id="([^"]+)"/g))elem(m[1]);
 const window={addEventListener(){},JumpUpRewardAds:{show(id){events.push(id)},cancel(){},screen(name){screens.push(name)}}};const document={getElementById:elem,addEventListener(){},hidden:false};const ctx=vm.createContext({window,document,navigator:{},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},requestAnimationFrame(){},console,Math,performance,Image:class{set src(v){}},matchMedia:()=>({matches:false})});
 for(const n of ['game.js','effects.js','sound.js','ui.js'])vm.runInContext(read(n),ctx,{filename:n});const run=s=>vm.runInContext(s,ctx);const ok=s=>assert(run(s),s);
-run(`art.ready=true; data.coins=200; data.bestScore=20; start(); gate.ready=0; for(let i=0;i<7;i++){g.elapsed=flightFor(g);action()} for(let i=0;i<3;i++){g.elapsed=0;action()}`);ok("continueOffer && state==='result' && !g.settled && data.coins===200 && data.bestScore===20");assert(!elem('continuePanel').classList.contains('hidden'));
+run(`art.ready=true; data.coins=200; data.bestScore=20; start(); gate.ready=0; for(let i=0;i<7;i++){g.elapsed=flightFor(g);action()} for(let i=0;i<3;i++){g.elapsed=0;action()}`);ok("continueOffer && state==='result' && !g.settled && data.coins===200 && data.bestScore===20");assert(!elem('continuePanel').classList.contains('hidden'));assert.equal(elem('resultDetails').open,false);
 run(`requestContinueAd()`);assert.equal(events.length,1);let id=events[0];run(`window.jumpUpRewardComplete(${id},false)`);ok('continueOffer&&!continueAdId&&data.coins===200');run(`window.jumpUpRewardComplete(${id},true)`);ok('continueOffer&&!g.continued');
 run(`$('continueCoin').onclick()`);ok("state==='play'&&g.continued&&g.lives===1&&data.coins===100");run(`gate.ready=0;g.elapsed=0;action()`);ok("state==='result'&&g.settled&&!continueOffer&&data.bestScore===20&&data.assistedBestScore===g.score&&data.coins===100+g.coins");assert.match(elem('resultMode').textContent,/이어하기 · 별도 기록/);
 run(`const paidBalance=data.coins;finalizeRun();`);ok('data.coins===paidBalance');run(`requestAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');
@@ -76,7 +76,7 @@ run(`data.bestScore=0; data.assistedBestScore=800; start(); gate.ready=0;
     for (let i=0;i<3;i++){g.elapsed=0;action()}`);
 assert(elem('retryGoal').classList.contains('hidden'));
 assert(elem('retryTiming').classList.contains('hidden'));
-run(`endContinue()`);
+elem('resultDetails').open=true;run(`endContinue()`);assert.equal(elem('resultDetails').open,false);
 assert.equal(elem('retryGoal').textContent,'다음 목표 100점');
 assert.match(elem('retryTiming').textContent,/빠른 터치/);
 assert(!elem('retryGoal').classList.contains('hidden'));
