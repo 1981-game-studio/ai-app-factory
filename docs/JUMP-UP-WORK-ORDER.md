@@ -1,6 +1,6 @@
 # 점프업 개발 작업 지시서 (활성 인계)
 
-기준: 2026-12-13 KST, main #104 `a4009848167072b18846058630308f7364c9e106`. 이 문서는 현재 상태와 실행 규칙만 유지한다. 상세 과거 기록: [JUMP-UP-WORK-HISTORY.md](JUMP-UP-WORK-HISTORY.md) (필요한 구간만 조회).
+기준: 2026-12-13 KST, main #106 `6a78ad579e2af5d5a24bb8a04dbf9a37c29140a4`. 이 문서는 현재 상태와 실행 규칙만 유지한다. 상세 과거 기록: [JUMP-UP-WORK-HISTORY.md](JUMP-UP-WORK-HISTORY.md) (필요한 구간만 조회).
 
 ## 1. 작업 범위와 품질 계약
 - 저장소 1981-game-studio/ai-app-factory, 앱 jump-up / apps/jump-up, main. AGENTS.md, AI-OPERATIONS.md 및 앱 지침 준수. 변경되지 않은 지침은 동일 세션에서 재조회하지 않는다.
@@ -14,9 +14,10 @@
 - 자동 병합 API UNKNOWN: Action failed 근본 원인 미확인. 정확한 head의 필수 CI 통과, 충돌 없음 및 리뷰 확인 후 허용된 일반 squash 병합 가능. 보호 규칙/검사 우회 금지.
 - 마지막 확인 배포 v0.19.2. #99 이전 APK를 최신이라고 제공하지 않는다. Fold 실기기 QA 미완료.
 - P0: 현재 PR/필수 CI/main 확인 후 최신 main에서 독립 브랜치.
-- P1: 김부장(4) → 아이돌 덕후(3) → 수능 여고생(5) → 헬스장(9) → PC방(10) → 예비군(11) → 빨강/파랑 오타쿠(0/1) → 전체 12종 재생/개그 검수. 12종 시트 1차 육안 검수 완료, 김부장 리뉴얼 병합 완료, 나머지 리뉴얼/기기 검수 미완료. 용팔이(2), 치킨(7), 택배(8), 요구르트(6)도 검수.
-- 김부장(4): #104 squash 병합 완료. `anim-boss-renewal.png` 적용, SHA-256 `4571fa0903534f5772f1a0ff790e217ccebd65d511bb648f9cba9f09132cd17e`. PR head `83e78446e31bdd302be1485e479e50076ddd37aa` Actions 6/6 성공, 가발/서류 효과 및 포즈 계약 유지, 실기기 재생과 main push CI 미확인. 다음 독립 작업: 아이돌 덕후(3).
-- 덕후: 응원봉/하트/포토카드, 여고생과 실루엣 분리. 여고생: 교복/문제집/공중 자습·종이 날림, STUDENT_AIR_POSES 보존. 각 캐릭터 실제 포즈 계약을 소스에서 확인.
+- P1: 김부장(4) → 아이돌 덕후(3) → 수능 여고생(5) → 헬스장(9) → PC방(10) → 예비군(11) → 빨강/파랑 오타쿠(0/1) → 전체 12종 재생/개그 검수. 12종 시트 1차 육안 검수 완료, 김부장·아이돌 덕후 리뉴얼 병합 완료, 나머지 리뉴얼/기기 검수 미완료. 용팔이(2), 치킨(7), 택배(8), 요구르트(6)도 검수.
+- 김부장(4): #104 squash 병합 완료. `anim-boss-renewal.png` 적용, SHA-256 `4571fa0903534f5772f1a0ff790e217ccebd65d511bb648f9cba9f09132cd17e`. PR head `83e78446e31bdd302be1485e479e50076ddd37aa` Actions 6/6 성공, 가발/서류 효과 및 포즈 계약 유지, 실기기 재생과 main push CI 미확인. 
+- 아이돌 덕후(3): #106 squash 병합 완료. `anim-fangirl-renewal.png`, SHA-256 `bf3698087f52054567557908fe10bea8e881913726bdcf530114ed44b44b246e`. PR head `31e6bdad59d02dfc0a862d1894ffb51a4c7885d3` Actions 6/6 및 main push CI 5/5 성공. Python 48개 비어 있지 않은 고유 셀/경계 통과, FANGIRL_FRAMES 유지. 실기기 재생 미확인.
+- 다음 독립 작업: 수능 여고생(5), `anim-student-v180.png` 교체 후보. 교복/문제집/공중 자습·종이 날림, 덕후와 실루엣 분리. CLIPS 0–5 idle, 6–9 prep, 10–15 rise, 16–23 air, 24–29 fall, 30–37 land, 38–43 success, 44–47 fail. STUDENT_AIR_POSES normal [14,15,24,25], cloud [16,17,18,17,16], stratosphere [18,19,18,19,20], study [16,17,18,19,18,20], paper [20,21,22,23] 보존. 후보 제작/검수/업로드 후 독립 PR.
 - P2: P1 완료 후 동네 신규 캐릭터, 고유 개그/ID·팀 호환.
 - P3: 반복 플레이·돌파 미션(PERFECT 5/7/10/12/15)·코인 소비 개선, 홈/선택/결과/Fold 실기기 검증.
 
