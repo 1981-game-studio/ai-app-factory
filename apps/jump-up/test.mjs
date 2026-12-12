@@ -379,3 +379,16 @@ for(const [w,h] of [[320,480],[390,844],[673,841],[876,555]])for(const o of scen
 }
 assert.equal(visibleScenery.size,11);
 console.log('PASS world-anchored scenery, 13 landmarks, 360 fixed stars, four viewports, finite and bounded canvas operations');
+
+// v0.18.6: shop inventory and preview isolation.
+const shopQA=new Function(game+effects+';return {COSMETICS,cosmeticState,cosmeticAction,cosmeticPreviewEquip,cosmeticPreviewFrame,cosmeticDraw}')();
+assert.equal(shopQA.COSMETICS.length,10);
+const shopWallet={coins:10000,...shopQA.cosmeticState({cosmeticOwned:['fire','gold'],cosmeticEquip:{trail:'fire',aura:'gold'}})};
+const shopBefore=JSON.stringify(shopWallet);
+for(const item of shopQA.COSMETICS){const equip=shopQA.cosmeticPreviewEquip(shopWallet,item.id,true);assert.equal(equip[item.kind],item.id)}
+for(const trail of shopQA.COSMETICS.filter(x=>x.kind==='trail'))for(const aura of shopQA.COSMETICS.filter(x=>x.kind==='aura'))for(const superItem of shopQA.COSMETICS.filter(x=>x.kind==='super'))for(const quiet of [false,true])for(const time of [0,250,600,1000,2399]){
+ const f=shopQA.cosmeticPreviewFrame(time,quiet),equip={trail:trail.id,aura:aura.id,super:superItem.id};
+ let saves=0,restores=0,ops=0;const q=new Proxy({canvas:{width:280,height:240}},{get(o,k){if(k==='canvas')return o.canvas;return (...args)=>{ops++;if(k==='save')saves++;if(k==='restore')restores++;for(const a of args)if(typeof a==='number')assert(Number.isFinite(a))}},set(){return true}});shopQA.cosmeticDraw(q,equip,140,f.foot,.96,f.clock,f.u,f.age,f.superJump,0,quiet);assert.equal(saves,restores);assert(ops<1200);
+}
+assert.equal(JSON.stringify(shopWallet),shopBefore);assert.deepEqual(shopQA.cosmeticPreviewEquip(shopWallet,'confetti',false),{trail:'confetti'});assert.equal(shopQA.cosmeticPreviewEquip(shopWallet,'confetti',true).aura,'gold');assert.equal(shopQA.cosmeticState({cosmeticOwned:['fire','gold'],cosmeticEquip:{trail:'fire',aura:'gold'}}).cosmeticEquip.trail,'fire');
+console.log('PASS ten shop items, 320 combined preview frames, no wallet mutation and legacy saves');

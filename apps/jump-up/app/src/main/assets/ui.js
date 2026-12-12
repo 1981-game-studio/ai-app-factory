@@ -24,7 +24,7 @@ function renderStudentResultPose(){
 }
 function show(s){for(const n of ['home','hud','result','modal','select'])$(n).classList.toggle('hidden',n!==s);if(s==='result')renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(s==='select'?'modal':s)}catch{}if(state==='modal'||state==='result')audio.stopAll();syncAudio()}
 function clearReward(){if(continueAdId){try{bridge()?.cancel(continueAdId)}catch{}continueAdId=0}continueOffer=false;if(rewardRun?.pending)try{bridge()?.cancel(rewardRun.pending)}catch{}rewardRun=null}
-function home(){selectDraft=null;clearReward();state='home';gate={ready:0,go:0};lastHomePaint=-10000;show('home');$('coins').textContent='코인 '+data.coins;$('best').textContent=formatHeight(data.actualBest);$('bestCombo').textContent=String(data.bestCombo);$('homeBestScore').textContent=formatScore(data.bestScore);$('assistedHome').textContent='이어하기 최고 '+formatScore(data.assistedBestScore)+'점';$('homeTeam').textContent=teamFor(data.team).map(i=>CHAR_NAMES[i]).join(' + ');updateCollectionNav();drawHome(true)}
+function home(){shopOpen=false;selectDraft=null;clearReward();state='home';gate={ready:0,go:0};lastHomePaint=-10000;show('home');$('coins').textContent='코인 '+data.coins;$('best').textContent=formatHeight(data.actualBest);$('bestCombo').textContent=String(data.bestCombo);$('homeBestScore').textContent=formatScore(data.bestScore);$('assistedHome').textContent='이어하기 최고 '+formatScore(data.assistedBestScore)+'점';$('homeTeam').textContent=teamFor(data.team).map(i=>CHAR_NAMES[i]).join(' + ');updateCollectionNav();drawHome(true)}
 function syncAudio(){const active=audioForeground&&!document.hidden;audio.setActive(active);audio.setMode(audioScene(state,gate.ready>0,g.height,active,data.music));}
 function primeAudio(){audio.setPreferences(data.music,data.sound);audio.unlock();syncAudio()}
 window.jumpUpAudioActive=active=>{audioForeground=!!active;syncAudio()};
@@ -98,8 +98,8 @@ function renderAd(note=''){const e=$('rewardAd');e.classList.toggle('hidden',!br
 function requestAd(){if(state!=='result'||!bridge()||!rewardRun?.amount||rewardRun.pending||rewardRun.claimed)return;const id=++seq;rewardRun.pending=id;renderAd();try{bridge().show(id)}catch{window.jumpUpRewardComplete(id,false)}}
 window.jumpUpRewardComplete=(id,earned)=>{if(continueAdId&&id===continueAdId){continueAdId=0;if(earned===true&&resumeContinue('ad'))return;showContinueOffer('광고를 완료하지 못했습니다.');return}if(!rewardRun||rewardRun.pending!==id)return;const n=rewardAmount(rewardRun,id,earned);rewardRun.pending=0;if(n){rewardRun.claimed=true;data.coins+=n;persist();$('reward').textContent='+'+formatScore(rewardRun.amount+n);renderAd('추가 보상 지급 완료')}else renderAd('광고를 완료하지 못했습니다. 기존 보상은 유지됩니다.')};
 window.jumpUpAdPrivacy=ok=>{const e=$('privacyNote');if(e)e.textContent=ok?'개인정보 설정 확인 완료':'현재 변경할 옵션이 없습니다.'};
-function closeModal(){state=previous;last=0;show(state==='play'?'hud':state);if(state==='home')home();if(state==='select')renderSelect();if(state==='play'){gate=startGate();measurePlayScene();refresh();renderStartCue();primeAudio()}}
-function modal(title,body){if(state!=='modal')previous=state;state='modal';show('modal');$('panel').innerHTML='<h2>'+title+'</h2>'+body+'<button id="close" class="btn">뒤로 / 닫기</button>';$('close').onclick=closeModal}
+function closeModal(){shopOpen=false;state=previous;last=0;show(state==='play'?'hud':state);if(state==='home')home();if(state==='select')renderSelect();if(state==='play'){gate=startGate();measurePlayScene();refresh();renderStartCue();primeAudio()}}
+function modal(title,body){shopOpen=false;if(state!=='modal')previous=state;state='modal';show('modal');$('panel').innerHTML='<h2>'+title+'</h2>'+body+'<button id="close" class="btn">뒤로 / 닫기</button>';$('close').onclick=closeModal}
 function updateCollectionNav(){
  $('collectionBtn').textContent='도감 '+seenCount(data.skySeen)+'/'+SKY_OBJECTS.length;
  const count=claimableCount(data);$('challengeBtn').textContent='도전'+(count?' · '+count:'');
@@ -124,13 +124,36 @@ function drawSelection(t,force=false){if(!selectDraft||!force&&t-previewAt<75)re
 function selectPick(id){if(state!=='select'||!selectDraft)return;const next=chooseCharacter(selectDraft,selectStep,id);if(next===selectDraft)return;selectDraft=next;selectPulse=performance.now();renderSelect()}
 function selectNext(){if(state!=='select'||!selectDraft)return;if(selectStep===0){selectStep=1;selectPulse=-1;renderSelect();return}const index=teamIndex(selectDraft);if(index<0)return;data.team=index;persist();home()}
 function selectBack(){if(state!=='select')return;if(selectStep===1){selectStep=0;selectPulse=-1;renderSelect()}else home()}
-let shopKind='trail';
-function effectShop(kind=shopKind,note=''){
+let shopKind='trail',shopOpen=false,shopItem='',shopCombined=true,shopPreviewAt=-1,shopPreviewStart=-1;
+function drawShopPreview(t,force=false){
+ if(state!=='modal'||!shopOpen||document.hidden||!art.ready)return;
+ const cv=$('fxLivePreview');if(!cv)return;
+ const quiet=reducedMotion();
+ if(shopPreviewStart<0)shopPreviewStart=t;
+ if(!force&&(quiet||t-shopPreviewAt<50))return;shopPreviewAt=t;
+ const q=cv.getContext('2d'),f=cosmeticPreviewFrame(t-shopPreviewStart,quiet);
+ const v=teamFor(data.team)[0],equip=cosmeticPreviewEquip(data,shopItem,shopCombined);
+ q.fillStyle='#131d38';q.fillRect(0,0,280,240);
+ for(let j=0;j<18;j++)pixel(q,(j*71+11)%280,(j*43+15)%240,j%5===0?2:1,j%5===0?2:1,'#465675');
+ pixel(q,26,224,228,3,'#63789a');
+ cosmeticDraw(q,equip,140,f.foot,.96,f.clock,f.u,f.age,f.superJump,0,quiet);
+ sprite(q,140,f.foot,.96,SKINS[data.skin].c[v],'stand',false,v,clipFrame(f.u<.5?'rise':'fall',quiet?.5:f.u,false,v),true);
+}
+function effectShop(kind=shopKind,note='',selected=shopItem){
  if(!art.ready)return;shopKind=COSMETIC_KINDS.includes(kind)?kind:'trail';
- const labels={trail:'점프 궤적',aura:'오라',super:'슈퍼 점프'};const list=COSMETICS.filter(i=>i.kind===shopKind);
- modal('COIN SHOP','<div class="fxBalance"><span>보유 코인</span><strong>'+formatScore(data.coins)+'</strong></div><div class="fxTabs">'+COSMETIC_KINDS.map(k=>'<button class="btn secondary" id="tab-'+k+'" aria-pressed="'+(shopKind===k)+'">'+labels[k]+'</button>').join('')+'</div><p class="fxHint">장착 효과는 점수와 능력치에 영향을 주지 않아요.</p><div class="fxStatus" role="status">'+note+'</div><div class="fxList">'+list.map(i=>{const own=data.cosmeticOwned.includes(i.id),on=data.cosmeticEquip[i.kind]===i.id;return '<article class="fxCard" data-equipped="'+on+'"><canvas id="fx-preview-'+i.id+'" width="240" height="176" aria-label="'+i.name+' 미리보기"></canvas><div class="fxInfo"><strong>'+i.name+'</strong><small>'+i.desc+'</small><button id="fx-buy-'+i.id+'" class="btn secondary" '+(!own&&data.coins<i.cost?'disabled':'')+'>'+(on?'장착 해제':own?'장착':formatScore(i.cost)+' 코인')+'</button><small class="fxOwned">'+(on?'장착 중':own?'보유 중':data.coins<i.cost?'코인 부족':'영구 소장')+'</small></div></article>'}).join('')+'</div>');
+ const labels={trail:'점프 궤적',aura:'오라',super:'슈퍼 점프'},list=COSMETICS.filter(i=>i.kind===shopKind);
+ shopItem=list.some(i=>i.id===selected)?selected:(data.cosmeticEquip[shopKind]||list[0].id);
+ const current=list.find(i=>i.id===shopItem);
+ modal('COIN SHOP','<div class="fxBalance"><span>보유 코인</span><strong>'+formatScore(data.coins)+'</strong></div><div class="fxTabs">'+COSMETIC_KINDS.map(k=>'<button class="btn secondary" id="tab-'+k+'" aria-pressed="'+(shopKind===k)+'">'+labels[k]+'</button>').join('')+'</div><div class="fxLive"><canvas id="fxLivePreview" width="280" height="240" aria-label="장착 효과 미리보기"></canvas><div class="fxLiveControls"><strong id="fxPreviewName">'+current.name+'</strong><button class="btn secondary" id="fxCompare" aria-pressed="'+shopCombined+'">'+(shopCombined?'장착 조합':'단독 효과')+'</button></div></div><p class="fxHint">미리보기는 무료 · 능력치 변화 없음</p><div class="fxStatus" role="status">'+note+'</div><div class="fxList">'+list.map(i=>{const own=data.cosmeticOwned.includes(i.id),on=data.cosmeticEquip[i.kind]===i.id;return '<article class="fxCard" data-equipped="'+on+'"><button class="fxThumb" id="fx-pick-'+i.id+'" aria-label="'+i.name+' 미리보기" aria-pressed="'+(shopItem===i.id)+'"><canvas id="fx-preview-'+i.id+'" width="240" height="176" aria-hidden="true"></canvas><span>미리보기</span></button><div class="fxInfo"><strong>'+i.name+'</strong><small>'+i.desc+'</small><button id="fx-buy-'+i.id+'" class="btn secondary" '+(!own&&data.coins<i.cost?'disabled':'')+'>'+(on?'장착 해제':own?'장착':formatScore(i.cost)+' 코인')+'</button><small class="fxOwned">'+(on?'장착 중':own?'보유 중':data.coins<i.cost?'코인 부족':'영구 소장')+'</small></div></article>'}).join('')+'</div>');
+ shopOpen=true;shopPreviewStart=-1;shopPreviewAt=-1;
  for(const k of COSMETIC_KINDS)$('tab-'+k).onclick=()=>effectShop(k);
- for(const i of list){const cv=$('fx-preview-'+i.id),q=cv.getContext('2d'),e={};e[i.kind]=i.id;q.fillStyle='#111a36';q.fillRect(0,0,240,176);cosmeticDraw(q,e,120,112,.85,1800,.25,220,true,0,false);const v=teamFor(data.team)[0];sprite(q,120,112,.85,SKINS[data.skin].c[v],'stand',false,v,clipFrame('rise',.4,false,v),true);$('fx-buy-'+i.id).onclick=()=>{if(state!=='modal'||shopKind!==i.kind)return;const result=cosmeticAction(data,i.id);if(result==='poor'||result==='invalid')return;persist();audio.cue('claim');const scroll=$('panel').scrollTop;effectShop(shopKind,i.name+' · '+({bought:'구매 및 장착 완료',on:'장착 완료',off:'해제 완료'}[result]));$('panel').scrollTop=scroll}}
+ $('fxCompare').onclick=()=>{if(state!=='modal'||!shopOpen)return;shopCombined=!shopCombined;$('fxCompare').textContent=shopCombined?'장착 조합':'단독 효과';$('fxCompare').setAttribute('aria-pressed',String(shopCombined));shopPreviewStart=-1;drawShopPreview(performance.now(),true)};
+ for(const i of list){
+  const cv=$('fx-preview-'+i.id),q=cv.getContext('2d'),e={};e[i.kind]=i.id;q.fillStyle='#111a36';q.fillRect(0,0,240,176);cosmeticDraw(q,e,120,112,.85,1800,.25,220,true,0,true);const v=teamFor(data.team)[0];sprite(q,120,112,.85,SKINS[data.skin].c[v],'stand',false,v,clipFrame('rise',.4,false,v),true);
+  $('fx-pick-'+i.id).onclick=()=>{if(state!=='modal'||!shopOpen)return;shopItem=i.id;$('fxPreviewName').textContent=i.name;for(const item of list)$('fx-pick-'+item.id).setAttribute('aria-pressed',String(item.id===i.id));shopPreviewStart=-1;drawShopPreview(performance.now(),true);$('fxLivePreview').scrollIntoView?.({block:'nearest'})};
+  $('fx-buy-'+i.id).onclick=()=>{if(state!=='modal'||!shopOpen||shopKind!==i.kind)return;const result=cosmeticAction(data,i.id);if(result==='poor'||result==='invalid')return;persist();audio.cue('claim');const scroll=$('panel').scrollTop;effectShop(shopKind,i.name+' · '+({bought:'구매 및 장착 완료',on:'장착 완료',off:'해제 완료'}[result]),i.id);$('panel').scrollTop=scroll};
+ }
+ drawShopPreview(performance.now(),true);
 }
 for(let i=0;i<CHAR_NAMES.length;i++)$('pick'+i).onclick=()=>selectPick(i);
 $('selectNext').onclick=selectNext;$('selectBack').onclick=selectBack;$('selectClose').onclick=home;
@@ -169,4 +192,4 @@ if(f||g.last==='miss'||studentCue==='super')drawComicReaction(ctx,x,foot-cheer,s
 if(!demo&&f&&Math.abs(timing(g))<=windowFor(g).good&&base<H){pixel(ctx,x-19,y+2,38,2,'#fff07a');pixel(ctx,x-21,y,2,5,'#fff07a');pixel(ctx,x+19,y,2,5,'#fff07a')}}
 if(!demo&&base<H+30)impactFX(ctx,cx+(g.turn===0?1:-1)*Math.min(half-12,W/2-52*sc-3)+motion.shake,base-7+deckY(motion,(g.turn===0?1:-1)*Math.min(half-12,W/2-52*sc-3),half),age,g.last,g.impacts,g.combo,g.superJump,quiet)}
 function stepPlay(dt){if(state==='play'){gate=stepGate(gate,dt);if(gate.started)startTone();if(gate.playDt>0){clock+=gate.playDt*1000;const before=g.impacts,wasEnding=g.ending;advance(g,gate.playDt);if(!wasEnding&&g.ending){audio.cue('milestone');if(data.haptic&&navigator.vibrate&&!reducedMotion())navigator.vibrate([30,60,40])}if(g.impacts!==before){impactAt=clock;feedback(g.last)}}refresh(gate.playDt);renderStartCue();if(g.done)finish()}}
-function tick(t){const dt=last?clamp((t-last)/1000,0,.05):0;last=Math.max(last,t);if(state==='home')clock+=dt*1000;stepPlay(dt);syncAudio();audio.pump();if(state==='select')drawSelection(t);else draw();requestAnimationFrame(tick)}home();$('play').disabled=true;$('skinBtn').disabled=true;$('play').textContent='그래픽 로딩…';loadArt().then(ok=>{$('play').disabled=!ok;$('skinBtn').disabled=!ok;$('coins').disabled=!ok;$('play').textContent=ok?'GAME START!':'그래픽 로딩 실패 · 다시 실행';if(ok)drawHome(true);});requestAnimationFrame(tick);
+function tick(t){const dt=last?clamp((t-last)/1000,0,.05):0;last=Math.max(last,t);if(state==='home')clock+=dt*1000;stepPlay(dt);syncAudio();audio.pump();if(state==='select')drawSelection(t);else if(state==='modal'&&shopOpen)drawShopPreview(t);else draw();requestAnimationFrame(tick)}home();$('play').disabled=true;$('skinBtn').disabled=true;$('play').textContent='그래픽 로딩…';loadArt().then(ok=>{$('play').disabled=!ok;$('skinBtn').disabled=!ok;$('coins').disabled=!ok;$('play').textContent=ok?'GAME START!':'그래픽 로딩 실패 · 다시 실행';if(ok)drawHome(true);});requestAnimationFrame(tick);
