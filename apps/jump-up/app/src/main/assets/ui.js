@@ -12,7 +12,17 @@ function formatClearTime(s){const n=Math.max(0,Math.floor(s));return Math.floor(
 const formatScore=n=>safeScore(n).toLocaleString('ko-KR');
 function persist(){try{localStorage.setItem('jump-up-v1',JSON.stringify(data))}catch{}}
 const bridge=()=>window.JumpUpRewardAds;
-function show(s){for(const n of ['home','hud','result','modal','select'])$(n).classList.toggle('hidden',n!==s);c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(s==='select'?'modal':s)}catch{}if(state==='modal'||state==='result')audio.stopAll();syncAudio()}
+function renderStudentResultPose(){
+ const canvas=$('studentResultPose'),side=teamFor(data.team).indexOf(STUDENT_CHARACTER);
+ const visible=art.ready&&side>=0&&g.done&&!g.cleared&&g.last==='miss';
+ canvas.classList.toggle('hidden',!visible);
+ $('resultHeading').classList.toggle('student-result',visible);
+ if(!visible)return;
+ const q=canvas.getContext('2d'),frame=clipFrame('fail',1,false,STUDENT_CHARACTER);
+ q.clearRect(0,0,canvas.width,canvas.height);
+ sprite(q,canvas.width/2,canvas.height-4,1.04,undefined,'stand',side===1,STUDENT_CHARACTER,frame,false);
+}
+function show(s){for(const n of ['home','hud','result','modal','select'])$(n).classList.toggle('hidden',n!==s);if(s==='result')renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(s==='select'?'modal':s)}catch{}if(state==='modal'||state==='result')audio.stopAll();syncAudio()}
 function clearReward(){if(continueAdId){try{bridge()?.cancel(continueAdId)}catch{}continueAdId=0}continueOffer=false;if(rewardRun?.pending)try{bridge()?.cancel(rewardRun.pending)}catch{}rewardRun=null}
 function home(){selectDraft=null;clearReward();state='home';gate={ready:0,go:0};lastHomePaint=-10000;show('home');$('coins').textContent='코인 '+data.coins;$('best').textContent=formatHeight(data.actualBest);$('bestCombo').textContent=String(data.bestCombo);$('homeBestScore').textContent=formatScore(data.bestScore);$('assistedHome').textContent='이어하기 최고 '+formatScore(data.assistedBestScore)+'점';$('homeTeam').textContent=teamFor(data.team).map(i=>CHAR_NAMES[i]).join(' + ');updateCollectionNav();drawHome(true)}
 function syncAudio(){const active=audioForeground&&!document.hidden;audio.setActive(active);audio.setMode(audioScene(state,gate.ready>0,g.height,active,data.music));}

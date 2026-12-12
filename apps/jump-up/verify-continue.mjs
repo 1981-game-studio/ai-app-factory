@@ -101,15 +101,21 @@ run(`$('retry').onclick()`);ok("state==='play' && g.practiceGate===null && g.hei
 console.log('PASS retry feedback: fresh/below/tie/new records, separate assisted goals, hidden continue offer, normal retry, timing advice and score cap');
 
 // A normal student miss starts at the fail clip; the actual result keeps its collapse pose.
-run(`const drawnStudent=[];
+run(`const drawnStudent=[],resultStudent=[];
     atmosphere=()=>{};
-    sprite=(q,x,y,scale,color,pose,flip,variant,id)=>{if(variant===5)drawnStudent.push(id)};
+    sprite=(q,x,y,scale,color,pose,flip,variant,id)=>{if(variant===5)(q===ctx?drawnStudent:resultStudent).push(id)};
     data.team=teamIndex([5,0]); start(); gate.ready=0;
     playLayout=playSceneLayout(H,W,180,H-85); g.elapsed=0; action(); draw()`);
 ok("state==='play' && !g.done && drawnStudent.at(-1)===44");
 run(`g.elapsed=0;action();g.elapsed=0;action();draw()`);
-ok("state==='result' && continueOffer && g.done && drawnStudent.at(-1)===47");
+ok("state==='result' && continueOffer && g.done && drawnStudent.at(-1)===47 && resultStudent.at(-1)===47");
+assert(!elem('studentResultPose').classList.contains('hidden'));
 assert(!elem('scene').classList.contains('hidden'));
 run(`endContinue();draw()`);
-ok("state==='result' && g.settled && drawnStudent.at(-1)===47");
+ok("state==='result' && g.settled && drawnStudent.at(-1)===47 && resultStudent.length===2");
+assert(!elem('studentResultPose').classList.contains('hidden'));
+run(`start();g.done=true;g.cleared=true;finalizeRun()`);
+assert(elem('studentResultPose').classList.contains('hidden'));
+run(`data.team=teamIndex([0,1]);start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);
+assert(elem('studentResultPose').classList.contains('hidden'));
 console.log('PASS student sprite transitions from ordinary MISS to persistent collapse on game-over results');
