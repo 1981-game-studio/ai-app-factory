@@ -116,6 +116,13 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 - P0 재조회: #100/#101/#102 모두 열린 상태/충돌 없음, 필수 Factory merge gate 각각 48984900112 / 48985384628 / 48986559528 성공. 세 PR의 자동 병합 요청 모두 `UNKNOWN: Error code: UNKNOWN; Error: Action failed` 실패. main 직접 변경 또는 검사 우회 없음. 이 문서 변경 후 #102 새 head CI 재확인 필요.
 - 로컬 Git 접근도 `Could not resolve host: github.com`로 실패. P0 해소 후 후보 PNG를 확보하여 최신 main 기준 독립 김부장 PR을 만들고 대상 앱 테스트 및 실제 동작 검증부터 재개. 그다음 덕후, 여고생 순서 유지.
 
+### P0 병합 오류 조치 — 2026-12-12 23:48 KST
+
+- 자동 병합 API의 기존 `UNKNOWN: Error code: UNKNOWN; Error: Action failed`는 CI 실패가 아님. 저장소 설정 `allow_auto_merge=true`, `allow_squash_merge=true`, 연결 권한 admin/push 확인. 자동 병합 API 자체의 상세 원인은 미확인.
+- #100/#101/#102 최신 PR head 필수 검사 각각 48984900112 / 48985384628 / 48987291225 성공. #100/#101의 선택적 워크플로도 모두 성공.
+- #100 및 #101은 기존 필수 검사와 정확한 head SHA, 충돌 없음 및 변경 범위 확인 후 일반 Squash Merge API로 성공적으로 병합. main 병합 커밋 각각 `8ca6c6f51992088313b80aec0f0ba15087624fab` / `99b0e0638ed0a37df29a5aa6b71c9c69bda9ab2d`. 보호 규칙 및 필수 gate 변경/우회 없음. 기존 #100 push CI 일부는 후속 병합 직후 취소되었고 #101 push CI가 진행 중이므로 최신 main의 CI 확인 필요.
+- #102 이 문서 갱신 이후 새 head 필수 검사 확인 및 병합 필요. 신규 캐릭터 및 실제 기기 검증은 이번 세션에서 수행하지 않음. 김부장 후보 PNG 확보 후 최신 main에서 P1 진행. 자동 병합 API 자체의 오류가 해결된 것으로 기록하지 않는다.
+
 ### P2 — 신규 캐릭터 확대
 
 - P1에서 기존 12종 개선과 개별 개그 연출 검수가 끝난 뒤 시작한다.
