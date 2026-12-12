@@ -35,6 +35,7 @@ jobs:
     uses: ./.github/workflows/validate-apps.yml
     with:
       platform: android
+      manual-artifact-app: jump-up
       app: ${{ inputs.app || 'all' }}
   build:
     name: ${{ matrix.appName }} Android
