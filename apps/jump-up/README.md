@@ -153,3 +153,7 @@ Existing challenge menu opens daily missions with a separate lifetime tab. Three
 ## v0.19.0 — rooftop ensemble home
 
 Reconciled with v0.18.8 main, retaining compact results, late gates, super feedback, altitude events/scenery, effect previews, character reactions and daily missions. Static overhead ensemble poster and live controls replace dedicated Yongpal home canvas. Version code 44. The approved 1024×1536 `home-ensemble-v190.png` is now packaged, with the exact uploaded image bytes preserved. Full CI and device visual checks remain required. Original twelve playable characters and all saved data preserved.
+
+## v0.19.1 — full-bleed home layout
+
+Fixes the actual device screenshot issue: the approved ensemble is the full viewport backdrop rather than a small contained poster. Title and controls are live overlays, portrait uses a full-bleed cover with a focal position, and wide landscape uses artwork on the left with a blended control area. Compact best-score button opens the existing record information in a separate modal. All records, team selection, four menu buttons, settings/help, native banner area, artwork bytes and game logic are preserved. No extra assets or permissions. Full CI and actual device visual/crop review pending.

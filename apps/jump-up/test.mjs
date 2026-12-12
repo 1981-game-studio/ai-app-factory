@@ -425,3 +425,13 @@ console.log('PASS 365 daily rotations, all 27 combinations, reward caps, date ro
 
 // Required final home art: deliberately fail until the approved PNG is packaged.
 const ensembleArt=readFileSync(new URL('./app/src/main/assets/home-ensemble-v190.png',import.meta.url));assert.equal(ensembleArt.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(ensembleArt.readUInt32BE(16),1024);assert.equal(ensembleArt.readUInt32BE(20),1536);
+
+ // v0.19.1: artwork is the backdrop, not a contained poster in the shrinking home stage.
+assert.match(html,/id="homeBackdrop" aria-hidden="true"><div class="homePoster"><\/div>/);
+assert.match(html,/\.homePoster\{position:absolute;inset:0;[^}]*background-size:cover,cover/);
+assert.doesNotMatch(html,/<div id="homeStage"><div class="homePoster"/);
+assert.match(html,/id="recordBtn"[^>]*>BEST SCORE <strong id="homeBestScore"/);
+assert.match(ui,/\$\('recordBtn'\)\.onclick=homeRecords/);
+assert.match(ui,/function homeRecords\(\)/);
+assert.doesNotMatch(html,/id="homeTeam"|id="assistedHome"|id="bestCombo"/);
+console.log('PASS full-bleed home artwork and minimal controls, detailed records remain available');
