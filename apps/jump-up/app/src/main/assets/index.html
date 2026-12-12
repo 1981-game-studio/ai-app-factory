@@ -164,41 +164,45 @@
 .fxThumb[aria-pressed=true]{border-color:#ffda7f;color:#ffda7f}.fxThumb span{display:block;font-size:10px;padding:3px}
 .fxStatus:empty{display:none}
 .dailyDesc{font-size:12px;color:#dce8fa;margin:5px 0}.dailyPaid{font-size:11px;color:#ffe2a0}#dailyResult:empty{display:none}
-/* v0.19.0: static overhead ensemble key art; controls remain live HTML. */
-#homeBackdrop{background:#142348;image-rendering:auto}
-#homeBackdrop::after{background:radial-gradient(ellipse at 50% 20%,#3478c5 0%,#18284d 65%,#11172e 100%)}
-#home{padding:8px 10px 12px;gap:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;align-items:stretch}
-#home .top{max-width:720px}
-.homeUtilities{display:flex;gap:7px}
-#home .tiny{width:42px;min-height:40px;color:#fff1d9}
-#homeStage{height:100%;min-height:0;max-width:720px;overflow:hidden;isolation:isolate}
-.homePoster{position:absolute;inset:0;background-image:url('home-ensemble-v190.png'),url('home-rooftop-retro-v082.png');background-size:contain,contain;background-position:center;background-repeat:no-repeat}
-#home .homeBrand{position:absolute;top:2%;left:0;right:0;z-index:1;display:flex;align-items:center}
-#home .logo{font-size:clamp(25px,min(10vw,7vh),76px);line-height:.96;letter-spacing:-.045em;margin:0;color:#ffd34b;-webkit-text-stroke:1px #482a25;paint-order:stroke fill;text-shadow:2px 3px #a9472d,3px 5px #21162d,-2px -2px #21162d,2px -2px #21162d,-2px 2px #21162d;filter:drop-shadow(0 2px #fff1c3)}
+/* v0.19.1: full-bleed ensemble, minimal live controls. */
+#homeBackdrop{background:#182746;image-rendering:auto;overflow:hidden}
+.homePoster{position:absolute;inset:0;background-image:url('home-ensemble-v190.png'),url('home-rooftop-retro-v082.png');background-size:cover,cover;background-position:center 60%,center;background-repeat:no-repeat;pointer-events:none}
+#homeBackdrop::after{background:linear-gradient(180deg,#0d183a44 0%,transparent 20%,transparent 67%,#10172e50 81%,#10172eee 100%)}
+#home{padding:8px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:5px;overflow:hidden}
+#home.hidden{display:none!important}
+#home .top{width:100%;max-width:none;position:relative;z-index:2;flex:none}
+.homeUtilities{display:flex;gap:6px}
+#home .tiny{width:39px;min-height:39px;color:#fff1d9}
+#home .chip{font-size:13px;background:#24243cce;padding:7px 10px}
+#homeStage{width:100%;min-height:0;flex:1 1 0;position:relative;pointer-events:none!important}
+#home .homeBrand{position:absolute;top:2px;left:0;right:0;display:flex;align-items:center;pointer-events:none}
+#home .logo{font-size:clamp(34px,min(12vw,9vh),76px);line-height:.98;letter-spacing:-.045em;margin:0;color:#ffd34b;-webkit-text-stroke:1px #482a25;paint-order:stroke fill;text-shadow:2px 3px #a9472d,3px 5px #21162d,-2px -2px #21162d,2px -2px #21162d,-2px 2px #21162d;filter:drop-shadow(0 2px #fff1c3)}
 #home .logo span{color:#e9f3ff;margin-left:.08em}
-#home .homeBottom{width:100%;max-width:440px;gap:6px;align-self:end}
-#home .homeRecord{padding:5px 7px;background:#151c37f0;border-color:#d9b67d}
-#home .homeRecord strong{font-size:clamp(13px,4vw,23px)}
-#home #homeTeam,#home #assistedHome{font-size:10px}
-#home #play{font-size:clamp(17px,5vw,26px);font-style:italic;color:#8b2725;min-height:48px;border-radius:5px}
-#home .row{gap:6px}
-#home .row .btn{font-size:clamp(10px,3.1vw,14px);min-height:44px;border-color:#f8da9b;box-shadow:inset 0 3px #ffffff30,0 3px #10182d;color:#fff}
+#home .homeBottom{width:100%;max-width:540px;gap:7px;margin:0;flex:none;position:relative;z-index:2}
+#home #recordBtn{min-height:27px;width:auto;max-width:100%;border:1px solid #f4d59d99;border-radius:20px;padding:3px 12px;color:#fff0c8;background:#181e36d9;font:800 11px system-ui;box-shadow:0 2px 6px #11172e66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#home #recordBtn strong{color:#ffe18a;margin-left:5px;font-size:13px;font-variant-numeric:tabular-nums}
+#home #play{font-size:clamp(19px,5.5vw,29px);font-style:italic;color:#8b2725;min-height:49px;max-width:none;border-radius:7px}
+#home .row{gap:6px;max-width:none}
+#home .row .btn{font-size:clamp(11px,3.3vw,15px);min-height:43px;border-color:#f8da9b;box-shadow:inset 0 3px #ffffff30,0 3px #10182d;color:#fff;max-width:none}
 #home #skinBtn{background:linear-gradient(#4087df,#23498b)}
 #home #shopBtn{background:linear-gradient(#e99946,#a64d22)}
 #home #collectionBtn{background:linear-gradient(#49aa84,#216958)}
 #home #challengeBtn{background:linear-gradient(#a76cc8,#654189)}
-@media(max-height:620px){#home{padding:5px 8px 8px;gap:4px}#home .homeBottom{gap:4px}#home #play{min-height:42px}#home .row .btn{min-height:36px}#home .tiny{min-height:34px}#home .homeRecord{padding:3px 5px}}
-@media(orientation:landscape) and (min-width:620px){#home{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:center;column-gap:12px}#home .top{grid-column:1/-1;max-width:none}#home .homeBottom{align-self:center}#home .logo{font-size:clamp(25px,7vh,60px)}}
-
-
-#home.hidden{display:none!important}
-#home .homeBrand{pointer-events:none}
-</style></head><body><main id="app"><div id="homeBackdrop" aria-hidden="true"></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
+.homeRecordDetail{display:grid;gap:8px;text-align:left;margin:12px 0}.homeRecordDetail>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:#192a48;border-radius:6px}.homeRecordDetail span{font-size:12px;color:#dce8fa}.homeRecordDetail strong{font-size:14px;color:#ffe29a;text-align:right;overflow-wrap:anywhere}
+@media(max-height:620px){#home{padding:5px 8px 8px;gap:3px}#home .homeBottom{gap:5px}#home #play{min-height:42px}#home .row .btn{min-height:37px}#home .tiny{min-height:34px;width:36px}#home #recordBtn{min-height:23px;padding:2px 10px}#home .logo{font-size:clamp(29px,min(11vw,9vh),62px)}}
+@media(max-aspect-ratio:2/3){.homePoster{background-position:center 40%,center}}
+@media(orientation:landscape) and (min-width:620px){
+ #homeBackdrop{background:#192c4e}.homePoster{right:39%;background-position:center 62%,center}
+ #homeBackdrop::after{background:linear-gradient(90deg,transparent 45%,#192c4e44 52%,#192c4e 63%,#151e35 100%)}
+ #home{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:12px;align-items:center;justify-items:center}
+ #home .top{grid-column:1/-1}#homeStage{height:100%;width:100%}#home .homeBrand{top:2%}#home .logo{font-size:clamp(29px,9vh,68px)}
+ #home .homeBottom{align-self:end;margin:0 0 4px;width:100%}
+}
+</style></head><body><main id="app"><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
 <section class="screen" id="home">
  <div class="top"><button id="coins" class="chip coinShop" aria-label="코인 상점" disabled>코인 0</button><div class="homeUtilities"><button id="helpBtn" class="btn secondary tiny" aria-label="게임 방법">?</button><button id="settingsBtn" class="btn secondary tiny" aria-label="설정">⚙</button></div></div>
- <div id="homeStage"><div class="homePoster" aria-hidden="true"></div><div class="homeBrand"><h1 class="logo">JUMP<span>UP!</span></h1></div></div>
- <div class="bottom homeBottom"><div class="homeRecord"><div><div class="label">실제 최고 높이</div><strong id="best">0 m</strong></div><div><div class="label">최고 콤보</div><strong id="bestCombo">0</strong></div><div><div class="label">최고 점수</div><strong id="homeBestScore">0</strong></div></div>
- <div class="homeTeam" id="homeTeam"></div><div id="assistedHome" class="assistedHome"></div>
+ <div id="homeStage"><div class="homeBrand"><h1 class="logo">JUMP<span>UP!</span></h1></div></div>
+ <div class="bottom homeBottom"><button id="recordBtn" aria-label="최고 기록 자세히 보기">BEST SCORE <strong id="homeBestScore">0</strong> ›</button>
  <button class="btn" id="play">GAME START!</button><div class="row"><button class="btn secondary" id="skinBtn">캐릭터</button><button class="btn secondary" id="shopBtn">상점</button><button class="btn secondary" id="collectionBtn">도감</button><button class="btn secondary" id="challengeBtn">도전</button></div></div>
 </section>
 <section class="screen hud hidden" id="hud"><div class="hudHeader" id="hudHeader"><div id="assistedHUD" class="assistedHUD hidden">이어하기 · 별도 기록</div><div class="top"><button class="btn secondary tiny" id="pauseBtn" aria-label="일시정지">Ⅱ</button><div class="worldBadge" id="world"></div><div class="chip" id="lives">♥♥♥</div></div><div class="hudScoreRow compactStats"><div class="scoreSide"><small>SCORE</small><strong id="runScore">0</strong><span id="scoreMultiplier">×1</span></div><div class="scoreSide"><small>현재 고도</small><strong id="altitude">0.0 m</strong></div><div class="scoreSide"><small>최고 고도</small><strong id="height">0.0 m</strong></div></div><div class="journey"><div class="routeText"><span id="routeGoal">다음 · 도시 상공</span><span id="routePercent">0%</span></div><div id="routeProgress" role="progressbar" aria-label="블랙홀까지 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="routeFill"></div></div></div><div class="superBand" id="normalSuperBand" data-super-state="idle"><span id="superLabel">SUPER</span><div id="superMeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="superCount">0/7</span></div><div id="bossBand" class="superBand bossBand hidden"><span id="bossTitle">⚠ 돌파 미션</span><div id="bossMeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="bossCount">0/5</span></div><div class="timingGauge" id="timingGauge" data-phase="flight" aria-label="착지 타이밍 게이지"><div class="timingHead"><span class="timingLabel" id="difficultyLabel">도시 · 기본 리듬</span><div class="prompt" id="prompt" aria-live="off">점프 중…</div></div><div class="timingTrack" id="timingTrack" aria-hidden="true"><div class="timingCursor"></div></div><div class="timingLegend" aria-hidden="true"><span>MISS</span><span>GOOD</span><span>PERFECT</span><span>GOOD</span><span>MISS</span></div></div><div class="judgmentAnchor"><div class="flash" id="flash" data-quality="" aria-live="polite"><div class="judgmentBurst" aria-hidden="true"><i style="--dx:110px;--dy:0px"></i><i style="--dx:95px;--dy:19px"></i><i style="--dx:55px;--dy:33px"></i><i style="--dx:0px;--dy:38px"></i><i style="--dx:-55px;--dy:33px"></i><i style="--dx:-95px;--dy:19px"></i><i style="--dx:-110px;--dy:0px"></i><i style="--dx:-95px;--dy:-19px"></i><i style="--dx:-55px;--dy:-33px"></i><i style="--dx:0px;--dy:-38px"></i><i style="--dx:55px;--dy:-33px"></i><i style="--dx:95px;--dy:-19px"></i></div><span class="judgmentText" id="judgmentText"></span><span class="judgmentCombo" id="judgmentCombo"></span><span class="judgmentPoints" id="judgmentPoints"></span></div></div></div><div id="startCue" data-phase="" aria-live="polite"></div><div id="endingCue" class="endingCue hidden" aria-live="polite">BLACK HOLE · 흡수 중…</div><div class="bottom"><button class="btn" id="jump">TAP · 점프!</button></div></section>
