@@ -12,7 +12,17 @@ function formatClearTime(s){const n=Math.max(0,Math.floor(s));return Math.floor(
 const formatScore=n=>safeScore(n).toLocaleString('ko-KR');
 function persist(){try{localStorage.setItem('jump-up-v1',JSON.stringify(data))}catch{}}
 const bridge=()=>window.JumpUpRewardAds;
-function show(s){for(const n of ['home','hud','result','modal','select'])$(n).classList.toggle('hidden',n!==s);c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(s==='select'?'modal':s)}catch{}if(state==='modal'||state==='result')audio.stopAll();syncAudio()}
+function renderStudentResultPose(){
+ const canvas=$('studentResultPose'),side=teamFor(data.team).indexOf(STUDENT_CHARACTER);
+ const visible=art.ready&&side>=0&&g.done&&!g.cleared&&g.last==='miss';
+ canvas.classList.toggle('hidden',!visible);
+ $('resultHeading').classList.toggle('student-result',visible);
+ if(!visible)return;
+ const q=canvas.getContext('2d'),frame=clipFrame('fail',1,false,STUDENT_CHARACTER);
+ q.clearRect(0,0,canvas.width,canvas.height);
+ sprite(q,canvas.width/2,canvas.height-4,1.04,undefined,'stand',side===1,STUDENT_CHARACTER,frame,false);
+}
+function show(s){for(const n of ['home','hud','result','modal','select'])$(n).classList.toggle('hidden',n!==s);if(s==='result')renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(s==='select'?'modal':s)}catch{}if(state==='modal'||state==='result')audio.stopAll();syncAudio()}
 function clearReward(){if(continueAdId){try{bridge()?.cancel(continueAdId)}catch{}continueAdId=0}continueOffer=false;if(rewardRun?.pending)try{bridge()?.cancel(rewardRun.pending)}catch{}rewardRun=null}
 function home(){selectDraft=null;clearReward();state='home';gate={ready:0,go:0};lastHomePaint=-10000;show('home');$('coins').textContent='코인 '+data.coins;$('best').textContent=formatHeight(data.actualBest);$('bestCombo').textContent=String(data.bestCombo);$('homeBestScore').textContent=formatScore(data.bestScore);$('assistedHome').textContent='이어하기 최고 '+formatScore(data.assistedBestScore)+'점';$('homeTeam').textContent=teamFor(data.team).map(i=>CHAR_NAMES[i]).join(' + ');updateCollectionNav();drawHome(true)}
 function syncAudio(){const active=audioForeground&&!document.hidden;audio.setActive(active);audio.setMode(audioScene(state,gate.ready>0,g.height,active,data.music));}
@@ -159,10 +169,12 @@ if(activeBreakthrough(g)){ctx.save();const storm=ctx.createLinearGradient(0,0,W,
 const quiet=reducedMotion();drawRecordFlag(ctx,recordRun,frame,W,H,layout?.hudSafe??0,formatHeight(recordRun.target));
 if(!demo&&!quiet)comboWind(ctx,W,H,clock,frame,g.combo,g.superJump,layout?.hudSafe??0);
 if(base<H+40)paintBoard(ctx,cx,base,half,motion);
-for(let i=0;i<2;i++){const sign=i===0?-1:1,dx=sign*Math.min(half-12,W/2-52*sc-3),x=cx+dx+motion.shake,y=base-7+deckY(motion,dx,half),f=i===turn,foot=y-(f?frame.lift:0);
+for(let i=0;i<2;i++){const sign=i===0?-1:1,dx=sign*Math.min(half-12,W/2-52*sc-3),x=cx+dx+motion.shake,y=base-7+deckY(motion,dx,half),f=i===turn,variant=teamFor(data.team)[i];
+const studentGameOver=variant===STUDENT_CHARACTER&&g.done&&!g.cleared&&g.last==='miss'&&y>=0&&y<=H+8;
+const foot=y-(f&&!studentGameOver?frame.lift:0);
 if(foot>H+8||foot<-10)continue;
-const variant=teamFor(data.team)[i],anim={flying:f,demo,u:frame.u,age,clock,last:g.last,combo:g.combo,variant,duration:flightFor(g),ready:gate.ready,quiet},id=gate.ready>0&&g.elapsed===0&&variant<4?clipFrame('prep',0,false,variant):animationFrame(anim),body=variant>=4?neighborhoodMotion(anim):null;const cheer=!f&&!demo&&g.last==='perfect'&&g.combo>0&&g.combo%5===0&&age>=480&&age<940?Math.sin(clamp((age-480)/460,0,1)*Math.PI)*8:0;if(!demo&&f&&g.superJump&&!activeBreakthrough(g)){if(!quiet)superAura(ctx,x,foot-cheer,sc,frame.u,clock,layout?.hudSafe??0);drawFlightTrail(ctx,g,frame,x,foot-cheer,sc,variant,i===1,colors[variant],clock,layout?.hudSafe??0,quiet)}if(f&&!demo&&gate.ready===0)cosmeticDraw(ctx,data.cosmeticEquip,x,foot-cheer,sc,clock,frame.u,age,g.superJump&&!activeBreakthrough(g),layout?.hudSafe??0,quiet);sprite(ctx,x,foot-cheer,sc,colors[variant],'stand',i===1,variant,id,true,body);
-if(f||g.last==='miss')drawComicReaction(ctx,x,foot-cheer,sc,g,age,frame,variant,layout?.hudSafe??0,quiet);
+const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,quiet):'',anim={flying:f,demo,u:frame.u,age,clock,last:g.last,combo:g.combo,variant,duration:flightFor(g),ready:gate.ready,quiet,studentCue,studentGameOver},id=gate.ready>0&&g.elapsed===0&&variant<4?clipFrame('prep',0,false,variant):animationFrame(anim),body=variant>=4&&!studentGameOver?neighborhoodMotion(anim):null;const cheer=!f&&!demo&&g.last==='perfect'&&g.combo>0&&g.combo%5===0&&age>=480&&age<940?Math.sin(clamp((age-480)/460,0,1)*Math.PI)*8:0;if(!demo&&f&&g.superJump&&!activeBreakthrough(g)){if(!quiet)superAura(ctx,x,foot-cheer,sc,frame.u,clock,layout?.hudSafe??0);drawFlightTrail(ctx,g,frame,x,foot-cheer,sc,variant,i===1,colors[variant],clock,layout?.hudSafe??0,quiet)}if(f&&!demo&&gate.ready===0)cosmeticDraw(ctx,data.cosmeticEquip,x,foot-cheer,sc,clock,frame.u,age,g.superJump&&!activeBreakthrough(g),layout?.hudSafe??0,quiet);sprite(ctx,x,foot-cheer,sc,colors[variant],'stand',i===1,variant,id,true,body);
+if(f||g.last==='miss'||studentCue==='super')drawComicReaction(ctx,x,foot-cheer,sc,g,age,frame,variant,layout?.hudSafe??0,quiet,studentCue,f,i===1);
 if(!demo&&f&&Math.abs(timing(g))<=windowFor(g).good&&base<H){pixel(ctx,x-19,y+2,38,2,'#fff07a');pixel(ctx,x-21,y,2,5,'#fff07a');pixel(ctx,x+19,y,2,5,'#fff07a')}}
 if(!demo&&base<H+30)impactFX(ctx,cx+(g.turn===0?1:-1)*Math.min(half-12,W/2-52*sc-3)+motion.shake,base-7+deckY(motion,(g.turn===0?1:-1)*Math.min(half-12,W/2-52*sc-3),half),age,g.last,g.impacts,g.combo,g.superJump,quiet)}
 function stepPlay(dt){if(state==='play'){gate=stepGate(gate,dt);if(gate.started)startTone();if(gate.playDt>0){clock+=gate.playDt*1000;const before=g.impacts,wasEnding=g.ending;advance(g,gate.playDt);if(!wasEnding&&g.ending){audio.cue('milestone');if(data.haptic&&navigator.vibrate&&!reducedMotion())navigator.vibrate([30,60,40])}if(g.impacts!==before){impactAt=clock;feedback(g.last)}}refresh(gate.playDt);renderStartCue();if(g.done)finish()}}

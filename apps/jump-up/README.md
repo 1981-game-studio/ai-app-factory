@@ -113,3 +113,7 @@ Removes the standalone gate-practice mode from player-facing screens (engine hel
 ### Compact HUD and results
 
 The same v0.17.1 update combines score, multiplier, live altitude and peak into one compact row; the historical score remains on home/results, not the live HUD. Timing, progress, super and gate meters remain intact. Result score, peak, accuracy, retry guidance and rewards stay visible; detailed timing, gate, combo and space bonus statistics are expandable and reset closed on every result/continue offer. No physics, score, save, ads or purchase changes. Physical layout QA pending.
+
+## v0.18.0
+
+The student (character ID 5) uses a new transparent 48-frame atlas. Its cells are ordered as 6 idle, 4 ready, 6 rising, 8 airborne, 6 falling, 8 landing, 6 success, and 4 miss frames. The student's notebook, pencil and test paper appear in altitude-dependent visual reactions, with a separate finishing pose. Reduced motion disables the optional airborne gags. Team IDs and gameplay rules use the existing model.

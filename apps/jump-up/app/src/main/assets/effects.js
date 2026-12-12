@@ -119,11 +119,34 @@ function drawRecordFlag(q,record,frame,w,h,top,caption){
 function drawFlightTrail(q,g,frame,x,foot,scale,variant,flip,color,clock,hudSafe,reduced){
  const ghosts=flightGhosts(g,frame,q.canvas.height,scale,reduced);if(!ghosts.length)return;
  q.save();q.beginPath();q.rect(0,hudSafe,q.canvas.width,Math.max(0,q.canvas.height-hudSafe));q.clip();
- for(const p of ghosts){q.globalAlpha=p.alpha;const id=animationFrame({flying:true,demo:false,u:p.u,age:0,clock,last:g.last,combo:g.combo,variant});sprite(q,x,foot+p.dy,scale,color,'stand',flip,variant,id,false)}
+ const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,reduced):'';
+ for(const p of ghosts){q.globalAlpha=p.alpha;const id=animationFrame({flying:true,demo:false,u:p.u,age:0,clock,last:g.last,combo:g.combo,variant,studentCue});sprite(q,x,foot+p.dy,scale,color,'stand',flip,variant,id,false)}
  q.restore();
 }
-function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced){
+function drawStudentStudyEffect(q,x,foot,scale,age,frame,hudSafe,cue,flying,flip){
+ const sweat=cue==='stratosphere'&&flying&&frame.u>.68&&frame.u<.88;
+ const spark=cue==='super'&&(flying?frame.u>.31&&frame.u<.68:age>=360&&age<760);
+ if(!sweat&&!spark)return;
+ const direction=flip?-1:1,k=Math.max(1,Math.round(scale*2));
+ const px=Math.round(x+direction*25*scale),py=Math.round(foot-(spark?94:86)*scale);
+ if(px-3*k<0||px+4*k>q.canvas.width||py-3*k<hudSafe)return;
+ q.save();
+ if(sweat){
+  q.globalAlpha=.76;
+  pixel(q,px,py,k,2*k,'#e0f9ff');
+  pixel(q,px-k,py+2*k,3*k,3*k,'#88d9ff');
+  pixel(q,px,py+2*k,k,k,'#fff');
+ }else{
+  q.globalAlpha=.86;
+  pixel(q,px-k,py,3*k,k,'#ffde8e');
+  pixel(q,px,py-k,k,3*k,'#ffde8e');
+  pixel(q,px,py,k,k,'#fff6d6');
+ }
+ q.restore();
+}
+function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced,studentCue='',flying=false,flip=false){
  if(reduced||scale<=0)return;
+ if(variant===STUDENT_CHARACTER){drawStudentStudyEffect(q,x,foot,scale,age,frame,hudSafe,studentCue,flying,flip);return}
  const miss=g.last==='miss'&&age>=0&&age<360,fall=frame.u>.73&&frame.u<.97&&g.height>=250;
  if(!miss&&!fall)return;
  const y=foot-95*scale;if(y<hudSafe+8)return;
@@ -139,7 +162,7 @@ function drawHole(q,x,y,r,t=0){q.save();q.translate(x,y);q.rotate(-.28);for(let 
 function drawDeepSpace(q,w,h,f,top){if(f.meters<100000)return;q.save();q.beginPath();q.rect(0,top,w,Math.max(0,h-top));q.clip();const depth=Math.log10(Math.max(1,f.meters/100000));for(let i=0;i<72;i++){const band=Math.floor(depth)+((i*31%73)/73),alt=100000*Math.pow(10,band),y=layerY(alt,f,h,.85),x=(i*127+Math.floor(band)*67)%Math.max(1,w);if(y>=top&&y<h)pixel(q,x,y,i%13===0?2:1,i%13===0?2:1,i%4===0?'#ffd699':'#cbd6f9')}
 for(let i=0;i<SPACE_LANDMARKS.length;i++){const o=SPACE_LANDMARKS[i],y=layerY(o.alt,f,h,.90),x=w*(i%2?.78:.22),r=Math.min(w*.14,64);if(y+r<top||y-r>h)continue;if(o.kind==='hole'){drawHole(q,x,y,r);continue}if(o.kind==='moon'||o.kind==='planet'){q.fillStyle=o.kind==='moon'?'#b9bccd':'#c7966c';q.beginPath();q.arc(x,y,r*.8,0,Math.PI*2);q.fill();if(o.kind==='moon'){for(let j=0;j<6;j++){q.fillStyle='#84899e';q.beginPath();q.arc(x+Math.sin(j*2.4)*r*.48,y+Math.cos(j*2.4)*r*.45,r*(.08+j%3*.035),0,Math.PI*2);q.fill()}}else{q.strokeStyle='#f4d29f';q.lineWidth=r*.14;q.beginPath();q.ellipse(x,y,r*1.24,r*.28,-.3,0,Math.PI*2);q.stroke()}}else if(o.kind==='station'||o.kind==='satellite'){const s=r/12;pixel(q,x-3*s,y-2*s,6*s,4*s,'#d9deeb');pixel(q,x-10*s,y-s,7*s,2*s,'#698ecb');pixel(q,x+3*s,y-s,7*s,2*s,'#698ecb');for(let j=-9;j<10;j+=2)pixel(q,x+j*s,y-s,s,2*s,'#a6d9f9');pixel(q,x-s,y-5*s,2*s,10*s,'#a7afc0')}else if(o.kind==='comet'){for(let j=0;j<14;j++)pixel(q,x-j*r*.12,y+j*r*.06,r*.15,r*.10,'#8cb0d8');pixel(q,x,y,r*.22,r*.22,'#fff2d7')}else{q.globalAlpha=.40;for(let j=0;j<32;j++){const v=j*2.4;pixel(q,x+Math.cos(v)*r*(j%7)/7,y+Math.sin(v)*r*.55,5,4,j%2?'#b18acc':'#7789cc')}q.globalAlpha=1}}
 q.restore()}
-function drawBlackHoleEnding(q,w,h,g,team,colors,quiet=false){const p=clamp(g.endingTime/BLACK_HOLE_SECONDS,0,1),cx=w*.5,cy=h*.43,r=Math.min(w,h)*(.16+.12*p);q.fillStyle='#090511';q.fillRect(0,0,w,h);q.save();for(let i=0;i<60;i++){const a=i*2.39996+(quiet?0:p*3),d=(.15+(i*17%59)/59)*Math.hypot(w,h)*.55*(1-p*.72),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;q.globalAlpha=.7*(1-p*.45);pixel(q,x,y,i%7===0?3:1,i%7===0?3:1,i%3?'#c5c6ee':'#ffc17a')}q.restore();drawHole(q,cx,cy,r);for(let i=0;i<2;i++){const angle=(i?1:-1)*(quiet?0:p*6)+i*Math.PI,d=(1-p)*Math.min(w*.32,h*.28),scale=Math.min(1.2,w/260,h/320)*(1-p);if(scale<=0)continue;q.save();q.translate(cx+Math.cos(angle)*d,cy+Math.sin(angle)*d);if(!quiet)q.rotate(angle*p);q.globalAlpha=1-p*.65;sprite(q,0,20*scale,scale,colors[team[i]],'fall',i===1,team[i],26,false);q.restore()}if(p>.72){q.fillStyle='rgba(0,0,0,'+clamp((p-.72)/.28,0,1)+')';q.fillRect(0,0,w,h)}}
+function drawBlackHoleEnding(q,w,h,g,team,colors,quiet=false){const p=clamp(g.endingTime/BLACK_HOLE_SECONDS,0,1),cx=w*.5,cy=h*.43,r=Math.min(w,h)*(.16+.12*p);q.fillStyle='#090511';q.fillRect(0,0,w,h);q.save();for(let i=0;i<60;i++){const a=i*2.39996+(quiet?0:p*3),d=(.15+(i*17%59)/59)*Math.hypot(w,h)*.55*(1-p*.72),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;q.globalAlpha=.7*(1-p*.45);pixel(q,x,y,i%7===0?3:1,i%7===0?3:1,i%3?'#c5c6ee':'#ffc17a')}q.restore();drawHole(q,cx,cy,r);for(let i=0;i<2;i++){const angle=(i?1:-1)*(quiet?0:p*6)+i*Math.PI,d=(1-p)*Math.min(w*.32,h*.28),scale=Math.min(1.2,w/260,h/320)*(1-p);if(scale<=0)continue;q.save();q.translate(cx+Math.cos(angle)*d,cy+Math.sin(angle)*d);if(!quiet)q.rotate(angle*p);q.globalAlpha=1-p*.65;sprite(q,0,20*scale,scale,colors[team[i]],'fall',i===1,team[i],team[i]===STUDENT_CHARACTER?studentAbsorptionFrame(p,quiet):26,false);q.restore()}if(p>.72){q.fillStyle='rgba(0,0,0,'+clamp((p-.72)/.28,0,1)+')';q.fillRect(0,0,w,h)}}
 
 // Cosmetic effects are rendering-only; never change timing, height, score or RNG.
 const COSMETICS=Object.freeze([

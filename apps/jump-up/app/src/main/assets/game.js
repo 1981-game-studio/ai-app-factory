@@ -153,7 +153,7 @@ const LEGACY_TEAMS=[[0,1],[2,1],[0,2],[1,0],[1,2],[2,0],[0,3],[3,0],[1,3],[3,1],
 const CHAR_NAMES=Object.freeze(['빨간 오타쿠','파란 오타쿠','용팔이 아저씨','아이돌 덕후','김부장','수능 여고생','요구르트 아줌마','치킨집 사장님','택배 기사','헬스장 형','PC방 알바','예비군 아저씨']);
 const TEAMS=Object.freeze([...LEGACY_TEAMS,...CHAR_NAMES.flatMap((_,n)=>n<4?[]:Array.from({length:n},(_,i)=>[[i,n],[n,i]]).flat())].map(Object.freeze));
 function teamFor(n){return TEAMS[Number.isInteger(n)&&n>=0&&n<TEAMS.length?n:0]}
-const MAIN_CHARACTER=2,DEFAULT_TEAM=1;
+const MAIN_CHARACTER=2,STUDENT_CHARACTER=5,DEFAULT_TEAM=1;
 const READY_SECONDS=.8,GO_SECONDS=.4;
 function startGate(){return {ready:READY_SECONDS,go:0}}
 function stepGate(gate,dt){
@@ -183,6 +183,33 @@ const BOSS_QA_CLIPS=Object.freeze({idle:[0,4],prep:[4,5],rise:[9,7],air:[16,5],f
 // Chicken-specific poses: airborne drumstick catch and separate missed catch.
 const CHICKEN_QA_CLIPS=Object.freeze({idle:[0,6],prep:[6,3],rise:[9,7],air:[16,12],fall:[28,5],land:[33,6],success:[39,5],fail:[44,4]});
 const COURIER_QA_CLIPS=Object.freeze({idle:[0,6],prep:[6,5],rise:[11,6],air:[17,8],fall:[25,7],land:[32,6],success:[38,6],fail:[44,4]});
+// The student poses preserve the roster's standard 48-cell clip boundaries.
+const STUDENT_AIR_POSES=Object.freeze({
+ normal:Object.freeze([14,15,24,25]),
+ cloud:Object.freeze([16,17,18,17,16]),
+ stratosphere:Object.freeze([18,19,18,19,20]),
+ study:Object.freeze([16,17,18,19,18,20]),
+ paper:Object.freeze([20,21,22,23])
+});
+function studentFlightCue(g,quiet=false){
+ if(quiet)return '';
+ const {height,impacts,rhythmSeed,superJump}=g;
+ if(superJump&&!activeBreakthrough(g))return 'super';
+ if(height<250)return '';
+ if(height<12000)return 'cloud';
+ if(height<100000)return 'stratosphere';
+ // One paper gag per block of five launches. Slots 1–2 leave at least three
+ // intervening launches even across blocks, so neither side sees it twice in a row.
+ const block=Math.floor(impacts/5);
+ const slot=1+((Math.imul(block+1,0x9e3779b9)^(rhythmSeed>>>0))>>>31);
+ return impacts%5===slot?'paper':'study';
+}
+function studentAbsorptionFrame(progress,quiet){
+ // Study becomes a paper grab, followed by bracing for the pull.
+ const poses=STUDENT_AIR_POSES.paper;
+ if(quiet)return CLIPS.fall[0];
+ return progress<.45?poses[Math.min(poses.length-1,Math.floor(progress/.45*poses.length))]:clipFrame('fall',(progress-.45)/.55,false,STUDENT_CHARACTER);
+}
 function clipFrame(name,progress,loop=false,variant=0){const clips=variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
 // v0.9.9: replay midair poses on long flights; keep the takeoff/fall endpoints.
 function neighborhoodAir(p,duration,variant){
@@ -190,11 +217,22 @@ function neighborhoodAir(p,duration,variant){
  const t=clamp(p,0,1)*legs,i=Math.min(legs-1,Math.floor(t)),local=t-i;
  return i%2?1-local:local;
 }
-function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1.32,ready=0}){
- const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant),local=variant>=4;
+function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1.32,ready=0,quiet=false,studentCue='',studentGameOver=false}){
+ const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant),local=variant>=4,student=variant===STUDENT_CHARACTER;
+ if(student&&studentGameOver)return frame('fail',1);
  if(ready>0&&local)return frame('prep',1-clamp(ready/READY_SECONDS,0,1));
  if(demo&&!flying)return frame('idle',clock/(local||variant===3?idleDuration(variant):600),true);
- if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68){const p=(u-.31)/.37;return frame('air',local?neighborhoodAir(p,duration,variant):p)}return frame('fall',(u-.68)/.32)}
+ if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68){
+  const p=(u-.31)/.37;
+  if(student&&!quiet&&studentCue==='super')return frame('success',p);
+  if(student){
+   const poses=(!quiet&&STUDENT_AIR_POSES[studentCue])||STUDENT_AIR_POSES.normal;
+   return poses[Math.min(poses.length-1,Math.floor(p*poses.length))];
+  }
+  return frame('air',local?neighborhoodAir(p,duration,variant):p);
+ }return frame('fall',(u-.68)/.32)}
+ if(student&&last==='miss'&&age>=0&&age<760)return frame('fail',quiet?1:age/760);
+ if(student&&!quiet&&studentCue==='super'&&age>=300&&age<940)return frame('success',(age-300)/640);
  if(age>=0&&last==='miss'&&age<430)return frame('fail',age/430);
  if(age>=0&&age<480)return frame('land',age/480);
  if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940)return frame('success',(age-480)/460);
@@ -315,7 +353,7 @@ function claimChallenge(data,id){
 }
 function claimableCount(data){return CHALLENGES.filter(c=>!(data.claimedChallenges&c.bit)&&challengeProgress(data,c)>=c.target).length}
 function collectionEntry(mask,o){return {known:Boolean(mask&o.bit),name:mask&o.bit?o.name:'미발견',tier:o.tier,min:o.min,max:o.max,cell:o.cell}}
-function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-rooftop-retro-v082.png'),load('home-yongpal-v082.png'),load('sky-objects-v083.png'),load('anim-fangirl-v097.png'),load('anim-boss-v098.png'),load('anim-student-v098.png'),load('anim-yogurt-v120.png'),load('anim-chicken-v120.png'),load('anim-courier-v120.png'),load('anim-gym-v120.png'),load('anim-pc-v120.png'),load('anim-reserve-v120.png')]).then(([red,blue,guest,roof,sky,clouds,room,hero,objects,fangirl,boss,student,...neighborhood])=>{for(const a of [red,blue,guest,fangirl,boss,student,...neighborhood])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest,fangirl,boss,student,...neighborhood];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==360||room.naturalHeight!==640||hero.naturalWidth!==256||hero.naturalHeight!==129)throw Error('home asset size');if(objects.naturalWidth!==576||objects.naturalHeight!==576)throw Error('sky object atlas size');art.objects=objects;art.homeRoof=room;art.homeHero=hero;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
+function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-v050.png'),load('anim-blue-v050.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('home-rooftop-retro-v082.png'),load('home-yongpal-v082.png'),load('sky-objects-v083.png'),load('anim-fangirl-v097.png'),load('anim-boss-v098.png'),load('anim-student-v180.png'),load('anim-yogurt-v120.png'),load('anim-chicken-v120.png'),load('anim-courier-v120.png'),load('anim-gym-v120.png'),load('anim-pc-v120.png'),load('anim-reserve-v120.png')]).then(([red,blue,guest,roof,sky,clouds,room,hero,objects,fangirl,boss,student,...neighborhood])=>{for(const a of [red,blue,guest,fangirl,boss,student,...neighborhood])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest,fangirl,boss,student,...neighborhood];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(room.naturalWidth!==360||room.naturalHeight!==640||hero.naturalWidth!==256||hero.naturalHeight!==129)throw Error('home asset size');if(objects.naturalWidth!==576||objects.naturalHeight!==576)throw Error('sky object atlas size');art.objects=objects;art.homeRoof=room;art.homeHero=hero;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
 function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true,body=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);if(body)q.scale(body.sx,body.sy);q.imageSmoothingEnabled=smooth;const skin=side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}
