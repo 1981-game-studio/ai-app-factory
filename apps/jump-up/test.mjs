@@ -650,7 +650,7 @@ layer.setMode(null);layer.cue('super');assert.equal(layer.voices.size,12);assert
 for(let i=0;i<100;i++)layer.cue('perfect');assert(layer.voices.size<=48);assert.equal(bufferCount,1);
 layer.setPreferences(true,false);assert.equal(layer.voices.size,0);const mutedNoise=noiseStarts;layer.cue('super');assert.equal(noiseStarts,mutedNoise);
 layer.setPreferences(true,true);layer.setMode('play');layer.pump();layer.setActive(false);assert.equal(layer.voices.size,0);assert(stops>0);assert.equal(layer.mode,null);
-assert.match(ui,/audio\.cue\('gate'\)/);assert.match(ui,/g\.cleared\?'clear'/);console.log('PASS layered arcade audio: 64 steps, noise reuse, 48-voice cap, mute and lifecycle cleanup');
+assert.match(ui,/audio\.cue\('gate'\)/);assert.match(ui,/g\.cleared\?'clear'/);console.log('PASS layered arcade audio: 128 steps, noise reuse, 48-voice cap, mute and lifecycle cleanup');
 
 // Instrument wave cache and cartoon Foley coverage. Fallback remains compatible with older/mocked audio contexts.
 const instrumentsQA=new Function(sound+';return {JumpAudio,INSTRUMENTS,EFFECT_PATTERNS,EFFECT_NOISE}')();
@@ -673,3 +673,8 @@ for(let i=0;i<12;i++){const a='voice'+i,b='fail'+i;assert.notEqual(JSON.stringif
 foley.setPreferences(true,false);assert.equal(foley.voices.size,0);foley.setPreferences(true,true);
 for(let i=0;i<100;i++)foley.tone('music',440,0,.5,'pluck',.12);assert.equal(foley.voices.size,32);foley.cue('super');assert.equal(foley.voices.size,44);foley.cue('voice4');assert(foley.voices.size<=48);foley.setActive(false);assert.equal(foley.voices.size,0);
 assert.match(ui,/audio\.cue\('fail'\+teamFor/);assert.match(ui,/renderSelect\(\);audio\.cue\('voice'\+id\)/);console.log('PASS four themes, boss scene, 24 character cues and foreground voice reserve');
+
+// Ducking must restore the music bus and cancel old automation on stop/mute.
+let canceled=0;const ramps=[];const duckParam=()=>({value:0,cancelScheduledValues(t){canceled++;ramps.push(['cancel',t])},setValueAtTime(v,t){ramps.push(['set',v,t])},linearRampToValueAtTime(v,t){ramps.push(['ramp',v,t])},exponentialRampToValueAtTime(){}});
+const duckCtx={...waveCtx,currentTime:2,createGain(){return {gain:duckParam(),connect(){},disconnect(){}}}};const duckAudio=new scoreQA.JumpAudio(()=>duckCtx);duckAudio.unlock();duckAudio.cue('super');assert(duckAudio.duckUntil>2);assert(ramps.some(x=>x[0]==='ramp'&&x[1]===.065));assert(ramps.some(x=>x[0]==='ramp'&&x[1]===.13));const duckEnd=duckAudio.duckUntil;duckAudio.cue('voice4');assert(duckAudio.duckUntil>=duckEnd);duckAudio.setPreferences(false,true);assert.equal(duckAudio.musicBus.gain.value,0);assert.equal(duckAudio.duckUntil,0);duckAudio.setActive(false);assert(canceled>0);assert.equal(duckAudio.voices.size,0);
+console.log('PASS audio ducking restores volume and honors mute/lifecycle');
