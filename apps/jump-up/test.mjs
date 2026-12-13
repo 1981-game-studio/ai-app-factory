@@ -1075,9 +1075,13 @@ console.log('PASS vacation rocket, end props, both team orders, stale loads and 
 
 // Native test-ad home edge: keep the system bar, cutout-safe controls and original ad room threshold.
 assert.match(adSource,/boolean fullHome = "home"\.equals\(screen\) && !keyboard/);
-assert.match(adSource,/int top = fullHome \? Math\.min\(safeTop, visibleTop\) : safeTop/);
+assert.match(adSource,/int top = fullHome \? Math\.min\(safeTop, captionTop\) : safeTop/);
 assert.match(adSource,/root\.setPadding\(safeLeft,top,safeRight,safeBottom\)/);
 assert.match(adSource,/root\.getHeight\(\)-safeTop-root\.getPaddingBottom\(\)>=dp\(620\)/);
 assert.match(html,/#home\{padding-top:calc\(8px \+ var\(--home-native-top,0px\)\)\}/);
 assert.match(html,/#home\{padding-top:calc\(5px \+ var\(--home-native-top,0px\)\)\}/);
 console.log('PASS home top edge, safe controls, original ad space threshold');
+
+assert.match(adSource,/LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS/);
+assert.match(adSource,/setStatusBarColor\(Color\.TRANSPARENT\)/);
+assert.match(adSource,/WindowInsets\.Type\.captionBar\(\)/);
