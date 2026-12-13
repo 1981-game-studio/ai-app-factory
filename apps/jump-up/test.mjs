@@ -221,7 +221,7 @@ audioTest95.unlock();audioTest95.setMode('home');audioTest95.pump();assert(start
 const initial95=started95;for(let i=0;i<100;i++)audioTest95.pump();assert.equal(started95,initial95);
 fake95.currentTime=50;audioTest95.pump();assert(started95-initial95<=12);
 audioTest95.setPreferences(false,true);assert.equal(audioTest95.mode,null);assert.equal(audioTest95.voices.size,0);
-audioTest95.cue('super');assert.equal(audioTest95.voices.size,6);audioTest95.setPreferences(false,false);assert.equal(audioTest95.voices.size,0);const muted95=started95;audioTest95.cue('go');assert.equal(started95,muted95);
+audioTest95.cue('super');assert.equal(audioTest95.voices.size,9);audioTest95.setPreferences(false,false);assert.equal(audioTest95.voices.size,0);const muted95=started95;audioTest95.cue('go');assert.equal(started95,muted95);
 audioTest95.setPreferences(true,true);audioTest95.setMode('play');audioTest95.pump();audioTest95.setActive(false);assert.equal(audioTest95.voices.size,0);assert.equal(audioTest95.mode,null);const hidden95=started95;audioTest95.cue('record');audioTest95.setMode('home');audioTest95.pump();assert.equal(started95,hidden95);
 audioTest95.setActive(true);audioTest95.setMode('space');audioTest95.pump();assert(started95>hidden95);assert(stopped95>0);
 assert.match(html,/src="sound.js"/);assert.match(ui,/audio\.cue\('discovery'\)/);assert.match(ui,/audio\.cue\('milestone'\)/);assert.match(ui,/audio\.cue\('record'\)/);assert.match(ui,/syncAudio\(\);audio\.pump\(\)/);assert.match(ui,/id="music"/);assert.match(sound,/voices.size>=48/);
@@ -641,12 +641,12 @@ assert.match(ui,/function gameGuide\(/);assert.match(ui,/BREAKTHROUGHS\.map\(\(b
 
 // Layered arcade sound: real scheduler logic with bounded fake Web Audio sources.
 const arcadeAudio=new Function(sound+';return {JumpAudio,MUSIC_PATTERNS,EFFECT_PATTERNS,EFFECT_NOISE}')();
-for(const song of Object.values(arcadeAudio.MUSIC_PATTERNS)){assert.equal(song.lead.length,64);assert.equal(song.bass.length,16);assert.equal(song.minor.length,16)}
+for(const song of Object.values(arcadeAudio.MUSIC_PATTERNS)){assert.equal(song.lead.length,128);assert.equal(song.bass.length,32);assert.equal(song.minor.length,32)}
 for(const name of ['good','perfect','super','miss','gate','clear',...Array.from({length:12},(_,i)=>'voice'+i)])assert(arcadeAudio.EFFECT_PATTERNS[name].length>=1);
 let noiseStarts=0,bufferCount=0,filters=0,stops=0;const mkSource=()=>({connect(){},disconnect(){},start(){noiseStarts++},stop(){stops++}});
 const layeredCtx={...fake95,currentTime:0,sampleRate:8000,createBuffer(ch,n,rate){bufferCount++;return {getChannelData(){return new Float32Array(n)}}},createBufferSource:mkSource,createBiquadFilter(){filters++;return {frequency:{value:0},Q:{value:0},connect(){},disconnect(){}}}};
 const layer=new arcadeAudio.JumpAudio(()=>layeredCtx);layer.unlock();layer.setMode('home');layer.pump();assert(layer.voices.size>=5);
-layer.setMode(null);layer.cue('super');assert.equal(layer.voices.size,8);assert.equal(bufferCount,1);assert.equal(noiseStarts,2);assert.equal(filters,2);
+layer.setMode(null);layer.cue('super');assert.equal(layer.voices.size,12);assert.equal(bufferCount,1);assert.equal(noiseStarts,3);assert.equal(filters,3);
 for(let i=0;i<100;i++)layer.cue('perfect');assert(layer.voices.size<=48);assert.equal(bufferCount,1);
 layer.setPreferences(true,false);assert.equal(layer.voices.size,0);const mutedNoise=noiseStarts;layer.cue('super');assert.equal(noiseStarts,mutedNoise);
 layer.setPreferences(true,true);layer.setMode('play');layer.pump();layer.setActive(false);assert.equal(layer.voices.size,0);assert(stops>0);assert.equal(layer.mode,null);
@@ -663,3 +663,13 @@ for(let i=0;i<12;i++){const name='voice'+i;assert(instrumentsQA.EFFECT_PATTERNS[
 assert.equal(new Set(Array.from({length:12},(_,i)=>JSON.stringify(instrumentsQA.EFFECT_PATTERNS['voice'+i]))).size,12);
 assert.equal(waveCount,7);musical.setActive(false);assert.equal(musical.voices.size,0);
 console.log('PASS instrument profiles, cached periodic waves, 12 unique cartoon Foley cues and voice cleanup');
+
+// Long-form music, separate reactions, and foreground voice reserve.
+const scoreQA=new Function(sound+';return {JumpAudio,audioScene,MUSIC_PATTERNS,EFFECT_PATTERNS,EFFECT_NOISE}')();
+assert.equal(scoreQA.audioScene('play',false,250,true,true,true),'boss');assert.equal(scoreQA.audioScene('play',true,250,true,true,true),null);assert.equal(Object.keys(scoreQA.MUSIC_PATTERNS).length,4);
+for(const song of Object.values(scoreQA.MUSIC_PATTERNS)){assert.equal(new Set(Array.from({length:4},(_,i)=>JSON.stringify(song.lead.slice(i*32,(i+1)*32)))).size,4);assert(song.lead.every(n=>Number.isInteger(n)&&n>=0&&n<=96))}
+const foley=new scoreQA.JumpAudio(()=>waveCtx);foley.unlock();
+for(let i=0;i<12;i++){const a='voice'+i,b='fail'+i;assert.notEqual(JSON.stringify(scoreQA.EFFECT_PATTERNS[a]),JSON.stringify(scoreQA.EFFECT_PATTERNS[b]));foley.cue(a);assert(foley.voices.size>0);foley.cue(b);assert.equal(foley.voices.size,scoreQA.EFFECT_PATTERNS[b].length+scoreQA.EFFECT_NOISE[b].length);assert([...foley.voices].every(v=>v.kind==='comic'))}
+foley.setPreferences(true,false);assert.equal(foley.voices.size,0);foley.setPreferences(true,true);
+for(let i=0;i<100;i++)foley.tone('music',440,0,.5,'pluck',.12);assert.equal(foley.voices.size,32);foley.cue('super');assert.equal(foley.voices.size,44);foley.cue('voice4');assert(foley.voices.size<=48);foley.setActive(false);assert.equal(foley.voices.size,0);
+assert.match(ui,/audio\.cue\('fail'\+teamFor/);assert.match(ui,/renderSelect\(\);audio\.cue\('voice'\+id\)/);console.log('PASS four themes, boss scene, 24 character cues and foreground voice reserve');
