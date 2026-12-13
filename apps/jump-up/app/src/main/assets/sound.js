@@ -99,7 +99,7 @@ function audioScene(state,ready,alt,visible,enabled,boss=false){
  return null;
 }
 class JumpAudio{
- constructor(factory){this.factory=factory;this.ctx=null;this.musicBus=null;this.fxBus=null;this.mode=null;this.next=0;this.step=0;this.voices=new Set();this.active=true;this.bgm=true;this.effects=true;this.pending=false;this.noiseBuffer=null;this.waves=new Map();this.duckUntil=0;}
+ constructor(factory,mediaFactory=null,pack={}){this.factory=factory;this.ctx=null;this.musicBus=null;this.fxBus=null;this.mode=null;this.next=0;this.step=0;this.voices=new Set();this.active=true;this.bgm=true;this.effects=true;this.pending=false;this.noiseBuffer=null;this.waves=new Map();this.duckUntil=0;this.mediaFactory=mediaFactory;this.pack=pack||{};this.fileMusic=null;this.fileEffects=new Set();this.failedFiles=new Set();}
  unlock(){
   if(!this.active||(!this.bgm&&!this.effects))return;
   try{
@@ -110,17 +110,46 @@ class JumpAudio{
  setPreferences(bgm,effects){
   this.bgm=!!bgm;this.effects=!!effects;
   if(!this.bgm)this.setMode(null);
-  if(!this.effects){this.stopKind('fx');this.stopKind('comic');}
+  if(!this.effects){this.stopKind('fx');this.stopKind('comic');this.stopFileEffects();}
   if(this.musicBus){const p=this.musicBus.gain;p.cancelScheduledValues?.(this.ctx.currentTime);p.value=this.bgm?.13:0;this.duckUntil=0;}
   if(this.fxBus)this.fxBus.gain.value=this.effects?.22:0;
  }
  stopKind(kind){for(const v of this.voices){if(kind&&v.kind!==kind)continue;try{v.o.stop();v.o.disconnect();v.g.disconnect();v.filter?.disconnect()}catch{}this.voices.delete(v)}}
- stopAll(){this.stopKind();this.mode=null;this.step=0;this.next=0;this.duckUntil=0;if(this.musicBus){this.musicBus.gain.cancelScheduledValues?.(this.ctx.currentTime);this.musicBus.gain.value=this.bgm?.13:0}}
+ stopAll(){this.stopKind();this.stopFileMusic();this.stopFileEffects();this.mode=null;this.step=0;this.next=0;this.duckUntil=0;if(this.musicBus){this.musicBus.gain.cancelScheduledValues?.(this.ctx.currentTime);this.musicBus.gain.value=this.bgm?.13:0}}
  setActive(active){this.active=!!active;if(!this.active)this.stopAll()}
  setMode(mode){
   if(!this.active||!this.bgm||!MUSIC_PATTERNS[mode])mode=null;
   if(this.mode===mode)return;
-  this.stopKind('music');this.mode=mode;this.step=0;this.next=(this.ctx?.currentTime??0)+.025;
+  this.stopKind('music');this.stopFileMusic();this.mode=mode;this.step=0;this.next=(this.ctx?.currentTime??0)+.025;
+ }
+ // Optional local OGG pack. No speculative requests or remote URLs.
+ filePath(category,name){
+  if(!this.mediaFactory||!Array.isArray(this.pack[category])||!this.pack[category].includes(name)||!/^[a-z0-9]+$/.test(name))return null;
+  const path='audio/'+category+'/'+name+'.ogg';return this.failedFiles.has(path)?null:path;
+ }
+ releaseMedia(entry){
+  entry.closed=true;const el=entry.el;try{el.onended=null;el.onerror=null;el.pause();el.removeAttribute('src');el.load()}catch{}
+ }
+ stopFileMusic(){if(this.fileMusic){const entry=this.fileMusic;this.fileMusic=null;this.releaseMedia(entry)}}
+ stopFileEffects(comicOnly=false){for(const e of this.fileEffects){if(comicOnly&&!e.comic)continue;this.fileEffects.delete(e);this.releaseMedia(e)}}
+ fileVolume(){return this.ctx&&this.ctx.currentTime<this.duckUntil?.22:.44}
+ startFileMusic(){
+  if(this.fileMusic)return true;const path=this.filePath('music',this.mode);if(!path)return false;
+  let entry;try{
+   const el=this.mediaFactory(path);if(!el)return false;
+   entry={el,path,closed:false};this.fileMusic=entry;el.loop=true;el.preload='auto';el.volume=this.fileVolume();
+   const fail=()=>{if(entry.closed||this.fileMusic!==entry)return;this.failedFiles.add(path);this.stopFileMusic();this.next=(this.ctx?.currentTime??0)+.025};
+   el.onerror=fail;const play=el.play();if(play?.catch)play.catch(fail);return this.fileMusic===entry;
+  }catch{if(entry&&this.fileMusic===entry){this.failedFiles.add(path);this.stopFileMusic()}else this.failedFiles.add(path);return false}
+ }
+ startFileEffect(name,comic){
+  const path=this.filePath('effects',name);if(!path||this.fileEffects.size>=6)return false;let entry;
+  try{
+   const el=this.mediaFactory(path);if(!el)return false;entry={el,path,comic,closed:false};this.fileEffects.add(entry);el.volume=.65;el.preload='auto';
+   const done=()=>{if(entry.closed)return;this.fileEffects.delete(entry);this.releaseMedia(entry)};
+   const fail=()=>{if(entry.closed)return;this.failedFiles.add(path);done();if(this.active&&this.effects)this.cue(name,true)};
+   el.onended=done;el.onerror=fail;const play=el.play();if(play?.catch)play.catch(fail);return true;
+  }catch{this.failedFiles.add(path);if(entry&&!entry.closed){this.fileEffects.delete(entry);this.releaseMedia(entry)}return false}
  }
  wave(type){
   const profile=INSTRUMENTS[type],ctx=this.ctx;if(!profile||!ctx?.createPeriodicWave)return null;
@@ -163,16 +192,18 @@ class JumpAudio{
   const until=Math.max(this.duckUntil,now+duration);this.duckUntil=until;
   try{p.cancelScheduledValues(now);p.setValueAtTime(Math.max(.065,Math.min(.13,p.value)),now);p.linearRampToValueAtTime(.065,now+.025);p.setValueAtTime(.065,until);p.linearRampToValueAtTime(.13,until+.18)}catch{}
  }
- cue(name){if(!this.active||!this.effects||this.ctx?.state!=='running')return;const notes=EFFECT_PATTERNS[name];if(!notes)return;
+ cue(name,synthOnly=false){if(!this.active||!this.effects||this.ctx?.state!=='running')return;const notes=EFFECT_PATTERNS[name];if(!notes)return;
   const t=this.ctx.currentTime,comic=/^(voice|fail)\d+$/.test(name),accent=comic||/^(super|miss|gate|clear)$/.test(name);
   if(accent)this.duck(t,Math.max(...notes.map(n=>n[1]+n[2])));
-  if(comic)this.stopKind('comic');
+  if(comic){this.stopKind('comic');this.stopFileEffects(true)}
+  if(!synthOnly&&this.startFileEffect(name,comic))return;
   const kind=comic?'comic':'fx';
   for(const [f,d,offset,type,end] of notes)this.tone(kind,f,t+offset,d,type,type==='square'?.06:accent?.12:.14,end);
   for(const [offset,d,vol,type,cutoff] of EFFECT_NOISE[name]||[])this.noise(kind,t+offset,d,vol*.85,type,cutoff);
  }
  pump(){
   if(!this.active||!this.bgm||!this.mode||this.ctx?.state!=='running')return;
+  if(this.startFileMusic()){this.fileMusic.el.volume=this.fileVolume();return}
   const song=MUSIC_PATTERNS[this.mode],now=this.ctx.currentTime;
   if(this.next<now-.12)this.next=now+.025; // Never replay a backlog after stalls.
   for(let i=0;i<4&&this.next<now+.085;i++){
