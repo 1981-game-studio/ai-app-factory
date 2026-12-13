@@ -10,7 +10,7 @@ permissions:
 jobs:
   godot-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Godot
@@ -32,3 +32,59 @@ jobs:
         run: |
           godot --headless --path prototypes/otaku-hero --quit-after 120 2>&1 | tee /tmp/godot-scene.log
           ! grep -E 'SCRIPT ERROR|ERROR:' /tmp/godot-scene.log
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android export requirements
+        run: |
+          sdk="${ANDROID_HOME:?Android SDK missing}"
+          sdkmanager --sdk_root="$sdk" --licenses < <(yes) >/dev/null
+          sdkmanager --sdk_root="$sdk" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          curl --fail --location --retry 3 --output /tmp/godot-templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable/Godot_v4.5.1-stable_export_templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          template_dir="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/4.5.1.stable"
+          mkdir -p "$template_dir"
+          cp /tmp/godot-templates/templates/android_debug.apk "$template_dir/"
+          cp /tmp/godot-templates/templates/android_release.apk "$template_dir/"
+          settings_dir="${XDG_CONFIG_HOME:-$HOME/.config}/godot"
+          mkdir -p "$settings_dir"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$sdk" > "$settings_dir/editor_settings-4.5.tres"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/otaku-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/otaku-debug.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+      - name: Export and verify Android debug APK
+        run: |
+          set -euo pipefail
+          project="$GITHUB_WORKSPACE/prototypes/otaku-hero"
+          mkdir -p "$project/build"
+          apk="$project/build/otaku-hero-debug.apk"
+          godot --headless --path "$project" --export-debug Android "$apk" 2>&1 | tee /tmp/godot-export.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-export.log
+          test -s "$apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" | tee "$project/build/apk-badging.txt"
+          grep -F "package: name='com.factory.otakuhero'" "$project/build/apk-badging.txt"
+          grep -F "versionCode='1'" "$project/build/apk-badging.txt"
+          grep -F "native-code: 'arm64-v8a'" "$project/build/apk-badging.txt"
+          "$tools/aapt" dump permissions "$apk" | tee "$project/build/apk-permissions.txt"
+          ! grep -E 'android.permission.(INTERNET|BILLING)|com.android.vending.BILLING' "$project/build/apk-permissions.txt"
+          cd "$project/build"
+          sha256sum otaku-hero-debug.apk > SHA256SUMS.txt
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: otaku-hero-debug-apk
+          path: |
+            prototypes/otaku-hero/build/otaku-hero-debug.apk
+            prototypes/otaku-hero/build/SHA256SUMS.txt
+            prototypes/otaku-hero/build/apk-badging.txt
+            prototypes/otaku-hero/build/apk-permissions.txt
+          if-no-files-found: error
+          retention-days: 14
