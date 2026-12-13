@@ -5,6 +5,7 @@ const SaveService = preload("res://save_service.gd")
 const Balance = preload("res://balance.gd")
 const Progression = preload("res://progression.gd")
 const Equipment = preload("res://equipment.gd")
+const Defense = preload("res://defense.gd")
 var failures: int = 0
 func check(condition: bool, message: String) -> void:
 	if not condition:
@@ -44,6 +45,7 @@ func _initialize() -> void:
 	check(safe.hp == 20.0 and safe.hit_id == 0, "invalid time and damage ignored")
 	progression_checks()
 	equipment_checks()
+	defense_checks()
 	save_checks()
 	print("Battle and save foundation tests: ", failures, " failures")
 	quit(1 if failures > 0 else 0)
@@ -108,6 +110,58 @@ func equipment_checks() -> void:
 	final_boss.spawn()
 	final_boss.strike(1e9)
 	check(final_boss.completed and final_boss.equipment.owns("slime_king_scepter"), "final boss weapon")
+
+func defense_checks() -> void:
+	var d = Defense.new()
+	check(d.config_valid, "armor catalog valid")
+	check(not d.equip("cardboard", 1) and d.equip("cardboard", 2), "armor unlock")
+	check(d.max_health(1) > 100 and d.defense_points(1) > 10, "armor stats")
+	var basic = Defense.new()
+	var raw: float = basic.receive(100.0, true, false, 1, 5)
+	check(basic.request_guard(true), "manual guard armed")
+	var guarded: float = basic.receive(100.0, true, true, 1, 5)
+	check(guarded < raw * 0.4 and basic.last_guard == "MANUAL" and not basic.request_guard(true), "manual guard and cooldown")
+	basic.tick(6.0)
+	check(basic.receive(100.0, true, true, 1, 5) < raw and basic.last_guard == "AUTO", "auto guard")
+	var b = Battle.new()
+	b.stage = 30
+	b.spawn()
+	var full: float = b.max_hp()
+	b.strike(full * 0.41)
+	check(b.phase == 2 and b.mini_count == 2 and b.hp < full, "phase two summon")
+	var gold_before: int = b.gold
+	var xp_before: int = b.growth.total_xp
+	b.strike(full)
+	b.strike(full)
+	check(b.mini_count == 0 and b.gold == gold_before and b.growth.total_xp == xp_before, "minions no extra reward")
+	b.strike(full * 0.31)
+	check(b.phase == 3 and b.hp < full * 0.3, "phase three no refill")
+	b.strike(full)
+	check(b.completed and b.warning == 0.0, "phase boss death")
+	var skip = Battle.new()
+	skip.stage = 30
+	skip.spawn()
+	skip.strike(skip.max_hp() * 0.8)
+	check(skip.phase == 3 and skip.mini_count == 0, "burst skips phase two")
+	var farm = Battle.new()
+	farm.stage = 5
+	farm.spawn()
+	farm.receive_enemy(1e8)
+	check(farm.farming and farm.encounter_stage() == 4 and farm.player_hp > 0, "defeat safe farm")
+	check(farm.retry_boss() and farm.is_boss(), "retry resets encounter")
+	check(farm.set_repeat(3) and not farm.is_boss(), "repeat cleared stage")
+	for i in range(4):
+		farm.strike(1e9)
+	check(farm.stage == 5 and farm.encounter_stage() == 3, "repeat preserves progression")
+	farm.auto_skill = true
+	farm.auto_retry = true
+	check(farm.equip_armor("cardboard"), "armor selected")
+	var restored = Battle.new()
+	restored.restore(farm.snapshot())
+	check(restored.repeat_stage == 3 and restored.auto_skill and restored.auto_retry and restored.defense.armor_id == "cardboard", "farm and armor settings saved")
+	var invalid: Dictionary = farm.snapshot()
+	invalid["repeat_stage"] = 5
+	check(not SaveService.valid_state(invalid), "invalid repeat rejected")
 
 func write_fixture(path: String, content: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
