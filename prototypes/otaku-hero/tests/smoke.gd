@@ -6,6 +6,7 @@ const Balance = preload("res://balance.gd")
 const Progression = preload("res://progression.gd")
 const Equipment = preload("res://equipment.gd")
 const Defense = preload("res://defense.gd")
+const Arena = preload("res://arena.gd")
 var failures: int = 0
 func check(condition: bool, message: String) -> void:
 	if not condition:
@@ -46,6 +47,7 @@ func _initialize() -> void:
 	progression_checks()
 	equipment_checks()
 	defense_checks()
+	art_checks()
 	save_checks()
 	print("Battle and save foundation tests: ", failures, " failures")
 	quit(1 if failures > 0 else 0)
@@ -162,6 +164,31 @@ func defense_checks() -> void:
 	var invalid: Dictionary = farm.snapshot()
 	invalid["repeat_stage"] = 5
 	check(not SaveService.valid_state(invalid), "invalid repeat rejected")
+
+func art_checks() -> void:
+	var heroes: SpriteFrames = Arena.build_hero_frames()
+	var enemies: SpriteFrames = Arena.build_enemy_frames()
+	for form in Arena.FORMS:
+		check(heroes.get_frame_count(form + "_idle") == 6, "hero idle clip")
+		check(heroes.get_frame_count(form + "_attack") == 8, "hero attack clip")
+		check(heroes.get_frame_count(form + "_hit") == 4, "hero hit clip")
+	for enemy in Arena.ENEMIES:
+		check(enemies.get_frame_count(enemy) == 6, "enemy idle clip")
+	check_atlas(Arena.HERO, 54, 1536, 2304)
+	check_atlas(Arena.ENEMY, 36, 1536, 1536)
+	check(Arena.FOREST.get_width() == 1440 and Arena.FOREST.get_height() == 720, "forest image size")
+
+func check_atlas(texture: Texture2D, count: int, width: int, height: int) -> void:
+	check(texture.get_width() == width and texture.get_height() == height, "atlas size")
+	var image: Image = texture.get_image()
+	check(image != null and not image.is_empty(), "atlas image readable")
+	if image == null or image.is_empty():
+		return
+	for i in range(count):
+		var cell: Image = image.get_region(Rect2i((i % 6) * 256, floori(float(i) / 6.0) * 256, 256, 256))
+		var bounds: Rect2i = cell.get_used_rect()
+		check(bounds.size.x > 20 and bounds.size.y > 20, "atlas frame not empty %d" % i)
+		check(bounds.position.x >= 2 and bounds.position.y >= 2 and bounds.end.x <= 254 and bounds.end.y <= 254, "atlas frame clear edge %d" % i)
 
 func write_fixture(path: String, content: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
