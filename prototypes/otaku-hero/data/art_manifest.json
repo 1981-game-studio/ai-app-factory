@@ -62,13 +62,33 @@
   "background": {
     "path": "assets/backgrounds/ch01/forest.svg",
     "width": 1440,
-    "height": 720
+    "height": 720,
+    "layers": [
+      {
+        "fallback": "assets/backgrounds/ch01/forest_far.svg",
+        "illustrated": "assets/backgrounds/ch01/forest_far.png",
+        "width": 1440,
+        "height": 720
+      },
+      {
+        "fallback": "assets/backgrounds/ch01/forest_mid.svg",
+        "illustrated": "assets/backgrounds/ch01/forest_mid.png",
+        "width": 1440,
+        "height": 720
+      },
+      {
+        "fallback": "assets/backgrounds/ch01/forest_ground.svg",
+        "illustrated": "assets/backgrounds/ch01/forest_ground.png",
+        "width": 1440,
+        "height": 720
+      }
+    ]
   },
   "limitations": [
     "SVG prototype, not approved raster master or final PNG sheet",
     "Lv30 and Lv100 share cosplay graphic until dark swordsman asset",
     "Enemy idle squash only; attack/hit/death clips not complete",
-    "Single forest background; no parallax layers"
+    "Forest now layered with bounded camera sway; still prototype SVG art until illustrated PNG layers supplied"
   ],
   "weaponLayer": {
     "path": "assets/characters/weapon_atlas.svg",
@@ -99,5 +119,30 @@
       "slime_king_scepter"
     ],
     "motion": "tracks hero arm/body transform; prototype shared swing with family effects"
+  },
+  "illustrated": {
+    "status": "source_reference_recovered_runtime_loader_ready_no_raster_committed",
+    "reference": "Selected A panel in original concept sheet (generation dfd3afdf-37d3-4173-8d6a-84efa4b296fd)",
+    "directory": "assets/characters/illustrated/",
+    "forms": [
+      "base",
+      "cosplay",
+      "awake"
+    ],
+    "width": 1536,
+    "height": 768,
+    "columns": 6,
+    "frameCount": 18,
+    "pivot": [
+      128,
+      220
+    ],
+    "order": [
+      "idle 6",
+      "attack 8",
+      "hit 4"
+    ],
+    "anchorFile": "<form>.json with schemaVersion 1, frames[18] entries {x,y,angle} in 256px cell coordinates; angle degrees relative to weapon atlas grip",
+    "activation": "per-form only after validated PNG and matching anchors; invalid or missing art falls back to previous SVG"
   }
 }
