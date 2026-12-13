@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">CoachKit</string>
+    <string name="hint">Drag markers or switch to arrow mode. Use the selector and direction buttons to move precisely.</string>
+    <string name="sport">Sport</string>
+    <string name="football">Football</string>
+    <string name="basketball">Basketball</string>
+    <string name="futsal">Futsal</string>
+    <string name="move">Move</string>
+    <string name="arrow">Arrow</string>
+    <string name="undo">Undo</string>
+    <string name="clear">Clear arrows</string>
+    <string name="marker">Select marker</string>
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="up">Up</string>
+    <string name="down">Down</string>
+    <string name="reset">Reset</string>
+    <string name="export">Save PNG</string>
+    <string name="confirm_reset">Reset this board to its initial formation?</string>
+    <string name="team_a">Blue %1$d</string>
+    <string name="team_b">Red %1$d</string>
+    <string name="ball">Ball</string>
+    <string name="save_error">Local save failed.</string>
+    <string name="load_error">Saved board could not be read. Showing initial formation.</string>
+    <string name="export_error">PNG export failed.</string>
+    <string name="export_ok">PNG saved.</string>
+    <string name="pitch">Tactics field. Select a marker below for directional movement.</string>
+</resources>
