@@ -5,6 +5,10 @@ const MAX_STAGE = Balance.MAX_STAGE
 const Progression = preload("res://progression.gd")
 const Equipment = preload("res://equipment.gd")
 const Defense = preload("res://defense.gd")
+const SkillBook = preload("res://skill_book.gd")
+var skills = SkillBook.new()
+var last_skill: int = -1
+var skill_id: int = 0
 var defense = Defense.new()
 var growth = Progression.new()
 var equipment = Equipment.new()
@@ -17,7 +21,9 @@ var total_kills: int = 0
 var hp: float = 20.0
 var gauge: float = 0.0
 var awakened: float = 0.0
-var cooldown: float = 0.0
+var cooldown: float:
+	get:
+		return skills.timers[0]
 var attack_clock: float = 0.0
 var boss_time: float = Balance.BOSS_SECONDS
 var farming: bool = false
@@ -76,7 +82,7 @@ func set_repeat(target: int) -> bool:
 	return true
 
 func power_metric() -> float:
-	return (Balance.attack_damage(power, false) + equipment.attack_bonus()) / Balance.attack_interval(speed) + max_player_hp() * 0.2 + defense.defense_points(growth.level) * 0.2
+	return (Balance.attack_damage(power, false) + equipment.attack_bonus()) * equipment.basic_multiplier() / attack_interval() + max_player_hp() * 0.2 + defense.defense_points(growth.level) * 0.2
 
 func fail_encounter() -> void:
 	farming = true
@@ -141,6 +147,12 @@ func max_hp() -> float:
 func damage() -> float:
 	return Balance.attack_damage(power, awakened > 0.0) + equipment.attack_bonus() * (Balance.AWAKEN_MULTIPLIER if awakened > 0.0 else 1.0)
 
+func attack_interval() -> float:
+	return equipment.attack_interval(speed)
+
+func basic_damage() -> float:
+	return damage() * equipment.basic_multiplier()
+
 func cost(level: int) -> int:
 	return Balance.upgrade_cost(level)
 
@@ -164,11 +176,39 @@ func awaken() -> bool:
 	awakened = Balance.AWAKEN_SECONDS
 	return true
 
-func skill() -> bool:
-	if cooldown > 0.0 or completed:
+func skill(slot: int = 0) -> bool:
+	if completed or not skills.ready(slot, growth.level):
 		return false
-	cooldown = Balance.SKILL_SECONDS
-	strike(damage() * Balance.SKILL_MULTIPLIER)
+	var def: Dictionary = skills.definitions[slot]
+	var amount: float = damage() * float(def["multiplier"])
+	skills.consume(slot)
+	last_skill = slot
+	skill_id += 1
+	# Area attacks can hit each existing minion once and the boss once.
+	# New summons and a newly spawned encounter are not extra targets.
+	if def["area"]:
+		var existing: int = mini_count
+		if existing > 0:
+			var remaining: float = mini_hp - amount
+			var full: float = maxf(1.0, round(max_hp() * 0.06))
+			var survivors: int = 0
+			var first_health: float = 0.0
+			for i in range(existing):
+				var left: float = remaining if i == 0 else full - amount
+				if left > 0.0:
+					survivors += 1
+					if first_health == 0.0:
+						first_health = left
+			mini_count = survivors
+			mini_hp = first_health
+		strike(amount, true)
+	else:
+		for i in range(int(def["hits"])):
+			var old_kills: int = total_kills
+			var old_minis: int = mini_count
+			strike(amount)
+			if completed or total_kills != old_kills or mini_count != old_minis:
+				break
 	return true
 
 func spawn() -> void:
@@ -193,10 +233,10 @@ func retry_boss() -> bool:
 	spawn()
 	return true
 
-func strike(amount: float) -> void:
+func strike(amount: float, target_boss: bool = false) -> void:
 	if completed or not is_finite(amount) or amount <= 0.0:
 		return
-	if mini_count > 0:
+	if mini_count > 0 and not target_boss:
 		last_hit = minf(mini_hp, amount)
 		hit_id += 1
 		mini_hp -= amount
@@ -239,7 +279,7 @@ func tick(delta: float) -> void:
 	failed = false
 	defense.tick(delta)
 	awakened = maxf(0.0, awakened - delta)
-	cooldown = maxf(0.0, cooldown - delta)
+	skills.tick(delta)
 	if is_boss():
 		boss_time -= delta
 		if boss_time <= 0.0:
@@ -255,15 +295,17 @@ func tick(delta: float) -> void:
 	if auto_awaken:
 		awaken()
 	if auto_skill:
-		skill()
+		for slot in range(SkillBook.COUNT):
+			if skills.automatic[slot] and skill(slot):
+				break
 	attack_clock += delta
-	var interval: float = Balance.attack_interval(speed)
+	var interval: float = attack_interval()
 	while attack_clock >= interval and not completed:
 		attack_clock -= interval
-		strike(damage())
+		strike(basic_damage())
 
 func snapshot() -> Dictionary:
-	return {"version": 1, "stage": stage, "gold": gold, "power": power, "speed": speed, "total_kills": total_kills, "xp_total": growth.total_xp, "equipment": equipment.snapshot(), "armor_id": defense.armor_id, "auto_guard": auto_guard, "auto_skill": auto_skill, "auto_awaken": auto_awaken, "auto_retry": auto_retry, "repeat_stage": repeat_stage, "completed": completed}
+	return {"version": 1, "stage": stage, "gold": gold, "power": power, "speed": speed, "total_kills": total_kills, "xp_total": growth.total_xp, "equipment": equipment.snapshot(), "armor_id": defense.armor_id, "auto_guard": auto_guard, "auto_skill": auto_skill, "skill_auto": skills.automatic.duplicate(), "auto_awaken": auto_awaken, "auto_retry": auto_retry, "repeat_stage": repeat_stage, "completed": completed}
 
 func restore(data: Dictionary) -> void:
 	if not preload("res://save_service.gd").valid_state(data):
@@ -285,7 +327,10 @@ func restore(data: Dictionary) -> void:
 	kills = 0
 	gauge = 0.0
 	awakened = 0.0
-	cooldown = 0.0
+	skills = SkillBook.new()
+	skills.restore_toggles(data.get("skill_auto", []))
+	last_skill = -1
+	skill_id = 0
 	attack_clock = 0.0
 	farming = false
 	failed = false
