@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "status": "prototype_vector_not_final_master",
+  "license": "Original project artwork authored for OTAKU HERO; no external IP/assets.",
+  "cellWidth": 256,
+  "cellHeight": 256,
+  "columns": 6,
+  "pivot": [
+    128,
+    220
+  ],
+  "atlases": [
+    {
+      "path": "assets/characters/hero_atlas.svg",
+      "width": 1536,
+      "height": 2304,
+      "frameCount": 54,
+      "forms": [
+        "base",
+        "cosplay",
+        "awake"
+      ],
+      "clips": [
+        {
+          "name": "idle",
+          "count": 6,
+          "fps": 6,
+          "loop": true
+        },
+        {
+          "name": "attack",
+          "count": 8,
+          "fps": 16,
+          "loop": false,
+          "contactFrame": 3
+        },
+        {
+          "name": "hit",
+          "count": 4,
+          "fps": 12,
+          "loop": false
+        }
+      ]
+    },
+    {
+      "path": "assets/monsters/enemy_atlas.svg",
+      "width": 1536,
+      "height": 1536,
+      "frameCount": 36,
+      "rows": [
+        "slime",
+        "mimic",
+        "dust",
+        "king_1",
+        "king_2",
+        "king_3"
+      ],
+      "fps": 6,
+      "loop": true
+    }
+  ],
+  "background": {
+    "path": "assets/backgrounds/ch01/forest.svg",
+    "width": 1440,
+    "height": 720
+  },
+  "limitations": [
+    "SVG prototype, not approved raster master or final PNG sheet",
+    "Lv30 and Lv100 share cosplay graphic until dark swordsman asset",
+    "Enemy idle squash only; attack/hit/death clips not complete",
+    "Single forest background; no parallax layers"
+  ]
+}
