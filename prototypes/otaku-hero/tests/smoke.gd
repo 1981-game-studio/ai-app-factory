@@ -202,6 +202,10 @@ func skill_checks() -> void:
 	area.stage = 30
 	area.spawn()
 	area.strike(area.max_hp() * 0.41)
+	var mini_full: float = area.mini_hp
+	check(area.skill(3) and area.mini_count == 2 and area.mini_hp < mini_full and area.mini_second_hp == area.mini_hp, "area damage preserved for both surviving minions")
+	area.strike(area.mini_hp)
+	check(area.mini_count == 1 and area.mini_hp < mini_full, "second minion retains damage")
 	area.power = 60
 	var previous: float = area.hp
 	check(area.skill(1) and area.hp < previous and area.mini_count == 0, "area hits existing minis and boss")
