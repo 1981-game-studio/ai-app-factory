@@ -313,21 +313,36 @@ function gameGuide(){
  menuPage('게임 방법','<div class="guide"><section class="guideHero"><small>JUMP UP! · QUICK GUIDE</small><h3>착지 순간, 딱 한 번!</h3><p>금색 구간에 커서가 들어오면 화면을 터치하세요.</p><p class="guideNote">착지 게이지 예시</p><div class="guideGauge" role="img" aria-label="회색 MISS, 초록색 GOOD, 금색 PERFECT 구간과 금색 구간에 위치한 흰색 커서"><div class="timingTrack" ><span class="timingCursor"></span></div><div class="guideGaugeLabels" aria-hidden="true"><span>MISS</span><span>GOOD</span><span>PERFECT</span><span>GOOD</span><span>MISS</span></div></div><div class="guideJudgments"><div data-quality="perfect"><strong>PERFECT</strong><span>정확한 착지 · 더 높이!</span></div><div data-quality="good"><strong>GOOD</strong><span>착지 성공 · 상승</span></div><div data-quality="miss"><strong>MISS</strong><span>생명 1개 감소</span></div></div><p class="guideNote">반대편 친구가 다음 점프를 합니다. 너무 빠르거나 늦으면 MISS!</p></section><div class="guideCards"><section class="guideCard"><h3><span class="guideIcon" aria-hidden="true">⚡</span> 슈퍼 점프</h3><div class="guideSeven" aria-label="연속 PERFECT 7회">'+Array.from({length:SUPER_EVERY},()=>'<i>P</i>').join('')+'</div><p>연속 PERFECT '+SUPER_EVERY+'회마다 슈퍼 점프! GOOD이나 MISS는 연속 PERFECT를 끊습니다. 높이 올라갈수록 판정 범위가 좁아지고 리듬이 달라집니다.</p></section><section class="guideCard"><h3><span class="guideIcon guideLife" aria-hidden="true">♥</span> 생명과 보상</h3><div class="guideLives" aria-label="생명 3개">♥ ♥ ♥</div><p>실수 3회면 도전 종료. 관문을 통과하면 '+GATE_REWARD+'코인!</p></section><section class="guideCard guideWide"><h3><span class="guideIcon" aria-hidden="true">★</span> 돌파 미션</h3><div class="guideGates">'+gateRows+'</div><p>초반 두 관문은 GOOD에서 진행도 초기화. 달 이후 관문은 PERFECT를 누적하며 GOOD은 진행도를 유지합니다. 모든 관문에서 MISS는 진행도 초기화.</p><p class="guideNote">달 이후에는 점프마다 금색 목표와 리듬이 달라집니다. 한 번의 점프 도중에는 목표가 움직이지 않아요.</p></section><section class="guideCard guideWide"><h3><span class="guideIcon" aria-hidden="true">!</span> 돌발 미션</h3><div class="guideEvents"><div><strong>누적 P</strong><span>PERFECT 횟수 누적</span></div><div><strong>연속 P</strong><span>GOOD에서 연속 기록 초기화</span></div><div><strong>안정 착지</strong><span>PERFECT 또는 GOOD으로 성공</span></div></div><p>매 판 고도별로 달라지는 미션! MISS는 미션을 종료하며 별도 벌점은 없습니다.</p></section></div><p class="guideFooter">게이지는 실제 착지 시간과 일치합니다.</p></div>','guide');
 }
 $('helpBtn').onclick=gameGuide;$('skinBtn').onclick=skins;$('collectionBtn').onclick=collection;$('challengeBtn').onclick=dailyChallenges;
-$('gameOverSkip').onclick=revealEndScene;$('pauseBtn').onclick=()=>{if(state==='play'){modal('일시정지','<button id="quit" class="btn secondary">홈으로</button>');$('quit').onclick=home}};$('play').onclick=()=>skins(true);$('retry').onclick=()=>start();$('resultChangeTeam').onclick=()=>{if(state==='result'&&!continueOffer&&!endScene&&!rewardRun?.pending){clearReward();skins(true)}};$('toHome').onclick=home;$('jump').onclick=action;$('rewardAd').onclick=requestAd;$('continueCoin').onclick=()=>{if(!continueAdId)resumeContinue('coin')};$('continueAd').onclick=requestContinueAd;$('continueEnd').onclick=endContinue;
-// Judge on release, but only for a primary press begun on this play scene.
+$('gameOverSkip').onclick=revealEndScene;$('pauseBtn').onclick=()=>{if(state==='play'){modal('일시정지','<button id="quit" class="btn secondary">홈으로</button>');$('quit').onclick=home}};$('play').onclick=()=>skins(true);$('retry').onclick=()=>start();$('resultChangeTeam').onclick=()=>{if(state==='result'&&!continueOffer&&!endScene&&!rewardRun?.pending){clearReward();skins(true)}};$('toHome').onclick=home;$('rewardAd').onclick=requestAd;$('continueCoin').onclick=()=>{if(!continueAdId)resumeContinue('coin')};$('continueAd').onclick=requestContinueAd;$('continueEnd').onclick=endContinue;
+// Keep the button's native click timing and keyboard/assistive activation.
+const jumpButton=$('jump');
+jumpButton.onclick=e=>{
+ if(e.detail===0||!window.PointerEvent){action(e);return}
+ const press=scenePointer;
+ if(press?.target!==jumpButton||!press.released)return;
+ // Older WebViews dispatch a MouseEvent without a pointer ID.
+ if(e.pointerId!=null&&e.pointerId!==press.id)return;
+ scenePointer=null;
+ action(e);
+};
 window.addEventListener('pointerdown',e=>{
  if(!e.isPrimary)return;
- if(e.pointerId===scenePointer)scenePointer=null;
- if(e.target===c&&e.button===0&&state==='play'&&gate.ready===0)
-  scenePointer=e.pointerId;
+ if(e.pointerId===scenePointer?.id)scenePointer=null;
+ if((e.target===c||e.target===jumpButton)&&e.button===0&&state==='play'&&gate.ready===0)
+  scenePointer={id:e.pointerId,target:e.target,released:false};
 },true);
 window.addEventListener('pointercancel',e=>{
- if(e.pointerId===scenePointer)scenePointer=null;
+ if(e.pointerId===scenePointer?.id)scenePointer=null;
 },true);
 window.addEventListener('pointerup',e=>{
- if(e.pointerId!==scenePointer)return;
+ if(e.pointerId!==scenePointer?.id)return;
+ const press=scenePointer;
  scenePointer=null;
- if(e.target===c&&e.isPrimary&&e.button===0&&state==='play'){
+ if(e.target!==press.target||!e.isPrimary||e.button!==0||state!=='play')return;
+ if(press.target===jumpButton){
+  press.released=true;
+  scenePointer=press;
+ }else{
   e.preventDefault();
   action(e);
  }

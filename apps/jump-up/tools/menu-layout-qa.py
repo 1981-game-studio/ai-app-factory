@@ -51,8 +51,8 @@ def visible_bounds(page, selector, w, h):
 def check_scene_input(page):
     # Chromium sends a separate pointerup for each contact.
     session = page.context.new_cdp_session(page)
-    def touch(kind, *xs):
-        points = [dict(x=x, y=410, id=i) for i, x in enumerate(xs)]
+    def touch(kind, *xs, y=410):
+        points = [dict(x=x, y=y, id=i) for i, x in enumerate(xs)]
         session.send("Input.dispatchTouchEvent", {"type": "touch"+kind, "touchPoints": points})
 
     try:
@@ -89,6 +89,36 @@ def check_scene_input(page):
         page.evaluate("start();gate.ready=0")
         page.locator("#jump").click()
         check(page.evaluate("g.impacts===1"), "Jump button must judge once")
+        reset = "start();gate.ready=0;renderStartCue()"
+        page.evaluate(reset)
+        touch("Start", 180, y=jump_y)
+        page.set_viewport_size({"width": 410, "height": 760})
+        page.wait_for_function("W===410")
+        touch("End")
+        check(page.evaluate("g.impacts===0"), "Pre-resize button touch judged")
+        # Prove the application rejected an actual click, even if the browser
+        # itself suppressed the earlier touch click during resize.
+        page.evaluate("""()=>{
+            window.qaButtonClicks=0;
+            document.getElementById('jump').addEventListener('click',()=>qaButtonClicks++);
+        }""")
+        page.mouse.move(180, jump_y)
+        page.mouse.down()
+        page.evaluate("window.dispatchEvent(new Event('blur'))")
+        page.mouse.up()
+        check(page.evaluate("qaButtonClicks===1 && g.impacts===0"), "Expected a rejected click after blur")
+        touch("Start", 180, y=jump_y)
+        touch("End")
+        page.wait_for_function("qaButtonClicks===2", timeout=750)
+        check(page.evaluate("g.impacts===1"), "Fresh button touch must judge once")
+        for key in ("Enter", "Space", None):
+            page.evaluate(reset)
+            page.locator("#jump").focus()
+            if key:
+                page.keyboard.press(key)
+            else:
+                page.evaluate("document.getElementById('jump').click()")
+            check(page.evaluate("g.impacts===1"), f"Button activation failed: {key}")
     finally:
         session.detach()
 

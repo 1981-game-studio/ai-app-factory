@@ -213,3 +213,9 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 - Chromium에서 2점 동시 터치가 두 번 판정되고, 360×760에서 673×695로 전환 후 기존 터치를 놓으면 한 번 판정되는 문제 재현. 변경 후 각각 1회·0회, 새 터치 1회 확인.
 - 캔버스의 주 포인터 ID를 추적하고 화면 이동·크기 변경·포커스 이탈·취소 시 폐기. 리뷰에서 확인한 마우스 ID 재사용 문제는 창 전체에서 해제 처리하고 양방향 드래그 검사 추가. 판정 시점과 난이도·원화·저장 형식 유지.
 - node scripts/test-app.mjs jump-up 및 Chromium menu-layout-qa.py 5건 통과. 일시정지 중단·터치 취소·우클릭·Space·점프 버튼 확인. 독립 재검토 및 보안 차단 사항 없음. 실제 기기 검수 별도.
+
+### 2026-12-13 — 화면 전환 도중 끊긴 점프 버튼 입력
+- [#154](https://github.com/1981-game-studio/ai-app-factory/pull/154) head e9c2ab2, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49095909102) 포함 6/6 성공. squash 65e4072, main 5/5 성공.
+- Chromium 360×760 ↔ 410×760에서 버튼을 누른 상태로 너비 변경 후 해제(터치·마우스), 창 포커스 이탈 후 마우스 해제 각각 1회 오판정 재현. 수정 후 각각 0회. 캔버스와 버튼의 입력 시작 대상을 구분하고 버튼은 기존 click 시점 유지.
+- Enter·Space·프로그램 클릭과 새 터치 판정 확인. 실제 Android WebView와 TalkBack 검수는 별도. 원화·저장·게임 밸런스 변경 없음.
+- node scripts/test-app.mjs jump-up 및 Chromium menu-layout-qa.py 5건 통과. 포커스 이탈 후 실제 클릭 1건·판정 0건, 다음 정상 터치 판정 1건 확인. 독립 리뷰·보안 차단 없음.
