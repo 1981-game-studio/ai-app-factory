@@ -169,6 +169,42 @@ function superAura(q,x,foot,scale,u,t,hudSafe){
  for(let i=0;i<12;i++){const xx=x+(i-5.5)*4.5*scale,hh=(9+Math.sin(t*.023+i*2)*5+(i%3)*4)*scale;pixel(q,xx,foot+3,4*scale,hh,'#e88a30');pixel(q,xx+scale,foot,2*scale,hh*.7,'#ffe17a')}
  q.restore();
 }
+// A bounded, directional rocket wake follows the actual rising character.
+function superBoostPose(u,age){
+ if(!Number.isFinite(u)||!Number.isFinite(age)||u<0||u>=.55||age<0)return null;
+ const launch=1-ease(80,540,age),rise=(1-ease(.28,.55,u))*.85;
+ return {launch,rise,length:22+rise*52+launch*20};
+}
+function drawSuperBoost(q,w,h,x,foot,scale,u,age,hudSafe=0,quiet=false){
+ const p=superBoostPose(u,age);
+ if(quiet||!p||!Number.isFinite(scale)||scale<=0||h<=hudSafe||w<=0||foot<hudSafe-80*scale||foot>h+80*scale)return;
+ q.save();q.beginPath();q.rect(0,hudSafe,w,h-hudSafe);q.clip();
+ // Gold core and two tapered exhaust ribbons, behind the atlas.
+ q.globalAlpha=.65*p.rise;
+ for(let j=0;j<3;j++){
+  const half=(12-j*3)*scale,length=p.length*scale*(1-j*.19);
+  q.fillStyle=['#ef8d40','#ffd46e','#fff5bf'][j];
+  q.beginPath();q.moveTo(x-half,foot-4*scale);q.lineTo(x+half,foot-4*scale);q.lineTo(x,foot+length);q.closePath();q.fill();
+ }
+ // Deterministic speed streaks recede downward without shifting the camera.
+ for(let i=0;i<18;i++){
+  const dir=i%2?1:-1,spread=(19+(i*13%41))*scale;
+  const phase=(i*23+age*.19)%90/90,yy=foot+(phase*92-18)*scale,xx=x+dir*spread;
+  const length=(8+phase*20)*scale*p.rise;
+  q.globalAlpha=(1-phase)*p.rise*.7;
+  pixel(q,xx,yy,Math.max(1,scale*(i%4===0?2:1)),Math.max(1,length),i%3?'#fff3bc':'#ffb44f');
+ }
+ // Short local launch star, not a screen flash.
+ if(p.launch>0){
+  q.globalAlpha=p.launch*.65;q.strokeStyle='#fff5c2';q.lineWidth=Math.max(1,scale*2);
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3,d=(12+(1-p.launch)*36)*scale;
+   q.beginPath();q.moveTo(x+Math.cos(a)*d,foot+Math.sin(a)*d*.6);
+   q.lineTo(x+Math.cos(a)*(d+9*scale),foot+Math.sin(a)*(d+9*scale)*.6);q.stroke();
+  }
+ }
+ q.restore();
+}
 // A short world-space launch shockwave. It never covers HUD or changes camera/input.
 function superLaunchFX(q,w,h,x,y,age,hudSafe=0,reduced=false){
  if(reduced||!Number.isFinite(age)||age<0||age>=480||h<=hudSafe||y<hudSafe-30||y>h+40)return;
