@@ -3,6 +3,7 @@ extends SceneTree
 const Battle = preload("res://battle.gd")
 const SaveService = preload("res://save_service.gd")
 const Balance = preload("res://balance.gd")
+const Progression = preload("res://progression.gd")
 var failures: int = 0
 func check(condition: bool, message: String) -> void:
 	if not condition:
@@ -40,9 +41,39 @@ func _initialize() -> void:
 	safe.strike(-100.0)
 	safe.tick(-1.0)
 	check(safe.hp == 20.0 and safe.hit_id == 0, "invalid time and damage ignored")
+	progression_checks()
 	save_checks()
 	print("Battle and save foundation tests: ", failures, " failures")
 	quit(1 if failures > 0 else 0)
+
+func progression_checks() -> void:
+	var p = Progression.new()
+	check(p.config_valid and p.required_xp(1) == 10, "progression config valid")
+	check(p.kill_reward(1, false) == 4 and p.kill_reward(1, true) == 20, "XP reward")
+	p.gain(12)
+	check(p.level == 2 and p.xp == 2 and p.total_xp == 12, "XP rollover")
+	p.gain(-5)
+	check(p.total_xp == 12, "negative XP ignored")
+	var threshold: int = 0
+	for lv in range(1, 30):
+		threshold += p.required_xp(lv)
+	p.restore_total(threshold)
+	check(p.level == 30 and p.evolution_label() == "Cosplay Hero", "level 30 evolution")
+	p.restore_total(Progression.MAX_TOTAL_XP)
+	check(p.level == p.max_level(), "prototype cap")
+	check(not Progression.validate_config({}), "invalid data rejected")
+	var b = Battle.new()
+	b.strike(1000)
+	b.strike(1000)
+	b.strike(1000)
+	check(b.growth.level == 2 and b.growth.total_xp == 12, "battle awards XP once")
+	var restored = Battle.new()
+	restored.restore(b.snapshot())
+	check(restored.growth.total_xp == b.growth.total_xp, "XP saved")
+	var legacy: Dictionary = b.snapshot()
+	legacy.erase("xp_total")
+	restored.restore(legacy)
+	check(restored.growth.total_xp == 12, "legacy XP estimate")
 
 func write_fixture(path: String, content: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -56,6 +87,7 @@ func save_checks() -> void:
 	var first = Battle.new()
 	first.gold = 42
 	var legacy: Dictionary = first.snapshot()
+	legacy.erase("xp_total")
 	write_fixture(path, JSON.stringify(legacy))
 	var service = SaveService.new(path)
 	check(service.load_state() == legacy and service.status == "migrated", "v1 migration")
