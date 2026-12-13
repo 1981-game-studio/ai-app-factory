@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.LinearLayout;
@@ -43,7 +44,7 @@ final class RewardAds {
     private String screen = "";
     private int active;
     private int bannerWidth;
-    private int safeLeft, safeTop, safeRight, safeBottom, visibleTop;
+    private int safeLeft, safeTop, safeRight, safeBottom, captionTop;
     private long retryBannerAt;
     private boolean showing, earned, disposed, initialized, initializing, privacyOpen;
     private boolean resumed, keyboard, infoReady, consentBusy, consentSettled, granted, rewardLoading, bannerLoaded;
@@ -77,10 +78,15 @@ final class RewardAds {
         footer.setVisibility(View.GONE);
         if (Build.VERSION.SDK_INT >= 30) {
             activity.getWindow().setDecorFitsSystemWindows(false);
+            WindowManager.LayoutParams attrs = activity.getWindow().getAttributes();
+            attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            activity.getWindow().setAttributes(attrs);
+            activity.getWindow().setStatusBarColor(Color.TRANSPARENT);
+            activity.getWindow().setStatusBarContrastEnforced(false);
             root.setOnApplyWindowInsetsListener((v,insets) -> {
                 Insets s = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 safeLeft=s.left; safeTop=s.top; safeRight=s.right; safeBottom=s.bottom;
-                visibleTop=insets.getInsets(WindowInsets.Type.statusBars()).top;
+                captionTop=insets.getInsets(WindowInsets.Type.captionBar()).top;
                 keyboard = insets.isVisible(WindowInsets.Type.ime());
                 applyContentInsets();
                 updateBanner();
@@ -94,11 +100,11 @@ final class RewardAds {
         // Host loads only packaged HTML and blocks network/navigation in WebView.
         web.addJavascriptInterface(new Bridge(), "JumpUpRewardAds");
     }
-    // Home artwork may extend into the cutout strip, but live controls must remain safe.
-    // Keep actual visible system bars and all side/bottom insets reserved.
+    // Home artwork draws behind the status bar and camera cutout; controls stay safe.
+    // Reserve desktop caption bars and all side/bottom insets.
     private void applyContentInsets() {
         boolean fullHome = "home".equals(screen) && !keyboard;
-        int top = fullHome ? Math.min(safeTop, visibleTop) : safeTop;
+        int top = fullHome ? Math.min(safeTop, captionTop) : safeTop;
         int homeOffset = Math.max(0, safeTop-top);
         float density = activity.getResources().getDisplayMetrics().density;
         web.evaluateJavascript("document.documentElement.style.setProperty('--home-native-top','"+Math.ceil(homeOffset/density)+"px')", null);
