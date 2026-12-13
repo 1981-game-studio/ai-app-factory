@@ -804,3 +804,28 @@ const manifestQA=new Function(read('./app/src/main/assets/audio-pack.js')+';retu
 const audioFiles=[];for(const kind of ['music','effects']){assert(Array.isArray(manifestQA[kind]));assert.equal(new Set(manifestQA[kind]).size,manifestQA[kind].length);for(const name of manifestQA[kind]){assert.match(name,/^[a-z0-9]+$/);audioFiles.push('audio/'+kind+'/'+name+'.ogg')}}
 if(audioFiles.length){const ledger=JSON.parse(read('./app/src/main/assets/AUDIO-ASSET-LEDGER.json'));assert(ledger.source);assert.deepEqual(Object.keys(ledger.files).sort(),audioFiles.slice().sort());for(const p of audioFiles){const b=readFileSync(new URL('./app/src/main/assets/'+p,import.meta.url));assert.equal(b.toString('ascii',0,4),'OggS');assert(b.length>512);assert.equal(createHash('sha256').update(b).digest('hex'),ledger.files[p])}}
 console.log('PASS enabled audio pack file signatures and provenance hashes');
+
+ // Ground-to-sky continuity after cover crop, including Fold landscape.
+const groundQA=new Function(game+effects+';return {groundLayerLayout,drawGroundLayer,art}')();
+for(const [w,h] of [[360,800],[390,844],[800,600],[1100,800],[1200,900],[844,390]]){
+ const p=groundQA.groundLayerLayout(h,0);
+ assert.equal(p.y+p.height,h);assert(p.y+p.feather<0);
+ for(const offset of [0,.49,.5,1,h*.02,h*.07,h*.2,h*.5,h,h*1.3]){
+  const q=groundQA.groundLayerLayout(h,offset);
+  assert(Math.abs(q.y+q.height-(h+offset))<1e-8);
+  assert.equal(q.visible,q.y<h&&q.y+q.height>0);
+  if(offset<=h*.07)assert(q.y+q.feather<=0);
+ }
+}
+{
+ let builds=0,draws=[],masks=[];
+ const mockDoc={createElement(){builds++;return {getContext(){return {drawImage(...args){draws.push(args)},createLinearGradient(...args){masks.push(args);return {addColorStop(){}}},fillRect(){}}}}}};
+ const cachedGround=new Function('document',game+effects+';return {drawGroundLayer,art}')(mockDoc);
+ const target={drawImage(...args){draws.push(args)}},img={width:960,height:1280};
+ cachedGround.art.ground=img;
+ cachedGround.drawGroundLayer(target,img,1100,800,0);cachedGround.drawGroundLayer(target,img,1100,800,20);
+ assert.equal(builds,1);assert.deepEqual(masks[0],[0,0,0,96]);assert.equal(draws[1][2],-160);assert.equal(draws[2][2],-140);
+ cachedGround.drawGroundLayer(target,img,390,844,0);assert.equal(builds,2);
+ cachedGround.drawGroundLayer(target,{width:480,height:854},390,844,0);assert.equal(builds,3);
+}
+console.log('PASS seamless ground overscan, viewport-space mask, stable world anchor and cache invalidation');
