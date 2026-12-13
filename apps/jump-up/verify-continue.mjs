@@ -25,7 +25,7 @@ run(`requestContinueAd()`);assert.equal(events.length,1);let id=events[0];run(`w
 run(`$('continueCoin').onclick()`);ok("state==='play'&&g.continued&&g.lives===1&&data.coins===100");run(`gate.ready=0;g.elapsed=0;action()`);ok("state==='result'&&g.settled&&!continueOffer&&data.bestScore===20&&data.assistedBestScore===g.score&&data.coins===100+g.coins");assert.match(elem('resultMode').textContent,/이어하기 · 별도 기록/);
 assert.equal(elem('rewardAd').textContent,'광고 보고 코인 × 2');assert.equal(elem('reward').textContent,'+'+run('formatScore(g.coins)'));assert(!elem('retry').classList.contains('hidden'));assert(!elem('toHome').classList.contains('hidden'));run(`const paidBalance=data.coins;finalizeRun();`);ok('data.coins===paidBalance');run(`requestAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===paidBalance+g.coins');
 run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}requestContinueAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('g.continued&&state==="play"&&g.lives===1');run(`window.jumpUpRewardComplete(${id},true)`);ok('g.lives===1');
-run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()} window.jumpUpBack()`);ok('g.settled&&!g.continued&&!continueOffer');
+run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()} window.jumpUpBack();window.jumpUpBack()`);ok('g.settled&&!g.continued&&!continueOffer');
 console.log('PASS UI harness: offer, canceled/stale ad, coin revive, duplicate settlement, duplicate double reward, successful mock ad, back finalizes');
 run(`start();gate.ready=0;g.height=gateCeiling(BREAKTHROUGHS[0]);g.elapsed=0;refresh()`);assert(!elem('bossBand').classList.contains('hidden'));assert(elem('normalSuperBand').classList.contains('hidden'));assert.equal(elem('bossCount').textContent,'0/5');run(`g.elapsed=flightFor(g);action()`);assert.equal(elem('bossCount').textContent,'1/5');run(`for(let i=0;i<4;i++){g.elapsed=flightFor(g);action()}`);assert(elem('bossBand').classList.contains('hidden'));assert(!elem('normalSuperBand').classList.contains('hidden'));ok('g.gateIndex===1');console.log('PASS UI harness: boss entry, progress, exit and normal meter restoration');
 // v0.14.2: real event-time synchronization with the original DOM harness.
@@ -146,3 +146,12 @@ run(`g.done=true;refresh();audio.cue=originalCue;home()`);assert(elem('encounter
 const warningModel=new Function(game+';return {makeGame,encounterWarning,gateCeiling,BREAKTHROUGHS,flightFor,timingGauge}')();
 const wg=warningModel.makeGame();wg.height=warningModel.gateCeiling(warningModel.BREAKTHROUGHS[0]);const snapshot=JSON.stringify(wg);const gaugeBefore=warningModel.timingGauge(wg);assert.equal(warningModel.encounterWarning(wg).title,'돌발 강풍!');assert.equal(JSON.stringify(wg),snapshot);assert.deepEqual(warningModel.timingGauge(wg),gaugeBefore);
 console.log('PASS central encounter warning, one-shot sound/haptic, visual shake, timeout and unchanged timing model');
+
+ // Dedicated failure cinematic uses existing result settlement, art and audio.
+run(`home();start();gate.ready=0;const endingCues=[];const savedEndCue=audio.cue;audio.cue=n=>endingCues.push(n);for(let i=0;i<3;i++){g.elapsed=0;action()}`);
+ok("state==='result'&&continueOffer&&endScene!==null&&!g.settled");
+assert(!elem('gameOverScene').classList.contains('hidden'));assert(elem('resultPanel').classList.contains('hidden'));assert.equal(screens.at(-1),'hud');assert.match(elem('gameOverGag').textContent,/ · /);
+ok("endingCues.filter(n=>n==='fail'+teamFor(data.team)[g.turn]).length>=1");
+run(`stepEndScene(1.49)`);ok("endScene!==null");run(`stepEndScene(.02)`);ok("endScene===null&&continueOffer&&!g.settled");assert.equal(screens.at(-1),'result');assert(!elem('resultPanel').classList.contains('hidden'));assert(elem('gameOverScene').classList.contains('hidden'));
+run(`endContinue();start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()} $('gameOverSkip').onclick()`);ok("endScene===null&&continueOffer");run(`endContinue();audio.cue=savedEndCue;home()`);
+ok("state==='home'&&endScene===null");assert.equal(run('END_GAGS.length'),12);console.log('PASS game-over scene, timer/skip, 12 gags, native banner and unchanged settlement');
