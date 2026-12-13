@@ -4,7 +4,7 @@ const Battle = preload("res://battle.gd")
 const SaveService = preload("res://save_service.gd")
 const Balance = preload("res://balance.gd")
 const Arena = preload("res://arena.gd")
-const Skin = preload("res://ui_skin.gd")
+const GameSkin = preload("res://ui_skin.gd")
 const SKILL_NAMES = ["택배 폭격", "흑염룡", "응원봉 연타", "이불킥"]
 const WEAPON_NAMES = {"cheap_lightstick":"싸구려 응원봉","striped_slipper":"삼선 슬리퍼","selfie_stick":"셀카봉","toy_wood_sword":"장난감 목검","rolled_poster":"두루마리 포스터","carton_greatsword":"택배박스 대검","mechanical_keyboard":"기계식 키보드","magical_staff":"마법 지팡이","model_gauntlet":"조립식 건틀릿","slime_king_scepter":"슬라임 킹의 홀"}
 const ARMOR_NAMES = {"none":"미착용","cardboard":"택배박스 세트","otaku":"덕질 입문 세트"}
@@ -43,9 +43,9 @@ var farm_seen: String = ""
 
 func _ready() -> void:
 	load_game()
-	theme = Skin.make()
+	theme = GameSkin.make()
 	var backdrop := ColorRect.new()
-	backdrop.color = Skin.INK
+	backdrop.color = GameSkin.INK
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -116,14 +116,14 @@ func build_header(parent: Control) -> void:
 	row.add_child(identity)
 	level_label = make_label(identity, "김덕후", 27, false)
 	status_label = make_label(identity, "", 18, false)
-	status_label.add_theme_color_override("font_color", Skin.MUTED)
+	status_label.add_theme_color_override("font_color", GameSkin.MUTED)
 	var coin := VBoxContainer.new()
 	row.add_child(coin)
 	make_label(coin, "보유 골드", 17)
 	title_label = make_label(coin, "0", 29)
-	title_label.add_theme_color_override("font_color", Skin.GOLD)
-	xp_bar = make_bar(header, Skin.GOLD, 10)
-	hero_hp_bar = make_bar(header, Skin.GREEN, 17)
+	title_label.add_theme_color_override("font_color", GameSkin.GOLD)
+	xp_bar = make_bar(header, GameSkin.GOLD, 10)
+	hero_hp_bar = make_bar(header, GameSkin.GREEN, 17)
 
 func new_page(parent: Control) -> VBoxContainer:
 	var page := VBoxContainer.new()
@@ -158,12 +158,12 @@ func build_battle(parent: Control) -> void:
 	page.add_child(arena)
 	var power_card: VBoxContainer = card(page)
 	gauge_label = make_label(power_card, "망상 게이지", 19)
-	gauge_label.add_theme_color_override("font_color", Skin.PURPLE.lightened(0.35))
-	gauge_bar = make_bar(power_card, Skin.PURPLE, 18)
+	gauge_label.add_theme_color_override("font_color", GameSkin.PURPLE.lightened(0.35))
+	gauge_bar = make_bar(power_card, GameSkin.PURPLE, 18)
 	var actions := HBoxContainer.new()
 	power_card.add_child(actions)
 	awake_button = make_button(actions, "각성", func(): battle.awaken(), 56)
-	awake_button.add_theme_stylebox_override("normal", Skin.style(Color("#70439b"), Skin.PURPLE))
+	awake_button.add_theme_stylebox_override("normal", GameSkin.style(Color("#70439b"), GameSkin.PURPLE))
 	guard_button = make_button(actions, "가드", func(): battle.guard(), 56)
 	var skill_row := HBoxContainer.new()
 	power_card.add_child(skill_row)
@@ -226,7 +226,7 @@ func make_label(parent: Control, value: String, font_size: int, centered: bool =
 func make_bar(parent: Control, color: Color, height: float) -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size.y = height
-	Skin.color_bar(bar, color)
+	GameSkin.color_bar(bar, color)
 	parent.add_child(bar)
 	return bar
 
