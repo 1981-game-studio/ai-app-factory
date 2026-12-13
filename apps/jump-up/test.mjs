@@ -556,3 +556,15 @@ assert.match(read('./app/src/main/res/values-v31/styles.xml'),/@drawable\/splash
 assert.match(read('./app/src/main/res/drawable/splash_blank.xml'),/@android:color\/transparent/);
 assert.match(read('./app/src/main/java/com/factory/jumpup/MainActivity.java'),/0xFF101333/);
 console.log('PASS: wide home and splash use original 4:3 artwork with centered controls and portrait fallback');
+
+// Late gates: GOOD preserves earned progress, but not the PERFECT streak.
+const lateGateQA=new Function(game+';return {makeGame,makePracticeGame,impact,tap,flightFor,windowFor,gateCeiling,BREAKTHROUGHS,gateKeepsGood}')();
+for(const [i,b] of lateGateQA.BREAKTHROUGHS.entries()){
+ const start=()=>Object.assign(lateGateQA.makeGame(42),{gateIndex:i,height:lateGateQA.gateCeiling(b)});
+ const hit=(g,q)=>{const w=lateGateQA.windowFor(g);g.elapsed=lateGateQA.flightFor(g)+(q==='perfect'?0:q==='good'?(w.good+w.perfect)/2:-w.good-.01);assert.equal(lateGateQA.tap(g),q)};
+ const g=start();hit(g,'perfect');hit(g,'perfect');const coins=g.coins;hit(g,'good');assert.equal(g.gateProgress,i>=2?2:0);assert.equal(g.perfectStreak,0);assert.equal(g.gateBest[i],2);assert.equal(g.coins,coins+1);assert.equal(g.gateIndex,i);assert.equal(g.gateAttempt,3);
+ while(g.gateIndex===i)hit(g,'perfect');assert.equal(g.gateIndex,i+1);assert.equal(g.gateProgress,0);assert.equal(g.gateBest[i],b.required);assert(g.coins>=50);assert.equal(g.lives,3);
+ const miss=start();hit(miss,'perfect');hit(miss,'miss');assert.equal(miss.gateProgress,0);assert.equal(miss.gateAttempt,0);assert.equal(miss.lives,2);
+ const p=lateGateQA.makePracticeGame(i);hit(p,'perfect');hit(p,'good');assert.equal(p.gateProgress,i>=2?1:0);while(!p.done)hit(p,'perfect');assert.equal(p.coins,0);assert.equal(p.score,0);
+}
+assert.match(ui,/GOOD · 진행 유지/);assert.match(ui,/달 이후 관문은 PERFECT를 누적/);console.log('PASS late gate progress, early reset, MISS reset, rewards, streaks and practice');

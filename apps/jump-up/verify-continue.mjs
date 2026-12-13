@@ -33,9 +33,9 @@ run(`start(); gate.ready=0; g.gateIndex=4; g.height=gateCeiling(BREAKTHROUGHS[4]
 ok("g.last==='perfect' && g.gateProgress===1 && g.timingStats.taps===1 && g.lastTiming.ms===10 && last===1020");
 assert.equal(elem('bossCount').textContent,'1/15');
 run(`stepPlay(.010)`);ok('Math.abs(g.elapsed-.01)<1e-9');
-run(`last=2000; g.elapsed=flightFor(g)-.04; action({timeStamp:2005})`);ok("g.last==='good' && g.gateProgress===0 && g.gateBest[4]===1 && g.timingStats.early===1");assert.match(elem('judgmentCombo').textContent,/빠름 35ms/);
+run(`last=2000; g.elapsed=flightFor(g)-.04; action({timeStamp:2005})`);ok("g.last==='good' && g.gateProgress===1 && g.gateBest[4]===1 && g.timingStats.early===1");assert.match(elem('judgmentCombo').textContent,/빠름 35ms/);assert.equal(elem('bossCount').textContent,'1/15');
 run(`last=3000; g.elapsed=flightFor(g)+.04; action({timeStamp:3005})`);ok("g.last==='good' && g.timingStats.late===1");assert.match(elem('judgmentCombo').textContent,/늦음 45ms/);
-run(`last=4000; g.elapsed=flightFor(g)+windowFor(g).good-.005; action({timeStamp:4020})`);ok("g.last==='miss' && g.timingStats.timeout===1 && g.timingStats.taps===3 && g.impacts===4 && g.lives===2");assert.equal(elem('judgmentCombo').textContent,'시간 초과');
+run(`last=4000; g.elapsed=flightFor(g)+windowFor(g).good-.005; action({timeStamp:4020})`);ok("g.last==='miss' && g.gateProgress===0 && g.timingStats.timeout===1 && g.timingStats.taps===3 && g.impacts===4 && g.lives===2");assert.equal(elem('judgmentCombo').textContent,'시간 초과');
 run(`g.elapsed=0;action();g.elapsed=0;action()`);ok('continueOffer && !g.settled');assert.match(elem('timingSummary').textContent,/평균 착지 오차 .*빠름 3 \/ 늦음 1 \/ 미입력 1/);assert.match(elem('gateSummary').textContent,/관문 4\/5.*블랙홀 진입 최고 1\/15/);
 run(`data.coins=200; resumeContinue('coin')`);ok('g.gateBest[4]===1 && g.timingStats.timeout===1 && g.lastTiming===null');
 run(`start()`);ok('g.gateBest.every(x=>x===0) && g.timingStats.taps===0 && g.lastTiming===null');
