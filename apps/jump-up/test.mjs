@@ -630,3 +630,9 @@ for(let i=0;i<365;i++){
  assert.equal(award({jumps:100,score:1000,cleared:true},100),0);assert.equal(d.coins,bonus.reward);assert.equal(d.daily.paid,(1<<tasks.length)-1);
 }
 assert.equal(dailyBonusNames.size,3);assert.match(ui,/추가 도전 · /);console.log('PASS daily bonus tasks: 365 days, legacy slots, three objectives, no duplicate rewards or assisted record claims');
+
+// Full-screen menu CSS and native test-only banner allowlist.
+assert.match(html,/id="menuPage" aria-labelledby="pageTitle"/);assert.match(html,/#pageBody\{[^}]*overflow-y:auto/);assert.match(html,/#pageBack\{[^}]*min-height:44px/);assert.match(html,/\.shopList\{display:grid/);
+assert.match(ui,/function menuPage\(/);assert.match(ui,/shopItem!==i\.id/);assert.equal((ui.match(/modal\('/g)||[]).length,1);
+const previewSuper=new Function(game+effects+';return cosmeticPreviewFrame')();assert(previewSuper(1150,false,true).superJump);assert(!previewSuper(1150,false,false).superJump);assert(previewSuper(0,true,true).superJump);
+const adSource=read('./app/src/adtest/java/com/factory/jumpup/RewardAds.java');const menuAllow=adSource.match(/private boolean menu\(\) \{[^\n]+/)[0];for(const name of ['home','result','menuPage','select'])assert(menuAllow.includes('"'+name+'".equals(screen)'));for(const name of ['hud','modal'])assert(!menuAllow.includes('"'+name+'".equals(screen)'));assert.match(adSource,/footer.setPadding\(0,dp\(24\)/);assert.match(adSource,/menu\(\) && !keyboard && room\(\)/);assert.match(adSource,/"result".equals\(screen\)/);assert.doesNotMatch(read('./app/src/adfree/java/com/factory/jumpup/RewardAds.java'),/MobileAds|AdView|addJavascriptInterface/);console.log('PASS menu structure, selected shop action, frequent super preview and test-only native ad placement');
