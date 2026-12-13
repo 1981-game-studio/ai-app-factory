@@ -28,7 +28,7 @@ console.log('PASS: sky atlas, altitude blends, board motion and impact');
 
 assert.equal(a.worldFor(400),2);assert.equal(a.worldFor(12000),5);assert.equal(a.worldFor(100000),7);assert.equal(a.worldFor(11999),4);assert.equal(a.worldFor(99999),6);assert.equal(a.MAX_HEIGHT,9.4607304725808e15);
 for(const H of [240,360,640,844,1080])for(const W of [180,320,390,480])for(const m of [3,80,250,400,800,6000,12000,50000,100000,150000]){const f=a.flight(m);let prev=-1;for(let i=0;i<=100;i++){const x=a.cameraFrame(m,f*i/100,H,W),y=a.cameraFrame(m,f*(100-i)/100,H,W);assert(Math.abs(x.offset-y.offset)<1e-7);assert(Math.abs(x.meters-y.meters)<1e-7);assert(Math.abs(a.worldAltitude(x.lift,H)-x.meters)<1e-6);assert(x.boardY-x.lift>=H*.38-1e-7);if(i<=50){assert(x.offset>=prev-1e-8);prev=x.offset}for(const node of fx.CLOUD_NODES)assert(Math.abs(fx.layerY(node.alt,x,H,node.depth)-fx.layerY(node.alt,y,H,node.depth))<1e-7)}assert.equal(a.cameraFrame(m,0,H,W).offset,0);assert.equal(a.cameraFrame(m,f,H,W).offset,0)}
-const clouds=readFileSync(new URL('./app/src/main/assets/clouds-v070.png',import.meta.url));assert.equal(clouds.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(clouds.readUInt32BE(16),768);assert.equal(clouds.readUInt32BE(20),512);assert.match(ui,/WORLDS\[f.zone\]/);assert.doesNotMatch(effects,/function skyPanel/);console.log('PASS: continuous world, 400m cloud layer, 12km stratosphere, 100km space, mirrored ascent and descent');
+const clouds=readFileSync(new URL('./app/src/main/assets/clouds-v070.png',import.meta.url));assert.equal(clouds.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(clouds.readUInt32BE(16),768);assert.equal(clouds.readUInt32BE(20),512);assert.equal(clouds[25],6);assert.equal(createHash('sha256').update(clouds).digest('hex'),'70df356c3656f410c6560d1bd1a8c0b68eb33a002d5c8c0ccf38a00f52106d97');assert.match(ui,/WORLDS\[f.zone\]/);assert.doesNotMatch(effects,/function skyPanel/);console.log('PASS: continuous world, 400m cloud layer, 12km stratosphere, 100km space, mirrored ascent and descent');
 
 const guest=new Function(game+';return {GUEST_CLIPS,TEAMS,teamFor,clipFrame,animationFrame}')();
 assert.deepEqual(guest.teamFor(0),[0,1]);assert.deepEqual(guest.teamFor(1),[2,1]);assert.deepEqual(guest.teamFor(2),[0,2]);assert.deepEqual(guest.teamFor(guest.TEAMS.length),[0,1]);
@@ -692,6 +692,57 @@ packed.cue('voice4');const oldComic=mediaLog.at(-1);packed.cue('fail4');assert.e
 packed.setPreferences(true,false);assert.equal(packed.fileEffects.size,0);assert.equal(packed.filePath('music','https://bad'),null);
 packed.setActive(false);assert.equal(packed.fileMusic,null);assert.equal(packed.voices.size,0);
 console.log('PASS packaged local music/effects, stale error protection, fallback, mute and lifecycle');
+
+
+ // Neighborhood artwork must be present in the release tree; keep rooftop fallback for runtime decode errors.
+const lot=readFileSync(new URL('./app/src/main/assets/neighborhood-lot-v200.webp',import.meta.url));
+assert.equal(lot.toString('ascii',0,4),'RIFF');assert.equal(lot.toString('ascii',8,12),'WEBP');
+assert.equal(createHash('sha256').update(lot).digest('hex'),'92c81f5a2b008acb71eec346ac63e4b23b56e54e15d7b63f526e80208e485389');
+for(const mode of ['valid','missing','wrong-size']){
+ class FakeImage {
+  set src(name){
+   const lot=name==='neighborhood-lot-v200.webp';
+   const dims=lot?(mode==='wrong-size'?[480,640]:[960,1280]):name==='sky-v060.png'?[960,854]:name==='clouds-v070.png'?[768,512]:name==='sky-objects-v083.png'?[576,576]:name==='rooftop-v040.png'?[480,854]:[1536,1152];
+   [this.naturalWidth,this.naturalHeight]=dims;
+   queueMicrotask(()=>lot&&mode==='missing'?this.onerror():this.onload());
+  }
+ }
+ const scene=new Function('Image',game+';return {loadArt,art}') (FakeImage);
+ assert.equal(await scene.loadArt(),true);assert.equal(scene.art.atlas.length,12);
+ assert.equal(Boolean(scene.art.ground),mode==='valid');assert(scene.art.roof);
+}
+assert.match(effects,/art\.ground\|\|art\.roof/);
+console.log('PASS neighborhood lot identity, optional runtime decode, twelve-character atlas and rooftop fallback');
+
+
+ // The three optional far-field backdrops are mandatory reviewed assets for release.
+const sceneryHashes={
+ 'stratosphere-v200.webp':'e1da1b3d6bb2b0a27739de30f0992670bd93884722f71396f60ff42fdbdc2e22',
+ 'earth-orbit-v200.webp':'aa72539f38812b39fa038c16f10bc6573159ed52f4b8320b2056b3f3c8ec8372',
+ 'deep-nebula-v200.webp':'3f7c4633c412a00df10d800d3476502b8affebee77ae41f29b4ba67c57783344'
+};
+for(const [name,hash] of Object.entries(sceneryHashes)){
+ const b=readFileSync(new URL('./app/src/main/assets/'+name,import.meta.url));
+ assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
+ assert.equal(createHash('sha256').update(b).digest('hex'),hash);
+}
+const farQA=new Function(game+effects+';return {sceneryWeights,drawFarScenery,cameraFrame,flight,art,worldHeight}')();
+for(const h of [360,844,1080])for(const w of [180,390,700]){
+ for(const m of [0,3000,12000,50000,150000,1e6,4e6,1e12,1e15]){
+  const duration=farQA.flight(m||3),up=farQA.cameraFrame(m||3,duration*.25,h,w),down=farQA.cameraFrame(m||3,duration*.75,h,w);
+  const a=farQA.sceneryWeights(up,h),b=farQA.sceneryWeights(down,h);
+  for(const k of ['strato','orbit','nebula']){assert(a[k]>=0&&a[k]<=1);assert(Math.abs(a[k]-b[k])<1e-9);}
+  for(const present of [false,true]){
+   farQA.art.scenery=present?Object.fromEntries(['strato','orbit','nebula'].map(k=>[k,{naturalWidth:512,naturalHeight:1024}])):{};
+   let depth=0,calls=0;const q={save(){depth++},restore(){depth--},drawImage(img,...args){calls++;assert(args.every(Number.isFinite));assert(args[2]>0&&args[3]>0&&args[6]>0&&args[7]>0);}};
+   farQA.drawFarScenery(q,w,h,up);assert.equal(depth,0);assert(calls<=3);if(!present)assert.equal(calls,0);
+  }
+ }
+}
+for(const [alt,key] of [[10000,'strato'],[100000,'orbit'],[1e8,'nebula']]){
+ const h=844,frame={boardBase:h*.5,offset:farQA.worldHeight(alt,h)};assert(farQA.sceneryWeights(frame,h)[key]>.7);
+}
+console.log('PASS far-field backdrop hashes, deterministic ascent/descent, altitude coverage, draw budget and missing-art fallback');
 
 // Audio pack must be complete and match its provenance ledger before enabling any file.
 const manifestQA=new Function(read('./app/src/main/assets/audio-pack.js')+';return JUMP_AUDIO_PACK')();
