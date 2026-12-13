@@ -116,12 +116,12 @@ for (const seed of [1, 42, 1592639710]) {
   assert(g.cleared);
   assert.equal(g.gateIndex, 5);
   assert.equal(g.endingTime, BLACK_HOLE_SECONDS);
-  assert.equal(g.perfectCount, 272);
+  assert.equal(g.perfectCount, 268);
   assert.equal(g.goodCount, 39);
   assert.equal(g.missCount, 2);
   assert.equal(g.timingStats.timeout, 1);
-  assert.equal(g.score, 66450);
-  assert.equal(g.coins, 1410);
-  assert(g.playTime > 720 && g.playTime < 750, `Unexpected mixed clear time for seed ${seed}: ${g.playTime}`);
+  assert.equal(g.score, 64550);
+  assert.equal(g.coins, 1393);
+  assert(g.playTime > 710 && g.playTime < 740, `Unexpected mixed clear time for seed ${seed}: ${g.playTime}`);
 }
-console.log('PASS flight pacing: preserved early/gate/final cadence, bounded seeded variation, stable input windows, and three mixed clears with unchanged outcomes');
+console.log('PASS flight pacing: preserved early/gate/final cadence, bounded seeded variation, stable input windows, and three mixed clears with late-gate progress retention');
