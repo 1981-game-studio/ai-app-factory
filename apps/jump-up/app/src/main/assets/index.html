@@ -274,6 +274,35 @@
 .shopHint{font-size:11px;color:#cbd7ec;margin:6px 0;text-align:center}
 @media(min-width:600px){.shopList{grid-template-columns:repeat(5,minmax(0,1fr))}.shopFocus{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.shopFocus .fxLive canvas{max-height:185px}#pageBody .challengeList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:520px){#pageBody{padding:7px 10px 14px}.shopFocus .fxLive canvas{max-height:94px}.shopTile canvas{height:40px}.shopTile{min-height:70px}.shopWallet{padding:5px 8px}.shopTabs{margin:6px 0}.shopFocus{padding:5px;gap:7px}}
+
+/* Illustrated, scrollable quick guide; no gameplay or advertising changes. */
+.guide{display:grid;gap:12px;word-break:keep-all;overflow-wrap:anywhere}
+.guideHero,.guideCard{background:#233453;border:1px solid #7386ae;border-radius:12px;padding:14px;min-width:0}
+.guideHero{background:linear-gradient(150deg,#30304f,#182e4d);border-color:#c1a96f}
+.guideHero>small{color:#ffd984;font-size:10px;font-weight:900;letter-spacing:1px}
+.guide h3{margin:5px 0 8px;color:#fff0bd;font-size:clamp(16px,4.5vw,21px);line-height:1.3}
+.guideHero h3{font-size:clamp(21px,5.5vw,29px)}
+.guide p{margin:5px 0;font-size:13px;line-height:1.55;color:#e0e8fa}
+.guideGauge{margin:18px 0 12px;padding:12px 7px 7px;background:#151d36;border:1px solid #62789e;border-radius:8px}
+.guideGauge .timingTrack{height:22px;margin:0 2px;--good-start:20%;--perfect-start:38%;--perfect-end:62%;--good-end:80%;--landing:50%;--cursor:50%}
+.guideGaugeLabels{display:grid;grid-template-columns:20fr 18fr 24fr 18fr 20fr;text-align:center;margin-top:8px;gap:0;font-size:clamp(8px,2.4vw,11px);font-weight:800;color:#d4d9e9}
+.guideJudgments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.guideJudgments>div{display:flex;flex-direction:column;gap:5px;padding:9px 5px;text-align:center;background:#18263e;border-radius:7px;border:1px solid #667895}
+.guideJudgments strong{font-size:clamp(10px,3.1vw,14px)}.guideJudgments span{font-size:11px;line-height:1.35;color:#dce5f6}
+.guideJudgments [data-quality=perfect] strong{color:#ffd45b}.guideJudgments [data-quality=good] strong{color:#9be7b3}.guideJudgments [data-quality=miss] strong{color:#ff9ea9}
+.guideCards{display:grid;gap:10px}.guideCard h3{display:flex;align-items:center;gap:8px;margin:0 0 9px}
+.guideIcon{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid #e2bd70;border-radius:8px;background:#3e3955;color:#ffe18a;font-size:19px;flex:none}.guideLife{color:#ff9eb5}
+.guideSeven{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:9px 0}
+.guideSeven i{font-style:normal;text-align:center;background:#f7c75d;border:1px solid #ffe7a5;color:#3e2b36;border-radius:5px;padding:5px 0;font-size:12px;font-weight:900}
+.guideLives{font-size:24px;color:#ff99ad;letter-spacing:4px;margin:5px 0}
+.guideGates,.guideEvents{display:grid;gap:5px;margin:10px 0}
+.guideGate,.guideEvents>div{display:flex;gap:8px;align-items:center;min-width:0;background:#192940;border-radius:7px;padding:7px 8px}
+.guideGateNo{display:grid;place-items:center;flex:0 0 23px;height:23px;border-radius:50%;background:#455477;color:#fff0bc;font-size:11px;font-weight:900}
+.guideGate strong,.guideEvents strong{font-size:13px;color:#fff0c7}.guideGateRule{margin-left:auto;color:#ffdf91;font-size:12px;white-space:nowrap}
+.guideEvents>div{display:grid;grid-template-columns:74px 1fr}.guideEvents span{font-size:12px;line-height:1.4;color:#dce5f6}
+.guide .guideNote,.guide .guideFooter{font-size:12px;color:#c8d8f1}.guideFooter{text-align:center}
+@media(min-width:600px){.guideCards{grid-template-columns:repeat(2,minmax(0,1fr))}.guideWide{grid-column:1/-1}.guideGates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:350px){.guideHero,.guideCard{padding:10px}.guideJudgments{gap:4px}.guideJudgments span{font-size:10px}.guideGate{gap:5px;padding:6px}.guideGate strong{font-size:12px}}
 </style></head><body><main id="app"><section id="splash" aria-label="점프업 시작 화면" aria-busy="true"><picture class="splashArtwork" aria-hidden="true"><source media="(min-aspect-ratio:4/5)" srcset="jump-up-wide.webp"><img src="jump-up-splash.webp" alt="" decoding="async"></picture><h1 class="splashHeading">JUMP <span>UP!</span></h1><div class="splashLoading"><p id="splashStatus" role="status">LOADING…</p><div class="splashTrack" aria-hidden="true"></div><button id="splashRetry" class="btn hidden">다시 시도</button></div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
 <section class="screen" id="home">
  <div class="top"><button id="coins" class="chip coinShop" aria-label="코인 상점" disabled>코인 0</button><div class="homeUtilities"><button id="helpBtn" class="btn secondary tiny" aria-label="게임 방법">?</button><button id="settingsBtn" class="btn secondary tiny" aria-label="설정">⚙</button></div></div>
