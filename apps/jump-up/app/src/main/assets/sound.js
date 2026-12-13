@@ -16,6 +16,7 @@ const EFFECT_PATTERNS=Object.freeze({
  super:[[115,0.23,0,"sine",44],[240,0.2,0.015,"reed",1050],[392,0.14,0.045,"brass",784],[784,0.18,0.12,"brass",1568],[1047,0.27,0.18,"bell"],[1568,0.29,0.23,"bell"],[75,0.28,0.035,"bass",42],[1760,0.15,0.3,"bell",2349],[2093,0.2,0.38,"bell"]],
  miss:[[140,0.16,0,"sine",43],[360,0.14,0.015,"reed",140],[175,0.22,0.1,"bass",65],[95,0.19,0.14,"bass",42],[260,0.11,0.19,"reed",125]],
  discovery:[[784,0.075,0,"triangle"],[988,0.08,0.075,"triangle"],[1175,0.17,0.155,"triangle"]],
+ warning:[[740,.13,0,"triangle",520],[740,.13,.18,"triangle",520],[494,.22,.36,"triangle",330]],
  milestone:[[523,0.1,0,"triangle"],[659,0.1,0.1,"triangle"],[784,0.1,0.2,"triangle"],[1047,0.22,0.3,"triangle"]],
  record:[[659,0.09,0,"square"],[784,0.09,0.09,"triangle"],[988,0.09,0.18,"triangle"],[1319,0.2,0.27,"triangle"]],
  claim:[[523,0.07,0,"triangle"],[1047,0.13,0.08,"triangle"]],
@@ -193,7 +194,7 @@ class JumpAudio{
   try{p.cancelScheduledValues(now);p.setValueAtTime(Math.max(.065,Math.min(.13,p.value)),now);p.linearRampToValueAtTime(.065,now+.025);p.setValueAtTime(.065,until);p.linearRampToValueAtTime(.13,until+.18)}catch{}
  }
  cue(name,synthOnly=false){if(!this.active||!this.effects||this.ctx?.state!=='running')return;const notes=EFFECT_PATTERNS[name];if(!notes)return;
-  const t=this.ctx.currentTime,comic=/^(voice|fail)\d+$/.test(name),accent=comic||/^(super|miss|gate|clear)$/.test(name);
+  const t=this.ctx.currentTime,comic=/^(voice|fail)\d+$/.test(name),accent=comic||/^(super|miss|gate|clear|warning)$/.test(name);
   if(accent)this.duck(t,Math.max(...notes.map(n=>n[1]+n[2])));
   if(comic){this.stopKind('comic');this.stopFileEffects(true)}
   if(!synthOnly&&this.startFileEffect(name,comic))return;

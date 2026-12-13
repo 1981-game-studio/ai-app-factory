@@ -44,8 +44,24 @@ function renderStartCue(){
  if(gate.ready>0)$('prompt').textContent='준비!';
 }
 function startTone(){audio.cue('go')}
-function feedback(q){if(g.gateNotice.startsWith('WARNING'))audio.cue('milestone');else if(g.gateNotice.includes('성공!'))audio.cue('gate');else if(g.eventNotice.includes('성공!'))audio.cue('claim');if(data.haptic&&navigator.vibrate)navigator.vibrate(q==='perfect'?(g.superJump?(reducedMotion()?24:[32,25,45]):24):q==='good'?9:35);audio.cue(q==='perfect'?(g.superJump?'super':superVisualState(g)==='charged'?'charge':'perfect'):q);if(q==='miss')audio.cue('fail'+teamFor(data.team)[g.done?g.turn:1-g.turn]);else if(g.superJump&&q==='perfect')audio.cue('voice'+teamFor(data.team)[g.turn])}
-function refresh(dt=0){const f=cameraFrame(g.height,g.elapsed,H,W,false,playLayout,flightFor(g));if(state==='play'&&gate.ready===0){runPeak=Math.max(runPeak,f.meters);if(g.missCount===0)g.flawlessPeak=Math.max(g.flawlessPeak,f.meters);scheduleSkyEncounter(skyRun,g,clock);const fresh=trackSkyEncounter(skyRun,f,W,H,clock,dt,playLayout?.hudSafe??0,data.skySeen);if(fresh){data.skySeen|=fresh;persist();audio.cue('discovery')}}$('height').textContent=formatHeight(runPeak);$('runScore').textContent=formatScore(g.score);$('scoreMultiplier').textContent='×'+scoreMultiplier(g.perfectStreak);$('altitude').textContent=formatHeight(f.meters);renderRoute();$('lives').textContent='♥'.repeat(Math.max(0,g.lives))+'♡'.repeat(3-Math.max(0,g.lives));if(!g.continued&&state==='play'&&gate.ready===0&&trackRecord(recordRun,f.meters,clock))audio.cue('record');const recordFlash=!g.continued&&recordRun.crossed&&clock-recordRun.at<1300;$('world').textContent=g.ending?'블랙홀 · 흡수 중':recordFlash?'NEW RECORD!':WORLDS[f.zone];$('world').classList.toggle('record-crossed',recordFlash);recordMilestones(f.meters);renderGauge();renderJudgment();$('hud').classList.toggle('blackHoleEnding',g.ending);$('assistedHUD').classList.toggle('hidden',!g.continued);$('assistedHUD').textContent='이어하기 · 별도 기록';$('endingCue').classList.toggle('hidden',!g.ending)}
+let warningRun=null,warningKey='',warningUntil=0;
+function renderEncounterWarning(){
+ const el=$('encounterWarning'),gauge=$('timingGauge'),w=state==='play'&&gate.ready===0?encounterWarning(g):null;
+ if(warningRun!==g){warningRun=g;warningKey='';warningUntil=0}
+ if(!w){warningKey='';warningUntil=0;el.classList.add('hidden');gauge.classList.remove('encounterShake');return}
+ if(w.key!==warningKey){
+  warningKey=w.key;warningUntil=clock+1200;
+  el.dataset.kind=w.kind;$('warningTag').textContent=w.kind==='danger'?'⚠ WARNING':'⚡ 돌발 미션';
+  $('warningTitle').textContent=w.title;$('warningDetail').textContent=w.detail;
+  audio.cue('warning');
+  if(data.haptic&&audioForeground&&!document.hidden&&navigator.vibrate)navigator.vibrate(w.shake&&!reducedMotion()?[45,55,65]:35);
+ }
+ const visible=clock<warningUntil;
+ el.classList.toggle('hidden',!visible);
+ gauge.classList.toggle('encounterShake',visible&&w.shake&&!reducedMotion());
+}
+function feedback(q){if(g.gateNotice.includes('성공!'))audio.cue('gate');else if(g.eventNotice.includes('성공!'))audio.cue('claim');if(data.haptic&&navigator.vibrate)navigator.vibrate(q==='perfect'?(g.superJump?(reducedMotion()?24:[32,25,45]):24):q==='good'?9:35);audio.cue(q==='perfect'?(g.superJump?'super':superVisualState(g)==='charged'?'charge':'perfect'):q);if(q==='miss')audio.cue('fail'+teamFor(data.team)[g.done?g.turn:1-g.turn]);else if(g.superJump&&q==='perfect')audio.cue('voice'+teamFor(data.team)[g.turn])}
+function refresh(dt=0){const f=cameraFrame(g.height,g.elapsed,H,W,false,playLayout,flightFor(g));if(state==='play'&&gate.ready===0){runPeak=Math.max(runPeak,f.meters);if(g.missCount===0)g.flawlessPeak=Math.max(g.flawlessPeak,f.meters);scheduleSkyEncounter(skyRun,g,clock);const fresh=trackSkyEncounter(skyRun,f,W,H,clock,dt,playLayout?.hudSafe??0,data.skySeen);if(fresh){data.skySeen|=fresh;persist();audio.cue('discovery')}}$('height').textContent=formatHeight(runPeak);$('runScore').textContent=formatScore(g.score);$('scoreMultiplier').textContent='×'+scoreMultiplier(g.perfectStreak);$('altitude').textContent=formatHeight(f.meters);renderRoute();$('lives').textContent='♥'.repeat(Math.max(0,g.lives))+'♡'.repeat(3-Math.max(0,g.lives));if(!g.continued&&state==='play'&&gate.ready===0&&trackRecord(recordRun,f.meters,clock))audio.cue('record');const recordFlash=!g.continued&&recordRun.crossed&&clock-recordRun.at<1300;$('world').textContent=g.ending?'블랙홀 · 흡수 중':recordFlash?'NEW RECORD!':WORLDS[f.zone];$('world').classList.toggle('record-crossed',recordFlash);recordMilestones(f.meters);renderGauge();renderJudgment();renderEncounterWarning();$('hud').classList.toggle('blackHoleEnding',g.ending);$('assistedHUD').classList.toggle('hidden',!g.continued);$('assistedHUD').textContent='이어하기 · 별도 기록';$('endingCue').classList.toggle('hidden',!g.ending)}
 function renderRoute(){
  const goal=nextRouteGoal(runPeak),pct=Math.floor(routeProgress(runPeak)*100),charge=superCharge(g);
  $('routeFill').style.width=pct+'%';$('routeProgress').setAttribute('aria-valuenow',String(pct));$('routePercent').textContent=pct+'%';
