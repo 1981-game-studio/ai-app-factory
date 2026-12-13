@@ -139,13 +139,17 @@ func _draw() -> void:
 	var crop_width: float = minf(source.x, source.y * s.x / s.y)
 	var crop := Rect2((source.x - crop_width) * 0.5, source.y - crop_height, crop_width, crop_height)
 	draw_texture_rect_region(FOREST, Rect2(Vector2.ZERO, s), crop)
+	# Subtle moving foreground motes; do not obscure actors or bake effects into sprites.
+	for i in range(8):
+		var mote := Vector2(fposmod(float(i) * 97.0 + elapsed * (9.0 + i), s.x), s.y * (0.19 + 0.07 * (i % 5)) + sin(elapsed * 0.9 + i) * 8.0)
+		draw_circle(mote, 2.0 + float(i % 3), Color(1.0, 0.91, 0.67, 0.38))
 	if awake:
-		draw_rect(Rect2(Vector2.ZERO, s), Color(0.21, 0.10, 0.35, 0.34))
-	var base_y: float = s.y * 0.88
+		draw_rect(Rect2(Vector2.ZERO, s), Color(0.21, 0.10, 0.35, 0.18))
+	var base_y: float = s.y * 0.84
 	var p := Vector2(s.x * 0.26, base_y)
 	var e := Vector2(s.x * 0.72 + flash * 32.0, base_y)
-	var hero_size: float = minf(s.y * 1.01, s.x * 0.36)
-	var enemy_size: float = minf(s.y * (1.14 if model.is_boss() else 0.76), s.x * (0.46 if model.is_boss() else 0.30))
+	var hero_size: float = minf(s.y * 1.08, s.x * 0.43)
+	var enemy_size: float = minf(s.y * (1.16 if model.is_boss() else 0.85), s.x * (0.51 if model.is_boss() else 0.34))
 	draw_shadow(p, hero_size * 0.40)
 	if awake:
 		draw_circle(p - Vector2(0, hero_size * 0.42), hero_size * 0.36, Color(0.65, 0.25, 1.0, 0.18))
