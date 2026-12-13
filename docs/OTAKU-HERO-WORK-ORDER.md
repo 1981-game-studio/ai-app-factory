@@ -1,0 +1,148 @@
+# 덕후 용사 키우기 — 개발 작업 지시서 (MASTER WORK ORDER)
+버전 1.0 / 2026-12-13 / 1981 GAME STUDIO
+대상 repo: 1981-game-studio/ai-app-factory / 프로젝트: prototypes/otaku-hero
+기획 기준 [GDD](OTAKU-HERO-GDD.md), [ART GUIDE](OTAKU-HERO-ART-GUIDE.md). 사용자 확정 A안, Godot 4.x. 문서 우선이지만 현재 코드·CI와 다르면 실제 상태를 확인하고 차이를 기록한다.
+
+## 0. 작업 재개 지시 (ChatGPT / Codex 공통)
+1. AGENTS.md, docs/AI-OPERATIONS.md, 이 문서의 현재 상태/다음 작업을 읽는다. 기획서/아트 가이드에서는 현재 작업에 필요한 절만 조회한다.
+2. PR #159 및 최신 head의 Actions 상태 확인. 이미 병합되었으면 main의 최신 상태에서 새 브랜치, 미병합이면 해당 PR 범위 및 충돌 여부 확인 후 이어서 작업한다. 병합/승인 규칙은 중앙 지침 우선.
+3. 다음 PENDING 작업 중 의존관계 만족하는 가장 작은 작업 1개를 선택. 코드/이미지 전체 반복 조회 금지. 변경 파일과 필요한 인터페이스만 읽는다. 기존 Jump Up 및 타 앱은 수정하지 않는다.
+4. 완료 기준과 검증 방법을 먼저 정하고 구현 → 자체 리뷰 → 보안/라이선스 → 테스트 → PR/CI 확인. 실제 subagent 없으면 순차 리뷰이며 위임했다고 보고하지 않는다.
+5. 각 작업 상태/증거/남은 문제를 이 문서의 현황 또는 별도 작업 이력에 간결히 남긴다. 테스트 실패/누락을 완료로 표시 금지. 최대 3회 복구, 권한/환경 제약은 명시. 대형 로그/이미지 대신 핵심 오류 및 파일 링크.
+6. 이미지 생성은 승인 A안 마스터와 비교, Python Pillow 자동 검사 우선, 필요한 contact sheet 1개만 사용. 파일 업로드 요청은 정확한 이름·경로를 명시한다. 사용자 승인 필요 작업을 임의 승인하지 않는다.
+7. 기존 중앙 merge gate 및 보호 규칙을 준수. 라이브 광고·결제·배포·서명·유료 서비스/보호 정책 변경은 별도 승인. Godot 테스트 통과만으로 APK/실기기 검증 완료라고 하지 않는다.
+8. 다음 재개용 프롬프트: "OTAKU HERO 작업 재개. docs/OTAKU-HERO-WORK-ORDER.md 읽고 최신 PR/CI 확인 후 다음 미완료 작업 1개 구현·검증·push. A안 유지, 점프업 수정 금지."
+
+## 1. 현재 상태 (실제 증거)
+- PR: https://github.com/1981-game-studio/ai-app-factory/pull/159 (문서 작성 직전 open/draft, main 미병합).
+- 검증된 기존 head aa771042e1c504261a77a3f81a4ece7522daf54c: 2026-12-13 조회 기준 Validate app registry / Otaku Hero prototype checks / Factory merge gate 모두 success. 신규 문서 커밋 이후에는 최신 head에서 다시 확인 필요.
+- 기존 구현: project.godot, main.tscn, main.gd, battle.gd, tests/smoke.gd, README, .gitignore, 독립 Godot 검증 workflow. 30스테이지, 자동 공격, 골드, 공격/속도 강화, 6초 스킬, 망상 게이지, 8초 x4, 5스테이지마다 보스/실패 파밍, 15킬 후 전직명, 로컬 저장. 임시 도형, 임시 영문 UI. 플레이어 HP/실제 전직 외형/오프라인 보상/정식 아트/Android export 미구현.
+- 기존 CI는 headless import/전투 테스트/main scene smoke만 확인. APK 산출물, 설치 및 실기기 검증 없음.
+- 사용자 선택 A안 확정. 기획/아트/작업 지시서 작성. 이전 대화의 디자인 합본 이미지는 저장소에 아직 없음.
+- 다음 최우선: OH-001 (Android debug export 준비 및 테스트 APK). ART-00 병렬 가능하나 마스터 승인은 별도 게이트. 다른 프로젝트/배포/라이브 광고는 범위 밖.
+
+## 2. 단계 및 작업 상태
+상태: DONE=해당 범위 증거 있음, PENDING=미착수/미완료, BLOCKED=명시한 의존/승인 대기. 문서 작성은 코드 구현과 별개.
+| ID | 단계/작업 | 선행 | 상태 |
+|---|---|---|---|
+| OH-000 | 독립 Godot 프로토타입/기본 smoke | 없음 | DONE (기존 head CI) |
+| OH-001 | Android debug APK export/CI | 000 | PENDING |
+| OH-002 | 실기기 첫 플레이/레이아웃/성능 | 001 | PENDING |
+| OH-003 | 로직/데이터/저장 분리 및 안정화 | 000 | PENDING |
+| ART-00 | A안 기준 원화/턴어라운드 승인 | A안 선택 | PENDING |
+| ART-01 | 기본 3모션/자동 검증 | ART-00 승인 | PENDING |
+| OH-004 | SpriteFrames 기반 실제 전투 렌더링 | ART-01,003 | PENDING |
+| ART-02 | 전직/각성/추가 모션 | ART-00 승인 | PENDING |
+| ART-03 | 일반 적3/보스1 | ART-00 스타일 | PENDING |
+| ART-04 | 배경/VFX/UI/사운드 초기 세트 | ART-00 스타일 | PENDING |
+| OH-005 | 각성 연출/상태머신 | 004,ART-02,04 | PENDING |
+| OH-006 | 전투 확장/보스/플레이어 HP/스킬4 | 003,004 | PENDING |
+| OH-007 | 레벨/전직2/무기/특성2 | 003,ART-02 | PENDING |
+| OH-008 | UI/다국어/튜토리얼/접근성 | 004,005,006,007 | PENDING |
+| OH-009 | 오프라인 보상/저장 회복 | 003 | PENDING |
+| OH-010 | 첫 완성 APK/플레이테스트 | 002,005~009 | PENDING |
+| OH-011 | 피규어 군단/도감 | 010 | PENDING |
+| OH-012 | 덕후방/가구 | 011 | PENDING |
+| OH-013 | 던전/미션/돌발 이벤트 | 010 | PENDING |
+| OH-014 | 챕터/전직/특성 확장/환생 | 011~013 | PENDING |
+| OH-015 | 수익화 어댑터/테스트 광고 | 010,SDK 검증 | PENDING |
+| OH-016 | 구매/복원/검증/상품 정책 | 015,별도 승인 | BLOCKED |
+| OH-017 | 출시 QA/스토어 자료/실제 배포 | 014~016 또는 범위 재승인 | BLOCKED |
+| OH-018 | 하이라이트 공유/계정/랭킹/라이브 | 출시 이후 별도 승인 | PENDING |
+
+## 3. P0 — 설치 가능한 프로토타입
+### OH-001 Android debug export (다음 작업)
+- 기존 Godot 4.5.1 고정 및 Compatibility 유지. 실제 Godot export 문서/SDK 요구 조건 확인, 버전 맞는 export templates/JDK/SDK 설치. 기존 Factory Android registry는 Godot을 지원하지 않으므로 먼저 별도 debug workflow로 격리. 기존 required gate나 릴리스 워크플로 변경 금지.
+- 파일: prototypes/otaku-hero/export_presets.cfg, .github/workflows/otaku-hero-prototype.yml 또는 독립 개발 APK workflow, README. Android 패키지 ID 제안 com.factory.otakuhero, 기존 충돌 확인, portrait, 테스트용 versionName 0.1.0 / versionCode1. arm64-v8a 우선 및 필요시 armeabi-v7a. min/target SDK는 현재 지원/스토어 요구 확인 후 결정. 서명 키/secret 커밋 금지.
+- PR 빌드에는 비밀정보 없이 디버그 APK만 생성. Godot headless import → smoke → main scene → export-debug → APK 존재/크기/package/manifest/signature 검사 → CI artifact upload. 동일 SDK/템플릿 버전 고정. 실패 시 첫 원인 로그 기록.
+- 검증 명령 예: godot --headless --path prototypes/otaku-hero --editor --import; godot --headless --path prototypes/otaku-hero --script res://tests/smoke.gd; godot --headless --path prototypes/otaku-hero --export-debug Android build/otaku-hero-debug.apk. 실제 preset 이름과 폴더 존재 확인. apk 검증은 apksigner/aapt(사용 가능한 SDK 도구). 에러 로그 grep + exit status 보존(set -o pipefail).
+- DoD: 정확한 head의 Godot/Factory CI 통과, APK artifact 존재 및 설치용 링크 확인, debug 서명/만료일/해시·패키지 ID 기록. 설치/실기기 확인 전에는 구분 보고. 사용자 설치 후 피드백 기록. main은 중앙 규칙 충족 전 병합 금지.
+### OH-002 실기기
+720x1280 및 360x640/긴 화면/태블릿 크기 테스트, 세이프 영역/내비게이션 바, 버튼 터치, 스테이지5 보스/재도전, 각성, 앱 백그라운드·재실행/저장, 저사양 모드. Android 설치·기기 모델/OS/FPS/메모리/스크린샷 1~2개 기록. 사용자가 실기기 확인하는 경우 실제 확인 결과만 반영. APK 미확보 시 BLOCKED.
+
+## 4. P1 — 엔진 정비와 A안 그래픽
+### OH-003 데이터 및 로직
+- scripts/core, battle, growth, save, platform; scenes/battle, ui; data, locales, tests 분리. 기존 main.gd UI 및 Arena 시각 코드는 점진 이전, 한 PR에서 불필요한 대규모 리팩터 금지.
+- BattleModel(RefCounted) API tick(delta), attack/skill/awaken, upgrade, retry, snapshot/restore. UI는 signal 또는 typed event를 소비. 모델에서 Node, tween, SFX 의존 제거. 이벤트에 unique id/type/source/target/damage/tick. 보상 1회, 일관된 timeout/kill 순서. 렌더와 모델 틱 분리.
+- data/balance.json, monsters.json, stages.json, skills.json 도입. schemaVersion, ID/타입/수치 범위/참조 검사; 오류 시 개발 테스트 fail, 사용자 저장 손상 시 기본값/백업 정책. 현재 숫자를 golden test로 유지 후 밸런싱.
+- SaveService: 버전1 읽기→새 버전, 타입 검증, 상한/하한, 임시 파일 기록/백업/원자적 교체, background/exit/주기 저장. 중간 상태 복원 정책 문서화. 테스트: 잘못된 JSON/누락/미래 버전/음수/초대형/저장 실패, 기존 세이브 보존.
+- DoD: 기존 30 stage 회귀 테스트 + seeded simulation + malformed data tests, 현재 UI 플레이 회귀, no duplicate rewards. 20분 simulation에서 수치 음수/NaN/무한루프 없음.
+### ART-00 ~ ART-04
+세부 규격은 ART GUIDE가 권위 문서. 산출물/검수:
+- ART-00: A안 정면, 우측 3/4, 측면, 후면 마스터; 기본 표정/팔레트/pivot 참조. 사용자 선택 A안과 얼굴·통통한 체형·안경·남색 츄리닝·가방 일치. 원화 승인 전 양산 금지. 합본 원본 또는 A 패널을 사용자가 제공하거나 실제 등록 가능하면 경로/출처 기록. 승인 원본을 재생성본으로 몰래 교체 금지.
+- ART-01: otaku_base idle6, attack8, hit4; 투명 RGBA/256 셀, 피벗 통일. Python 검사 스크립트와 manifest, Godot 적용 및 실제 화면 확인. 기본 모션이 부자연스러우면 추가 모션 보류.
+- ART-02: walk/victory/defeat/gag_glasses, cosplay_hero, awaken_black_dragon start/idle/attack/end, 컷인. 전직/각성 동일 인물 비교; 변신 종료 복귀 확인.
+- ART-03: slime/box_mimic/dust_monster/giant_slime; idle/attack/hit/death, 보스 예고/등장. 최소 고유 개그 각 1개.
+- ART-04: 숲 4레이어, 각성 배경, slash/impact/critical/delivery_box/black_dragon/aura, UI 아이콘, 코믹 BGM/각성 BGM 및 주요 SFX. 에셋 라이선스 기록. 원화/프레임/배경을 한 번에 생성해서 품질 떨어뜨리지 않음.
+- DoD: 자동 이미지 검증 + Godot import/실기기 가독성 + 승인 원화 일관성. 미승인 소재 staging. 이미지는 커밋이 실제 성공했는지 확인.
+### OH-004 실제 렌더
+- Arena.draw 임시 캐릭터를 CharacterView/EnemyView, SpriteFrames/AnimationPlayer, 패럴랙스 배경, EffectPool/AudioBus로 단계적 교체. 타격 이벤트-attack frame 동기화, 프레임 누락 시 명시 placeholder. 공격 속도 상한에서 시각 모션 생략/압축 가능, 실제 피해 이벤트 무손실.
+- 데미지 숫자/파티클 객체 재사용, max count 설정, 보스/각성 배경 경계 없이 전환. 렌더 프레임과 combat state 분리.
+- DoD: idle/attack/hit 3모션, 적 1종 이상, 숫자/넉백, 화면비 회귀, 실제 캐릭터 화면 확인, 20분 메모리/프레임 점검.
+
+## 5. P2 — 첫 완성 게임 루프
+### OH-005 각성
+상태 NORMAL/READY/TRANSFORM/AWAKENED/RETURN. 게이지 충전/소모와 전투 배율은 모델, 컷인/오라/BGM은 표현. 게이지100 조건, 8초 x4 기본, 자동/수동 옵션, 중복 금지, 종료 후 이전 전직/코스튬 복원. 화면 흔들림/플래시/진동 설정 준수, 연출 스킵과 앱 중단 처리. 테스트: 경계99/100, 중복/동시 스킬, 타이머 종료, 보스 전환/백그라운드. DoD: 사용자에게 3분 안에 시그니처 경험, 실제 모션/각성 복귀 확인.
+### OH-006 전투 확장
+초기 적3/보스1, 30단계 유지. 플레이어 HP/방어/적 공격 추가, 죽음/타임아웃→안전 파밍; 최고 도달/현재 구간 분리. 분열 보스는 명확한 예고, 패턴 쿨타임. 스킬4(택배/흑염룡/응원봉/이불킥), 타겟/계수/쿨타임 data. 데미지 숫자/치명/콤보/효과음. DoD: 자동 성장으로 클리어 가능, 수동은 이점, 보스 30초 동시 경계/다중 처치/파밍 보상 테스트. 무한 파밍/이벤트 중복 지급 없음.
+### OH-007 성장
+경험치/Lv/전직 조건, 첫 전직 Lv30 목표(시뮬레이션 조정), 무기 최소10 후보, equip/upgrade/보유 효과, 중2병/아이돌 특성2, 성장 1/10/MAX 구매. 골드/포인트 트랜잭션 atomic, 잔고 음수 불가. 기존 15킬 전직 사용자 마이그레이션 규칙 명시. 데이터 아이템 ID/전직/스킬 참조 검사. DoD: 첫 강화 1분, 첫 전직 10분 내 목표 검증, 실제 코스프레 외형 적용, 저장 복원, 구매 일괄 계산과 단일 반복 일치.
+### OH-008 UX/i18n
+메인 전투+성장, 덕질/피규어/덕후방/상점 탭(미해금 상태), 장비/설정 별도 화면. 한국어 기본, en/ja locale keys와 fallback. 폰트 라이선스 및 glyph 확인. 안전 영역·가로/세로 비율, 48dp, 터치 피드백. 튜토리얼 첫 공격→강화→스킬→각성→보스→전직, 스킵/재보기/완료 저장. 설정 BGM/SFX/진동/이펙트/화면 흔들림. DoD: 한국어 누락/잘림 없음, 영어/일본어 smoke, 버튼 의미 명확, 모델 진행 정책 일관, 백버튼 처리.
+### OH-009 오프라인
+마지막 안전 구간과 수익률 저장, max8h, 음수/미래/시간 조작 대응, 오프라인 중 보스/각성/유료재화 없음. 보상 계산과 claim ID/잔고 저장 원자적. 팝업에서 수령/나중에 정책, 재실행 중복 금지. 광고는 아직 없음. 테스트 0초/1분/8h/초과/시간 역행/강제종료/두 번 수령/저장 실패. DoD: 보상 예상값 일치, 복귀 중 전투 중복 계산 없음.
+### OH-010 첫 완성 APK
+빌드+설치 검증, 20분 연속 전투, 저사양30fps/중급60fps 목표, 메모리 및 thermal 관찰, 0~30분 목표 UX 기록. 사용자 실플레이 피드백, 개그/성장/각성 체감 평가. 첫 APK는 001의 임시 그래픽 빌드와 구분. 콘텐츠 부족은 명시; 무조건 30단계/기본 루프/실제 A안/각성/저장 우선.
+
+## 6. P3 — 수집 및 라이브 확장
+### OH-011 피규어
+피규어 inventory/level/slots3, 고유 공격·버프, 편성 시 모델 경계 반영, 조각/중복 합성, 보유 효과, 도감 최초 보상. 초기 3~5종 후 20종. 점프업 캐릭터 재사용은 라이선스/규격 확인. DoD: 중복 슬롯/미소유 장착/소비 초과 방지, 시너지 상한, 도감 1회, 전투 동료 구분.
+### OH-012 덕후방
+원룸 그리드 또는 고정 슬롯, 획득/배치/회수/배치 저장, 효과 미리보기. 컴퓨터·침대·진열장·게임기 우선, 가구 버프 상한. 방 전환 중 전투 지속. DoD: 중복 배치/없는 아이템/좌표 충돌 검사, 버프 저장 복구, 메인 성능 영향 확인.
+### OH-013 콘텐츠
+골드/피규어/각성 던전/일일 보스, 흑역사 업적, 일일/주간 미션, 돌발 이벤트(택배/최애/품절 초기). 쿨타임/단일 이벤트, 튜토리얼·보스·각성 충돌 방지, 시각/사운드. DoD: 보상 중복/시간 역행/클리어 조건, 유료 강제 없음.
+### OH-014 확장
+10챕터/1000스테이지, 적30/보스10, 전직6/각성6/특성6/스킬30/장비100/피규어20/방3/던전4는 목표. 리소스·테스트에 따라 단계 조정. 수치 커브/재화 source-sink/BigNumber 및 1/7/30일 simulation. 환생 보존/초기화 항목, 미리보기/확인/atomic. DoD: 진행 불가 구간/수치 overflow/무한 버프 없음, 보스 기믹과 개그 차별화, 새 콘텐츠 데이터 추가로 동작.
+
+## 7. P4 — 수익화 및 출시 (별도 승인 게이트)
+OH-015: AdService 인터페이스, fake adapter, test SDK 호환성, rewarded only, 동의/오류/취소/네트워크 없음/중복 콜백. 기본 보상은 항상 유지, 광고 후 추가 1회. 강제 전면 광고 금지. 라이브 광고 ID/비용/운영 데이터 금지(승인 전).
+OH-016: BillingService, 직접 구매 코스튬/각성 스킨/광고 보상권 우선, 가격 조회/취소/복원/환불/중복 영수증/오프라인 복구. 검증 신뢰 경계와 서버 필요성 평가, 소비성 구매는 안전한 검증 미확보 시 제외. 출시 지역별 확률형/동의/개인정보/스토어 최신 규정 확인. 실결제/상품 등록/유료 서버 별도 승인.
+OH-017: Android AAB/서명/스토어 정보/아이콘/스크린샷/개인정보·등급·라이선스, 국가/언어별 검수. 현재 정책과 SDK 요구 확인. 비밀정보 외부 관리. 개발 빌드와 배포 구분. 실기기·결제·개인정보·접근성·성능/장기 밸런스 통과 및 소유자 승인 후 실제 배포.
+OH-018: 각성/보스/전직 9:16 하이라이트 공유(사용자 트리거, 개인정보 제외, 라이선스 음악), 계정/클라우드 저장/랭킹/길드/시즌은 비용·보안 설계 및 승인 후. 로컬 세이브를 서버 신뢰 자료로 간주하지 않는다.
+
+## 8. 테스트 매트릭스/공통 Definition of Done
+| 항목 | 필수 테스트 |
+|---|---|
+| 전투 | 공격 간격/피해/치명/처치·보상 1회/보스 타임아웃 및 재도전/스테이지 종료 |
+| 각성 | 게이지/중복/지속/배율/복귀/일시정지/다중 스킬 |
+| 경제 | 잔고/상한/일괄 강화/합성/중복 보상/큰 수치 |
+| 저장 | 이전 버전/손상/백업/재실행/시간 경계/오프라인 1회 |
+| 그래픽 | manifest, RGBA/셀/pivot/bbox, 모션/실제 화면/승인 일관성 |
+| UI | 터치/세이프 영역/폰트/로케일/뒤로가기/스킵/설정 |
+| 성능 | 20분 실기기, 과도한 노드/텍스처/오디오/메모리 증가 없음 |
+| 보안 | 무단 네트워크/권한/키 없음, 라이선스 및 SDK 검증, 지급 중복 방지 |
+| CI | 정확한 head, Godot headless import + tests + runtime smoke, Factory required checks, APK 작업은 실제 artifact |
+모든 작업은 변경 범위 최소화, 소스 리뷰, 실행한 테스트 명령/결과, 실패/미검증 명시, PR URL/head SHA/Actions/artifact 확인, 문서 갱신까지. CI가 아직 실행 중이면 pending으로 보고. 자동 병합은 중앙 규칙에 따라 승인 요건 및 required checks 충족 때만, draft/미검증 상태 유지. 스토어/실광고/서명은 포함 금지.
+
+## 9. 제안 디렉터리 구조 (점진 전환)
+prototypes/otaku-hero/
+  project.godot / export_presets.cfg
+  scenes/{battle,character,awakening,ui,growth,figure,room,shop}
+  scripts/{core,battle,growth,economy,save,platform}
+  assets/{characters,monsters,bosses,backgrounds,effects,audio,ui}
+  data/{balance,characters,evolutions,skills,monsters,stages,...}.json
+  locales/{ko,en,ja}.csv 또는 Godot 호환 단일 translations.csv
+  tests/{smoke,combat,save,economy,data}
+  tools/validate_sprites.py
+  README.md
+공통 game-studio-core는 실제 두 게임 이상 재사용 필요성이 확인되면 추출. 기존 Jump Up 기술 스택을 전환하지 않는다.
+
+## 10. 상태 기록 템플릿
+- 작업 ID/날짜/브랜치/PR:
+- 완료 범위 및 변경 파일:
+- 승인/가정:
+- 검증 명령 및 결과(로컬/CI/실기기 구분):
+- head SHA/Actions/artifact:
+- 발견 결함/복구 횟수/남은 위험:
+- 상태 및 다음 1개 작업:
+상세 이력은 필요 시 docs/otaku-hero/history/YYYY-MM-DD.md에 분리. 마스터 문서는 최신 핵심 상태만 유지한다.
