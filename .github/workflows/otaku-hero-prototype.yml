@@ -5,6 +5,12 @@ on:
       - 'prototypes/otaku-hero/**'
       - '.github/workflows/otaku-hero-prototype.yml'
   workflow_dispatch:
+    inputs:
+      build_apk:
+        description: 'Build Android debug APK (explicit request only)'
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -34,11 +40,13 @@ jobs:
           ! grep -E 'SCRIPT ERROR|ERROR:' /tmp/godot-scene.log
 
       - name: Set up Java 17
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk == true }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - name: Install Android export requirements
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk == true }}
         run: |
           sdk="${ANDROID_HOME:?Android SDK missing}"
           manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
@@ -71,6 +79,7 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
           } >> "$GITHUB_ENV"
       - name: Export and verify Android debug APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk == true }}
         run: |
           set -euo pipefail
           project="$GITHUB_WORKSPACE/prototypes/otaku-hero"
@@ -90,6 +99,7 @@ jobs:
           cd "$project/build"
           sha256sum otaku-hero-debug.apk > SHA256SUMS.txt
       - name: Upload Android debug APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk == true }}
         uses: actions/upload-artifact@v4
         with:
           name: otaku-hero-debug-apk
