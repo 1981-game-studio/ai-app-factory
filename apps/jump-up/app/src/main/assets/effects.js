@@ -265,6 +265,57 @@ function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced,st
  }
 }
 
+// Bonus encounters use small, distinct pixel motifs in the scene margins.
+// Visual only: never move the character, landing target, timing window or HUD.
+const BONUS_MOTIFS=Object.freeze([
+ ['........','..222...','.233322.','23333332','.222222.','........','..111...','........'],
+ ['........','..3333..','.22.....','...3333.','.....22.','.3333...','........','........'],
+ ['........','11....11','11333311','..3223..','..3223..','11333311','11....11','........'],
+ ['........','...3....','..232...','3333333.','..232...','...3....','..111...','........'],
+ ['.......3','.....33.','...223..','..223...','.233....','233.....','.2......','........'],
+ ['..3.....','.232....','..3...2.','.....232','..1...2.','.121....','..1.....','........'],
+ ['...3....','...3....','..232...','3333333.','..232...','...3....','...3....','........'],
+ ['...3....','..232...','.23332..','..232...','...3..2.','.....232','......2.','........']
+].map(Object.freeze));
+const BONUS_COLORS=Object.freeze([
+ ['#7899bd','#c3e4f1','#f7ffff'],['#729fbd','#b6e9fa','#e8ffff'],
+ ['#698bb0','#afc8dc','#fff0a8'],['#828cc3','#91e5fa','#fff6b5'],
+ ['#b65a4c','#ffad63','#fff0bd'],['#986b73','#ffd09b','#fff5d4'],
+ ['#776bb6','#bcaff5','#fff5cf'],['#9c72c4','#edb5ff','#fff6c5']
+].map(Object.freeze));
+function bonusEventVisual(g){
+ if(!g.eventsEnabled||g.practiceGate!==null||g.done||g.ending||activeBreakthrough(g))return -1;
+ const e=altitudeEvent(g);return e?g.eventIndex*2+Number(Boolean(e.mode)):-1;
+}
+function bonusPixelSprite(q,rows,colors,x,y,k,w,h,top){
+ x=Math.round(x);y=Math.round(y);
+ if(x<3||x+8*k>w-3||y<top+4||y+8*k>h-3)return false;
+ for(let row=0;row<8;row++)for(let col=0;col<8;col++){const n=Number(rows[row][col]);if(n)pixel(q,x+col*k,y+row*k,k,k,colors[n-1])}
+ return true;
+}
+function drawBonusEventFX(q,g,w,h,clock,top=0,reduced=false){
+ const id=bonusEventVisual(g);if(reduced||id<0||!Number.isFinite(clock)||h-top<100||w<120)return;
+ const k=w>=420?2:1,size=k*8,space=h-top-2*size-20;
+ q.save();q.globalAlpha=.58;
+ for(let i=0;i<4;i++){
+  const phase=((clock/1800+i*.27)%1+1)%1,side=i%2,margin=8+Math.round((1+Math.sin(phase*2*Math.PI))*7);
+  const x=side?w-size-margin:margin,y=top+10+space*(id<4?phase:1-phase);
+  bonusPixelSprite(q,BONUS_MOTIFS[id],BONUS_COLORS[id],x,y,k,w,h,top);
+ }
+ q.restore();
+}
+// A flying character's own prop briefly escapes toward the outside edge.
+// Student uses a small paper motif; existing study, wig and other atlas poses are untouched.
+const BONUS_STUDENT_PAPER=Object.freeze({rows:['.22222..','.23332..','.23232..','.23332..','.23232..','.23332..','.22222..','........'],colors:['#8495b4','#f5eedc','#9cb1ca']});
+function drawBonusComic(q,g,frame,x,foot,scale,variant,flip,top=0,reduced=false){
+ const id=bonusEventVisual(g);if(reduced||id<0||g.superJump||!Number.isFinite(frame.u)||frame.u<.33||frame.u>.65||!Number.isFinite(scale)||scale<=0)return;
+ const prop=variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
+ const t=(frame.u-.33)/.32,w=q.canvas.width,h=q.canvas.height,k=scale>=1?2:1,dir=flip?1:-1;
+ const drift=Math.sin(t*Math.PI),px=x+dir*(57*scale+12*drift)-4*k,py=foot-(56+20*drift)*scale-4*k;
+ q.save();q.globalAlpha=Math.min(.9,drift*2);
+ bonusPixelSprite(q,prop.rows,prop.colors,px,py,k,w,h,top);q.restore();
+}
+
 // Deep-space landmarks use deterministic, world-anchored procedural pixel art.
 const SPACE_LANDMARKS=Object.freeze([
  {alt:42000,kind:'aurora',x:.76,size:.46,depth:.78},

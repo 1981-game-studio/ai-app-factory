@@ -578,3 +578,23 @@ for(const [i,b] of lateGateQA.BREAKTHROUGHS.entries()){
  const p=lateGateQA.makePracticeGame(i);hit(p,'perfect');hit(p,'good');assert.equal(p.gateProgress,i>=2?1:0);while(!p.done)hit(p,'perfect');assert.equal(p.coins,0);assert.equal(p.score,0);
 }
 assert.match(ui,/GOOD · 진행 유지/);assert.match(ui,/달 이후 관문은 PERFECT를 누적/);console.log('PASS late gate progress, early reset, MISS reset, rewards, streaks and practice');
+
+ // Bonus mission visuals: all eight motifs, all twelve props, bounded pixels and no state mutation.
+const bonusFXQA=new Function(game+effects+';return {makeGame,makePracticeGame,altitudeEventFor,bonusEventVisual,drawBonusEventFX,drawBonusComic,BONUS_MOTIFS,gateCeiling,BREAKTHROUGHS}')();
+assert.equal(new Set(bonusFXQA.BONUS_MOTIFS.map(x=>x.join(''))).size,8);
+for(let band=0;band<4;band++)for(const variant of [0,1]){
+ const seed=Array.from({length:64},(_,i)=>i).find(i=>Number(Boolean(bonusFXQA.altitudeEventFor(bonusFXQA.makeGame(i),band).mode))===variant);
+ const g=Object.assign(bonusFXQA.makeGame(seed,true),{eventIndex:band,gateIndex:band+1,height:[1000,1e6,1e9,1e13][band]});
+ assert.equal(bonusFXQA.bonusEventVisual(g),band*2+variant);
+ const before=JSON.stringify(g);
+ for(const [w,h] of [[320,480],[390,844],[673,841],[876,555]]){
+  const top=180;let calls=[],save=0,restore=0;
+  const q={canvas:{width:w,height:h},save(){save++},restore(){restore++},fillRect(...a){calls.push(a)}};
+  for(const clock of [0,450,1700]){calls=[];bonusFXQA.drawBonusEventFX(q,g,w,h,clock,top,false);assert(calls.length>0&&calls.length<=256);assert(calls.every(([x,y,ww,hh])=>x>=3&&y>=top+4&&x+ww<=w-3&&y+hh<=h-3))}
+  for(let id=0;id<12;id++)for(const flip of [false,true]){calls=[];bonusFXQA.drawBonusComic(q,g,{u:.49},w/2,Math.min(h-20,400),1,id,flip,top,false);assert(calls.length>0&&calls.length<=64);assert(calls.every(([x,y,ww,hh])=>x>=3&&y>=top+4&&x+ww<=w-3&&y+hh<=h-3))}
+  calls=[];bonusFXQA.drawBonusEventFX(q,g,w,h,500,top,true);bonusFXQA.drawBonusComic(q,g,{u:.49},w/2,400,1,0,false,top,true);bonusFXQA.drawBonusComic(q,g,{u:.49},w/2,top+10,1,0,false,top,false);bonusFXQA.drawBonusEventFX(q,g,w,top+50,500,top,false);assert.equal(calls.length,0);assert.equal(save,restore);
+ }
+ assert.equal(JSON.stringify(g),before);
+ for(const patch of [{done:true},{ending:true},{eventIndex:-1},{eventsEnabled:false},{practiceGate:band},{height:bonusFXQA.gateCeiling(bonusFXQA.BREAKTHROUGHS[band+1])}])assert.equal(bonusFXQA.bonusEventVisual({...g,...patch}),-1);
+}
+assert.match(ui,/state==='play'&&gate.ready===0\)drawBonusEventFX/);assert.match(ui,/state==='play'&&f&&gate.ready===0\)drawBonusComic/);console.log('PASS bonus visuals: eight distinct motifs, twelve character props, four layouts, HUD bounds and reduced motion');
