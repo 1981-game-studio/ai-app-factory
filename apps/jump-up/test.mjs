@@ -482,7 +482,7 @@ console.log('PASS world-anchored scenery, 13 landmarks, 360 fixed stars, four vi
 
 // v0.18.6: shop inventory and preview isolation.
 const shopQA=new Function(game+effects+';return {COSMETICS,cosmeticState,cosmeticAction,cosmeticPreviewEquip,cosmeticPreviewFrame,cosmeticDraw}')();
-assert.equal(shopQA.COSMETICS.length,13);
+assert.equal(shopQA.COSMETICS.length,16);
 const shopWallet={coins:10000,...shopQA.cosmeticState({cosmeticOwned:['fire','gold'],cosmeticEquip:{trail:'fire',aura:'gold'}})};
 const shopBefore=JSON.stringify(shopWallet);
 for(const item of shopQA.COSMETICS){const equip=shopQA.cosmeticPreviewEquip(shopWallet,item.id,true);assert.equal(equip[item.kind],item.id)}
@@ -634,9 +634,9 @@ for(let band=0;band<4;band++)for(const variant of [0,1]){
 assert.match(ui,/state==='play'&&gate.ready===0\)drawBonusEventFX/);assert.match(ui,/state==='play'&&f&&gate.ready===0\)drawBonusComic/);console.log('PASS bonus visuals: eight distinct motifs, twelve character props, four layouts, HUD bounds and reduced motion');
 
 // Premium comic collection: earned coins only, permanent ownership and preview isolation.
-assert.equal(shopQA.COSMETICS.reduce((n,i)=>n+i.cost,0),15100);
-assert.equal(new Set(shopQA.COSMETICS.map(i=>i.id)).size,13);
-for(const [id,cost,kind] of [['paperstorm',1800,'trail'],['duckfleet',2400,'aura'],['potburst',3200,'super']]){
+assert.equal(shopQA.COSMETICS.reduce((n,i)=>n+i.cost,0),18100);
+assert.equal(new Set(shopQA.COSMETICS.map(i=>i.id)).size,16);
+for(const [id,cost,kind] of [['paperstorm',1800,'trail'],['duckfleet',2400,'aura'],['potburst',3200,'super'],['bubble',150,'trail'],['orbit',650,'aura'],['popcorn',2200,'super']]){
  const wallet={coins:cost-1,...shopQA.cosmeticState({cosmeticOwned:['fire'],cosmeticEquip:{trail:'fire'}})};
  const original=JSON.stringify(wallet);assert.equal(shopQA.cosmeticAction(wallet,id),'poor');assert.equal(JSON.stringify(wallet),original);
  assert.equal(shopQA.cosmeticPreviewEquip(wallet,id,false)[kind],id);assert.equal(JSON.stringify(wallet),original);
