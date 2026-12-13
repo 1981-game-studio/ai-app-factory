@@ -557,6 +557,22 @@ async function syncCostumeArt(d,team){
 }
 function collectionEntry(mask,o){return {known:Boolean(mask&o.bit),name:mask&o.bit?o.name:'미발견',tier:o.tier,min:o.min,max:o.max,cell:o.cell}}
 function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-renewal.png'),load('anim-blue-renewal.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('sky-objects-v083.png'),load('anim-fangirl-renewal.png'),load('anim-boss-renewal.png'),load('anim-student-renewal.png'),load('anim-yogurt-v120.png'),load('anim-chicken-v120.png'),load('anim-courier-v120.png'),load('anim-gym-renewal.png'),load('anim-pc-renewal.png'),load('anim-reserve-renewal.png'),load('neighborhood-lot-v200.webp').catch(()=>null),Promise.all(['stratosphere-v200.webp','earth-orbit-v200.webp','deep-nebula-v200.webp'].map(src=>load(src).catch(()=>null)))]).then(([red,blue,guest,roof,sky,clouds,objects,fangirl,boss,student,...neighborhood])=>{const scenes=neighborhood.pop();art.scenery=Object.fromEntries(['strato','orbit','nebula'].map((key,i)=>[key,scenes[i]&&scenes[i].naturalWidth===512&&scenes[i].naturalHeight===1024?scenes[i]:null]));const ground=neighborhood.pop();art.ground=ground&&ground.naturalWidth===960&&ground.naturalHeight===1280?ground:null;for(const a of [red,blue,guest,fangirl,boss,student,...neighborhood])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest,fangirl,boss,student,...neighborhood];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(objects.naturalWidth!==576||objects.naturalHeight!==576)throw Error('sky object atlas size');art.objects=objects;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
+// Bottom edges of the shipped idle/prep cells in 192px source coordinates.
+// Only the board scene uses these anchors. Other poses keep their authored lift.
+const STANCE_BOTTOM={
+ 0:[182,182,182,182,182,182,183,182,184,184],
+ 1:[182,182,182,182,182,182,181,181,181,182],
+ 5:[184,184,184,184,184,184,184,184,184,184]
+};
+function stanceOffset(variant,frame,scale){
+ const bottom=STANCE_BOTTOM[variant]?.[frame];
+ return bottom&&!activeCostumeArt.has(variant)?(186-bottom)*104*scale/192:0;
+}
+function cheerLift(anim){
+ const {flying,demo,quiet,last,combo,age}=anim;
+ if(flying||demo||quiet||last!=='perfect'||combo<=0||combo%5!==0||age<480||age>=940)return 0;
+ return Math.sin((age-480)/460*Math.PI)*8;
+}
 function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true,body=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);if(body)q.scale(body.sx,body.sy);q.imageSmoothingEnabled=smooth;const skin=side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(activeCostumeArt.get(side)?.image||art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}

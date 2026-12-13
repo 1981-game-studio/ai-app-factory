@@ -929,3 +929,22 @@ for (let variant=0; variant<12; variant++) {
  }
 }
 console.log('PASS: 12 character review timelines and reduced motion');
+
+{
+ const {stanceOffset,cheerLift,activeCostumeArt}=new Function(game+';return {stanceOffset,cheerLift,activeCostumeArt}')();
+ for(const scale of [.54,1,1.23]){
+  for(const [variant,bottom] of [[0,182],[1,182],[5,184]]){
+   for(let frame=0;frame<6;frame++)assert.equal(stanceOffset(variant,frame,scale),(186-bottom)*104*scale/192);
+   for(let frame=10;frame<48;frame++)assert.equal(stanceOffset(variant,frame,scale),0);
+  }
+  assert.equal(stanceOffset(4,0,scale),0);
+  assert.equal(stanceOffset(1,7,scale),5*104*scale/192);
+ }
+ activeCostumeArt.set(1,{});
+ assert.equal(stanceOffset(1,0,1),0);
+ const peak={last:'perfect',combo:5,age:710};
+ assert.equal(cheerLift(peak),8);
+ for(const patch of [{quiet:true},{demo:true},{flying:true},{combo:4},{age:479},{age:940},{last:'miss'}])
+  assert.equal(cheerLift({...peak,...patch}),0);
+}
+console.log('PASS: board stance anchors and reduced-motion combo lift');
