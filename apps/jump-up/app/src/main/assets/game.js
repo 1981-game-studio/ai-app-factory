@@ -455,6 +455,12 @@ const DAILY_POOLS=Object.freeze([
  [{id:'height',name:'우주를 향해서',desc:'한 판에서 10km 도달',target:10000,reward:100},{id:'streak',name:'완벽한 리듬',desc:'한 판에서 20연속 PERFECT',target:20,reward:100},{id:'flawless',name:'무결점 비행',desc:'생명 손실 없이 우주 진입',target:100000,reward:100}]
 ].map(pool=>Object.freeze(pool.map(Object.freeze))));
 const DAILY_PAIRS=Object.freeze([[7,9,'치킨은 단백질이다!'],[0,10,'게임은 밤새는 거야!'],[2,8,'오늘도 배송 완료!'],[4,5,'결재보다 시험이 먼저!'],[3,1,'최애와 함께!'],[6,11,'요구르트 보급 작전!']].map(Object.freeze));
+// Append only: preserve historical base/pair indices and their paid bits.
+const DAILY_BONUS_POOL=Object.freeze([
+ {id:'landings',name:'끈기의 널뛰기',desc:'성공 착지 누적 100회',target:100,reward:80,bonus:true},
+ {id:'record',name:'기록 갱신왕',desc:'이어하기 없이 기존 최고 점수 갱신',target:1,reward:120,bonus:true},
+ {id:'clear',name:'블랙홀 정복',desc:'이어하기 없이 최종 클리어',target:1,reward:150,bonus:true}
+].map(Object.freeze));
 const DAILY_CLEAR_BONUS=50;
 function dailyKey(date=new Date()){
  const y=date.getFullYear(),m=date.getMonth()+1,d=date.getDate();
@@ -469,6 +475,7 @@ function dailyMissions(key){
  const day=dailyOrdinal(key);if(day===null)return [];
  const tasks=DAILY_POOLS.map((pool,i)=>pool[gateMix((day+Math.imul(i+1,0x9e3779b9))>>>0)%pool.length]);
  if(day%3===0){const pair=DAILY_PAIRS[gateMix(Math.floor(day/3))%DAILY_PAIRS.length];tasks.push({id:'pair',name:pair[2],desc:CHAR_NAMES[pair[0]]+' + '+CHAR_NAMES[pair[1]]+' · 15콤보',target:15,reward:150,pair:pair.slice(0,2)})}
+ tasks.push(DAILY_BONUS_POOL[gateMix((day^0x4b1d3a77)>>>0)%DAILY_BONUS_POOL.length]);
  return tasks;
 }
 function dailyState(saved,key){
@@ -480,7 +487,7 @@ function syncDaily(data,key){
  const next=dailyState(data.daily,key);const changed=JSON.stringify(next)!==JSON.stringify(data.daily);if(changed)data.daily=next;
  return changed;
 }
-function dailyRecord(data,g,peak,team,key){
+function dailyRecord(data,g,peak,team,key,priorBest=0){
  syncDaily(data,key);
  const day=data.daily;if(!g.settled||g.dailyRecorded||g.practiceGate!==null||key!==day.day)return 0;
  g.dailyRecorded=true;
@@ -493,6 +500,9 @@ function dailyRecord(data,g,peak,team,key){
    case 'combo':value=g.maxCombo;cumulative=false;break;case 'height':value=g.continued?0:Math.floor(peak);cumulative=false;break;
    case 'streak':value=g.continued?0:g.maxPerfectStreak;cumulative=false;break;case 'flawless':value=g.continued?0:Math.floor(g.flawlessPeak);cumulative=false;break;
    case 'pair':value=m.pair.every(id=>pair.includes(id))?g.maxCombo:0;cumulative=false;break;
+   case 'landings':value=g.jumps;break;
+   case 'record':value=!g.continued&&safeScore(priorBest)>0&&g.score>priorBest?1:0;cumulative=false;break;
+   case 'clear':value=!g.continued&&g.cleared?1:0;cumulative=false;break;
   }
   const n=safeScore(value);day.progress[i]=Math.min(m.target,cumulative?day.progress[i]+n:Math.max(day.progress[i],n));
   const bit=1<<i;if(day.progress[i]>=m.target&&!(day.paid&bit)){day.paid|=bit;reward+=m.reward}
