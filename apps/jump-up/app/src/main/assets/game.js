@@ -162,7 +162,16 @@ function flightFor(g){
  return Math.max(.96,flight(g.height)*(combo-boost)*rhythm.factor*rhythm.pace);
 }
 function timing(g){return g.elapsed-flightFor(g)}
-function windowFor(g){const d=difficultyFor(g);return {perfect:d.perfect,good:d.good}}
+// A short, deterministic warm-up helps players reach the first super jump.
+// Count every impact (including misses); never renew the bonus on height loss.
+function windowFor(g){
+ const d=difficultyFor(g);
+ if(g.practiceGate===null&&g.height<80&&g.impacts<12&&!activeBreakthrough(g)){
+  const factor=1-g.impacts/12;
+  return {perfect:d.perfect+.045*factor,good:d.good+.075*factor};
+ }
+ return {perfect:d.perfect,good:d.good};
+}
 function impact(g,quality){
  if(g.done||g.ending)return;const boss=activeBreakthrough(g),practice=g.practiceGate!==null;g.impacts++;g.last=quality;g.gateNotice="";g.perfectStreak=quality==='perfect'?(g.perfectStreak||0)+1:0;g.superJump=!boss&&quality==='perfect'&&g.perfectStreak%SUPER_EVERY===0;
  g.maxPerfectStreak=Math.max(g.maxPerfectStreak,g.perfectStreak);if(g.superJump)g.superCount++;
