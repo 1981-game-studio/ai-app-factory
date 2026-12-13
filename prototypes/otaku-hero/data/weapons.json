@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "capacity": 100,
+  "families": {
+    "idol": {
+      "damageMultiplier": 0.8,
+      "interval": 0.65
+    },
+    "chuunibyou": {
+      "damageMultiplier": 1.45,
+      "interval": 1.15
+    },
+    "gaming": {
+      "damageMultiplier": 0.95,
+      "interval": 0.8
+    },
+    "model": {
+      "damageMultiplier": 1.05,
+      "interval": 0.9
+    },
+    "anime": {
+      "damageMultiplier": 0.9,
+      "interval": 0.95
+    },
+    "military": {
+      "damageMultiplier": 0.7,
+      "interval": 0.6
+    }
+  },
+  "weapons": [
+    {
+      "id": "cheap_lightstick",
+      "label": "Cheap Lightstick",
+      "slot": "weapon",
+      "family": "idol",
+      "rarity": "common",
+      "attack": 0,
+      "firstClearStage": 0
+    },
+    {
+      "id": "striped_slipper",
+      "label": "Striped Slipper",
+      "slot": "weapon",
+      "family": "model",
+      "rarity": "common",
+      "attack": 1,
+      "firstClearStage": 2
+    },
+    {
+      "id": "selfie_stick",
+      "label": "Selfie Stick",
+      "slot": "weapon",
+      "family": "gaming",
+      "rarity": "common",
+      "attack": 2,
+      "firstClearStage": 3
+    },
+    {
+      "id": "toy_wood_sword",
+      "label": "Toy Wooden Sword",
+      "slot": "weapon",
+      "family": "chuunibyou",
+      "rarity": "common",
+      "attack": 3,
+      "firstClearStage": 1
+    },
+    {
+      "id": "rolled_poster",
+      "label": "Rolled Poster",
+      "slot": "weapon",
+      "family": "idol",
+      "rarity": "uncommon",
+      "attack": 4,
+      "firstClearStage": 4
+    },
+    {
+      "id": "carton_greatsword",
+      "label": "Cardboard Greatsword",
+      "slot": "weapon",
+      "family": "chuunibyou",
+      "rarity": "uncommon",
+      "attack": 6,
+      "firstClearStage": 5
+    },
+    {
+      "id": "mechanical_keyboard",
+      "label": "Mechanical Keyboard",
+      "slot": "weapon",
+      "family": "gaming",
+      "rarity": "rare",
+      "attack": 9,
+      "firstClearStage": 10
+    },
+    {
+      "id": "magical_staff",
+      "label": "Magical Staff",
+      "slot": "weapon",
+      "family": "anime",
+      "rarity": "rare",
+      "attack": 13,
+      "firstClearStage": 15
+    },
+    {
+      "id": "model_gauntlet",
+      "label": "Model Gauntlet",
+      "slot": "weapon",
+      "family": "model",
+      "rarity": "rare",
+      "attack": 18,
+      "firstClearStage": 20
+    },
+    {
+      "id": "slime_king_scepter",
+      "label": "Slime King Scepter",
+      "slot": "weapon",
+      "family": "anime",
+      "rarity": "epic",
+      "attack": 25,
+      "firstClearStage": 30
+    }
+  ]
+}
