@@ -27,7 +27,8 @@ public final class Board {
         public State {
             if (sport==null || players==null || arrows==null || players.size()!=count(sport)*2+1 || arrows.size()>100)
                 throw new IllegalArgumentException("board");
-            players=List.copyOf(players); arrows=List.copyOf(arrows);
+            if(players.contains(null)||arrows.contains(null))throw new IllegalArgumentException("null item");
+            players=Collections.unmodifiableList(new ArrayList<>(players)); arrows=Collections.unmodifiableList(new ArrayList<>(arrows));
         }
     }
     private State state;
