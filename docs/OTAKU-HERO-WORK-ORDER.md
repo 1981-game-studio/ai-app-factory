@@ -1,7 +1,7 @@
 # 덕후 용사 키우기 — 개발 작업 지시서 (MASTER WORK ORDER)
-버전 1.1 / 2026-12-13 / 1981 GAME STUDIO
+버전 1.2 / 2026-12-13 / 1981 GAME STUDIO
 대상 repo: 1981-game-studio/ai-app-factory / 프로젝트: prototypes/otaku-hero
-기획 기준 [GDD](OTAKU-HERO-GDD.md), [ART GUIDE](OTAKU-HERO-ART-GUIDE.md). 추가 기준 [CINEMATIC GUIDE](OTAKU-HERO-CINEMATIC-GUIDE.md), [BATTLE DESIGN](OTAKU-HERO-BATTLE-DESIGN.md). 사용자 확정 A안, Godot 4.x. 문서 우선이지만 현재 코드·CI와 다르면 실제 상태를 확인하고 차이를 기록한다.
+기획 기준 [GDD](OTAKU-HERO-GDD.md), [ART GUIDE](OTAKU-HERO-ART-GUIDE.md). 추가 기준 [CINEMATIC GUIDE](OTAKU-HERO-CINEMATIC-GUIDE.md), [BATTLE DESIGN](OTAKU-HERO-BATTLE-DESIGN.md). [BOSS ART GUIDE](OTAKU-HERO-BOSS-ART-GUIDE.md) 추가. 사용자 확정 A안, Godot 4.x. 문서 우선이지만 현재 코드·CI와 다르면 실제 상태를 확인하고 차이를 기록한다.
 
 ## 0. 작업 재개 지시 (ChatGPT / Codex 공통)
 1. AGENTS.md, docs/AI-OPERATIONS.md, 이 문서의 현재 상태/다음 작업을 읽는다. 기획서/아트 가이드에서는 현재 작업에 필요한 절만 조회한다.
@@ -18,6 +18,7 @@
 - 검증된 기존 head aa771042e1c504261a77a3f81a4ece7522daf54c: 2026-12-13 조회 기준 Validate app registry / Otaku Hero prototype checks / Factory merge gate 모두 success. 신규 문서 커밋 이후에는 최신 head에서 다시 확인 필요.
 - 기존 구현: project.godot, main.tscn, main.gd, battle.gd, tests/smoke.gd, README, .gitignore, 독립 Godot 검증 workflow. 30스테이지, 자동 공격, 골드, 공격/속도 강화, 6초 스킬, 망상 게이지, 8초 x4, 5스테이지마다 보스/실패 파밍, 15킬 후 전직명, 로컬 저장. 임시 도형, 임시 영문 UI. 플레이어 HP/실제 전직 외형/오프라인 보상/정식 아트/Android export 미구현.
 - 문서 head bb56dfd61a7fb82e707f098ff21bfd86c9fab585의 세 CI도 success 확인. 이후 연출/전투 기획 업데이트는 최신 head에서 검증 필요.
+- 문서 head ab40cca750a6254e18e79b43d1b3d57f13afe6ba의 세 CI 모두 success 확인. 보스 아트 기획 업데이트 이후 최신 head 재검증 필요.
 - 기존 CI는 headless import/전투 테스트/main scene smoke만 확인. APK 산출물, 설치 및 실기기 검증 없음.
 - 사용자 선택 A안 확정. 기획/아트/작업 지시서 작성. 이전 대화의 디자인 합본 이미지는 저장소에 아직 없음.
 - 다음 최우선: OH-001 (Android debug export 준비 및 테스트 APK). ART-00 병렬 가능하나 마스터 승인은 별도 게이트. 다른 프로젝트/배포/라이브 광고는 범위 밖.
@@ -35,6 +36,10 @@
 | OH-004 | SpriteFrames 기반 실제 전투 렌더링 | ART-01,003 | PENDING |
 | ART-02 | 전직/각성/추가 모션 | ART-00 승인 | PENDING |
 | ART-03 | 일반 적3/보스1 | ART-00 스타일 | PENDING |
+| BOSS-ART-01 | 슬라임 킹 마스터/표정/비례 | ART-00 | PENDING |
+| BOSS-ART-02 | 슬라임 킹 기본 18프레임 | BOSS-ART-01 승인 | PENDING |
+| BOSS-ART-03 | 슬라임 킹 특수/격파/등장 44프레임 | BOSS-ART-02 | PENDING |
+| BOSS-ART-04 | 챕터 2~10 보스 순차 제작 | BOSS-ART-03,OH-010 | PENDING |
 | ART-04 | 배경/VFX/UI/사운드 초기 세트 | ART-00 스타일 | PENDING |
 | OH-005 | 각성 연출/상태머신 | 004,ART-02,04 | PENDING |
 | OH-006 | 전투 확장/보스/플레이어 HP/스킬4 | 003,004 | PENDING |
@@ -45,7 +50,7 @@
 | CIN-02 | 타이틀 및 인트로 원화 6장 | ART-00 승인 | PENDING |
 | CIN-03 | 인트로 플레이어/튜토리얼 연결 | CIN-01,02; OH-008 | PENDING |
 | CIN-04 | 각성/보스/전직 컷인 | OH-005~007,ART-02~04 | PENDING |
-| OH-010 | 첫 완성 APK/플레이테스트 | 002,005~009,CIN-01~04 | PENDING |
+| OH-010 | 첫 완성 APK/플레이테스트 | 002,005~009,CIN-01~04,BOSS-ART-01~03 | PENDING |
 | OH-011 | 피규어 군단/도감 | 010 | PENDING |
 | OH-012 | 덕후방/가구 | 011 | PENDING |
 | OH-013 | 던전/미션/돌발 이벤트 | 010 | PENDING |
@@ -77,7 +82,7 @@
 - ART-00: A안 정면, 우측 3/4, 측면, 후면 마스터; 기본 표정/팔레트/pivot 참조. 사용자 선택 A안과 얼굴·통통한 체형·안경·남색 츄리닝·가방 일치. 원화 승인 전 양산 금지. 합본 원본 또는 A 패널을 사용자가 제공하거나 실제 등록 가능하면 경로/출처 기록. 승인 원본을 재생성본으로 몰래 교체 금지.
 - ART-01: otaku_base idle6, attack8, hit4; 투명 RGBA/256 셀, 피벗 통일. Python 검사 스크립트와 manifest, Godot 적용 및 실제 화면 확인. 기본 모션이 부자연스러우면 추가 모션 보류.
 - ART-02: walk/victory/defeat/gag_glasses, cosplay_hero, awaken_black_dragon start/idle/attack/end, 컷인. 전직/각성 동일 인물 비교; 변신 종료 복귀 확인.
-- ART-03: slime/box_mimic/dust_monster/giant_slime; idle/attack/hit/death, 보스 예고/등장. 최소 고유 개그 각 1개.
+- ART-03: slime/box_mimic/dust_monster/giant_slime; idle/attack/hit/death, 보스 예고/등장. 최소 고유 개그 각 1개. 보스는 BOSS ART GUIDE 및 BOSS-ART-01~04 순서로 제작. ART-03의 보스 범위는 BOSS-ART-01~03으로 완료 판정하며 중복 작업 금지. BOSS-ART-04는 OH-014 범위. 합본 콘셉트 원본은 아직 저장소에 없고 개별 에셋은 미제작.
 - ART-04: 숲 4레이어, 각성 배경, slash/impact/critical/delivery_box/black_dragon/aura, UI 아이콘, 코믹 BGM/각성 BGM 및 주요 SFX. 에셋 라이선스 기록. 원화/프레임/배경을 한 번에 생성해서 품질 떨어뜨리지 않음.
 - DoD: 자동 이미지 검증 + Godot import/실기기 가독성 + 승인 원화 일관성. 미승인 소재 staging. 이미지는 커밋이 실제 성공했는지 확인.
 ### OH-004 실제 렌더
