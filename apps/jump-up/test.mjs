@@ -1073,15 +1073,18 @@ console.log('PASS vacation rocket, end props, both team orders, stale loads and 
  }
  console.log('PASS early warm-up boundaries, taper, practice, gauge and timeout');
 
-// Native test-ad home edge: keep the system bar, cutout-safe controls and original ad room threshold.
-assert.match(adSource,/boolean fullHome = "home"\.equals\(screen\) && !keyboard/);
-assert.match(adSource,/int top = fullHome \? Math\.min\(safeTop, captionTop\) : safeTop/);
-assert.match(adSource,/root\.setPadding\(safeLeft,top,safeRight,safeBottom\)/);
+// Shared edge-to-edge policy for both APK flavors and all screen controls.
+const insetSource=read('./app/src/main/java/com/factory/jumpup/ScreenInsets.java');
+const freeInsets=read('./app/src/adfree/java/com/factory/jumpup/RewardAds.java');
+const hostInsets=read('./app/src/main/java/com/factory/jumpup/MainActivity.java');
+for(const source of [adSource,freeInsets]){assert.match(source,/new ScreenInsets\(activity,root,web/);assert.match(source,/void refreshInsets\(\)/)}
+assert.match(hostInsets,/onPageFinished[\s\S]*rewardAds\.refreshInsets\(\)/);
+assert.match(insetSource,/LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS/);
+assert.match(insetSource,/setStatusBarColor\(Color\.TRANSPARENT\)/);
+assert.match(insetSource,/WindowInsets\.Type\.captionBar\(\)/);
+assert.match(insetSource,/root\.setPadding\(safe.left,caption,safe.right,safe.bottom\)/);
+assert.match(insetSource,/window.dispatchEvent\(new Event\('resize'\)\)/);
 assert.match(adSource,/root\.getHeight\(\)-safeTop-root\.getPaddingBottom\(\)>=dp\(620\)/);
-assert.match(html,/#home\{padding-top:calc\(8px \+ var\(--home-native-top,0px\)\)\}/);
-assert.match(html,/#home\{padding-top:calc\(5px \+ var\(--home-native-top,0px\)\)\}/);
-console.log('PASS home top edge, safe controls, original ad space threshold');
-
-assert.match(adSource,/LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS/);
-assert.match(adSource,/setStatusBarColor\(Color\.TRANSPARENT\)/);
-assert.match(adSource,/WindowInsets\.Type\.captionBar\(\)/);
+for(const selector of ['#home','#hud,#modal','#select','#result','#menuPage .pageHeader','#splash'])assert(html.includes(selector+'{padding-top:'));
+assert.match(html,/#hud\{padding-top:calc\(6px \+ var\(--safe-top\)\)\}/);
+console.log('PASS shared top edge, all screen safe controls, page reload and unchanged ad threshold');
