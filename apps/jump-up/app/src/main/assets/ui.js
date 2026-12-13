@@ -47,7 +47,8 @@ function stepEndScene(dt){
  endScene.age+=Math.max(0,dt)*1000;
  if(endScene.age>=END_SCENE_MS)revealEndScene();else drawEndScene();
 }
-function show(s){for(const n of ['home','hud','result','modal','select','menuPage'])$(n).classList.toggle('hidden',n!==s);if(s!=='result')endScene=null;const cinematic=s==='result'&&!!endScene;$('resultPanel').classList.toggle('hidden',cinematic);$('gameOverScene').classList.toggle('hidden',!cinematic);$('result').classList.toggle('endSceneActive',cinematic);if(s==='result'&&!cinematic)renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(cinematic?'hud':s)}catch{}if(state==='modal'||state==='menuPage'||state==='result')audio.stopAll();syncAudio()}
+let scenePointer=null;
+function show(s){scenePointer=null;for(const n of ['home','hud','result','modal','select','menuPage'])$(n).classList.toggle('hidden',n!==s);if(s!=='result')endScene=null;const cinematic=s==='result'&&!!endScene;$('resultPanel').classList.toggle('hidden',cinematic);$('gameOverScene').classList.toggle('hidden',!cinematic);$('result').classList.toggle('endSceneActive',cinematic);if(s==='result'&&!cinematic)renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(cinematic?'hud':s)}catch{}if(state==='modal'||state==='menuPage'||state==='result')audio.stopAll();syncAudio()}
 function clearReward(){if(continueAdId){try{bridge()?.cancel(continueAdId)}catch{}continueAdId=0}continueOffer=false;if(rewardRun?.pending)try{bridge()?.cancel(rewardRun.pending)}catch{}rewardRun=null}
 function home(){syncCostumeArt(data,teamFor(data.team));if(syncDaily(data,dailyKey()))persist();shopOpen=false;selectDraft=null;selectStartsGame=false;clearReward();state='home';gate={ready:0,go:0};show('home');$('coins').textContent='코인 '+data.coins;$('homeBestScore').textContent=formatScore(data.bestScore);updateCollectionNav()}
 function syncAudio(){const active=audioForeground&&!document.hidden;audio.setActive(active);audio.setMode(audioScene(state,gate.ready>0,g.height,active,data.music,!!activeBreakthrough(g)));}
@@ -313,9 +314,28 @@ function gameGuide(){
 }
 $('helpBtn').onclick=gameGuide;$('skinBtn').onclick=skins;$('collectionBtn').onclick=collection;$('challengeBtn').onclick=dailyChallenges;
 $('gameOverSkip').onclick=revealEndScene;$('pauseBtn').onclick=()=>{if(state==='play'){modal('일시정지','<button id="quit" class="btn secondary">홈으로</button>');$('quit').onclick=home}};$('play').onclick=()=>skins(true);$('retry').onclick=()=>start();$('resultChangeTeam').onclick=()=>{if(state==='result'&&!continueOffer&&!endScene&&!rewardRun?.pending){clearReward();skins(true)}};$('toHome').onclick=home;$('jump').onclick=action;$('rewardAd').onclick=requestAd;$('continueCoin').onclick=()=>{if(!continueAdId)resumeContinue('coin')};$('continueAd').onclick=requestContinueAd;$('continueEnd').onclick=endContinue;
-c.addEventListener('pointerup',e=>{if(state==='play'){e.preventDefault();action(e)}});document.addEventListener('keydown',e=>{if(e.code==='Escape'&&window.jumpUpBack()){e.preventDefault();return}if(e.code==='Space'&&!e.repeat&&state==='play'){e.preventDefault();action(e)}});document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&state==='play')$('pauseBtn').click();syncAudio()});
+// Judge on release, but only for a primary press begun on this play scene.
+window.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary)return;
+ if(e.pointerId===scenePointer)scenePointer=null;
+ if(e.target===c&&e.button===0&&state==='play'&&gate.ready===0)
+  scenePointer=e.pointerId;
+},true);
+window.addEventListener('pointercancel',e=>{
+ if(e.pointerId===scenePointer)scenePointer=null;
+},true);
+window.addEventListener('pointerup',e=>{
+ if(e.pointerId!==scenePointer)return;
+ scenePointer=null;
+ if(e.target===c&&e.isPrimary&&e.button===0&&state==='play'){
+  e.preventDefault();
+  action(e);
+ }
+},true);
+window.addEventListener('blur',()=>{scenePointer=null});
+document.addEventListener('keydown',e=>{if(e.code==='Escape'&&window.jumpUpBack()){e.preventDefault();return}if(e.code==='Space'&&!e.repeat&&state==='play'){e.preventDefault();action(e)}});document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&state==='play')$('pauseBtn').click();syncAudio()});
 function measurePlayScene(){if(state!=='play')return;const a=app.getBoundingClientRect(),header=$('hudHeader').getBoundingClientRect(),jump=$('jump').getBoundingClientRect();if(a.height<=0||header.height<=0)return;const ratio=H/a.height;playLayout=playSceneLayout(H,W,(header.bottom-a.top)*ratio,(jump.top-a.top)*ratio)}
-function resize(){const r=app.getBoundingClientRect();W=Math.max(120,Math.round(r.width));H=Math.max(180,Math.round(r.height));c.width=W;c.height=H;ctx.imageSmoothingEnabled=false;
+function resize(){scenePointer=null;const r=app.getBoundingClientRect();W=Math.max(120,Math.round(r.width));H=Math.max(180,Math.round(r.height));c.width=W;c.height=H;ctx.imageSmoothingEnabled=false;
  // The hidden HUD cannot be measured while a pause or result overlay is open.
  if(state!=='play'&&gameSceneVisible(state,previous))playLayout=playSceneLayout(H,W,0,H);
  else measurePlayScene();
