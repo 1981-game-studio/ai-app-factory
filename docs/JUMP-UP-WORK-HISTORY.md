@@ -158,3 +158,13 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 ## 새 채팅 시작 문구
 
 > 점프업 작업 재개. 1981-game-studio/ai-app-factory의 docs/JUMP-UP-WORK-ORDER.md를 읽고 최신 PR과 main을 확인한 후, 미완료 작업부터 진행해. APK는 필요할 때만 별도 빌드하고 코드 전문은 보여주지 마.
+
+## 2026-12-13 — 캐릭터 리뉴얼 #108–#112
+
+- P1: 김부장(4) → 아이돌 덕후(3) → 수능 여고생(5) → 헬스장(9) → PC방(10) → 예비군(11) → 빨강/파랑 오타쿠(0/1) → 전체 12종 재생/개그 검수. 12종 시트 1차 육안 검수 완료, 김부장·아이돌 덕후 리뉴얼 병합 완료, 나머지 리뉴얼/기기 검수 미완료. 용팔이(2), 치킨(7), 택배(8), 요구르트(6)도 검수.
+- 김부장(4): #104 squash 병합 완료. `anim-boss-renewal.png` 적용, SHA-256 `4571fa0903534f5772f1a0ff790e217ccebd65d511bb648f9cba9f09132cd17e`. PR head `83e78446e31bdd302be1485e479e50076ddd37aa` Actions 6/6 성공, 가발/서류 효과 및 포즈 계약 유지, 실기기 재생과 main push CI 미확인. 
+- 아이돌 덕후(3): #106 squash 병합 완료. `anim-fangirl-renewal.png`, SHA-256 `bf3698087f52054567557908fe10bea8e881913726bdcf530114ed44b44b246e`. PR head `31e6bdad59d02dfc0a862d1894ffb51a4c7885d3` Actions 6/6 및 main push CI 5/5 성공. Python 48개 비어 있지 않은 고유 셀/경계 통과, FANGIRL_FRAMES 유지. 실기기 재생 미확인.
+- 다음 독립 작업: 수능 여고생(5), `anim-student-v180.png` 교체 후보. 교복/문제집/공중 자습·종이 날림, 덕후와 실루엣 분리. CLIPS 0–5 idle, 6–9 prep, 10–15 rise, 16–23 air, 24–29 fall, 30–37 land, 38–43 success, 44–47 fail. STUDENT_AIR_POSES normal [14,15,24,25], cloud [16,17,18,17,16], stratosphere [18,19,18,19,20], study [16,17,18,19,18,20], paper [20,21,22,23] 보존. 후보 제작/검수/업로드 후 독립 PR.
+
+- #108 수능 여고생, #109 헬스장/PC방, #110 예비군, #111 빨강 오타쿠 병합 확인. #111 main push CI 5/5 성공.
+- #112 파랑 오타쿠: SHA-256 4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109. 테스트 크기 배열에 해시가 잘못 삽입된 오류와 후속 배열 구문 오류 수정. head 2531103062fc857a61c8dfea1f04e6581d7ff106 CI 6/6 성공, squash e62b69d387f7d9c2a200bc3dfe4f4aef1b640d6c main push CI 5/5 성공. 실기기 검수 미완료.
