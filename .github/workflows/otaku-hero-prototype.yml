@@ -39,6 +39,11 @@ jobs:
           godot --headless --path prototypes/otaku-hero --quit-after 120 2>&1 | tee /tmp/godot-scene.log
           ! grep -E 'SCRIPT ERROR|ERROR:' /tmp/godot-scene.log
 
+      - name: Game HUD and navigation smoke tests
+        run: |
+          set -o pipefail
+          godot --headless --path prototypes/otaku-hero --script res://tests/ui_smoke.gd 2>&1 | tee /tmp/godot-ui.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-ui.log; then exit 1; fi
       - name: Set up Java 17
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk == true }}
         uses: actions/setup-java@v4
