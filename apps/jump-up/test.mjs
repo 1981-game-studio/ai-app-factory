@@ -678,3 +678,17 @@ assert.match(ui,/audio\.cue\('fail'\+teamFor/);assert.match(ui,/renderSelect\(\)
 let canceled=0;const ramps=[];const duckParam=()=>({value:0,cancelScheduledValues(t){canceled++;ramps.push(['cancel',t])},setValueAtTime(v,t){ramps.push(['set',v,t])},linearRampToValueAtTime(v,t){ramps.push(['ramp',v,t])},exponentialRampToValueAtTime(){}});
 const duckCtx={...waveCtx,currentTime:2,createGain(){return {gain:duckParam(),connect(){},disconnect(){}}}};const duckAudio=new scoreQA.JumpAudio(()=>duckCtx);duckAudio.unlock();duckAudio.cue('super');assert(duckAudio.duckUntil>2);assert(ramps.some(x=>x[0]==='ramp'&&x[1]===.065));assert(ramps.some(x=>x[0]==='ramp'&&x[1]===.13));const duckEnd=duckAudio.duckUntil;duckAudio.cue('voice4');assert(duckAudio.duckUntil>=duckEnd);duckAudio.setPreferences(false,true);assert.equal(duckAudio.musicBus.gain.value,0);assert.equal(duckAudio.duckUntil,0);duckAudio.setActive(false);assert(canceled>0);assert.equal(duckAudio.voices.size,0);
 console.log('PASS audio ducking restores volume and honors mute/lifecycle');
+
+// Packaged OGG playback: explicit manifest, offline-only paths, bounded voices, fallback and lifecycle.
+const packQA=new Function(sound+';return {JumpAudio}')();
+const mediaLog=[];const mediaFactory=path=>{const el={path,played:0,paused:0,removed:0,play(){this.played++;return Promise.resolve()},pause(){this.paused++},removeAttribute(name){if(name==='src')this.removed++},load(){}};mediaLog.push(el);return el};
+const packCtx={...waveCtx,currentTime:0};const packed=new packQA.JumpAudio(()=>packCtx,mediaFactory,{music:['home','space','https://bad'],effects:['perfect','voice4','fail4']});
+packed.unlock();packed.setMode('home');packed.pump();assert.equal(mediaLog.length,1);assert.equal(mediaLog[0].path,'audio/music/home.ogg');assert.equal(mediaLog[0].loop,true);assert.equal(packed.voices.size,0);
+packed.pump();assert.equal(mediaLog.length,1);packed.setMode('space');assert.equal(mediaLog[0].paused,1);packed.pump();assert.equal(mediaLog[1].path,'audio/music/space.ogg');
+const staleError=mediaLog[1].onerror;packed.setMode('home');packed.pump();staleError();assert.equal(packed.fileMusic.path,'audio/music/home.ogg');
+mediaLog.at(-1).onerror();assert.equal(packed.fileMusic,null);packed.pump();assert(packed.voices.size>0);
+packed.cue('perfect');assert.equal(mediaLog.at(-1).path,'audio/effects/perfect.ogg');const count=packed.voices.size;mediaLog.at(-1).onerror();assert(packed.voices.size>count);
+packed.cue('voice4');const oldComic=mediaLog.at(-1);packed.cue('fail4');assert.equal(oldComic.paused,1);assert.equal(packed.fileEffects.size,1);
+packed.setPreferences(true,false);assert.equal(packed.fileEffects.size,0);assert.equal(packed.filePath('music','https://bad'),null);
+packed.setActive(false);assert.equal(packed.fileMusic,null);assert.equal(packed.voices.size,0);
+console.log('PASS packaged local music/effects, stale error protection, fallback, mute and lifecycle');
