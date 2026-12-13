@@ -2,6 +2,8 @@ extends Control
 # Runtime vector atlas prototype. Animation never drives damage or rewards.
 const HERO = preload("res://assets/characters/hero_atlas.svg")
 const ENEMY = preload("res://assets/monsters/enemy_atlas.svg")
+const WEAPONS = preload("res://assets/characters/weapon_atlas.svg")
+const WEAPON_IDS = ["cheap_lightstick", "striped_slipper", "selfie_stick", "toy_wood_sword", "rolled_poster", "carton_greatsword", "mechanical_keyboard", "magical_staff", "model_gauntlet", "slime_king_scepter"]
 const FOREST = preload("res://assets/backgrounds/ch01/forest.svg")
 const Balance = preload("res://balance.gd")
 const CELL: int = 256
@@ -16,6 +18,8 @@ var hurt_elapsed: float = 99.0
 var flash: float = 0.0
 var seen: int = 0
 var seen_hurt: int = 0
+var seen_skill: int = 0
+var skill_flash: float = 0.0
 
 static func add_clip(frames: SpriteFrames, texture: Texture2D, clip: StringName, start: int, count: int, fps: float, looping: bool) -> void:
 	frames.add_animation(clip)
@@ -59,6 +63,10 @@ func _process(delta: float) -> void:
 	attack_elapsed += delta
 	hurt_elapsed += delta
 	flash = maxf(0.0, flash - delta)
+	skill_flash = maxf(0.0, skill_flash - delta)
+	if seen_skill != model.skill_id:
+		seen_skill = model.skill_id
+		skill_flash = 0.6
 	if seen != model.hit_id:
 		seen = model.hit_id
 		# The model already applied the hit: start at the contact frame, never replay damage.
@@ -80,6 +88,38 @@ func draw_sprite(frames: SpriteFrames, clip: StringName, time: float, foot: Vect
 	var scale_factor: float = extent / CELL
 	var rect := Rect2(foot - Vector2(128, 220) * scale_factor, Vector2.ONE * extent)
 	draw_texture_rect(tex, rect, false, tint)
+
+func draw_weapon(foot: Vector2, extent: float, action: String, time: float, awake: bool) -> void:
+	var id: String = str(model.equipment.equipped_definition().get("id", WEAPON_IDS[0]))
+	var index: int = WEAPON_IDS.find(id)
+	if index < 0:
+		index = 0
+	var n: int = 0
+	var angle: float = 0.0
+	var tilt: float = 0.0
+	var bob: float = 0.0
+	if action == "attack":
+		n = mini(7, floori(time * 16.0))
+		angle = [-28, -53, -36, 16, 49, 36, 15, 0][n]
+		tilt = [-3, -5, 1, 7, 9, 5, 2, 0][n]
+	elif action == "hit":
+		n = mini(3, floori(time * 12.0))
+		angle = [-12, -8, 4, 0][n]
+		tilt = [-9, -6, -2, 0][n]
+	else:
+		n = floori(time * 6.0) % 6
+		angle = [-2, 0, 2, 3, 1, 0][n]
+		bob = [0, -1, -2, -1, 0, 1][n]
+	var arm_pivot := Vector2(156, 133)
+	var body_pivot := Vector2(123, 219)
+	var hand: Vector2 = arm_pivot + (Vector2(185, 147) - arm_pivot).rotated(deg_to_rad(angle))
+	hand = body_pivot + (hand + Vector2(0, bob) - body_pivot).rotated(deg_to_rad(tilt))
+	var scale_factor: float = extent / CELL
+	var hand_world: Vector2 = foot + (hand - Vector2(128, 220)) * scale_factor
+	var weapon_scale: float = extent * 0.34 / 128.0
+	draw_set_transform(hand_world, deg_to_rad(angle + tilt), Vector2.ONE * weapon_scale)
+	draw_texture_rect_region(WEAPONS, Rect2(-29, -99, 128, 128), Rect2((index % 5) * 128, floori(float(index) / 5.0) * 128, 128, 128), Color("#e8cfff") if awake else Color.WHITE)
+	draw_set_transform(Vector2.ZERO)
 
 func draw_shadow(foot: Vector2, width: float) -> void:
 	draw_set_transform(foot + Vector2(0, 2), 0.0, Vector2(1.0, 0.22))
@@ -114,11 +154,12 @@ func _draw() -> void:
 	var action: String = "hit" if hurt_elapsed < 4.0 / 12.0 else "attack" if attack_elapsed < 8.0 / 16.0 else "idle"
 	var time: float = hurt_elapsed if action == "hit" else attack_elapsed if action == "attack" else elapsed
 	# Windup for regular attacks ahead of their known deterministic model clock.
-	var interval: float = Balance.attack_interval(model.speed)
+	var interval: float = model.attack_interval()
 	if action == "idle" and not model.completed and model.attack_clock >= maxf(0.0, interval - 0.18):
 		action = "attack"
 		time = minf(2.0 / 16.0, maxf(0.0, model.attack_clock - (interval - 0.18)))
 	draw_sprite(hero_frames, form + "_" + action, time, p, hero_size)
+	draw_weapon(p, hero_size, action, time, awake)
 	if model.completed:
 		draw_string(ThemeDB.fallback_font, Vector2(s.x * 0.52, s.y * 0.40), "CLEAR!", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#fff1a3"))
 		return
@@ -135,11 +176,21 @@ func _draw() -> void:
 		var impact: Vector2 = e - Vector2(0, enemy_size * 0.30)
 		if model.mini_count > 0:
 			impact.x -= enemy_size * 0.37
-		var color: Color = Color("#eec9ff") if awake else Color("#fff3b3")
+		var family: String = str(model.equipment.equipped_definition().get("family", "idol"))
+		var color: Color = Color("#eec9ff") if awake else Color("#f381c9") if family == "idol" else Color("#89dce8") if family == "gaming" else Color("#e4ba7e") if family == "chuunibyou" else Color("#b3d5f1") if family == "model" else Color("#e5a3f3")
+		if family == "gaming" or family == "anime":
+			draw_line(p - Vector2(0, hero_size * 0.38), impact, color, 3.0, true)
+		elif family == "model":
+			draw_arc(impact, 25.0 + 60.0 * (0.24 - flash), 0, TAU, 24, color, 3.0, true)
 		draw_arc(impact, 15.0 + 25.0 * flash, -1.1, 1.1, 20, color, 5.0, true)
 		for i in range(3):
 			var direction := Vector2.from_angle(-0.7 + i * 0.7)
 			draw_line(impact + direction * 18.0, impact + direction * 34.0, color, 3.0, true)
 		draw_string(ThemeDB.fallback_font, impact + Vector2(-20, -34 - (0.24 - flash) * 70.0), str(int(model.last_hit)), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
+	if skill_flash > 0.0 and model.last_skill >= 0:
+		var skill_color: Color = [Color("#f3c38e"), Color("#b993ff"), Color("#ff9fd5"), Color("#c8e8ff")][model.last_skill]
+		var radius: float = 30.0 + (0.6 - skill_flash) * 100.0
+		draw_arc(e - Vector2(0, enemy_size * 0.26), radius, 0, TAU, 36, skill_color, 4.0, true)
+		draw_string(ThemeDB.fallback_font, Vector2(s.x * 0.36, 26), str(model.skills.definitions[model.last_skill]["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, skill_color)
 	if hurt_elapsed < 0.3 and model.defense.last_guard != "":
 		draw_arc(p - Vector2(0, hero_size * 0.32), hero_size * 0.28, -1.7, 1.7, 24, Color("#93dcff"), 5.0, true)
