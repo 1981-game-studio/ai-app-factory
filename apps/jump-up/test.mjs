@@ -213,14 +213,20 @@ assert.match(ui,/dayTheme=chooseDayTheme\(Math.random\(\)\)/);assert.match(ui,/t
 console.log('PASS: stable run theme, actual altitude record crossing, HUD-safe flag, bounded visual ghosts, reduced-motion support');
 
 const v90=new Function(game+';return {CHALLENGES,CHALLENGE_MASK,SKY_OBJECTS,seenCount,challengeProgress,claimChallenge,claimableCount,collectionEntry}')();
-assert.equal(v90.CHALLENGES.length,10);assert.equal(v90.CHALLENGE_MASK,1023);
+assert.equal(v90.CHALLENGES.length,20);assert.equal(v90.CHALLENGE_MASK,1048575);assert.equal(new Set(v90.CHALLENGES.map(c=>c.id)).size,20);assert.equal(v90.CHALLENGE_MASK&1023,1023);
 for(let mask=0;mask<512;mask++){assert.equal(v90.seenCount(mask),mask.toString(2).replace(/0/g,'').length);for(const o of v90.SKY_OBJECTS){const e=v90.collectionEntry(mask,o);assert.equal(e.known,Boolean(mask&o.bit));assert.equal(e.name,e.known?o.name:'미발견')}}
 for(const c of v90.CHALLENGES){const data={actualBest:0,bestCombo:0,skySeen:0,claimedChallenges:0,coins:7};assert.equal(v90.claimChallenge(data,c.id),0);assert.equal(data.coins,7);
- if(c.kind==='height')data.actualBest=c.target;else if(c.kind==='combo')data.bestCombo=c.target;else data.skySeen=(1<<c.target)-1;
+ if(c.kind==='height')data.actualBest=c.target;else if(c.kind==='combo')data.bestCombo=c.target;else if(c.kind==='score')data.bestScore=c.target;else if(c.kind==='clear')data.clearCount=c.target;else data.skySeen=(1<<c.target)-1;
  assert.equal(v90.challengeProgress(data,c),c.target);assert.equal(v90.claimChallenge(data,c.id),c.reward);assert.equal(data.coins,7+c.reward);assert.equal(data.claimedChallenges,c.bit);assert.equal(v90.claimChallenge(data,c.id),0);assert.equal(v90.claimChallenge(data,'bad'),0);assert.equal(data.coins,7+c.reward);}
 const all90={actualBest:150000,bestCombo:30,skySeen:511,coins:0,claimedChallenges:0};assert.equal(v90.claimableCount(all90),10);for(const c of v90.CHALLENGES)v90.claimChallenge(all90,c.id);assert.equal(v90.claimableCount(all90),0);assert.equal(all90.claimedChallenges,1023);
 assert.match(game,/data.actualBest=Math.max\(data.actualBest,peak\)/);assert.match(ui,/claimChallenge\(data,c.id\)\)\{persist\(\);challenges\(\)/);assert.match(ui,/q.globalCompositeOperation='source-in'/);assert.match(html,/id="collectionBtn"/);assert.match(html,/id="challengeBtn"/);assert.doesNotMatch(html,/id="actualPeak"/);
-console.log('PASS: nine discovery entries, ten lifetime challenges, one-time claims, actual peak and existing save migration');
+const legacyClaims={actualBest:9.4607304725808e15,bestCombo:100,bestScore:100000,clearCount:5,skySeen:511,coins:0,claimedChallenges:1023};
+assert.equal(v90.claimableCount(legacyClaims),10);for(const c of v90.CHALLENGES.slice(0,10))assert.equal(v90.claimChallenge(legacyClaims,c.id),0);
+for(const c of v90.CHALLENGES.slice(10)){assert.equal(v90.claimChallenge(legacyClaims,c.id),c.reward);assert.equal(v90.claimChallenge(legacyClaims,c.id),0)}
+assert.equal(legacyClaims.claimedChallenges,1048575);assert.equal(legacyClaims.coins,1560);assert.equal(v90.claimableCount(legacyClaims),0);
+const assistedOnly={actualBest:0,bestCombo:0,bestScore:0,clearCount:0,skySeen:0,claimedChallenges:0,coins:0,assistedBestHeight:9.4607304725808e15,assistedBestScore:100000,assistedBestCombo:100,assistedClearCount:5};
+assert.equal(v90.claimableCount(assistedOnly),0);
+console.log('PASS: twenty lifetime achievements, preserved legacy claim bits, one-time rewards and unassisted records');
 
 const sound=read('./app/src/main/assets/sound.js');
 

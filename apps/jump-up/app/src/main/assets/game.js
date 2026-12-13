@@ -407,12 +407,17 @@ function flightGhosts(g,frame,h,scale,reduced=false){
 const CHALLENGES=Object.freeze([
  ['height100','첫 구름을 향해', 'height',100,20],['height1000','하늘 여행자','height',1000,50],['height10000','구름 너머','height',10000,100],['height100000','우주 정복','height',100000,250],
  ['combo5','리듬을 타자','combo',5,20],['combo15','콤보 장인','combo',15,60],['combo30','널뛰기 달인','combo',30,150],
- ['seen1','첫 만남','seen',1,15],['seen5','하늘 탐험가','seen',5,80],['seen9','하늘 도감 완성','seen',9,200]
+ ['seen1','첫 만남','seen',1,15],['seen5','하늘 탐험가','seen',5,80],['seen9','하늘 도감 완성','seen',9,200],
+ // Append only: the first ten persisted claim bits are immutable.
+ ['height1m','지구 궤도 여행자','height',1e6,100],['height1b','달 너머 탐험가','height',1e9,150],['height1t','태양계 탐험가','height',1e12,200],['heightmax','별의 끝에 서다','height',MAX_HEIGHT,250],
+ ['combo50','리듬의 전설','combo',50,80],['combo100','멈출 수 없는 점프','combo',100,150],
+ ['score10k','점수 사냥꾼','score',10000,60],['score50k','아케이드 챔피언','score',50000,120],
+ ['clear1','블랙홀 정복자','clear',1,150],['clear5','우주 베테랑','clear',5,300]
 ].map(([id,name,kind,target,reward],i)=>Object.freeze({id,name,kind,target,reward,bit:1<<i})));
 const CHALLENGE_MASK=(1<<CHALLENGES.length)-1;
 function seenCount(mask){return SKY_OBJECTS.reduce((n,o)=>n+Number(Boolean(mask&o.bit)),0)}
 function challengeProgress(data,c){
- const value=c.kind==='height'?Math.max(0,Number(data.actualBest)||0):c.kind==='combo'?Math.max(0,Number(data.bestCombo)||0):seenCount(data.skySeen);
+ const value=c.kind==='height'?Math.max(0,Number(data.actualBest)||0):c.kind==='combo'?safeScore(data.bestCombo):c.kind==='score'?safeScore(data.bestScore):c.kind==='clear'?safeScore(data.clearCount):seenCount(data.skySeen);
  return Math.min(c.target,value);
 }
 function claimChallenge(data,id){
