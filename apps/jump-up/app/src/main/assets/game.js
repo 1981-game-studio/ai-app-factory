@@ -627,6 +627,8 @@ const DAILY_BONUS_POOL=Object.freeze([
  {id:'record',name:'기록 갱신왕',desc:'이어하기 없이 기존 최고 점수 갱신',target:1,reward:120,bonus:true},
  {id:'clear',name:'블랙홀 정복',desc:'이어하기 없이 최종 클리어',target:1,reward:150,bonus:true}
 ].map(Object.freeze));
+// Append a daily starter goal after all legacy slots. No streak or record required.
+const DAILY_STARTER=Object.freeze({id:'starter',name:'오늘도 한 걸음',desc:'성공 착지 누적 15회 (GOOD 포함)',target:15,reward:20,starter:true});
 const DAILY_CLEAR_BONUS=50;
 function dailyKey(date=new Date()){
  const y=date.getFullYear(),m=date.getMonth()+1,d=date.getDate();
@@ -642,6 +644,7 @@ function dailyMissions(key){
  const tasks=DAILY_POOLS.map((pool,i)=>pool[gateMix((day+Math.imul(i+1,0x9e3779b9))>>>0)%pool.length]);
  if(day%3===0){const pair=DAILY_PAIRS[gateMix(Math.floor(day/3))%DAILY_PAIRS.length];tasks.push({id:'pair',name:pair[2],desc:CHAR_NAMES[pair[0]]+' + '+CHAR_NAMES[pair[1]]+' · 15콤보',target:15,reward:150,pair:pair.slice(0,2)})}
  tasks.push(DAILY_BONUS_POOL[gateMix((day^0x4b1d3a77)>>>0)%DAILY_BONUS_POOL.length]);
+ tasks.push(DAILY_STARTER);
  return tasks;
 }
 function dailyState(saved,key){
@@ -659,7 +662,7 @@ function nextDailyGoal(day,key,team){
  const pair=Array.isArray(team)?team:[],tasks=dailyMissions(day.day);
  const candidates=tasks.map((m,i)=>({m,i,n:Math.min(m.target,safeScore(day.progress?.[i]))}))
   .filter(({m,i,n})=>!(day.paid&(1<<i))&&n<m.target&&(!m.pair||m.pair.every(id=>pair.includes(id))));
- candidates.sort((a,b)=>(1-a.n/a.m.target)-(1-b.n/b.m.target)||Number(!!a.m.bonus)-Number(!!b.m.bonus)||a.i-b.i);
+ candidates.sort((a,b)=>Number(!!b.m.starter)-Number(!!a.m.starter)||(1-a.n/a.m.target)-(1-b.n/b.m.target)||Number(!!a.m.bonus)-Number(!!b.m.bonus)||a.i-b.i);
  const c=candidates[0];return c?{name:c.m.name,desc:c.m.desc,id:c.m.id,progress:c.n,target:c.m.target,reward:c.m.reward}:null;
 }
 function dailyRecord(data,g,peak,team,key,priorBest=0){
@@ -675,7 +678,7 @@ function dailyRecord(data,g,peak,team,key,priorBest=0){
    case 'combo':value=g.maxCombo;cumulative=false;break;case 'height':value=g.continued?0:Math.floor(peak);cumulative=false;break;
    case 'streak':value=g.continued?0:g.maxPerfectStreak;cumulative=false;break;case 'flawless':value=g.continued?0:Math.floor(g.flawlessPeak);cumulative=false;break;
    case 'pair':value=m.pair.every(id=>pair.includes(id))?g.maxCombo:0;cumulative=false;break;
-   case 'landings':value=g.jumps;break;
+   case 'starter':case 'landings':value=g.jumps;break;
    case 'record':value=!g.continued&&safeScore(priorBest)>0&&g.score>priorBest?1:0;cumulative=false;break;
    case 'clear':value=!g.continued&&g.cleared?1:0;cumulative=false;break;
   }
