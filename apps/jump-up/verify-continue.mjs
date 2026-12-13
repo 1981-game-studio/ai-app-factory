@@ -165,12 +165,15 @@ ok("state==='home'&&endScene===null");assert.equal(run('END_GAGS.length'),12);co
   const key='2026-12-'+String(i).padStart(2,'0'),d=api.dailyState(null,key),tasks=api.dailyMissions(key);
   const snapshot=JSON.stringify(d);assert(api.nextDailyGoal(d,key,[0,1]));assert.equal(JSON.stringify(d),snapshot);
   assert.equal(api.nextDailyGoal(d,'2026-11-01',[0,1]),null);
-  d.progress[0]=tasks[0].target-1;assert.equal(api.nextDailyGoal(d,key,[0,1]).id,tasks[0].id);
+  const starter=tasks.length-1;assert.equal(tasks[starter].id,'starter');
+  d.progress[0]=tasks[0].target-1;assert.equal(api.nextDailyGoal(d,key,[0,1]).id,'starter');
+  d.progress[starter]=tasks[starter].target;d.paid|=1<<starter;
+  assert.equal(api.nextDailyGoal(d,key,[0,1]).id,tasks[0].id);
   d.paid=(1<<tasks.length)-1;assert.equal(api.nextDailyGoal(d,key,[0,1]),null);
  }
 }
 run(`home();start();data.daily=dailyState(null,dailyKey());g.done=true;finalizeRun()`);
-assert(!elem('resultHighlights').classList.contains('hidden'));assert(!elem('nextDailyGoal').classList.contains('hidden'));assert.match(elem('nextDailyTitle').textContent,/다음 도전/);
+assert(!elem('resultHighlights').classList.contains('hidden'));assert(!elem('nextDailyGoal').classList.contains('hidden'));assert.match(elem('nextDailyTitle').textContent,/다음 도전 · 오늘도 한 걸음/);
 run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);
 assert(elem('resultHighlights').classList.contains('hidden'));run(`revealEndScene();endContinue();home()`);
 console.log('PASS read-only next daily goal, result highlights, continue visibility and date lock');
