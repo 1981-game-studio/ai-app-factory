@@ -479,9 +479,9 @@ assert.equal(propSignatures.size,11);console.log('PASS 11 distinct character pro
 const dailyQA=new Function(game+';return {dailyOrdinal,dailyMissions,dailyState,syncDaily,dailyRecord,makeGame}')();
 const dailyCombos=new Set();
 for(let i=0;i<365;i++){
- const key=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),tasks=dailyQA.dailyMissions(key);assert(tasks.length===3||tasks.length===4);dailyCombos.add(tasks.slice(0,3).map(m=>m.id).join(','));
+ const key=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),tasks=dailyQA.dailyMissions(key);assert(tasks.length===4||tasks.length===5);dailyCombos.add(tasks.slice(0,3).map(m=>m.id).join(','));
  const d={coins:0,daily:dailyQA.dailyState(null,key)},run=Object.assign(dailyQA.makeGame(),{settled:true,perfectCount:100,superCount:10,coins:300,eventWins:4,gateIndex:5,maxCombo:40,maxPerfectStreak:40,flawlessPeak:100000});
- const pair=tasks[3]?.pair||[0,1];assert.equal(dailyQA.dailyRecord(d,run,100000,pair,key),tasks.length===4?390:240);assert.equal(dailyQA.dailyRecord(d,run,100000,pair,key),0);
+ const pair=tasks[3]?.pair||[0,1];assert.equal(dailyQA.dailyRecord(d,run,100000,pair,key),tasks.some(m=>m.id==='pair')?390:240);assert.equal(dailyQA.dailyRecord(d,run,100000,pair,key),0);
  assert.equal(dailyQA.dailyRecord(d,{...run,dailyRecorded:false},100000,pair,key),0);const before=JSON.stringify(d.daily);dailyQA.syncDaily(d,'2020-01-01');assert.equal(JSON.stringify(d.daily),before);assert.equal(dailyQA.dailyRecord(d,{...run,dailyRecorded:false},100000,pair,'2020-01-01'),0);
  const next=new Date(Date.UTC(2027,0,2+i)).toISOString().slice(0,10);dailyQA.syncDaily(d,next);assert.equal(d.daily.day,next);assert(d.daily.progress.every(n=>n===0));assert.equal(d.daily.paid,0);assert.equal(d.daily.allPaid,false);
  const pending=dailyQA.makeGame();assert.equal(dailyQA.dailyRecord(d,pending,100000,pair,next),0);
@@ -613,3 +613,20 @@ for(const [id,cost,kind] of [['paperstorm',1800,'trail'],['duckfleet',2400,'aura
  shopQA.cosmeticDraw(q,{[kind]:id},140,150,1,1000,.3,220,true,0,false);assert(pixels>0);assert.equal(saves,restores);
 }
 assert.match(ui,/수집 '\+data\.cosmeticOwned\.length/);console.log('PASS premium comic collection: prices, no duplicate charge, legacy ownership, three rendered effects');
+
+// Daily bonus tasks append after legacy base and pair slots, preserving same-day saves.
+const dailyBonusNames=new Set();
+for(let i=0;i<365;i++){
+ const key=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),tasks=dailyQA.dailyMissions(key),bonus=tasks.at(-1),index=tasks.length-1;
+ assert(bonus.bonus);dailyBonusNames.add(bonus.id);
+ const old={day:key,progress:tasks.slice(0,-1).map(m=>m.target),paid:(1<<index)-1,allPaid:true};
+ const d={coins:0,daily:dailyQA.dailyState(old,key)};
+ assert.deepEqual(d.daily.progress.slice(0,-1),old.progress);assert.equal(d.daily.progress[index],0);assert.equal(d.daily.paid,old.paid);assert(d.daily.allPaid);
+ const run=patch=>Object.assign(dailyQA.makeGame(),{settled:true,...patch});
+ const award=(patch,best=0)=>dailyQA.dailyRecord(d,run(patch),0,[0,1],key,best);
+ if(bonus.id==='landings'){assert.equal(award({jumps:60}),0);assert.equal(d.daily.progress[index],60);assert.equal(award({jumps:40}),bonus.reward)}
+ else if(bonus.id==='record'){assert.equal(award({score:200},0),0);assert.equal(award({score:100},100),0);assert.equal(award({score:200,continued:true},100),0);assert.equal(award({score:200},100),bonus.reward)}
+ else {assert.equal(award({cleared:true,continued:true}),0);assert.equal(award({cleared:true}),bonus.reward)}
+ assert.equal(award({jumps:100,score:1000,cleared:true},100),0);assert.equal(d.coins,bonus.reward);assert.equal(d.daily.paid,(1<<tasks.length)-1);
+}
+assert.equal(dailyBonusNames.size,3);assert.match(ui,/추가 도전 · /);console.log('PASS daily bonus tasks: 365 days, legacy slots, three objectives, no duplicate rewards or assisted record claims');
