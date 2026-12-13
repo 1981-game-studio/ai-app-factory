@@ -98,15 +98,15 @@ final class RewardAds {
         @JavascriptInterface public void cancel(int id) { main.post(() -> { if (active == id && !showing) reset(); }); }
         @JavascriptInterface public void privacy() { main.post(() -> privacyOptions()); }
         @JavascriptInterface public void screen(String name) { main.post(() -> {
-            if (!alive() || !("home".equals(name) || "result".equals(name) || "hud".equals(name) || "modal".equals(name))) return;
+            if (!alive() || !("home".equals(name) || "result".equals(name) || "hud".equals(name) || "modal".equals(name) || "menuPage".equals(name) || "select".equals(name))) return;
             screen = name;
-            if (!menu() && active != 0 && !showing) reset();
+            if (!"result".equals(screen) && active != 0 && !showing) reset();
             pump();
         }); }
     }
     private boolean alive() { return !disposed && !activity.isFinishing() && !activity.isDestroyed(); }
     private boolean current(int id) { return alive() && active == id; }
-    private boolean menu() { return "home".equals(screen) || "result".equals(screen); }
+    private boolean menu() { return "home".equals(screen) || "result".equals(screen) || "menuPage".equals(screen) || "select".equals(screen); }
     private boolean allowed() { return alive() && consentSettled && granted && consent.canRequestAds(); }
     private boolean foreground() { return alive() && resumed && activity.hasWindowFocus(); }
     private int availableWidthDp() {

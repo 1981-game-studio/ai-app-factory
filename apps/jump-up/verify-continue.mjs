@@ -45,10 +45,10 @@ console.log('PASS timing UI: event-time correction, remainder, early/late, no do
 assert.doesNotMatch(html,/practiceBtn|data-practice|resultCollection|resultChallenge|actualPeak|costumesBtn/);
 assert.doesNotMatch(ui,/practiceMenu|finishPractice|makePracticeGame|fxCostumes|function costumes\(/);
 run(`home();const beforeShop=JSON.stringify(data);$('shopBtn').onclick()`);
-ok("state==='modal' && JSON.stringify(data)===beforeShop");
-assert.match(elem('panel').innerHTML,/점프 궤적/);
-assert.doesNotMatch(elem('panel').innerHTML,/기존 의상|fxCostumes/);
-run(`closeModal();$('skinBtn').onclick()`);assert.equal(screens.at(-1),'modal');
+ok("state==='menuPage' && JSON.stringify(data)===beforeShop");
+assert.match(elem('pageBody').innerHTML,/점프 궤적/);
+assert.doesNotMatch(elem('pageBody').innerHTML,/기존 의상|fxCostumes/);
+run(`closeMenuPage();$('skinBtn').onclick()`);assert.equal(screens.at(-1),'select');
 run(`home();$('play').onclick()`);ok("state==='select' && selectStep===0");run(`$('selectNext').onclick()`);ok("state==='select' && selectStep===1");run(`$('selectNext').onclick()`);ok("state==='play' && g.practiceGate===null && g.gateIndex===0 && g.height===3");
 console.log('PASS streamlined UI: no retired menus, effect shop and character select remain, normal start');
 
@@ -114,11 +114,20 @@ console.log('PASS student sprite transitions from ordinary MISS to persistent co
 
 run(`start();g.gateIndex=1;g.height=altitudeEventThreshold(g,0);g.elapsed=flightFor(g);gate.ready=0;action()`);ok('g.eventsEnabled&&g.eventIndex===0');assert.match(elem('routeGoal').textContent,/구름 질주|난기류 버티기/);run(`const activeMission=altitudeEvent(g);for(let j=0;j<activeMission.required;j++){g.elapsed=flightFor(g);action()}`);ok('g.eventBonus===12&&g.eventIndex===-1');assert.match(elem('routeGoal').textContent,/성공! \+12 코인/);run(`g.done=true;finalizeRun()`);assert.match(elem('eventResult').textContent,/\+12 코인/);console.log('PASS actual UI: bonus event entry, completion and collapsed result breakdown');
 
-run(`home();data.coins=1000;effectShop('trail');const shopSnapshot=JSON.stringify(data);$('fx-pick-confetti').onclick()`);ok("shopOpen&&shopItem==='confetti'&&JSON.stringify(data)===shopSnapshot");run(`$('fxCompare').onclick()`);ok('JSON.stringify(data)===shopSnapshot');run(`$('fx-buy-confetti').onclick()`);ok("data.coins===550&&data.cosmeticEquip.trail==='confetti'");run(`$('fx-buy-confetti').onclick()`);ok("data.coins===550&&data.cosmeticEquip.trail===''");run(`$('fx-buy-confetti').onclick();closeModal()`);ok("data.coins===550&&data.cosmeticEquip.trail==='confetti'&&!shopOpen&&state==='home'");console.log('PASS shop UI preview, comparison, purchase, toggle, exit');
-run(`home();data.coins=2400;effectShop('aura');`);assert.match(elem('panel').innerHTML,/수집 .*\/13종/);run(`$('fx-pick-duckfleet').onclick()`);ok("shopItem==='duckfleet'&&data.coins===2400");run(`$('fx-buy-duckfleet').onclick()`);ok("data.coins===0&&data.cosmeticEquip.aura==='duckfleet'");assert.match(elem('panel').innerHTML,/수집 .*\/13종/);run(`closeModal()`);
+run(`home();data.coins=1000;effectShop('trail');const shopSnapshot=JSON.stringify(data);$('fx-pick-confetti').onclick()`);ok("shopOpen&&shopItem==='confetti'&&JSON.stringify(data)===shopSnapshot");run(`$('fxCompare').onclick()`);ok('JSON.stringify(data)===shopSnapshot');run(`$('fx-buy-confetti').onclick()`);ok("data.coins===550&&data.cosmeticEquip.trail==='confetti'");run(`$('fx-buy-confetti').onclick()`);ok("data.coins===550&&data.cosmeticEquip.trail===''");run(`$('fx-buy-confetti').onclick();closeMenuPage()`);ok("data.coins===550&&data.cosmeticEquip.trail==='confetti'&&!shopOpen&&state==='home'");console.log('PASS shop UI preview, comparison, purchase, toggle, exit');
+run(`home();data.coins=2400;effectShop('aura');`);assert.match(elem('pageBody').innerHTML,/수집 .*\/13종/);run(`$('fx-pick-duckfleet').onclick()`);ok("shopItem==='duckfleet'&&data.coins===2400");run(`$('fx-buy-duckfleet').onclick()`);ok("data.coins===0&&data.cosmeticEquip.aura==='duckfleet'");assert.match(elem('pageBody').innerHTML,/수집 .*\/13종/);run(`closeMenuPage()`);
 
-run(`home();$('challengeBtn').onclick()`);assert.match(elem('panel').innerHTML,/오늘의 도전/);run(`$('lifetimeTab').onclick()`);assert.match(elem('panel').innerHTML,/첫 구름을 향해/);run(`$('dailyTab').onclick()`);assert.match(elem('panel').innerHTML,/판 종료 시 자동 집계/);
+run(`home();$('challengeBtn').onclick()`);assert.match(elem('pageBody').innerHTML,/오늘의 도전/);run(`$('lifetimeTab').onclick()`);assert.match(elem('pageBody').innerHTML,/첫 구름을 향해/);run(`$('dailyTab').onclick()`);assert.match(elem('pageBody').innerHTML,/판 종료 시 자동 집계/);
 run(`home();start();data.daily=dailyState(null,dailyKey());data.coins=1000;g.perfectCount=100;g.superCount=10;g.coins=300;g.eventWins=4;g.gateIndex=5;g.maxCombo=40;g.maxPerfectStreak=40;g.flawlessPeak=100000;runPeak=100000;g.done=true;finalizeRun()`);ok("data.daily.allPaid&&data.coins>=1540&&rewardRun.amount===300");assert.match(elem('dailyResult').textContent,/오늘의 도전 보상/);run(`const dailyPaidBalance=data.coins;finalizeRun()`);ok('data.coins===dailyPaidBalance');run(`requestAd()`);id=events.at(-1);run(`window.jumpUpRewardComplete(${id},true)`);ok('data.coins===dailyPaidBalance+300');console.log('PASS daily UI tabs and reward settlement independent of ad doubling');
 
 run(`home();data.bestScore=12345;data.bestCombo=17;data.actualBest=1234;data.assistedBestScore=678;home();const homeSnapshot=JSON.stringify(data);$('recordBtn').onclick()`);
-ok("state==='modal'&&JSON.stringify(data)===homeSnapshot");assert.match(elem('panel').innerHTML,/최고 기록/);assert.match(elem('panel').innerHTML,/12,345/);assert.match(elem('panel').innerHTML,/최고 콤보/);assert.match(elem('panel').innerHTML,/이어하기 최고 점수/);run(`closeModal()`);ok("state==='home'&&JSON.stringify(data)===homeSnapshot");console.log('PASS home record modal, no mutation and back navigation');
+ok("state==='menuPage'&&JSON.stringify(data)===homeSnapshot");assert.equal(elem('pageTitle').textContent,'최고 기록');assert.match(elem('pageBody').innerHTML,/12,345/);assert.match(elem('pageBody').innerHTML,/최고 콤보/);assert.match(elem('pageBody').innerHTML,/이어하기 최고 점수/);run(`closeMenuPage()`);ok("state==='home'&&JSON.stringify(data)===homeSnapshot");console.log('PASS full-screen home record, no mutation and back navigation');
+
+// Full-screen navigation and native banner screen routing; pause remains an overlay.
+for(const [button,title] of [['shopBtn','코인 상점'],['collectionBtn','하늘 발견 도감'],['challengeBtn','도전 과제'],['recordBtn','최고 기록'],['settingsBtn','설정'],['helpBtn','게임 방법']]){
+ run("home();$('"+button+"').onclick()");ok("state==='menuPage'");assert.equal(elem('pageTitle').textContent,title);assert.equal(screens.at(-1),'menuPage');assert(elem('modal').classList.contains('hidden'));assert(elem('homeBackdrop').classList.contains('hidden'));assert(!elem('menuPage').classList.contains('hidden'));
+ run("window.jumpUpBack()");ok("state==='home'&&!shopOpen");assert.equal(screens.at(-1),'home');
+}
+run("home();data.coins=249;effectShop('super','','potburst')");assert.match(elem('pageBody').innerHTML,/2,951 코인 부족/);assert.match(elem('pageBody').innerHTML,/id="fx-buy-potburst" class="btn" disabled/);assert(!elem('pageBody').innerHTML.includes('id="fx-buy-nova"'));assert.match(elem('pageBody').innerHTML,/id="fx-pick-nova"/);
+run("const staleBuy=$('fx-buy-potburst').onclick; $('fx-pick-nova').onclick(); staleBuy()");ok("shopItem==='nova'&&data.coins===249");run("$('pageBack').onclick();start();gate.ready=0; $('pauseBtn').onclick()");ok("state==='modal'");assert.equal(screens.at(-1),'modal');assert(!elem('modal').classList.contains('hidden'));run("closeModal()");ok("state==='play'");assert.equal(screens.at(-1),'hud');
+console.log('PASS six dedicated pages, header/back, native screen routing, selected-only purchase, stale button guard and pause overlay');
