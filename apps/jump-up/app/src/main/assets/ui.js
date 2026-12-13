@@ -6,7 +6,7 @@ if(!Number.isFinite(saved.actualBest))data.actualBest=Math.max(data.actualBest,.
 Object.assign(data,cosmeticState(saved),assistedState(saved));data.daily=dailyState(saved.daily,dailyKey());
 let continueOffer=false,continueAdId=0;
 let runPeak=0;let selectDraft=null,selectStartsGame=false,selectStep=0,selectPulse=-1,previewAt=-1000,judgmentSeq=-1,gaugeJumps=-1,playLayout=null,milestoneAt=-10000,milestonePending='',milestoneId=0,gate={ready:0,go:0},skyRun=makeSkyRun(1),recordRun=makeRecordRun(0),dayTheme='day';const reducedMotion=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;let state='home',previous='home',g=makeGame(),last=0,clock=0,impactAt=-10000,rewardRun=null,seq=0,W=180,H=360;
-const audio=new JumpAudio(()=>{const A=window.AudioContext||window.webkitAudioContext;return A?new A():null});audio.setPreferences(data.music,data.sound);let audioForeground=true;
+const audio=new JumpAudio(()=>{const A=window.AudioContext||window.webkitAudioContext;return A?new A():null},typeof Audio==='function'?path=>new Audio(path):null,typeof JUMP_AUDIO_PACK==='undefined'?{}:JUMP_AUDIO_PACK);audio.setPreferences(data.music,data.sound);let audioForeground=true;
 function formatHeight(m){return formatAltitude(m)}
 function formatClearTime(s){const n=Math.max(0,Math.floor(s));return Math.floor(n/60)+'분 '+String(n%60).padStart(2,'0')+'초'}
 const formatScore=n=>safeScore(n).toLocaleString('ko-KR');
