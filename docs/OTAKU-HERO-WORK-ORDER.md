@@ -1,7 +1,9 @@
 # 덕후 용사 키우기 — 개발 작업 지시서 (MASTER WORK ORDER)
-버전 1.3 / 2026-12-13 / 1981 GAME STUDIO
+버전 2.0 / 2026-12-13 / 1981 GAME STUDIO
 대상 repo: 1981-game-studio/ai-app-factory / 프로젝트: prototypes/otaku-hero
 기획 기준 [GDD](OTAKU-HERO-GDD.md), [ART GUIDE](OTAKU-HERO-ART-GUIDE.md). 추가 기준 [CINEMATIC GUIDE](OTAKU-HERO-CINEMATIC-GUIDE.md), [BATTLE DESIGN](OTAKU-HERO-BATTLE-DESIGN.md). [BOSS ART GUIDE](OTAKU-HERO-BOSS-ART-GUIDE.md) 추가. 사용자 확정 A안, Godot 4.x. 문서 우선이지만 현재 코드·CI와 다르면 실제 상태를 확인하고 차이를 기록한다.
+
+추가 상세 기준: [EQUIPMENT](OTAKU-HERO-EQUIPMENT-DESIGN.md), [LEVELING](OTAKU-HERO-LEVELING-DESIGN.md), [CONTENT](OTAKU-HERO-CONTENT-DESIGN.md), [PRODUCT UX](OTAKU-HERO-PRODUCT-UX-DESIGN.md), [TECH QA](OTAKU-HERO-TECH-QA-DESIGN.md). 하위 작업과 추적표는 11~12절.
 
 ## 0. 작업 재개 지시 (ChatGPT / Codex 공통)
 1. AGENTS.md, docs/AI-OPERATIONS.md, 이 문서의 현재 상태/다음 작업을 읽는다. 기획서/아트 가이드에서는 현재 작업에 필요한 절만 조회한다.
@@ -20,6 +22,8 @@
 - 문서 head bb56dfd61a7fb82e707f098ff21bfd86c9fab585의 세 CI도 success 확인. 이후 연출/전투 기획 업데이트는 최신 head에서 검증 필요.
 - 문서 head ab40cca750a6254e18e79b43d1b3d57f13afe6ba의 세 CI 모두 success 확인. 보스 아트 기획 업데이트 이후 최신 head 재검증 필요.
 - 보스 아트 문서 head fac6d0a62b8f734cdb92f4bb8c459ca212a3918b의 세 CI 모두 success 확인. 페이즈 기획 변경은 최신 head 검증 필요.
+- 페이즈 설계 head 9706ef4cca2b51a7f780397cf5ec1097ecc72b2a는 이전 상태 조회에서 세 CI 모두 success. 이번 상세 기획 업데이트 이후 최신 head 재검증 필요.
+- 장비/레벨링/수집·콘텐츠/제품 UX/기술 QA 5종 상세 문서 추가. 구현은 미착수.
 - 기존 CI는 headless import/전투 테스트/main scene smoke만 확인. APK 산출물, 설치 및 실기기 검증 없음.
 - 사용자 선택 A안 확정. 기획/아트/작업 지시서 작성. 이전 대화의 디자인 합본 이미지는 저장소에 아직 없음.
 - 다음 최우선: OH-001 (Android debug export 준비 및 테스트 APK). ART-00 병렬 가능하나 마스터 승인은 별도 게이트. 다른 프로젝트/배포/라이브 광고는 범위 밖.
@@ -51,7 +55,7 @@
 | CIN-02 | 타이틀 및 인트로 원화 6장 | ART-00 승인 | PENDING |
 | CIN-03 | 인트로 플레이어/튜토리얼 연결 | CIN-01,02; OH-008 | PENDING |
 | CIN-04 | 각성/보스/전직 컷인 | OH-005~007,ART-02~04 | PENDING |
-| OH-010 | 첫 완성 APK/플레이테스트 | 002,005~009,CIN-01~04,BOSS-ART-01~03 | PENDING |
+| OH-010 | 첫 완성 APK/플레이테스트 | 002,005~009,CIN-01~04,BOSS-ART-01~03,LV-02,QA-02 최종 | PENDING |
 | OH-011 | 피규어 군단/도감 | 010 | PENDING |
 | OH-012 | 덕후방/가구 | 011 | PENDING |
 | OH-013 | 던전/미션/돌발 이벤트 | 010 | PENDING |
@@ -159,3 +163,59 @@ prototypes/otaku-hero/
 - 발견 결함/복구 횟수/남은 위험:
 - 상태 및 다음 1개 작업:
 상세 이력은 필요 시 docs/otaku-hero/history/YYYY-MM-DD.md에 분리. 마스터 문서는 최신 핵심 상태만 유지한다.
+
+## 11. 상세 하위 작업 지시 (v2.0 통합)
+아래 ID는 기존 OH/ART/CIN 작업의 하위 실행 단위다. 부모는 모든 필수 하위 작업 및 기존 DoD를 충족해야 DONE. 같은 기능을 중복 구현하지 않는다. 현 시점 모든 하위 ID는 PENDING, REL-02와 실광고/실결제/서버는 승인 전 BLOCKED. 선택 작업을 제외하려면 범위 변경 근거와 사용자 승인을 기록. 선행은 해당 하위 기능의 완료를 의미하며 부모 전체를 기다릴 필요는 없다. 각 ID별 변경 파일/테스트/증거를 상태 템플릿에 기록. 모듈 경로는 제안이며 현재 코드의 점진 전환을 허용한다.
+
+| 작업 ID / 부모 | 선행 | 구현 지시 및 산출물 | 개별 완료 기준 |
+|---|---|---|---|
+| QA-01 / OH-003 | OH-000 | tests/model, data validator, fixture, seed runner, Godot CI | 잘못된 데이터/참조 실패, 기존 smoke 회귀 |
+| SAVE-01 / OH-003 | OH-000 | scripts/save: v1 migration, backup/tmp/restore, transactional claim API | 손상/미래 버전/강제 종료/저장 실패 보존 |
+| LV-01 / OH-007 | OH-003 | progression.json, XP/레벨/전직/포인트/해금 모델 | XP 이월, 해금 1회, v1 migration, Lv30 외형 연결 |
+| EQ-01 / OH-007 | OH-003 | equipment/loot tables, 인벤토리, 무기10, 슬롯/첫 보상 | 미소유/슬롯/드롭/저장/최초 보상 테스트 |
+| EQ-02 / OH-006 | OH-003,EQ-01 | DEF/HP/가드/보호막, 2세트 데이터, 가드 UI | 피해 순서/상한/가드 성공/실패/세트/자동 통과 |
+| SK-01 / OH-006,007 | OH-003,LV-01 | skills/traits 데이터, 슬롯4, 스킬4, 특성2, 포인트/자동 | 쿨타임/대상/중복/포인트/세이브, 기존 택배 스킬 회귀 |
+| EQ-03 / OH-007 | EQ-01 | 강화/합성/잠금/분해/추천/도감, 장비 비교 화면 | 원자 소비, 용량 초과, 장착/잠금 보호, 결과 미리보기 |
+| EQ-ART-01 / ART-04 | ART-00,EQ-01 정의 | 무기10 아이콘/필수 장착 외형, 기본 방어구 2세트 | 승인 A안 유지, pivot/레이어, Godot 적용 |
+| LV-02 / OH-010 | LV-01,EQ-01~03,SK-01,OH-005,006,009 | 실제 모델 headless 30분/1h simulation, seed 정책/CSV | 각성/전직 목표와 p10/50/90, 정체 원인, 밸런스 조정 |
+| UX-01 / OH-008,CIN-01 | OH-003 | 라우팅/설정/메인/성장 화면, safe area/back | 중복 화면/구독 없음, 메인 전투 지속, 실제 화면비 |
+| UX-02 / OH-008 | UX-01,LV-01,EQ-01,SK-01 | 튜토리얼/해금/ko,en,ja/접근성, 폰트 | 스킵/재접속/번역 누락/가드 선해금/터치 |
+| AUD-01 / ART-04 | ART-00 | AudioBus, 전투/각성 BGM, 기본 타격/강화/경고 SFX | 음소거/동시 재생/복귀/출처 |
+| AUD-02 / CIN-04,OH-010 | AUD-01,CIN-02 | 타이틀/인트로/보스/방 BGM(방은 후속), 전직/각성 SFX/진동 | 라이선스 및 설정, 전환/스킵/pause/저사양 |
+| QA-02 / OH-002,010 | OH-001 (초기), R1 기능 (최종) | 단말/OS/화면비별 smoke, 20분 성능/복귀/오프라인 | 실제 FPS/메모리/결함 및 APK 설치 기록 |
+| FG-01 / OH-011 | OH-010 | 피규어 3~5종, 슬롯3/조각/도감/전투 동료 | 중복 장착/보상/소환 cap/저장/개그 |
+| ROOM-01 / OH-012 | FG-01 | 방 고정 슬롯6, 가구/효과/저장/UI | 배치 충돌/취소/효과 상한/전투 계속 |
+| DUN-01 / OH-013 | OH-010 | 골드 던전/attempt ID/티켓/결과 | 실패/강제종료/일자 경계/일반전 복귀 |
+| MIS-01 / OH-013 | OH-010 | 미션/업적/claimLedger/일일·주간 | 시간 역행/중복 수령/미해금 목표 배제 |
+| EVT-01 / OH-013 | OH-010 | 택배/컴백/품절 이벤트, cooldown/경고 | 보스/튜토리얼 충돌, 단일 이벤트/지급 |
+| UX-03 / OH-011~015 | FG-01,ROOM-01,DUN-01,MIS-01 | 피규어/방/던전/도감/게임재화 상점 화면 | 빈/잠금/오류/부족/성공 상태, back/locale |
+| EQ-04 / OH-014 | EQ-03,EQ-ART-01,LV-02 | 6계열/8등급/장비100 목표/세트/보스 무기 | 계열별 균형, 확정 첫 보상, 아트/레이어 |
+| SK-02 / OH-014 | SK-01,LV-02 | 6계열/각성6/스킬30 후보, 각성 강화 | 무한 각성/연쇄 방지, DPS/효율 검증 |
+| FG-02 / OH-014 | FG-01 | 피규어20 및 도감/시너지 | 각 고유 모션/권리/수급 |
+| ROOM-02 / OH-014 | ROOM-01 | 3테마/추가 가구, 배치 그리드 | 범위/충돌/저장/버프 |
+| DUN-02 / OH-014 | DUN-01,MIS-01 | 던전4/탑, mode state/보상 | 독립 진행/최초 보상/일자 |
+| EVT-02 / OH-014 | EVT-01 | 나머지 이벤트, 로케일/VFX | 충돌/중첩/알림/설정 |
+| LV-03 / OH-014 | LV-02,EQ-04,SK-02 | 장기 BigNumber/환생/초월/1·7·30·90일 시뮬레이션 | 초기화/보존/claim, 장기 경제/오버플로 |
+| MON-01 / OH-015 | OH-010 | 게임재화 상점, fake AdService, 테스트 SDK/동의/보상 | 기본 보상 유지, 취소/중복/오프라인, 강제 광고 없음 |
+| MON-02 / OH-016 | MON-01,별도 승인 | BillingService/상품/복원/환불/검증 | test 구매·복원·중복·취소, 검증 없는 소비성 제외 |
+| QA-03 / OH-017 | R2,LV-03,해당 MON | 장기 회귀/성능/보안/권리/접근성/개인정보 | 차단·중대 결함0 목표, 잔여 위험 기록 |
+| REL-01 / OH-017 | QA-03 | 아이콘/실제 스크린샷/카피/릴리스 후보 및 정책 확인 | 승인 범위·권리·locale·artifact·롤백 계획 |
+| REL-02 / OH-017 | REL-01,사용자 승인 | 서명/AAB/스토어 게시(별도 승인) | 정확한 서명/버전/스토어 확인 |
+| LIVE-01 / OH-018 | R3,별도 승인 | 9:16 하이라이트 공유/사용자 트리거 | 개인정보·음원/용량/실패/실기기 |
+| LIVE-02 / OH-018 | 별도 서버·비용 승인 | 계정/클라우드/랭킹/시즌 설계 및 검증 | 인증/권한/복구/비용/삭제/서버 검증 |
+OH-001은 여전히 가장 먼저 진행한다. QA-02 초기 실행과 ART-00/003은 이후 병렬 가능. 실제 에셋 승인과 실기기 결과 없이는 R1 완료 불가. 장기 기능 미구현 상태에서 출시 수량 목표를 달성했다고 보고하지 않는다.
+
+## 12. 기획 범위 추적 및 문서 우선순위
+| 기능 범위 | 세부 설계 권위 문서 | 구현 ID |
+|---|---|---|
+| 제품/세계관/출시 목표 | GDD | OH-010,014,017 |
+| 주인공/일반 적/배경/이펙트 | ART GUIDE | ART-00~04,EQ-ART-01 |
+| 보스 외형/개그/프레임 | BOSS ART GUIDE | BOSS-ART-01~04 |
+| 전투/몬스터/보스 페이즈 | BATTLE DESIGN | OH-003~006 |
+| 시작/컷인/전직 연출 | CINEMATIC GUIDE | CIN-01~04 |
+| 무기/방어/강화/드롭 | EQUIPMENT DESIGN | EQ-01~04 |
+| XP/경제/환생/시뮬레이션 | LEVELING DESIGN | LV-01~03 |
+| 스킬/특성/각성/피규어/방/던전/미션/이벤트 | CONTENT DESIGN | SK,FG,ROOM,DUN,MIS,EVT |
+| UI/다국어/오디오/상점/브랜드 | PRODUCT UX DESIGN | UX,AUD,MON,LIVE-01 |
+| 엔진/저장/QA/보안/릴리스 | TECH QA DESIGN | SAVE,QA,REL,LIVE-02,OH-001 |
+세부 문서가 GDD의 일반 설명보다 구체적일 때 해당 영역 세부 문서를 따른다. 충돌 시 사용자 확정 A안/강제광고 금지/중앙 보호 규칙 최우선. 장비100종은 기존 출시 목표, 200종은 확대 후보. 첫 완성 APK에는 실제 A안, 슬라임 킹 3페이즈, 30 stage, 무기10 및 기본 방어/가드, 스킬4/특성2, 전직2, 인트로/타이틀/저장/오프라인, 초반 시뮬레이션을 포함. 피규어/방/던전 등 R2 기능은 구현 전 안내 숨김. 첫 APK와 첫 완성 APK와 정식 출시를 구분한다.
