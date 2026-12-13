@@ -3,6 +3,7 @@ extends RefCounted
 const Balance = preload("res://balance.gd")
 const Equipment = preload("res://equipment.gd")
 const Defense = preload("res://defense.gd")
+const SkillBook = preload("res://skill_book.gd")
 const VERSION: int = 2
 const MAX_REVISION: int = 1000000000000
 const MAX_BYTES: int = 1048576
@@ -50,6 +51,8 @@ static func valid_state(state: Variant) -> bool:
 	for key in ["auto_guard", "auto_skill", "auto_awaken", "auto_retry"]:
 		if state.has(key) and not state[key] is bool:
 			return false
+	if state.has("skill_auto") and not SkillBook.valid_toggles(state["skill_auto"]):
+		return false
 	if state.has("repeat_stage"):
 		if not valid_integer(state["repeat_stage"], 0, cleared):
 			return false
