@@ -25,7 +25,15 @@ const $=id=>document.getElementById(id);
 const files={0:'anim-red-renewal.png',1:'anim-blue-renewal.png',2:'anim-guest-v071.png',3:'anim-fangirl-renewal.png',4:'anim-boss-renewal.png',5:'anim-student-renewal.png',6:'anim-yogurt-v120.png',7:'anim-chicken-v120.png',8:'anim-courier-v120.png',9:'anim-gym-renewal.png',10:'anim-pc-renewal.png',11:'anim-reserve-renewal.png'};
 const images={},root='../app/src/main/assets/';
 let playing=true,phase=0,lastTime=null,panels=[];
-function getFrame(id,p){return reviewFrame(id,$('clip').value,p,$('quiet').checked,$('cue').value)}
+// Optional review art stays outside the shipped catalog and the 12-player view.
+const vacation=new Image();
+vacation.onload=()=>{
+ if(vacation.naturalWidth!==1536||vacation.naturalHeight!==1152)return;
+ images.vacation=vacation;
+ $('target').add(new Option('김부장 · 바캉스와 기본복 비교','vacation'));
+};
+vacation.src='costume-boss-vacation.png';
+function getFrame(id,p){return reviewFrame(id==='vacation'?4:id,$('clip').value,p,$('quiet').checked,$('cue').value)}
 function timeline(){return ['missReturn','comboReturn'].includes($('clip').value)}
 function repaintMirror(){
  for(const panel of panels){
@@ -35,7 +43,17 @@ function repaintMirror(){
  }
 }
 function paint(c,id,frame){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.save();ctx.imageSmoothingEnabled=false;if($('mirror').checked){ctx.translate(c.width,0);ctx.scale(-1,1)}ctx.drawImage(images[id],frame%8*192,Math.floor(frame/8)*192,192,192,0,0,c.width,c.height);ctx.restore()}
-function rebuild(){panels=[];$('panels').replaceChildren();const all=$('target').value==='all',target=Number($('target').value);for(const id of (all?Object.keys(files).map(Number):[...new Set([target,6])])){const section=document.createElement('section');section.className='panel';const h=document.createElement('h2');h.textContent=CHAR_NAMES[id]+(id===6?' · 기준':'');section.append(h);const preview=document.createElement('div');preview.className='preview';const big=document.createElement('canvas');big.width=big.height=192;const actual=document.createElement('canvas');actual.width=actual.height=104;const label=document.createElement('small');preview.append(big,actual,label);section.append(preview);const grid=document.createElement('div');grid.className='frames';const cells=[];for(let f=0;!all&&f<48;f++){const item=document.createElement('button');item.type='button';const c=document.createElement('canvas');c.width=c.height=192;paint(c,id,f);const n=document.createElement('small');n.textContent='Frame '+f;item.append(c,n);item.addEventListener('click',()=>{playing=false;$('play').textContent='재생';const found=Array.from({length:1001},(_,i)=>i).find(i=>getFrame(id,i/1000)===f);if(found!==undefined){phase=found/1000;$('scrub').value=found;draw()}else{paint(big,id,f);paint(actual,id,f);label.textContent='Frame '+f+' (개별 검토)';for(const cell of cells)cell.classList.remove('active');item.classList.add('active');panels.find(p=>p.id===id).previous=f}});grid.append(item);cells.push(item)}section.append(grid);$('panels').append(section);panels.push({id,big,actual,label,cells,previous:-1})}draw()}
+function rebuild(){panels=[];$('panels').replaceChildren();const all=$('target').value==='all',target=Number($('target').value);const subjects=$('target').value==='vacation'?[4,'vacation']:all?Object.keys(files).map(Number):[...new Set([target,6])];
+for(const id of subjects){const section=document.createElement('section');section.className='panel';const h=document.createElement('h2');h.textContent=id==='vacation'?'김부장 · 바캉스 (검수용)':CHAR_NAMES[id]+(id===6?' · 기준':'');section.append(h);const preview=document.createElement('div');preview.className='preview';const big=document.createElement('canvas');big.width=big.height=192;const actual=document.createElement('canvas');actual.width=actual.height=104;const label=document.createElement('small');preview.append(big,actual,label);section.append(preview);const grid=document.createElement('div');grid.className='frames';const cells=[];for(let f=0;!all&&f<48;f++){const item=document.createElement('button');item.type='button';const c=document.createElement('canvas');c.width=c.height=192;paint(c,id,f);const n=document.createElement('small');n.textContent='Frame '+f;item.append(c,n);item.addEventListener('click',()=>{playing=false;$('play').textContent='재생';const found=Array.from({length:1001},(_,i)=>i).find(i=>getFrame(id,i/1000)===f);if(found!==undefined){phase=found/1000;$('scrub').value=found;draw()}else{
+ for(const panel of panels){
+  if(panel.id!==id&&!subjects.includes('vacation'))continue;
+  paint(panel.big,panel.id,f);paint(panel.actual,panel.id,f);
+  panel.label.textContent='Frame '+f+' (개별 검토)';
+  panel.cells[panel.previous]?.classList.remove('active');
+  panel.cells[f].classList.add('active');
+  panel.previous=f;
+ }
+}});grid.append(item);cells.push(item)}section.append(grid);$('panels').append(section);panels.push({id,big,actual,label,cells,previous:-1})}draw()}
 function draw(){for(const p of panels){const f=getFrame(p.id,phase);paint(p.big,p.id,f);paint(p.actual,p.id,f);p.label.textContent='Frame '+f+' / 47'+(timeline()?' · '+Math.round(phase*2000)+' ms':'');if(p.previous!==f){p.cells[p.previous]?.classList.remove('active');p.cells[f]?.classList.add('active');p.previous=f}}}
 function tick(t){if(lastTime===null)lastTime=t;if(playing){phase=(phase+Math.min(t-lastTime,100)/(timeline()?2000:2400))%1;$('scrub').value=Math.floor(phase*1000);draw()}lastTime=t;requestAnimationFrame(tick)}
 Promise.all(Object.entries(files).map(([id,file])=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{if(im.naturalWidth!==1536||im.naturalHeight!==1152)return reject(Error(file+' invalid size'));images[id]=im;resolve()};im.onerror=()=>reject(Error(file));im.src=root+file}))).then(()=>{$('status').textContent='실제 PNG '+Object.keys(files).length+'개 로드 완료 · 48프레임씩';rebuild();$('target').onchange=rebuild;$('mirror').onchange=repaintMirror;$('clip').onchange=()=>{phase=0;$('scrub').value=0;draw()};$('cue').onchange=$('quiet').onchange=draw;$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'일시정지':'재생'};$('scrub').oninput=()=>{playing=false;$('play').textContent='재생';phase=Number($('scrub').value)/1000;draw()};requestAnimationFrame(tick)}).catch(e=>$('status').textContent='로드 실패: '+e.message);

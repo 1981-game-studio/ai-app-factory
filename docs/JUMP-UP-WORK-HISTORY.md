@@ -219,3 +219,10 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 - Chromium 360×760 ↔ 410×760에서 버튼을 누른 상태로 너비 변경 후 해제(터치·마우스), 창 포커스 이탈 후 마우스 해제 각각 1회 오판정 재현. 수정 후 각각 0회. 캔버스와 버튼의 입력 시작 대상을 구분하고 버튼은 기존 click 시점 유지.
 - Enter·Space·프로그램 클릭과 새 터치 판정 확인. 실제 Android WebView와 TalkBack 검수는 별도. 원화·저장·게임 밸런스 변경 없음.
 - node scripts/test-app.mjs jump-up 및 Chromium menu-layout-qa.py 5건 통과. 포커스 이탈 후 실제 클릭 1건·판정 0건, 다음 정상 터치 판정 1건 확인. 독립 리뷰·보안 차단 없음.
+
+### 2026-12-13 — 김부장 바캉스 48셀 검수본
+- [#155](https://github.com/1981-game-studio/ai-app-factory/pull/155) head 2e25965, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49105931897) 포함 6/6, squash 4a45d14, main 5/5 성공.
+- 사용자 승인 시안 기준 하와이안 셔츠·선글라스·오리 튜브 제작. [48셀 PNG](../apps/jump-up/tools/costume-boss-vacation.png)와 [순서 확인용 GIF](../apps/jump-up/tools/boss-vacation.gif)는 검수 전용. GIF 재생 속도는 검토용이며 실제 게임과 다름.
+- 0~3 안경 조정, 4~8 준비, 9~15 도약, 16~20 누출, 21~22 하강, 23~35 착지 및 재팽창, 36~41 성공·로켓, 42~47 튜브가 납작해져 오열. 기본복과 가발 원화는 그대로 유지.
+- Python/Pillow 및 node tools/atlas-qa.mjs --require-detail tools/costume-boss-vacation.png 통과. 투명 RGBA 1536×1152, 192px 8×6 고유 48셀, 하단 y=186(0부터), 경계 접촉·정확한 3배 확대 없음. SHA-256 5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a.
+- 104px 전체 육안 검토 및 Chromium 검수 도구에서 기본복과 11개 모드 동기 재생·반전·개별 선택 확인. node scripts/test-app.mjs jump-up 통과. 최종 승인 전 COSTUME_ASSETS 미등록. 구매·장착, 실제 슈퍼 점프와 결과 연동, Android 기기 검수 별도.
