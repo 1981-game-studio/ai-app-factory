@@ -193,3 +193,16 @@ assert.equal(elem('timingGauge').dataset.coach,'wait');assert.match(elem('diffic
 run(`g.elapsed=flightFor(g);refresh()`);assert.equal(elem('timingGauge').dataset.coach,'now');
 run(`data.bestCombo=7;refresh()`);assert.equal(elem('timingGauge').dataset.coach,'');run(`home()`);
 console.log('PASS first-play contextual coach, exact timing and experienced-player suppression');
+
+{
+ const api=new Function(game+';return {nextMasteryGoal,masteryState}')();
+ const d={mastery:api.masteryState([])};d.mastery[5]=98;const before=JSON.stringify(d);
+ assert.equal(api.nextMasteryGoal(d,[4,5]).id,5);assert.equal(api.nextMasteryGoal(d,[4,5]).remaining,2);assert.equal(JSON.stringify(d),before);
+ d.mastery[4]=d.mastery[5]=1500;assert.equal(api.nextMasteryGoal(d,[4,5]).inTeam,false);
+ d.mastery.fill(1500);assert.equal(api.nextMasteryGoal(d,[4,5]),null);assert.equal(api.nextMasteryGoal(d,[4,4]),null);
+}
+run(`home();start();data.mastery=masteryState([]);g.done=true;finalizeRun()`);
+assert(!elem('nextMasteryGoal').classList.contains('hidden'));assert.match(elem('nextMasteryText').textContent,/다음 칭호/);assert(!elem('resultChangeTeam').classList.contains('hidden'));
+run(`$('resultChangeTeam').onclick()`);ok("state==='select'&&selectStartsGame");assert.match(elem('selectMastery').textContent,/100회/);
+run(`home();start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);assert(elem('resultChangeTeam').classList.contains('hidden'));run(`revealEndScene();endContinue();home()`);
+console.log('PASS mastery goals, team change from final results, selection preview and continue guard');
