@@ -43,6 +43,7 @@ final class RewardAds {
     private String screen = "";
     private int active;
     private int bannerWidth;
+    private int safeLeft, safeTop, safeRight, safeBottom, visibleTop;
     private long retryBannerAt;
     private boolean showing, earned, disposed, initialized, initializing, privacyOpen;
     private boolean resumed, keyboard, infoReady, consentBusy, consentSettled, granted, rewardLoading, bannerLoaded;
@@ -78,8 +79,10 @@ final class RewardAds {
             activity.getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((v,insets) -> {
                 Insets s = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(s.left,s.top,s.right,s.bottom);
+                safeLeft=s.left; safeTop=s.top; safeRight=s.right; safeBottom=s.bottom;
+                visibleTop=insets.getInsets(WindowInsets.Type.statusBars()).top;
                 keyboard = insets.isVisible(WindowInsets.Type.ime());
+                applyContentInsets();
                 updateBanner();
                 return WindowInsets.CONSUMED;
             });
@@ -91,6 +94,16 @@ final class RewardAds {
         // Host loads only packaged HTML and blocks network/navigation in WebView.
         web.addJavascriptInterface(new Bridge(), "JumpUpRewardAds");
     }
+    // Home artwork may extend into the cutout strip, but live controls must remain safe.
+    // Keep actual visible system bars and all side/bottom insets reserved.
+    private void applyContentInsets() {
+        boolean fullHome = "home".equals(screen) && !keyboard;
+        int top = fullHome ? Math.min(safeTop, visibleTop) : safeTop;
+        int homeOffset = Math.max(0, safeTop-top);
+        float density = activity.getResources().getDisplayMetrics().density;
+        web.evaluateJavascript("document.documentElement.style.setProperty('--home-native-top','"+Math.ceil(homeOffset/density)+"px')", null);
+        root.setPadding(safeLeft,top,safeRight,safeBottom);
+    }
     View contentView() { return root; }
     private int dp(int n) { return Math.round(n*activity.getResources().getDisplayMetrics().density); }
     public final class Bridge {
@@ -100,6 +113,7 @@ final class RewardAds {
         @JavascriptInterface public void screen(String name) { main.post(() -> {
             if (!alive() || !("home".equals(name) || "result".equals(name) || "hud".equals(name) || "modal".equals(name) || "menuPage".equals(name) || "select".equals(name))) return;
             screen = name;
+            if (Build.VERSION.SDK_INT >= 30) applyContentInsets();
             if (!"result".equals(screen) && active != 0 && !showing) reset();
             pump();
         }); }
@@ -114,7 +128,7 @@ final class RewardAds {
         return px>0 ? (int)(px/activity.getResources().getDisplayMetrics().density) : 0;
     }
     private boolean room() {
-        return availableWidthDp()>=320 && root.getHeight()-root.getPaddingTop()-root.getPaddingBottom()>=dp(620);
+        return availableWidthDp()>=320 && root.getHeight()-safeTop-root.getPaddingBottom()>=dp(620);
     }
     private void updateBanner() {
         if (!alive()) return;
