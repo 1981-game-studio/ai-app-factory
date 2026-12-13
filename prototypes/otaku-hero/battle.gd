@@ -1,6 +1,7 @@
 extends RefCounted
 
-const MAX_STAGE = 30
+const Balance = preload("res://balance.gd")
+const MAX_STAGE = Balance.MAX_STAGE
 var stage: int = 1
 var gold: int = 0
 var power: int = 1
@@ -12,29 +13,29 @@ var gauge: float = 0.0
 var awakened: float = 0.0
 var cooldown: float = 0.0
 var attack_clock: float = 0.0
-var boss_time: float = 30.0
+var boss_time: float = Balance.BOSS_SECONDS
 var farming: bool = false
 var completed: bool = false
 var last_hit: float = 0.0
 var hit_id: int = 0
 
 func is_boss() -> bool:
-	return stage % 5 == 0 and not farming
+	return stage % Balance.BOSS_EVERY == 0 and not farming
 
 func max_hp() -> float:
-	return round(20.0 * pow(1.17, stage - 1) * (4.0 if is_boss() else 1.0))
+	return Balance.enemy_hp(stage, is_boss())
 
 func damage() -> float:
-	return (5.0 + (power - 1) * 3.0) * (4.0 if awakened > 0.0 else 1.0)
+	return Balance.attack_damage(power, awakened > 0.0)
 
 func cost(level: int) -> int:
-	return int(round(12.0 * pow(1.28, level - 1)))
+	return Balance.upgrade_cost(level)
 
 func upgrade(kind: String) -> bool:
 	if kind != "power" and kind != "speed":
 		return false
 	var level: int = power if kind == "power" else speed
-	if level >= 60 or gold < cost(level):
+	if level >= Balance.MAX_UPGRADE or gold < cost(level):
 		return false
 	gold -= cost(level)
 	if kind == "power":
@@ -47,19 +48,19 @@ func awaken() -> bool:
 	if gauge < 100.0 or awakened > 0.0 or completed:
 		return false
 	gauge = 0.0
-	awakened = 8.0
+	awakened = Balance.AWAKEN_SECONDS
 	return true
 
 func skill() -> bool:
 	if cooldown > 0.0 or completed:
 		return false
-	cooldown = 6.0
-	strike(damage() * 4.0)
+	cooldown = Balance.SKILL_SECONDS
+	strike(damage() * Balance.SKILL_MULTIPLIER)
 	return true
 
 func spawn() -> void:
 	hp = max_hp()
-	boss_time = 30.0
+	boss_time = Balance.BOSS_SECONDS
 
 func retry_boss() -> bool:
 	if not farming or completed:
@@ -70,7 +71,7 @@ func retry_boss() -> bool:
 	return true
 
 func strike(amount: float) -> void:
-	if completed:
+	if completed or not is_finite(amount) or amount <= 0.0:
 		return
 	last_hit = minf(hp, amount)
 	hit_id += 1
@@ -80,12 +81,12 @@ func strike(amount: float) -> void:
 	if hp > 0.0:
 		return
 	var boss: bool = is_boss()
-	gold += stage * (16 if boss else 3)
-	total_kills += 1
+	gold = mini(Balance.MAX_GOLD, gold + Balance.gold_reward(stage, boss))
+	total_kills = mini(Balance.MAX_KILLS, total_kills + 1)
 	kills += 1
 	if awakened <= 0.0:
 		gauge = minf(100.0, gauge + 12.0)
-	if not farming and (boss or kills >= 3):
+	if not farming and (boss or kills >= Balance.WAVE_KILLS):
 		if stage == MAX_STAGE:
 			completed = true
 			hp = 0.0
@@ -95,8 +96,9 @@ func strike(amount: float) -> void:
 	spawn()
 
 func tick(delta: float) -> void:
-	if completed:
+	if completed or not is_finite(delta) or delta <= 0.0:
 		return
+	delta = minf(delta, 0.25)
 	awakened = maxf(0.0, awakened - delta)
 	cooldown = maxf(0.0, cooldown - delta)
 	if is_boss():
@@ -106,7 +108,7 @@ func tick(delta: float) -> void:
 			kills = 0
 			spawn()
 	attack_clock += delta
-	var interval: float = maxf(0.18, 0.8 / (1.0 + (speed - 1) * 0.1))
+	var interval: float = Balance.attack_interval(speed)
 	while attack_clock >= interval and not completed:
 		attack_clock -= interval
 		strike(damage())
@@ -115,13 +117,13 @@ func snapshot() -> Dictionary:
 	return {"version": 1, "stage": stage, "gold": gold, "power": power, "speed": speed, "total_kills": total_kills, "completed": completed}
 
 func restore(data: Dictionary) -> void:
-	if data.get("version", 0) != 1:
+	if not preload("res://save_service.gd").valid_state(data):
 		return
 	stage = clampi(int(data.get("stage", 1)), 1, MAX_STAGE)
-	gold = maxi(0, int(data.get("gold", 0)))
-	power = clampi(int(data.get("power", 1)), 1, 60)
+	gold = clampi(int(data.get("gold", 0)), 0, Balance.MAX_GOLD)
+	power = clampi(int(data.get("power", 1)), 1, Balance.MAX_UPGRADE)
 	speed = clampi(int(data.get("speed", 1)), 1, 60)
-	total_kills = maxi(0, int(data.get("total_kills", 0)))
+	total_kills = clampi(int(data.get("total_kills", 0)), 0, Balance.MAX_KILLS)
 	completed = stage == MAX_STAGE and data.get("completed", false) == true
 	kills = 0
 	gauge = 0.0
