@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Opt-in real Chromium layout checks for the packaged Jump Up assets.
+Requires Python playwright and a Chromium executable; no production dependency.
+Run in a checked-out repo. Screenshots and results are local only.
+"""
+import argparse
+import functools
+import http.server
+import json
+import os
+from pathlib import Path
+import shutil
+import threading
+
+from playwright.sync_api import sync_playwright
+
+ASSETS = Path(__file__).resolve().parents[1] / "app/src/main/assets"
+CASES = [
+    ("narrow-phone", 320, 480, 0),
+    ("phone-banner", 390, 844, 146),
+    ("fold-open-banner", 673, 841, 146),
+    ("fold-split", 360, 555, 0),
+    ("wide-short", 876, 555, 0),
+]
+PAGES = [
+    ("shopBtn", "코인 상점"), ("collectionBtn", "하늘 발견 도감"),
+    ("challengeBtn", "도전 과제"), ("recordBtn", "최고 기록"),
+    ("settingsBtn", "설정"), ("helpBtn", "게임 방법"),
+]
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+def rect(page, selector):
+    box = page.locator(selector).bounding_box()
+    check(box is not None, f"Not rendered: {selector}")
+    return box
+
+def visible_bounds(page, selector, w, h):
+    b = rect(page, selector)
+    check(b["x"] >= -1 and b["y"] >= -1 and
+          b["x"] + b["width"] <= w + 1 and
+          b["y"] + b["height"] <= h + 1, f"Clipped: {selector} {b}")
+    return b
+
+def run_case(browser, base, name, width, total_height, footer, output):
+    # Model the native reserved footer by reducing WebView height only.
+    # This does not load Google ads or prove native banner layout.
+    height = total_height - footer
+    context = browser.new_context(viewport={"width": width, "height": height},
+                                  device_scale_factor=1, reduced_motion="reduce")
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/*", lambda route: route.continue_() if
+               route.request.url.startswith(base + "/") else route.abort())
+    page.add_init_script("""
+      localStorage.setItem('jump-up-v1', JSON.stringify({coins:249,sound:false,music:false,haptic:false}));
+      window.qaScreens=[];
+      window.JumpUpRewardAds={screen:n=>qaScreens.push(n),show:()=>{},cancel:()=>{},privacy:()=>{}};
+    """)
+    try:
+        page.goto(base + "/index.html", wait_until="load")
+        page.locator("#splash.hidden").wait_for(state="attached", timeout=20000)
+        for button, title in PAGES:
+            page.locator("#" + button).click()
+            check(page.locator("#pageTitle").inner_text() == title, f"Wrong title: {title}")
+            check(page.locator("#modal").is_hidden(), "Menu opened as modal")
+            check(page.locator("#homeBackdrop").is_hidden(), "Home art visible behind page")
+            check(page.evaluate("qaScreens.at(-1)") == "menuPage", "Wrong ad screen route")
+            before = visible_bounds(page, "#pageBack", width, height)
+            body = page.locator("#pageBody")
+            check(body.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1"), f"Horizontal overflow: {title}")
+            if button == "shopBtn":
+                page.locator("#tab-super").click()
+                page.locator("#fx-pick-potburst").click()
+                buy = page.locator("#fx-buy-potburst")
+                check(buy.is_disabled(), "Insufficient balance allows purchase")
+                check("2,951" in page.locator("#shopShort").inner_text(), "Incorrect price shortfall")
+                check(page.locator("[id^='fx-buy-']").count() == 1, "Multiple buy controls")
+                buy.scroll_into_view_if_needed()
+                visible_bounds(page, "#fx-buy-potburst", width, height)
+                check(page.evaluate("data.coins") == 249, "Preview changed balance")
+                if output:
+                    page.screenshot(path=str(output / (name + "-shop.png")))
+                page.evaluate("data.coins=3200;effectShop('super','','potburst')")
+                page.locator("#fx-buy-potburst").click()
+                check(page.evaluate("data.coins===0&&data.cosmeticEquip.super==='potburst'"), "Purchase failed")
+                page.locator("#fx-buy-potburst").click()
+                check(page.evaluate("data.coins===0&&data.cosmeticEquip.super===''"), "Unequip charged coins")
+            if button == "challengeBtn":
+                page.locator("#lifetimeTab").click()
+                check(page.locator(".challengeCard").count() > 0, "Lifetime tasks missing")
+                page.locator("#dailyTab").click()
+                check(page.locator(".challengeCard").count() >= 5, "Daily tasks missing")
+            body.evaluate("(e)=>e.scrollTop=e.scrollHeight")
+            after = visible_bounds(page, "#pageBack", width, height)
+            check(abs(before["y"] - after["y"]) <= 1, "Back header scrolled")
+            if output and button != "shopBtn":
+                body.evaluate("(e)=>e.scrollTop=0")
+                page.screenshot(path=str(output / (name + "-" + button + ".png")))
+            if button == "helpBtn":
+                check(page.evaluate("window.jumpUpBack()"), "Android Back not handled")
+            else:
+                page.locator("#pageBack").click()
+            check(page.locator("#home").is_visible(), "Back did not restore home")
+        page.locator("#skinBtn").click()
+        check(page.evaluate("qaScreens.at(-1)") == "select", "Selection ad route missing")
+        visible_bounds(page, "#selectClose", width, height)
+        check(page.evaluate("window.jumpUpBack()"), "Selection Back not handled")
+        page.evaluate("start();gate.ready=0")
+        check(page.evaluate("qaScreens.at(-1)") == "hud", "Gameplay ad route incorrect")
+        visible_bounds(page, "#jump", width, height)
+        page.locator("#pauseBtn").click()
+        check(page.evaluate("qaScreens.at(-1)") == "modal", "Pause ad route incorrect")
+        check(page.locator("#modal").is_visible(), "Pause overlay missing")
+        page.evaluate("window.jumpUpBack()")
+        check(page.evaluate("state==='play'"), "Pause resume failed")
+        check(not errors, "Browser errors: " + "; ".join(errors))
+        return {"case": name, "viewport": [width, height], "simulated_footer": footer, "pass": True}
+    finally:
+        context.close()
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--screenshots", type=Path)
+    parser.add_argument("--chromium", default=os.environ.get("CHROMIUM") or shutil.which("chromium") or shutil.which("google-chrome"))
+    args = parser.parse_args()
+    output = args.screenshots
+    if output:
+        output.mkdir(parents=True, exist_ok=True)
+    check((ASSETS / "index.html").is_file(), "Packaged app assets not found")
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0),
+             functools.partial(QuietHandler, directory=str(ASSETS)))
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    results = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=args.chromium, headless=True)
+            try:
+                for case in CASES:
+                    try:
+                        result = run_case(browser, base, *case, output)
+                    except Exception as e:
+                        result = {"case": case[0], "pass": False, "error": str(e)}
+                    results.append(result)
+                    print(json.dumps(result, ensure_ascii=False), flush=True)
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+    if output:
+        (output / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    return 0 if all(x["pass"] for x in results) else 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())
