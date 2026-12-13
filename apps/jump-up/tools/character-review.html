@@ -8,7 +8,7 @@ body{font:16px system-ui,sans-serif;background:#171923;color:#eee;margin:16px}h1
 </style>
 <h1>캐릭터 품질 비교 — 야쿠르트 아줌마 기준</h1>
 <p>왼쪽은 검토 대상, 오른쪽은 기준 캐릭터. 실제 게임의 clipFrame 및 animationFrame을 사용한다. 이 페이지는 개발 도구이며 APK에 포함되지 않는다.</p>
-<label>검토 대상 <select id="target"><option value="4">1. 김부장</option><option value="3">2. 아이돌 덕후</option><option value="5">3. 수능 여고생</option><option value="9">4. 헬스장 형</option><option value="10">5. PC방 알바</option><option value="11">6. 예비군 아저씨</option><option value="0">7. 빨간 오타쿠</option></select></label>
+<label>검토 대상 <select id="target"><option value="4">1. 김부장</option><option value="3">2. 아이돌 덕후</option><option value="5">3. 수능 여고생</option><option value="9">4. 헬스장 형</option><option value="10">5. PC방 알바</option><option value="11">6. 예비군 아저씨</option><option value="0">7. 빨간 오타쿠</option><option value="1">8. 파란 오타쿠</option></select></label>
 <label>동작 <select id="clip"><option value="idle">대기</option><option value="prep">준비</option><option value="rise">상승</option><option value="air">공중</option><option value="fall">하강</option><option value="land">착지</option><option value="success">성공</option><option value="fail">실패</option><option value="flight">실제 비행</option></select></label>
 <label>여고생 연출 <select id="cue"><option value="">기본</option><option>cloud</option><option>stratosphere</option><option>study</option><option>paper</option><option>super</option></select></label>
 <label><input type="checkbox" id="mirror"> 좌우 반전</label><label><input type="checkbox" id="quiet"> 모션 감소</label>
@@ -21,7 +21,7 @@ body{font:16px system-ui,sans-serif;background:#171923;color:#eee;margin:16px}h1
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const files={0:'anim-red-renewal.png',3:'anim-fangirl-renewal.png',4:'anim-boss-renewal.png',5:'anim-student-renewal.png',6:'anim-yogurt-v120.png',9:'anim-gym-renewal.png',10:'anim-pc-renewal.png',11:'anim-reserve-renewal.png'};
+const files={0:'anim-red-renewal.png',1:'anim-blue-renewal.png',3:'anim-fangirl-renewal.png',4:'anim-boss-renewal.png',5:'anim-student-renewal.png',6:'anim-yogurt-v120.png',9:'anim-gym-renewal.png',10:'anim-pc-renewal.png',11:'anim-reserve-renewal.png'};
 const images={},root='../app/src/main/assets/';
 let playing=true,phase=0,lastTime=null,panels=[];
 function getFrame(id,p){const mode=$('clip').value;if(mode==='flight')return animationFrame({variant:id,flying:true,u:p,age:0,clock:p*3000,last:'',combo:0,duration:3,quiet:$('quiet').checked,studentCue:id===5?$('cue').value:''});return clipFrame(mode,p,false,id)}
