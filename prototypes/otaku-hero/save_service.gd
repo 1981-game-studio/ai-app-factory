@@ -33,6 +33,8 @@ static func valid_state(state: Variant) -> bool:
 			return false
 	if not valid_integer(state.get("total_kills"), 0, Balance.MAX_KILLS):
 		return false
+	if state.has("xp_total") and not valid_integer(state.get("xp_total"), 0, 1000000000000):
+		return false
 	if not state.get("completed") is bool:
 		return false
 	return not state["completed"] or int(state["stage"]) == Balance.MAX_STAGE
@@ -42,6 +44,8 @@ static func normalize_state(state: Dictionary) -> Dictionary:
 	var normalized: Dictionary = state.duplicate(true)
 	for key in ["version", "stage", "gold", "power", "speed", "total_kills"]:
 		normalized[key] = int(state[key])
+	if state.has("xp_total"):
+		normalized["xp_total"] = int(state["xp_total"])
 	return normalized
 
 static func decode(value: Variant) -> Dictionary:
