@@ -35,6 +35,7 @@ function drawEndScene(){
   const frame=failed||progress>0?clipFrame('fail',progress,false,v):clipFrame('idle',0,false,v);
   sprite(q,x,foot,1.35,SKINS[data.skin].c[v],'stand',i===1,v,frame,true);
  }
+ drawEndProps(q,pair[endScene.side],endScene.side,endScene.age,cv.width,cv.height,quiet);
 }
 function revealEndScene(){
  if(!endScene)return;

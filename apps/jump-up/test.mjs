@@ -846,3 +846,19 @@ console.log('PASS seamless ground overscan, viewport-space mask, stable world an
  const old=ops;cityQA.drawCityHorizon(q,1100,800,{offset:1600});assert.equal(ops,old);
 }
 console.log('PASS world-anchored city parallax, smooth opacity and bounded drawing');
+
+{
+ const endPropsQA=new Function(game+effects+';return {END_PROP_STORIES,endPropPoses,drawEndProps}')();
+ assert.equal(endPropsQA.END_PROP_STORIES.length,12);
+ assert.equal(new Set(endPropsQA.END_PROP_STORIES.map(x=>x.join(','))).size,12);
+ for(let v=0;v<12;v++)for(const side of [0,1])for(const quiet of [false,true])for(const [w,h] of [[360,160],[180,80],[720,320]])for(const age of [0,105,240,600,900,1200,1499]){
+  const poses=endPropsQA.endPropPoses(v,side,age,w,h,quiet);
+  assert(poses.length>=1&&poses.length<=3);
+  for(const p of poses){assert(p.x>=0&&p.y>=0&&p.x+8*p.k<=w&&p.y+8*p.k<=h&&p.alpha>=0&&p.alpha<=1);assert.equal(p.prop.rows.length,8)}
+ }
+ assert.deepEqual(endPropsQA.endPropPoses(4,0,0,360,160,true),endPropsQA.endPropPoses(4,0,1499,360,160,true));
+ let depth=0,ops=0;const q={save(){depth++},restore(){depth--},fillRect(...args){assert(args.every(Number.isFinite));ops++}};
+ endPropsQA.drawEndProps(q,5,1,600,360,160);assert.equal(depth,0);assert(ops>0&&ops<=192);
+ assert.match(ui,/drawEndProps\(q,pair\[endScene.side\]/);
+}
+console.log('PASS all 12 final-miss prop stories, bounds, reduced motion and draw budget');
