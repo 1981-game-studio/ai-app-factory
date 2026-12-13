@@ -3,6 +3,7 @@ extends Control
 const Battle = preload("res://battle.gd")
 const SaveService = preload("res://save_service.gd")
 const Balance = preload("res://balance.gd")
+const Arena = preload("res://arena.gd")
 var saves = SaveService.new()
 var save_notice: Label
 var paused_for_app: bool = false
@@ -32,50 +33,6 @@ var awake_button: Button
 var retry_button: Button
 var arena: Arena
 var save_clock: float = 0.0
-
-class Arena:
-	extends Control
-	var model
-	var flash: float = 0.0
-	var seen: int = 0
-	func _process(delta: float) -> void:
-		if model == null:
-			return
-		if model.hit_id != seen:
-			seen = model.hit_id
-			flash = 0.24
-		flash = maxf(0.0, flash - delta)
-		queue_redraw()
-	func _draw() -> void:
-		if model == null:
-			return
-		var awake: bool = model.awakened > 0.0
-		var s: Vector2 = size
-		draw_rect(Rect2(Vector2.ZERO, s), Color("#35204e") if awake else Color("#83b6bb"))
-		draw_circle(Vector2(s.x * 0.75, s.y * 0.2), 42, Color("#f7d887"))
-		draw_rect(Rect2(0, s.y * 0.76, s.x, s.y * 0.24), Color("#527859"))
-		var p = Vector2(s.x * 0.27, s.y * 0.57)
-		var e = Vector2(s.x * 0.75 + flash * 45.0, s.y * 0.65)
-		if awake:
-			draw_circle(p, 92, Color(0.7, 0.3, 1.0, 0.22))
-			draw_arc(p, 85, 0, TAU, 64, Color("#e8b8ff"), 4)
-		draw_rect(Rect2(p + Vector2(-30, 22), Vector2(60, 55)), Color("#422957") if awake else Color("#365fa6"))
-		draw_circle(p, 40, Color("#f7c89d"))
-		draw_rect(Rect2(p + Vector2(-39, -32), Vector2(78, 17)), Color("#352c37"))
-		for x in [-30, 5]:
-			draw_rect(Rect2(p + Vector2(x, -8), Vector2(25, 19)), Color("#272c40"))
-			draw_rect(Rect2(p + Vector2(x + 3, -5), Vector2(19, 13)), Color("#d5efff"))
-		draw_line(p + Vector2(25, 43), p + Vector2(73, -25), Color("#d98cff") if awake else Color("#f4c55e"), 13, true)
-		if not model.completed:
-			var r: float = 62.0 if model.is_boss() else 36.0
-			draw_circle(e, r, Color.WHITE if flash > 0.15 else (Color("#a86bd1") if model.phase == 3 else Color("#3e9c78") if model.phase == 2 else Color("#84d66e")) if model.is_boss() else Color("#84d66e"))
-			for i in range(model.mini_count):
-				draw_circle(e + Vector2(-65 - i * 40, 45), 20, Color("#72bc83"))
-			draw_circle(e + Vector2(-12, -4), 5, Color("#24243c"))
-			draw_circle(e + Vector2(12, -4), 5, Color("#24243c"))
-			if flash > 0.0:
-				draw_line(p + Vector2(70, 0), e, Color("#eec9ff") if awake else Color("#fff3b3"), 7, true)
-				draw_string(ThemeDB.fallback_font, e + Vector2(-32, -r - 10), str(int(model.last_hit)), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
 
 func _ready() -> void:
 	load_game()
