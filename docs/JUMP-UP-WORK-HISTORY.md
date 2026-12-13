@@ -174,3 +174,10 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 - jump-up/browser-qa에서 게임 animationFrame을 공유하는 실패·5콤보 복귀 모드와 경과 시간 표시 추가. 대기 중 김부장 47번 셀이 반전 시 0번으로 바뀌던 오류 수정.
 - node scripts/test-app.mjs jump-up 통과. Chromium 360×760에서 12종 비행·결과 재생, 개별 격자, 반전과 430/480/760/940ms 경계 확인. 독립 리뷰·보안 검사에서 차단 사항 없음. 로컬 Gradle 부재로 Android 빌드는 필수 CI에서 확인.
 - 원화 및 게임 실행 코드 변경 없음. 소품 효과와 실제 청취, 48셀씩 육안 평가 및 Fold 검수는 별도.
+
+### 2026-12-13 — #147 병합 및 기존 12종 원화 1차 검수
+- [#147](https://github.com/1981-game-studio/ai-app-factory/pull/147) head 8e50d4a685e1c8c0a72f89d413d74c3e4cfcb017, PR 6/6 및 [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49083040252) 성공. squash 자동 병합 74e39e879671f01b4dfee9eb1c1259dcdf51b301, main push 5/5 성공. 설치 파일 배포 없음.
+- Chromium에서 12종 동시 비행·결과 재생 및 각 48셀을 104px 격자로 확인. menu-layout-qa.py 5건 통과(좁은 폰, 배너 폰, 펼친 Fold, 분할, 가로). 실제 Fold와 청취는 미검수.
+- 김부장 가발 이탈·대머리·회수, 덕후 하트, 여고생 자습·종이, 요구르트 병, 치킨 닭다리, 택배 상자와 내용물 확인. 빨강 응원봉·안경, 파랑 패드, 헬스장 덤벨, PC방 키캡, 예비군 모자 동작 구분 가능. 용팔이는 마지막 어깨 으쓱 두 셀이 동일.
+- Python/Pillow로 12개 SHA-256 및 투명 RGB 정규화 후 검사. 모두 1536×1152, 48셀 비어 있지 않음, 정확한 3배 확대 없음. 첫 4셀 하단은 캐릭터별로 일정. 김부장 7·47과 택배 45·46은 셀 경계 접촉. 104px에서 뚜렷한 신체 잘림은 보이지 않으며 실기기 확인 필요.
+- node tools/atlas-qa.mjs --require-detail 개별 실행 11/12 통과. 기존 anim-guest-v071.png (SHA-256 접두사 79acf5542c) 46·47 동일, 고유 셀 47개로 실패. 원화 수정·임시 대체·검사 완화 없이 승인 대기로 분리. 실제 게임의 추가 효과와 기기 접지는 별도 검수.
