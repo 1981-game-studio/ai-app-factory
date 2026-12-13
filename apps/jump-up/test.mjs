@@ -692,3 +692,9 @@ packed.cue('voice4');const oldComic=mediaLog.at(-1);packed.cue('fail4');assert.e
 packed.setPreferences(true,false);assert.equal(packed.fileEffects.size,0);assert.equal(packed.filePath('music','https://bad'),null);
 packed.setActive(false);assert.equal(packed.fileMusic,null);assert.equal(packed.voices.size,0);
 console.log('PASS packaged local music/effects, stale error protection, fallback, mute and lifecycle');
+
+// Audio pack must be complete and match its provenance ledger before enabling any file.
+const manifestQA=new Function(read('./app/src/main/assets/audio-pack.js')+';return JUMP_AUDIO_PACK')();
+const audioFiles=[];for(const kind of ['music','effects']){assert(Array.isArray(manifestQA[kind]));assert.equal(new Set(manifestQA[kind]).size,manifestQA[kind].length);for(const name of manifestQA[kind]){assert.match(name,/^[a-z0-9]+$/);audioFiles.push('audio/'+kind+'/'+name+'.ogg')}}
+if(audioFiles.length){const ledger=JSON.parse(read('./app/src/main/assets/AUDIO-ASSET-LEDGER.json'));assert(ledger.source);assert.deepEqual(Object.keys(ledger.files).sort(),audioFiles.slice().sort());for(const p of audioFiles){const b=readFileSync(new URL('./app/src/main/assets/'+p,import.meta.url));assert.equal(b.toString('ascii',0,4),'OggS');assert(b.length>512);assert.equal(createHash('sha256').update(b).digest('hex'),ledger.files[p])}}
+console.log('PASS enabled audio pack file signatures and provenance hashes');
