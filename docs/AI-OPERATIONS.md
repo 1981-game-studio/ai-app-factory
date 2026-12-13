@@ -12,7 +12,7 @@ A useful prompt identifies the app, the outcome, constraints and required eviden
 
 ## Run the work
 
-1. Record the task scope and acceptance criteria with the planner and designer. Identify required tests, artifacts and permissions early.
+1. Read and update the app's product plan and detailed work order BEFORE implementation, per the mandatory section of AGENTS.md. Record scope, non-goals, feature/work IDs, dependencies, implementation steps, target files, acceptance criteria, test cases, execution order and applicable permissions/approval gates. Small fixes may use a concise update to both existing documents. Reuse established document filenames. After implementation, update the work order with exact Git evidence, verification status, blockers and next task. Respect ON HOLD status and prohibited build constraints.
 2. Implement on the task branch. Perform reviewer, security and tester passes with the integrated change. Keep each role's evidence in the task record and attribute subagent results only when the role used an actual subagent.
 3. Run the app's targeted checks from the repository root. Replace `unitkit` with the selected app ID for other apps.
 
