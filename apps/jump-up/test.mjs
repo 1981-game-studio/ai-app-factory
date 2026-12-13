@@ -445,7 +445,9 @@ assert.doesNotMatch(ui+html,/runBestScore/);assert.match(html,/class="hudScoreRo
 // v0.18.1: minimal result default and non-scrolling action area.
 const compactResult=html.slice(html.indexOf('id="result"'),html.indexOf('</section>',html.indexOf('id="result"')));
 const details=compactResult.slice(compactResult.indexOf('<details id="resultDetails">'),compactResult.indexOf('</details>'));
-for(const id of ['stats','accuracy','timingSummary','retryTiming','gateSummary','resultCombo','spaceBonus','clearStats','resultDiscovery'])assert(details.includes('id="'+id+'"'));
+for(const id of ['stats','accuracy','timingSummary','retryTiming','gateSummary','resultCombo','spaceBonus','clearStats'])assert(details.includes('id="'+id+'"'));
+const highlights=compactResult.slice(compactResult.indexOf('id="resultHighlights"'),compactResult.indexOf('<details id="resultDetails">'));
+for(const id of ['resultDiscovery','eventResult','dailyResult','masteryResult','nextDailyGoal','nextDailyBar'])assert(highlights.includes('id="'+id+'"'));
 assert.doesNotMatch(compactResult,/id="retryGoal"|일반 랭킹|이론상 최고/);
 assert(compactResult.indexOf('id="retry"')<compactResult.indexOf('id="rewardAd"'));
 assert(compactResult.includes('광고 보고 코인 × 2'));
