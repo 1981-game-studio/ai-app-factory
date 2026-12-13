@@ -2,6 +2,7 @@ extends RefCounted
 # v2 disk envelope, retaining the v1 battle snapshot contract.
 const Balance = preload("res://balance.gd")
 const Equipment = preload("res://equipment.gd")
+const Defense = preload("res://defense.gd")
 const VERSION: int = 2
 const MAX_REVISION: int = 1000000000000
 const MAX_BYTES: int = 1048576
@@ -40,7 +41,22 @@ static func valid_state(state: Variant) -> bool:
 		return false
 	if not state.get("completed") is bool:
 		return false
-	return not state["completed"] or int(state["stage"]) == Balance.MAX_STAGE
+	if state["completed"] and int(state["stage"]) != Balance.MAX_STAGE:
+		return false
+	var cleared: int = int(state["stage"]) if state["completed"] else int(state["stage"]) - 1
+	if state.has("armor_id"):
+		if not state["armor_id"] is String or not Defense.new().available(state["armor_id"], cleared):
+			return false
+	for key in ["auto_guard", "auto_skill", "auto_awaken", "auto_retry"]:
+		if state.has(key) and not state[key] is bool:
+			return false
+	if state.has("repeat_stage"):
+		if not valid_integer(state["repeat_stage"], 0, cleared):
+			return false
+		var target: int = int(state["repeat_stage"])
+		if target > 0 and (state["completed"] or target % Balance.BOSS_EVERY == 0):
+			return false
+	return true
 
 # JSON numbers are floats in Godot. Canonicalize before comparing snapshots.
 static func normalize_state(state: Dictionary) -> Dictionary:
@@ -51,6 +67,8 @@ static func normalize_state(state: Dictionary) -> Dictionary:
 		normalized["xp_total"] = int(state["xp_total"])
 	if state.has("equipment"):
 		normalized["equipment"] = Equipment.normalize_snapshot(state["equipment"])
+	if state.has("repeat_stage"):
+		normalized["repeat_stage"] = int(state["repeat_stage"])
 	return normalized
 
 static func decode(value: Variant) -> Dictionary:
