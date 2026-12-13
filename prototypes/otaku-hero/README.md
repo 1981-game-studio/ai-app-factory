@@ -43,3 +43,6 @@ headless import 및 smoke 테스트 통과, 에디터 플레이와 모바일 실
 
 ## Android debug APK
 Godot 4.5.1 export templates, OpenJDK17, Android SDK platform35/build-tools35.0.0 준비 후 Godot Editor Settings의 Android/Java 경로 지정. 프로젝트 build 폴더 생성 후 `godot --headless --path prototypes/otaku-hero --export-debug Android build/otaku-hero-debug.apk`. 독립 GitHub Actions `Otaku Hero prototype checks`에서 APK signature/package/ABI/permissions 검사 및 SHA256SUMS 포함 `otaku-hero-debug-apk` artifact(14일 보관). CI 성공 및 artifact 확인 전 APK 생성 완료로 보지 않는다. CI마다 임시 debug key가 달라 이전 빌드에 업데이트 설치 불가할 수 있음(앱 삭제 시 세이브 유실 주의). 릴리스 서명/광고/결제 없음. 공식 Godot 4.5 Android export: https://docs.godotengine.org/en/4.5/tutorials/export/exporting_for_android.html
+
+### Development CI policy (2026-12-14)
+Automatic PR checks run Godot import, regression and scene smoke only. Android APK export is disabled by default; manually dispatch `Otaku Hero prototype checks` with `build_apk=true` only when explicitly requested. Existing debug artifacts and signing configuration remain unchanged.
