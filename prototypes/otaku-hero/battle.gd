@@ -3,7 +3,9 @@ extends RefCounted
 const Balance = preload("res://balance.gd")
 const MAX_STAGE = Balance.MAX_STAGE
 const Progression = preload("res://progression.gd")
+const Equipment = preload("res://equipment.gd")
 var growth = Progression.new()
+var equipment = Equipment.new()
 var stage: int = 1
 var gold: int = 0
 var power: int = 1
@@ -28,7 +30,7 @@ func max_hp() -> float:
 	return Balance.enemy_hp(stage, is_boss())
 
 func damage() -> float:
-	return Balance.attack_damage(power, awakened > 0.0)
+	return Balance.attack_damage(power, awakened > 0.0) + equipment.attack_bonus() * (Balance.AWAKEN_MULTIPLIER if awakened > 0.0 else 1.0)
 
 func cost(level: int) -> int:
 	return Balance.upgrade_cost(level)
@@ -90,6 +92,7 @@ func strike(amount: float) -> void:
 	if awakened <= 0.0:
 		gauge = minf(100.0, gauge + 12.0)
 	if not farming and (boss or kills >= Balance.WAVE_KILLS):
+		equipment.award_clear(stage)
 		if stage == MAX_STAGE:
 			completed = true
 			hp = 0.0
@@ -117,7 +120,7 @@ func tick(delta: float) -> void:
 		strike(damage())
 
 func snapshot() -> Dictionary:
-	return {"version": 1, "stage": stage, "gold": gold, "power": power, "speed": speed, "total_kills": total_kills, "xp_total": growth.total_xp, "completed": completed}
+	return {"version": 1, "stage": stage, "gold": gold, "power": power, "speed": speed, "total_kills": total_kills, "xp_total": growth.total_xp, "equipment": equipment.snapshot(), "completed": completed}
 
 func restore(data: Dictionary) -> void:
 	if not preload("res://save_service.gd").valid_state(data):
@@ -129,6 +132,13 @@ func restore(data: Dictionary) -> void:
 	total_kills = clampi(int(data.get("total_kills", 0)), 0, Balance.MAX_KILLS)
 	growth.restore_total(int(data.get("xp_total", mini(Progression.MAX_TOTAL_XP, total_kills * 4))))
 	completed = stage == MAX_STAGE and data.get("completed", false) == true
+	equipment = Equipment.new()
+	if data.has("equipment"):
+		equipment.restore(data["equipment"])
+	else:
+		# Older saves receive deterministic first-clear rewards for already cleared stages.
+		for cleared in range(1, stage + (1 if completed else 0)):
+			equipment.award_clear(cleared)
 	kills = 0
 	gauge = 0.0
 	awakened = 0.0
