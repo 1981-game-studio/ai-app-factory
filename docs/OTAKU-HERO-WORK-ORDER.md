@@ -1,5 +1,5 @@
 # 덕후 용사 키우기 — 개발 작업 지시서 (MASTER WORK ORDER)
-버전 2.1 / 2026-12-13 / 1981 GAME STUDIO
+버전 2.2 / 2026-12-13 / 1981 GAME STUDIO
 대상 repo: 1981-game-studio/ai-app-factory / 프로젝트: prototypes/otaku-hero
 기획 기준 [GDD](OTAKU-HERO-GDD.md), [ART GUIDE](OTAKU-HERO-ART-GUIDE.md). 추가 기준 [CINEMATIC GUIDE](OTAKU-HERO-CINEMATIC-GUIDE.md), [BATTLE DESIGN](OTAKU-HERO-BATTLE-DESIGN.md). [BOSS ART GUIDE](OTAKU-HERO-BOSS-ART-GUIDE.md) 추가. 사용자 확정 A안, Godot 4.x. 문서 우선이지만 현재 코드·CI와 다르면 실제 상태를 확인하고 차이를 기록한다.
 
@@ -7,13 +7,15 @@
 
 추가 기준: [자동사냥](OTAKU-HERO-AUTO-FARM-DESIGN.md), [수익화 기획](OTAKU-HERO-MONETIZATION-DESIGN.md), [수익화 작업 지시](OTAKU-HERO-MONETIZATION-WORK-ORDER.md), [개발 일정/실행 순서](OTAKU-HERO-DEVELOPMENT-PLAN.md). 일정표의 의존관계 해석 및 실행 큐를 우선 적용한다. 신규 하위 작업 AF-01~05, AD-01~04, IAP-01~05, REV-01~02는 각 전용 문서의 DoD 기준, 모두 PENDING(승인 필요는 BLOCKED). 기존 부모 작업과 중복 구현 금지.
 
+사용자 2026-12-13 일반 개발 및 그래픽 중간 승인 생략 요청 확정. 확정 A안/기존 기획 범위 내에서 자체 품질 검수 후 다음 작업 진행. 기존 아트 가이드의 마스터 승인 게이트는 개발팀 자체 검수 게이트로 해석하며 별도 사용자 응답을 기다리지 않는다. 실광고·실결제·운영 배포·서명·유료 서비스·보호 정책 등은 중앙 규칙 별도 승인 유지. 집중 일정 DEVELOPMENT PLAN v2.0 우선.
+
 ## 0. 작업 재개 지시 (ChatGPT / Codex 공통)
 1. AGENTS.md, docs/AI-OPERATIONS.md, 이 문서의 현재 상태/다음 작업을 읽는다. 기획서/아트 가이드에서는 현재 작업에 필요한 절만 조회한다.
 2. PR #159 및 최신 head의 Actions 상태 확인. 이미 병합되었으면 main의 최신 상태에서 새 브랜치, 미병합이면 해당 PR 범위 및 충돌 여부 확인 후 이어서 작업한다. 병합/승인 규칙은 중앙 지침 우선.
-3. 다음 PENDING 작업 중 의존관계 만족하는 가장 작은 작업 1개를 선택. 코드/이미지 전체 반복 조회 금지. 변경 파일과 필요한 인터페이스만 읽는다. 기존 Jump Up 및 타 앱은 수정하지 않는다.
+3. 다음 PENDING 작업 중 의존관계를 만족하는 관련 기능 묶음를 선택. 코드/이미지 전체 반복 조회 금지. 변경 파일과 필요한 인터페이스만 읽는다. 기존 Jump Up 및 타 앱은 수정하지 않는다.
 4. 완료 기준과 검증 방법을 먼저 정하고 구현 → 자체 리뷰 → 보안/라이선스 → 테스트 → PR/CI 확인. 실제 subagent 없으면 순차 리뷰이며 위임했다고 보고하지 않는다.
 5. 각 작업 상태/증거/남은 문제를 이 문서의 현황 또는 별도 작업 이력에 간결히 남긴다. 테스트 실패/누락을 완료로 표시 금지. 최대 3회 복구, 권한/환경 제약은 명시. 대형 로그/이미지 대신 핵심 오류 및 파일 링크.
-6. 이미지 생성은 승인 A안 마스터와 비교, Python Pillow 자동 검사 우선, 필요한 contact sheet 1개만 사용. 파일 업로드 요청은 정확한 이름·경로를 명시한다. 사용자 승인 필요 작업을 임의 승인하지 않는다.
+6. 이미지 생성은 승인 A안 마스터와 비교, Python Pillow 자동 검사 우선, 필요한 contact sheet 1개만 사용. 파일 업로드 요청은 정확한 이름·경로를 명시한다. 일반 아트 승인 대기 없이 자체 검수하며 중앙 규칙의 별도 승인 항목은 임의 승인하지 않는다.
 7. 기존 중앙 merge gate 및 보호 규칙을 준수. 라이브 광고·결제·배포·서명·유료 서비스/보호 정책 변경은 별도 승인. Godot 테스트 통과만으로 APK/실기기 검증 완료라고 하지 않는다.
 8. 다음 재개용 프롬프트: "OTAKU HERO 작업 재개. docs/OTAKU-HERO-WORK-ORDER.md 읽고 최신 PR/CI 확인 후 다음 미완료 작업 1개 구현·검증·push. A안 유지, 점프업 수정 금지."
 
@@ -29,14 +31,14 @@
 - v2.0 head 0c980002442bd2cf6d781e64923a4c6ed78c7c0d의 3개 CI 모두 성공 확인. 자동사냥/수익화/일정 문서 신규 head는 재검증 필요.
 - 기존 CI는 headless import/전투 테스트/main scene smoke만 확인. APK 산출물, 설치 및 실기기 검증 없음.
 - 사용자 선택 A안 확정. 기획/아트/작업 지시서 작성. 이전 대화의 디자인 합본 이미지는 저장소에 아직 없음.
-- 다음 최우선: OH-001 (Android debug export 준비 및 테스트 APK). ART-00 병렬 가능하나 마스터 승인은 별도 게이트. 다른 프로젝트/배포/라이브 광고는 범위 밖.
+- 다음 최우선: OH-001 (Android debug export 준비 및 테스트 APK). ART-00 병행 가능, 마스터 자체 검수 후 승인 대기 없이 진행. 다른 프로젝트/배포/라이브 광고는 범위 밖.
 
 ## 2. 단계 및 작업 상태
-상태: DONE=해당 범위 증거 있음, PENDING=미착수/미완료, BLOCKED=명시한 의존/승인 대기. 문서 작성은 코드 구현과 별개.
+상태: VERIFYING=구현 Push 후 CI/산출물 확인 대기, DONE=해당 범위 증거 있음, PENDING=미착수/미완료, BLOCKED=명시한 의존/승인 대기. 문서 작성은 코드 구현과 별개.
 | ID | 단계/작업 | 선행 | 상태 |
 |---|---|---|---|
 | OH-000 | 독립 Godot 프로토타입/기본 smoke | 없음 | DONE (기존 head CI) |
-| OH-001 | Android debug APK export/CI | 000 | PENDING |
+| OH-001 | Android debug APK export/CI | 000 | VERIFYING (preset/workflow pushed; APK artifact pending) |
 | OH-002 | 실기기 첫 플레이/레이아웃/성능 | 001 | PENDING |
 | OH-003 | 로직/데이터/저장 분리 및 안정화 | 000 | PENDING |
 | ART-00 | A안 기준 원화/턴어라운드 승인 | A안 선택 | PENDING |
@@ -87,7 +89,7 @@
 - DoD: 기존 30 stage 회귀 테스트 + seeded simulation + malformed data tests, 현재 UI 플레이 회귀, no duplicate rewards. 20분 simulation에서 수치 음수/NaN/무한루프 없음.
 ### ART-00 ~ ART-04
 세부 규격은 ART GUIDE가 권위 문서. 산출물/검수:
-- ART-00: A안 정면, 우측 3/4, 측면, 후면 마스터; 기본 표정/팔레트/pivot 참조. 사용자 선택 A안과 얼굴·통통한 체형·안경·남색 츄리닝·가방 일치. 원화 승인 전 양산 금지. 합본 원본 또는 A 패널을 사용자가 제공하거나 실제 등록 가능하면 경로/출처 기록. 승인 원본을 재생성본으로 몰래 교체 금지.
+- ART-00: A안 정면, 우측 3/4, 측면, 후면 마스터; 기본 표정/팔레트/pivot 참조. 사용자 선택 A안과 얼굴·통통한 체형·안경·남색 츄리닝·가방 일치. 원화 자체 품질 검수 전 양산 금지. 합본 원본 또는 A 패널을 사용자가 제공하거나 실제 등록 가능하면 경로/출처 기록. 승인 원본을 재생성본으로 몰래 교체 금지.
 - ART-01: otaku_base idle6, attack8, hit4; 투명 RGBA/256 셀, 피벗 통일. Python 검사 스크립트와 manifest, Godot 적용 및 실제 화면 확인. 기본 모션이 부자연스러우면 추가 모션 보류.
 - ART-02: walk/victory/defeat/gag_glasses, cosplay_hero, awaken_black_dragon start/idle/attack/end, 컷인. 전직/각성 동일 인물 비교; 변신 종료 복귀 확인.
 - ART-03: slime/box_mimic/dust_monster/giant_slime; idle/attack/hit/death, 보스 예고/등장. 최소 고유 개그 각 1개. 보스는 BOSS ART GUIDE 및 BOSS-ART-01~04 순서로 제작. ART-03의 보스 범위는 BOSS-ART-01~03으로 완료 판정하며 중복 작업 금지. BOSS-ART-04는 OH-014 범위. 합본 콘셉트 원본은 아직 저장소에 없고 개별 에셋은 미제작.
@@ -228,4 +230,10 @@ OH-001은 여전히 가장 먼저 진행한다. QA-02 초기 실행과 ART-00/00
 
 
 ## 13. 실행 일정
-[DEVELOPMENT PLAN](OTAKU-HERO-DEVELOPMENT-PLAN.md)의 주차별 일정 및 15단계 우선 큐 적용. 기준 2026-12-14 시작, 주20시간 가설, R0 1~2주/R1 10~12주/R2 18~20주/R3 32~36주 목표. 실제 일정은 단말 검증/아트 승인/공수에 따라 재산정. 다음 작업은 OH-001. 실제 배포는 별도 승인.
+[DEVELOPMENT PLAN](OTAKU-HERO-DEVELOPMENT-PLAN.md)의 주차별 일정 및 15단계 우선 큐 적용. 집중 개발 기준 2026-12-14 시작, R0 1일/R1 2주/R3 4~6주 도전 목표(실제 검증/작업량에 따라 연장). 실제 일정은 단말 검증/아트 자체 검수/공수에 따라 재산정. 다음 작업은 OH-001. 실제 배포는 별도 승인.
+
+
+## 14. OH-001 구현 기록 (2026-12-13)
+- export_presets.cfg 추가, Godot 4.5.1 prebuilt debug export, Java 17 / Android 35 / build-tools 35.0.0, arm64, com.factory.otakuhero, 0.1.0. 기존 독립 workflow에 export, apksigner/aapt 및 체크섬, 14일 artifact 추가. 실제 서명 키/라이브 광고/결제 없음.
+- CI 임시 디버그 키는 빌드마다 달라 기존 APK 덮어쓰기 설치가 실패할 수 있음; 삭제 시 로컬 저장 손실 주의. 지속 테스트 서명은 별도 안전한 개발 키 관리 설계 필요.
+- 순차 자체 검토(실제 subagent 미사용), 로컬 Android SDK/Godot 실행 검증 없음. 최신 CI 및 APK artifact 확인 후 OH-001 DONE 판정, 실기기 OH-002는 별개. 이전 계획 head 5bab8c1과 최신 code head를 혼동하지 않음.
