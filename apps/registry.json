@@ -1058,6 +1058,42 @@
         "dataCollected": [],
         "notes": "Offline MVP. Local checkpoint saves only; no network, accounts, ads or analytics."
       }
+    },
+    {
+      "appId": "coachkit",
+      "appName": "CoachKit",
+      "description": "Offline football, basketball and futsal tactical board with movable markers and PNG export.",
+      "platform": "android",
+      "applicationId": "com.factory.coachkit",
+      "versionName": "1.0.0",
+      "versionCode": 1,
+      "category": "sports",
+      "status": "development",
+      "supportedLanguages": [
+        "ko",
+        "en",
+        "ja"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false
+      },
+      "buildConfiguration": {
+        "path": "apps/coachkit",
+        "testFile": "test.mjs",
+        "sharedPackages": [
+          "ui"
+        ]
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Tactics are stored locally in private preferences. PNG export only via explicit system document picker; no automatic upload, network, accounts, ads or analytics."
+      }
     }
   ]
 }
