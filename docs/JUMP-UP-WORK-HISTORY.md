@@ -191,3 +191,8 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 - [#149](https://github.com/1981-game-studio/ai-app-factory/pull/149) head 45e0a79, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49083901358) 포함 6/6 성공, squash 5a3916f, main 5/5 성공.
 - 기본복 0·1·5의 대기·준비 셀별 하단 좌표로 발판 표시 위치 보정. 비행·결과 자세와 코스튬 제외. 모션 감소 설정에서는 5콤보 축하 시 수직 이동 생략. 일반 설정 최대 8px 유지.
 - Chromium 360×760에서 게임 draw의 대기 스프라이트를 별도 캔버스에 그려 측정. 양쪽 빨강·파랑 3px, 여고생 1px 간격이 0px로 감소. 모션 감소 시 710ms 이동 8→0px. 보너스 출력 72/72 재확인. node scripts/test-app.mjs jump-up 통과. 실제 기기 판정은 보류.
+
+### 2026-12-13 — 반복 입력 중 배경음 감쇠 유지
+- [#150](https://github.com/1981-game-studio/ai-app-factory/pull/150) head d6ffb6f, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49084133049) 포함 6/6 성공. squash 7adaf46, main 5/5 성공.
+- Chromium에서 super·miss·warning·voice4 직후 포인터 및 키 입력으로 배경음 감쇠 예약 취소 재현. primeAudio에서 음악·효과음 설정이 바뀔 때만 재적용하고 매 입력 시 활성화 및 화면 동기화는 유지.
+- node scripts/test-app.mjs jump-up 통과. Chromium에서 4종 모두 반복 입력 후 번들 BGM 음량 0.22 유지, 1초 뒤 0.44 복원 확인. 음소거·백그라운드 콜백 정지·복귀 후 재생 확인. 독립 리뷰·보안 차단 없음. 기기 청취와 Fold 검수 별도.

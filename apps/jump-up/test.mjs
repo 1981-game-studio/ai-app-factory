@@ -948,3 +948,30 @@ console.log('PASS: 12 character review timelines and reduced motion');
   assert.equal(cheerLift({...peak,...patch}),0);
 }
 console.log('PASS: board stance anchors and reduced-motion combo lift');
+
+{
+ const inputAudio=new scoreQA.JumpAudio(()=>duckCtx);
+ const settings={music:true,sound:true};
+ let syncs=0;
+ const prime=new Function('audio','data','syncAudio',
+  ui.slice(ui.indexOf('function primeAudio()'),ui.indexOf('window.jumpUpAudioActive='))+';return primeAudio'
+ )(inputAudio,settings,()=>syncs++);
+ prime();
+ assert.equal(inputAudio.musicBus.gain.value,.13);
+ inputAudio.cue('super');
+ const until=inputAudio.duckUntil,scheduled=ramps.length;
+ assert(until>duckCtx.currentTime);
+ prime();prime();
+ assert.equal(inputAudio.duckUntil,until);
+ assert.equal(ramps.length,scheduled);
+ assert.equal(syncs,3);
+ settings.music=false;prime();
+ assert.equal(inputAudio.duckUntil,0);
+ assert.equal(inputAudio.musicBus.gain.value,0);
+ settings.sound=false;prime();
+ assert.equal(inputAudio.voices.size,0);
+ settings.music=settings.sound=true;prime();
+ inputAudio.cue('warning');
+ assert(inputAudio.duckUntil>duckCtx.currentTime);
+}
+console.log('PASS: repeated input preserves music ducking and preference changes still apply');

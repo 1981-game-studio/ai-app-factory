@@ -51,7 +51,12 @@ function show(s){for(const n of ['home','hud','result','modal','select','menuPag
 function clearReward(){if(continueAdId){try{bridge()?.cancel(continueAdId)}catch{}continueAdId=0}continueOffer=false;if(rewardRun?.pending)try{bridge()?.cancel(rewardRun.pending)}catch{}rewardRun=null}
 function home(){syncCostumeArt(data,teamFor(data.team));if(syncDaily(data,dailyKey()))persist();shopOpen=false;selectDraft=null;selectStartsGame=false;clearReward();state='home';gate={ready:0,go:0};show('home');$('coins').textContent='코인 '+data.coins;$('homeBestScore').textContent=formatScore(data.bestScore);updateCollectionNav()}
 function syncAudio(){const active=audioForeground&&!document.hidden;audio.setActive(active);audio.setMode(audioScene(state,gate.ready>0,g.height,active,data.music,!!activeBreakthrough(g)));}
-function primeAudio(){audio.setPreferences(data.music,data.sound);audio.unlock();syncAudio()}
+function primeAudio(){
+ // Reapplying preferences on every input cancels the current music duck.
+ if(audio.bgm!==data.music||audio.effects!==data.sound)audio.setPreferences(data.music,data.sound);
+ audio.unlock();
+ syncAudio();
+}
 window.jumpUpAudioActive=active=>{audioForeground=!!active;syncAudio()};
 document.addEventListener('pointerdown',primeAudio,{passive:true});
 document.addEventListener('keydown',primeAudio);
