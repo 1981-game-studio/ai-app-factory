@@ -120,6 +120,15 @@ function updateAltitudeEvent(g,quality){
   g.eventMask|=bit;g.eventIndex=i;g.eventHits=0;g.eventLeft=event.attempts;break;
  }
 }
+// Presentation only: does not modify the flight, timing windows or event rules.
+function encounterWarning(g){
+ if(g.done||g.ending)return null;
+ const b=activeBreakthrough(g);
+ if(b)return {key:'gate-'+g.gateIndex,kind:'danger',title:g.gateIndex===0?'돌발 강풍!':b.boss+'!',detail:(gateKeepsGood(g)?'누적':'연속')+' PERFECT '+b.required+'회',shake:true};
+ const e=altitudeEvent(g);
+ if(!e)return null;
+ return {key:'event-'+g.eventIndex,kind:'event',title:e.name+'!',detail:(e.mode==='stable'?'안정 착지':e.mode==='streak'?'연속 PERFECT':'누적 PERFECT')+' '+e.required+'회 · '+e.attempts+'번 기회',shake:e.name==='난기류 버티기'||g.eventIndex===2};
+}
 function altitudeEventText(g){
  const event=altitudeEvent(g);
  return event?'⚡ '+event.name+' · '+(event.mode==='stable'?'안정 착지':event.mode==='streak'?'연속 P':'누적 P')+' '+g.eventHits+'/'+event.required+' · '+g.eventLeft+'회 남음':g.eventNotice||'';
