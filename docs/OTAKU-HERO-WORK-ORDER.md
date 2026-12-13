@@ -40,7 +40,7 @@
 | OH-000 | 독립 Godot 프로토타입/기본 smoke | 없음 | DONE (기존 head CI) |
 | OH-001 | Android debug APK export/CI | 000 | DONE (e808df9, run 49116559105, verified artifact) |
 | OH-002 | 실기기 첫 플레이/레이아웃/성능 | 001 | PENDING |
-| OH-003 | 로직/데이터/저장 분리 및 안정화 | 000 | PENDING |
+| OH-003 | 로직/데이터/저장 분리 및 안정화 | 000 | IN_PROGRESS (balance/save foundation pushed, CI pending; content/event contracts remain) |
 | ART-00 | A안 기준 원화/턴어라운드 승인 | A안 선택 | PENDING |
 | ART-01 | 기본 3모션/자동 검증 | ART-00 승인 | PENDING |
 | OH-004 | SpriteFrames 기반 실제 전투 렌더링 | ART-01,003 | PENDING |
@@ -243,3 +243,8 @@ OH-001 완료. OH-002와 OH-003 기반 작업을 다음으로 진행한다. QA-0
 - Head e808df91a566d86bb0726c935f3462620248af24: registry, Godot prototype checks, Factory merge gate 모두 success. SDK 설치, import, battle smoke, main scene, APK export/signature/package/ABI/permissions/checksum 및 artifact upload 통과.
 - [Actions run 49116559105](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49116559105), [artifact 16677361978](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49116559105/artifacts/16677361978), ZIP 27,653,958 bytes, 보관 2026-12-27 22:40 KST까지. 실제 설치/플레이 OH-002 미검증. 임시 SVG 아이콘은 출시용 원화 아님.
 - 수정 3회: sdkmanager 경로/bootstrap, ETC2/ASTC import, 임시 프로젝트 icon 등록. 검증 기준 완화 없음. 이후 문서 변경 head의 CI 결과는 별도.
+
+
+### OH-003 / SAVE-01 / QA-01 기반 구현 (2026-12-13)
+- 1183fe527d4f1d827cb008a66143422ffc696edd: balance.gd로 기존 P1 공식/상한 분리, save_service.gd의 v2 envelope/v1 호환, 임시 파일 검증/교체/이전 정상본 백업/손상 복구/미래 버전 보호, UI 저장 실패 안내 및 앱 pause 시 모델 정지. smoke.gd에 정상/비정상 저장 회귀 추가. 기존 APK workflow 사용. 현재 코드 CI 확인 대기.
+- 외부 JSON 콘텐츠 schema/참조 검증, 범용 보상 claim transaction, 손상 초기화 UX 및 실제 기기 파일 교체/앱 복귀 검증은 아직 미완료. 손상/미래 저장은 원본 보존 및 쓰기 차단. OH-003 전체 DONE 아님. OH-002 실기기 확인 별개. 기존 임시 디버그 서명키 차이로 업데이트 설치 제한 가능.
