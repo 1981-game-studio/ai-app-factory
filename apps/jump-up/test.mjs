@@ -21,6 +21,20 @@ for(let i=0;i<=1000;i++){const u=i/1000;const f=a.animationFrame({flying:true,de
 assert.equal(a.animationFrame({flying:false,demo:false,u:.1,age:20,clock:20,last:'miss',combo:0}),44);assert.equal(a.animationFrame({flying:false,demo:false,u:.4,age:600,clock:600,last:'perfect',combo:5}),39);assert.match(ui,/animationFrame\(/);console.log('PASS: 96 PNG cells, eight clips, flight phases and landing response');
 
 const fx=new Function(game+effects+';return {skyBlend,boardMotion,deckY,layerY,CLOUD_NODES}')();
+
+const impactPolishQA=new Function(game+effects+';return {impactFX,comicPropPose}')();
+function measureImpactPolish(quality,age,combo,superJump,reduced){
+ let depth=0,ops=0,ellipses=0,polygons=0;
+ const q=new Proxy({},{get(o,k){return (...args)=>{if(k==='save')depth++;if(k==='restore')depth--;if(k==='ellipse')ellipses++;if(k==='closePath')polygons++;assert(args.every(x=>typeof x!=='number'||Number.isFinite(x)));ops++}},set(o,k,v){if(k==='globalAlpha')assert(v>=0&&v<=1);o[k]=v;return true}});
+ impactPolishQA.impactFX(q,195,430,age,quality,17,combo,superJump,reduced);assert.equal(depth,0);assert(ops<=400);return {ops,ellipses,polygons};
+}
+for(const quality of ['good','perfect','miss',''])for(const age of [-1,0,60,180,259,360,520,680,900])for(const boosted of [false,true])for(const quiet of [false,true])measureImpactPolish(quality,age,20,boosted,quiet);
+const standardHit=measureImpactPolish('perfect',60,5,false,false);
+assert.equal(standardHit.polygons,0);assert.equal(measureImpactPolish('perfect',60,15,false,false).polygons,2);assert.equal(measureImpactPolish('perfect',60,5,true,false).polygons,2);
+const quietHit=measureImpactPolish('perfect',60,15,true,true);assert.equal(quietHit.polygons,0);assert(quietHit.ops<standardHit.ops);
+assert.equal(impactPolishQA.comicPropPose({canvas:{width:390,height:844}},195,430,1,180,false,210,{u:.5},'miss').k,3);
+console.log('PASS impact polish tiers, finite bounded drawing, reduced motion and readable prop size');
+
 for(const H of [300,640,844])for(const height of [3,25,80,200,500,2500])for(let i=0;i<=100;i++){const u=i/100,f=a.cameraFrame(height,a.flight(height)*u,H,390),b=fx.skyBlend(f.meters),m=fx.boardMotion(u,1000*u,'perfect',0,140);assert(f.meters>=0&&f.offset>=0);assert(b.cloud>=0&&b.cloud<=1&&b.space>=0&&b.space<=1);assert(Number.isFinite(fx.deckY(m,-140,140)));assert(Math.abs(m.shake)<=3.01);if(i===0||i===100)assert(f.offset===0&&f.meters===0)}
 assert.match(html,/src="effects.js"/);assert.match(ui,/paintBoard\(/);assert.match(ui,/impactFX\(/);
 const sky=readFileSync(new URL('./app/src/main/assets/sky-v060.png',import.meta.url));assert.equal(sky.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(sky.readUInt32BE(16),960);assert.equal(sky.readUInt32BE(20),854);
