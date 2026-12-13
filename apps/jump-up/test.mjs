@@ -692,3 +692,24 @@ packed.cue('voice4');const oldComic=mediaLog.at(-1);packed.cue('fail4');assert.e
 packed.setPreferences(true,false);assert.equal(packed.fileEffects.size,0);assert.equal(packed.filePath('music','https://bad'),null);
 packed.setActive(false);assert.equal(packed.fileMusic,null);assert.equal(packed.voices.size,0);
 console.log('PASS packaged local music/effects, stale error protection, fallback, mute and lifecycle');
+
+
+ // Neighborhood artwork must be present in the release tree; keep rooftop fallback for runtime decode errors.
+const lot=readFileSync(new URL('./app/src/main/assets/neighborhood-lot-v200.webp',import.meta.url));
+assert.equal(lot.toString('ascii',0,4),'RIFF');assert.equal(lot.toString('ascii',8,12),'WEBP');
+assert.equal(createHash('sha256').update(lot).digest('hex'),'92c81f5a2b008acb71eec346ac63e4b23b56e54e15d7b63f526e80208e485389');
+for(const mode of ['valid','missing','wrong-size']){
+ class FakeImage {
+  set src(name){
+   const lot=name==='neighborhood-lot-v200.webp';
+   const dims=lot?(mode==='wrong-size'?[480,640]:[960,1280]):name==='sky-v060.png'?[960,854]:name==='clouds-v070.png'?[768,512]:name==='sky-objects-v083.png'?[576,576]:name==='rooftop-v040.png'?[480,854]:[1536,1152];
+   [this.naturalWidth,this.naturalHeight]=dims;
+   queueMicrotask(()=>lot&&mode==='missing'?this.onerror():this.onload());
+  }
+ }
+ const scene=new Function('Image',game+';return {loadArt,art}') (FakeImage);
+ assert.equal(await scene.loadArt(),true);assert.equal(scene.art.atlas.length,12);
+ assert.equal(Boolean(scene.art.ground),mode==='valid');assert(scene.art.roof);
+}
+assert.match(effects,/art\.ground\|\|art\.roof/);
+console.log('PASS neighborhood lot identity, optional runtime decode, twelve-character atlas and rooftop fallback');
