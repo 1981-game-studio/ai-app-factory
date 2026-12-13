@@ -1,8 +1,10 @@
 # 덕후 용사 키우기 (OTAKU HERO: Idle RPG) — Game Design Document
-- 버전: 1.2 / 2026-12-13
+- 버전: 2.0 / 2026-12-13
 - 제작: 1981 GAME STUDIO / 프로젝트 ID: otaku-hero
 - 확정: 주인공 디자인 A안(친근한 코믹 SD), Godot 4.x, 세로형 2D, 강제 전면 광고 미사용.
 - 이 문서는 목표 설계이며 구현 완료를 뜻하지 않는다. 실행 순서와 현재 상태는 [작업 지시서](OTAKU-HERO-WORK-ORDER.md), 아트 규격은 [아트 가이드](OTAKU-HERO-ART-GUIDE.md)를 따른다. 수치, 일정, 상품가는 초기 가설이며 테스트 후 조정한다. 시작·주요 연출은 [시네마틱 가이드](OTAKU-HERO-CINEMATIC-GUIDE.md), 전투·몬스터·레벨링·보스 세부 규격은 [전투 설계서](OTAKU-HERO-BATTLE-DESIGN.md)를 우선한다.
+
+상세 기능 기준: [장비 설계](OTAKU-HERO-EQUIPMENT-DESIGN.md), [레벨링](OTAKU-HERO-LEVELING-DESIGN.md), [콘텐츠](OTAKU-HERO-CONTENT-DESIGN.md), [제품 UX](OTAKU-HERO-PRODUCT-UX-DESIGN.md), [기술 QA](OTAKU-HERO-TECH-QA-DESIGN.md). 상세 영역별 규격과 작업 매핑은 WORK ORDER v2.0 우선. 장비100종은 기존 출시 목표이며 200종은 확대 후보. 90일 성장 목표 및 모든 수치 미검증.
 
 ## 1. 제품 정의
 한 줄 소개: 한정판 피규어를 뜯다가 이세계에 떨어진 평범한 덕후가 자신의 상상력으로 세계관 최강 용사가 되는 코믹 방치형 RPG.
