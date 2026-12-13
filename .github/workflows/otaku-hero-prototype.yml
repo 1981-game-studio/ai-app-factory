@@ -65,7 +65,7 @@ jobs:
           mkdir -p "$project/build"
           apk="$project/build/otaku-hero-debug.apk"
           godot --headless --path "$project" --export-debug Android "$apk" 2>&1 | tee /tmp/godot-export.log
-          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-export.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-export.log; then exit 1; fi
           test -s "$apk"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/apksigner" verify --verbose "$apk"
@@ -74,7 +74,7 @@ jobs:
           grep -F "versionCode='1'" "$project/build/apk-badging.txt"
           grep -F "native-code: 'arm64-v8a'" "$project/build/apk-badging.txt"
           "$tools/aapt" dump permissions "$apk" | tee "$project/build/apk-permissions.txt"
-          ! grep -E 'android.permission.(INTERNET|BILLING)|com.android.vending.BILLING' "$project/build/apk-permissions.txt"
+          if grep -E 'android\.permission\.(INTERNET|BILLING)|com\.android\.vending\.BILLING' "$project/build/apk-permissions.txt"; then exit 1; fi
           cd "$project/build"
           sha256sum otaku-hero-debug.apk > SHA256SUMS.txt
       - name: Upload Android debug APK
