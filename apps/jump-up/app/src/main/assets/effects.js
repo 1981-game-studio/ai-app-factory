@@ -411,8 +411,8 @@ function cosmeticPreviewEquip(d,id,combined=true){
  const item=COSMETICS.find(i=>i.id===id),equip=combined?{...d.cosmeticEquip}:{};
  if(item)equip[item.kind]=item.id;return equip;
 }
-function cosmeticPreviewFrame(ms,quiet=false){
- const t=quiet?420:Math.max(0,ms)%2400,u=t/2400;
+function cosmeticPreviewFrame(ms,quiet=false,superFocus=false){
+ const period=superFocus?1100:2400,t=quiet?(superFocus?220:420):Math.max(0,ms)%period,u=t/period;
  return {u,age:t,foot:214-76*4*u*(1-u),clock:t,superJump:t<650};
 }
 function cosmeticStar(q,x,y,r,color){q.fillStyle=color;q.beginPath();q.moveTo(x,y-r);q.lineTo(x+r*.32,y-r*.32);q.lineTo(x+r,y);q.lineTo(x+r*.32,y+r*.32);q.lineTo(x,y+r);q.lineTo(x-r*.32,y+r*.32);q.lineTo(x-r,y);q.lineTo(x-r*.32,y-r*.32);q.closePath();q.fill()}
