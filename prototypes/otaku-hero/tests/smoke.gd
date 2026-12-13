@@ -47,6 +47,7 @@ func _initialize() -> void:
 	progression_checks()
 	equipment_checks()
 	defense_checks()
+	skill_checks()
 	art_checks()
 	save_checks()
 	print("Battle and save foundation tests: ", failures, " failures")
@@ -165,6 +166,52 @@ func defense_checks() -> void:
 	invalid["repeat_stage"] = 5
 	check(not SaveService.valid_state(invalid), "invalid repeat rejected")
 
+func skill_checks() -> void:
+	var b = Battle.new()
+	check(b.skills.config_valid and b.skills.definitions.size() == 4, "skill catalog")
+	check(not b.skill(1) and not b.skill(-1) and not b.skill(4), "locked and invalid slots rejected")
+	check(b.skill(0) and not b.skill(0), "independent delivery cooldown")
+	b.growth.restore_total(100000)
+	b.stage = 30
+	b.spawn()
+	var initial: float = b.hp
+	check(b.skill(1) and b.hp < initial and b.cooldown > 0, "dragon independent cooldown")
+	check(b.skill(2) and not b.skill(2), "combo cooldown")
+	check(b.skill(3) and not b.skill(3), "kick cooldown")
+	b.skills.automatic[2] = false
+	var restored = Battle.new()
+	restored.restore(b.snapshot())
+	check(not restored.skills.automatic[2], "per-slot auto flag persisted")
+	var invalid: Dictionary = b.snapshot()
+	invalid["skill_auto"] = [true, false]
+	check(not SaveService.valid_state(invalid), "invalid auto array rejected")
+	var auto = Battle.new()
+	auto.auto_skill = true
+	auto.skills.automatic[0] = false
+	auto.tick(0.25)
+	check(auto.skill_id == 0, "auto respects slot toggle")
+	auto.skills.automatic[0] = true
+	auto.tick(0.25)
+	check(auto.skill_id == 1, "auto fires enabled slot")
+	var multi = Battle.new()
+	multi.growth.restore_total(100000)
+	multi.power = 60
+	check(multi.skill(2) and multi.total_kills == 1, "combo does not spill to new enemy")
+	var area = Battle.new()
+	area.growth.restore_total(100000)
+	area.stage = 30
+	area.spawn()
+	area.strike(area.max_hp() * 0.41)
+	area.power = 60
+	var previous: float = area.hp
+	check(area.skill(1) and area.hp < previous and area.mini_count == 0, "area hits existing minis and boss")
+	check(area.gold == 0, "area minions do not reward")
+	var weapon = Battle.new()
+	check(is_equal_approx(weapon.attack_interval(), 0.65) and is_equal_approx(weapon.basic_damage(), 4.0), "idol profile")
+	weapon.equipment.award_clear(1)
+	weapon.equipment.equip(2)
+	check(is_equal_approx(weapon.attack_interval(), 1.15) and is_equal_approx(weapon.basic_damage(), 11.6), "greatsword profile")
+
 func art_checks() -> void:
 	var heroes: SpriteFrames = Arena.build_hero_frames()
 	var enemies: SpriteFrames = Arena.build_enemy_frames()
@@ -176,6 +223,11 @@ func art_checks() -> void:
 		check(enemies.get_frame_count(enemy) == 6, "enemy idle clip")
 	check_atlas(Arena.HERO, 54, 1536, 2304)
 	check_atlas(Arena.ENEMY, 36, 1536, 1536)
+	check(Arena.WEAPONS.get_width() == 640 and Arena.WEAPONS.get_height() == 256 and Arena.WEAPON_IDS.size() == 10, "weapon atlas dimensions")
+	var weapon_image: Image = Arena.WEAPONS.get_image()
+	for i in range(10):
+		var cell: Image = weapon_image.get_region(Rect2i((i % 5) * 128, floori(float(i) / 5.0) * 128, 128, 128))
+		check(cell.get_used_rect().size.x > 10 and cell.get_used_rect().size.y > 10, "weapon image present")
 	check(Arena.FOREST.get_width() == 1440 and Arena.FOREST.get_height() == 720, "forest image size")
 
 func check_atlas(texture: Texture2D, count: int, width: int, height: int) -> void:
