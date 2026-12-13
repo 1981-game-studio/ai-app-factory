@@ -470,6 +470,14 @@ function masteryEntry(data,id){
  const n=masteryState(data.mastery)[id],rank=masteryRank(n);
  return {id,name:CHAR_NAMES[id],n,rank,title:MASTERY_TITLES[id][rank],next:MASTERY_TIERS[rank+1]||MASTERY_TIERS.at(-1)};
 }
+// Prefer a nearby title on the selected team; once both are complete,
+// suggest another unfinished character. No mutation, rewards or stat effects.
+function nextMasteryGoal(data,team){
+ if(teamIndex(team)<0)return null;
+ const entries=CHAR_NAMES.map((_,id)=>masteryEntry(data,id)).filter(e=>e.rank<MASTERY_TIERS.length-1);
+ const ordered=entries.sort((a,b)=>Number(!team.includes(a.id))-Number(!team.includes(b.id))||(a.next-a.n)-(b.next-b.n)||a.id-b.id);
+ const e=ordered[0];return e?{...e,remaining:e.next-e.n,nextTitle:MASTERY_TITLES[e.id][e.rank+1],inTeam:team.includes(e.id)}:null;
+}
 function recordMastery(data,g,team){
  if(!g.done||!g.settled||g.masteryRecorded||g.practiceGate!==null||g.continued||teamIndex(team)<0)return [];
  g.masteryRecorded=true;data.mastery=masteryState(data.mastery);const unlocked=[];
