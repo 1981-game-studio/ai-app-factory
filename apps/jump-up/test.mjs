@@ -880,3 +880,25 @@ console.log('PASS all 12 final-miss prop stories, bounds, reduced motion and dra
  assert.match(ui,/drawSuperBoost\(ctx,W,H,x,foot-cheer/);
 }
 console.log('PASS super launch wake, bounded particles, clipping and reduced motion');
+
+{
+ const api=new Function(game+effects+';return {TEAM_COMEDY,teamComedy,teamComedyCue,teamComedyPoses,drawTeamComedy,makeGame,teamFor}')();
+ assert.equal(api.TEAM_COMEDY.length,6);
+ let count=0;for(let i=0;i<132;i++)if(api.teamComedy(api.teamFor(i)))count++;assert.equal(count,12);
+ for(const s of api.TEAM_COMEDY)for(const pair of [s.pair,s.pair.slice().reverse()]){
+  assert.equal(api.teamComedy(pair),s);
+  const g=Object.assign(api.makeGame(),{last:'perfect',combo:10}),before=JSON.stringify(g);
+  assert.equal(api.teamComedyCue(g,pair,200),s);
+  for(const age of [0,100,400,779])for(const [w,h,top] of [[360,700,200],[720,500,170],[180,360,100]]){
+   const poses=api.teamComedyPoses(g,pair,age,w,h,top);assert.equal(poses.length,2);
+   for(const p of poses)assert(p.x>=3&&p.x+8*p.k<=w-3&&p.y>=top+4&&p.y+8*p.k<=h-3&&p.alpha>=0&&p.alpha<=1);
+  }
+  assert.equal(JSON.stringify(g),before);
+  for(const combo of [0,5,9,11,19]){g.combo=combo;assert.equal(api.teamComedyCue(g,pair,200),null)}
+  g.combo=20;g.superJump=true;assert.equal(api.teamComedyCue(g,pair,200),null);g.superJump=false;
+  g.last='miss';assert.equal(api.teamComedyCue(g,pair,200),null);
+ }
+ assert.equal(api.teamComedy([0,1]),null);assert.equal(api.teamComedy([4,4]),null);
+ assert.match(ui,/drawTeamComedy\(ctx,g,teamFor\(data.team\)/);
+}
+console.log('PASS six team-specific comedy stories, mirrored poses, timing and unchanged game state');

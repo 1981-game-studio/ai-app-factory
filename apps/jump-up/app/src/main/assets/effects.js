@@ -418,6 +418,24 @@ function drawEndProps(q,variant,side,age,w,h,quiet=false){
  }
 }
 
+// The two character-specific props travel inward along short mirrored arcs.
+function teamComedyPoses(g,pair,age,w,h,top){
+ const story=teamComedyCue(g,pair,age);if(!story||w<120||h-top<90)return [];
+ const k=w>=380?3:2,size=8*k,t=age/780,alpha=Math.min(1,t*8,(1-t)*5),out=[];
+ for(let i=0;i<2;i++){
+  const side=pair.indexOf(story.pair[i]),key=story.props[i],prop=key==='prop'?COMIC_PROPS[story.pair[i]]:END_PROP_EXTRA[key]||COMIC_EXTRAS[key];
+  if(!prop)continue;
+  const x=Math.round(w*(side===0?.17+.19*t:.83-.19*t)-size/2),y=Math.round(top+Math.min(100,(h-top)*.35)-Math.sin(t*Math.PI)*24-size/2);
+  if(x>=3&&x+size<=w-3&&y>=top+4&&y+size<=h-3)out.push({prop,x,y,k,alpha});
+ }
+ return out;
+}
+function drawTeamComedy(q,g,pair,age,w,h,top,quiet){
+ if(quiet)return;
+ for(const p of teamComedyPoses(g,pair,age,w,h,top)){
+  q.save();q.globalAlpha=p.alpha;bonusPixelSprite(q,p.prop.rows,p.prop.colors,p.x,p.y,p.k,w,h,top);q.restore();
+ }
+}
 // Bonus encounters use small, distinct pixel motifs in the scene margins.
 // Visual only: never move the character, landing target, timing window or HUD.
 const BONUS_MOTIFS=Object.freeze([

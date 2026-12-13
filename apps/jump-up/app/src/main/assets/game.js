@@ -265,6 +265,23 @@ function gameSceneVisible(screen,previous){return screen==='hud'||screen==='resu
 function homeBackdropVisible(screen,previous){return screen==='home'||screen==='modal'&&previous!=='play'}
 function teamIndex(pair){return Array.isArray(pair)?TEAMS.findIndex(t=>t[0]===pair[0]&&t[1]===pair[1]):-1}
 function chooseCharacter(pair,step,id){if(!Array.isArray(pair)||teamIndex(pair)<0||![0,1].includes(step)||!Number.isInteger(id)||id<0||id>=CHAR_NAMES.length)return pair;const next=pair.slice();if(id===next[1-step]){if(step===1)return pair;next[1]=next[0]}next[step]=id;return next}
+// Order-independent chemistry; team indexes and gameplay remain unchanged.
+const TEAM_COMEDY=Object.freeze([
+ {pair:[7,9],name:'치킨은 단백질',line:'치킨 한 마리 더! 근육이 자란다!',end:'단백질 보충부터 하자!',props:['prop','muscle']},
+ {pair:[0,10],name:'밤샘 게임단',line:'한 판만 더! 벌써 아침이야?',end:'PC방 시간 종료!',props:['prop','ramen']},
+ {pair:[2,8],name:'초고속 배송',line:'공중 배송도 당일 도착!',end:'배송지가 우주였네!',props:['prop','prop']},
+ {pair:[4,5],name:'결재와 시험',line:'부장님, 결재는 시험 끝나고!',end:'가발도 오답 처리!',props:['wig','paper']},
+ {pair:[3,1],name:'최애 응원단',line:'최애야! 이 콤보 보고 있니?',end:'앵콜은 다음 공연에!',props:['heart','prop']},
+ {pair:[6,11],name:'요구르트 보급대',line:'요구르트 보급 완료! 전원 점프!',end:'보급품부터 챙겨!',props:['prop','whistle']}
+].map(x=>Object.freeze({...x,pair:Object.freeze(x.pair),props:Object.freeze(x.props)})));
+function teamComedy(pair){
+ if(teamIndex(pair)<0)return null;
+ return TEAM_COMEDY.find(s=>s.pair.every(id=>pair.includes(id)))||null;
+}
+function teamComedyCue(g,pair,age){
+ if(!g||g.done||g.ending||g.practiceGate!==null||g.last!=='perfect'||g.superJump||g.combo<10||g.combo%10!==0||age<0||age>=780||!Number.isFinite(age)||activeBreakthrough(g))return null;
+ return teamComedy(pair);
+}
 function judgmentFor(g,age){const quality=g.last,duration=quality==='perfect'?(g.superJump?1050:780):quality==='good'?520:quality==='miss'?540:0;return age>=0&&age<duration?{quality,label:g.superJump&&quality==='perfect'?'SUPER JUMP!':quality.toUpperCase()+'!',combo:quality==='miss'?timingFeedback(g):g.superJump?'PERFECT · × '+g.combo:'× '+g.combo+(quality==='good'&&timingFeedback(g)?' · '+timingFeedback(g):'')}:null}
 // Yogurt-only clip boundaries follow the generated pose sequence; no other character changes.
 const YOGURT_CLIPS=Object.freeze({idle:[0,8],prep:[8,4],rise:[12,8],air:[20,5],fall:[25,4],land:[29,11],success:[40,5],fail:[45,3]});
