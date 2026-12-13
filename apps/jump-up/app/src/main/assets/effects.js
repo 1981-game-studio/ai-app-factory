@@ -24,8 +24,9 @@ function worldTextures(){if(worldCache)return worldCache;
  if(!art.ready||typeof document==='undefined')return null;
  const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
  // Feather ONLY the fixed artwork boundary. It is not an altitude-dependent scene crossfade.
- const roof=make(480,854),r=roof.getContext('2d');r.drawImage(art.roof,0,0,480,854);
- r.globalCompositeOperation='destination-in';let mask=r.createLinearGradient(0,0,0,170);mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000');r.fillStyle=mask;r.fillRect(0,0,480,854);
+ const ground=art.ground||art.roof,gw=ground.naturalWidth||480,gh=ground.naturalHeight||854;
+ const roof=make(gw,gh),r=roof.getContext('2d');r.drawImage(ground,0,0,gw,gh);
+ r.globalCompositeOperation='destination-in';let mask=r.createLinearGradient(0,0,0,gh*.20);mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000');r.fillStyle=mask;r.fillRect(0,0,gw,gh);
  const stars=make(480,854),s=stars.getContext('2d');s.drawImage(art.sky,480,0,480,854,0,0,480,854);
  s.globalCompositeOperation='destination-in';mask=s.createLinearGradient(0,0,0,854);mask.addColorStop(0,'#000');mask.addColorStop(.77,'#000');mask.addColorStop(1,'#0000');s.fillStyle=mask;s.fillRect(0,0,480,854);
  worldCache={roof,stars};return worldCache;
@@ -64,8 +65,8 @@ function atmosphere(q,w,h,t,frame,node=null,top=0,theme='day'){
  // Distant fixed stars, not a repeating viewport pattern.
  q.save();for(let i=0;i<64;i++){const altitude=30000*Math.pow(5.3,i/63),y=layerY(altitude,frame,h,.85);if(y<0||y>h)continue;q.globalAlpha=ease(25000,80000,altitude)*.68;const x=(i*137+31)%Math.max(1,w),s=i%9===0?2:1;pixel(q,x,y,s,s,i%3?'#dbe8ff':'#ffe6a2')}q.restore();
  for(const node of CLOUD_NODES)if(node.depth<1)drawCloudNode(q,node,w,h,frame);
- // Rooftop belongs to the same ground plane as the seesaw and cannot follow the camera.
- if(off<h){q.imageSmoothingEnabled=false;worldCover(q,off<.5?art.roof:(tex?.roof||art.roof),w,h,off)}
+ // Neighborhood lot belongs to the same ground plane as the seesaw.
+ if(off<h){const ground=art.ground||art.roof;q.imageSmoothingEnabled=Boolean(art.ground);worldCover(q,off<.5?ground:(tex?.roof||ground),w,h,off)}
  for(const node of CLOUD_NODES)if(node.depth===1)drawCloudNode(q,node,w,h,frame);
  // Generated transparent pixel art replaces the fixed aircraft and drawn bird icons.
  // Background layer only; no collision, scoring, camera, or timing side effects.
