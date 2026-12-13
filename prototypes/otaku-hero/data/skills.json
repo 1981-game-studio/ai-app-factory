@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "id": "delivery_strike",
+      "label": "Delivery",
+      "unlockLevel": 1,
+      "cooldown": 6,
+      "multiplier": 4,
+      "hits": 1,
+      "area": false
+    },
+    {
+      "id": "black_dragon",
+      "label": "Dragon",
+      "unlockLevel": 10,
+      "cooldown": 12,
+      "multiplier": 5,
+      "hits": 1,
+      "area": true
+    },
+    {
+      "id": "lightstick_combo",
+      "label": "Lightstick",
+      "unlockLevel": 5,
+      "cooldown": 8,
+      "multiplier": 0.8,
+      "hits": 5,
+      "area": false
+    },
+    {
+      "id": "blanket_kick",
+      "label": "Blanket Kick",
+      "unlockLevel": 15,
+      "cooldown": 9,
+      "multiplier": 3,
+      "hits": 1,
+      "area": true
+    }
+  ]
+}
