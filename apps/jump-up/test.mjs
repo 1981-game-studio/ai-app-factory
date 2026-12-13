@@ -550,7 +550,7 @@ assert.equal(propSignatures.size,11);console.log('PASS 11 distinct character pro
 const dailyQA=new Function(game+';return {dailyOrdinal,dailyMissions,dailyState,syncDaily,dailyRecord,makeGame}')();
 const dailyCombos=new Set();
 for(let i=0;i<365;i++){
- const key=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),tasks=dailyQA.dailyMissions(key);assert(tasks.length===4||tasks.length===5);dailyCombos.add(tasks.slice(0,3).map(m=>m.id).join(','));
+ const key=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),tasks=dailyQA.dailyMissions(key);assert(tasks.length===5||tasks.length===6);dailyCombos.add(tasks.slice(0,3).map(m=>m.id).join(','));
  const d={coins:0,daily:dailyQA.dailyState(null,key)},run=Object.assign(dailyQA.makeGame(),{settled:true,perfectCount:100,superCount:10,coins:300,eventWins:4,gateIndex:5,maxCombo:40,maxPerfectStreak:40,flawlessPeak:100000});
  const pair=tasks[3]?.pair||[0,1];assert.equal(dailyQA.dailyRecord(d,run,100000,pair,key),tasks.some(m=>m.id==='pair')?390:240);assert.equal(dailyQA.dailyRecord(d,run,100000,pair,key),0);
  assert.equal(dailyQA.dailyRecord(d,{...run,dailyRecorded:false},100000,pair,key),0);const before=JSON.stringify(d.daily);dailyQA.syncDaily(d,'2020-01-01');assert.equal(JSON.stringify(d.daily),before);assert.equal(dailyQA.dailyRecord(d,{...run,dailyRecorded:false},100000,pair,'2020-01-01'),0);
@@ -701,11 +701,13 @@ assert.match(ui,/수집 '\+data\.cosmeticOwned\.length/);console.log('PASS premi
 // Daily bonus tasks append after legacy base and pair slots, preserving same-day saves.
 const dailyBonusNames=new Set();
 for(let i=0;i<365;i++){
- const key=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),tasks=dailyQA.dailyMissions(key),bonus=tasks.at(-1),index=tasks.length-1;
+ const key=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),tasks=dailyQA.dailyMissions(key),bonus=tasks.at(-2),index=tasks.length-2;
  assert(bonus.bonus);dailyBonusNames.add(bonus.id);
- const old={day:key,progress:tasks.slice(0,-1).map(m=>m.target),paid:(1<<index)-1,allPaid:true};
+ const old={day:key,progress:tasks.slice(0,index).map(m=>m.target),paid:(1<<index)-1,allPaid:true};
  const d={coins:0,daily:dailyQA.dailyState(old,key)};
- assert.deepEqual(d.daily.progress.slice(0,-1),old.progress);assert.equal(d.daily.progress[index],0);assert.equal(d.daily.paid,old.paid);assert(d.daily.allPaid);
+ assert.deepEqual(d.daily.progress.slice(0,index),old.progress);assert.equal(d.daily.progress[index],0);assert.equal(d.daily.paid,old.paid);assert(d.daily.allPaid);
+ // Isolate the legacy bonus test from the independently verified starter reward.
+ d.daily.progress[index+1]=tasks[index+1].target;d.daily.paid|=1<<(index+1);
  const run=patch=>Object.assign(dailyQA.makeGame(),{settled:true,...patch});
  const award=(patch,best=0)=>dailyQA.dailyRecord(d,run(patch),0,[0,1],key,best);
  if(bonus.id==='landings'){assert.equal(award({jumps:60}),0);assert.equal(d.daily.progress[index],60);assert.equal(award({jumps:40}),bonus.reward)}
@@ -1072,3 +1074,25 @@ console.log('PASS vacation rocket, end props, both team orders, stale loads and 
  const m=warm.makeGame();m.elapsed=warm.flightFor(m)+.31;warm.advance(m,.01);assert.equal(m.last,'miss');assert.equal(m.impacts,1);
  }
  console.log('PASS early warm-up boundaries, taper, practice, gauge and timeout');
+
+// Starter mission is appended, not inserted: legacy save bits never move.
+{
+ const qa=new Function(game+';return {dailyMissions,dailyState,dailyRecord,nextDailyGoal,makeGame,syncDaily}')();
+ for(let i=0;i<365;i++){
+  const key=new Date(Date.UTC(2027,0,i+1)).toISOString().slice(0,10),tasks=qa.dailyMissions(key),idx=tasks.length-1;
+  assert.equal(tasks[idx].id,'starter');assert(tasks[idx-1].bonus);
+  const old={day:key,progress:tasks.slice(0,idx).map(m=>m.target),paid:(1<<idx)-1,allPaid:true};
+  const data={coins:0,daily:qa.dailyState(old,key)};
+  assert.deepEqual(data.daily.progress.slice(0,idx),old.progress);assert.equal(data.daily.paid,old.paid);assert.equal(data.daily.progress[idx],0);
+  assert.equal(qa.nextDailyGoal(data.daily,key,[0,1]).id,'starter');
+  const run=(jumps,patch={})=>Object.assign(qa.makeGame(),{settled:true,jumps,...patch});
+  assert.equal(qa.dailyRecord(data,run(15,{practiceGate:0}),0,[0,1],key),0);
+  const first=run(7);assert.equal(qa.dailyRecord(data,first,0,[0,1],key),0);assert.equal(qa.dailyRecord(data,first,0,[0,1],key),0);
+  assert.equal(data.daily.progress[idx],7);assert.equal(qa.nextDailyGoal(data.daily,key,[0,1]).progress,7);
+  assert.equal(qa.dailyRecord(data,run(8),0,[0,1],key),20);assert.equal(data.daily.progress[idx],15);assert.equal(data.coins,20);assert.equal(qa.nextDailyGoal(data.daily,key,[0,1]),null);
+  assert.equal(qa.dailyRecord(data,run(100),0,[0,1],key),0);
+  const next=new Date(Date.UTC(2027,0,i+2)).toISOString().slice(0,10);qa.syncDaily(data,next);assert(data.daily.progress.every(n=>n===0));assert.equal(data.daily.paid,0);
+ }
+ assert.match(ui,/입문 미션 · /);
+}
+console.log('PASS daily starter: 365-day migration, cumulative landings, no duplicate/practice awards, rollover, result recommendation');
