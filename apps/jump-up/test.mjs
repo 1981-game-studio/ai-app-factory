@@ -1129,3 +1129,17 @@ console.log('PASS shared top edge, all screen safe controls, page reload and unc
  assert.match(html,/id="nextCostumeGoal"/);assert.match(ui,/id="wardrobeSavingsBar"/);
 }
 console.log('PASS costume savings goal, registered assets, mastery, balance, ownership and purchase protections');
+
+// U01 full-page results: no hidden stats or changed reward semantics.
+{
+ const section=html.slice(html.indexOf('id="result"'),html.indexOf('</section>',html.indexOf('id="result"')));
+ for(const id of ['resultPerfectRate','resultMaxCombo','resultContent','resultActions'])assert.equal(section.split('id="'+id+'"').length,2);
+ assert.match(html,/#result:not\(\.endSceneActive\) \.compactResult\{[^}]*height:100%[^}]*max-width:960px/);
+ assert.match(html,/@media\(min-width:540px\) and \(min-aspect-ratio:4\/5\)/);
+ assert.match(html,/#result:not\(\.endSceneActive\) \.resultActions\{[^}]*overflow-y:auto/);
+ assert(section.indexOf('id="retry"')<section.indexOf('id="rewardAd"'));
+ assert(section.indexOf('id="rewardAd"')<section.indexOf('id="resultChangeTeam"'));
+ assert.match(ui,/\$\('resultContent'\)\.scrollTop=0/);
+ assert.match(ui,/\$\('resultActions'\)\.scrollTop=0/);
+}
+console.log('PASS U01 full-page result, responsive action area and summary wiring');
