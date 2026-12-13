@@ -975,3 +975,46 @@ console.log('PASS: board stance anchors and reduced-motion combo lift');
  assert(inputAudio.duckUntil>duckCtx.currentTime);
 }
 console.log('PASS: repeated input preserves music ducking and preference changes still apply');
+
+{
+ let created=0,attempts=0,finish;
+ const context={...fake95,state:'running',resume(){
+  attempts++;
+  if(attempts===1)throw Error('resume unavailable');
+  if(attempts===2)return Promise.reject(Error('gesture required'));
+  return new Promise(resolve=>{finish=resolve});
+ }};
+ const player=new audio95.JumpAudio(()=>{created++;return context});
+ const foreground=()=>{player.setActive(false);player.setActive(true)};
+ foreground();
+ assert.equal(created,0);
+ player.unlock();foreground();
+ assert.equal(created,1);
+ assert.equal(attempts,0);
+ context.state='suspended';
+ player.setPreferences(false,false);foreground();
+ assert.equal(attempts,0);
+ player.setPreferences(true,false);foreground();
+ assert.equal(attempts,1);
+ assert(!player.pending);
+ for(let i=0;i<60;i++)player.setActive(true);
+ assert.equal(attempts,1);
+ player.unlock();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(attempts,2);
+ assert(!player.pending);
+ player.unlock();foreground();player.unlock();
+ assert.equal(attempts,3);
+ assert(player.pending);
+ player.setActive(false);
+ context.state='running';finish();
+ await new Promise(resolve=>setImmediate(resolve));
+ player.setMode('home');player.pump();
+ assert(!player.pending&&!player.mode&&!player.voices.size);
+ player.setActive(true);player.setMode('home');player.pump();
+ assert(player.voices.size>0);
+ assert.equal(created,1);
+ assert.equal(attempts,3);
+ player.stopAll();
+}
+console.log('PASS: foreground audio recovery, mute, retry and pending resume');

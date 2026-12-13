@@ -196,3 +196,8 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 - [#150](https://github.com/1981-game-studio/ai-app-factory/pull/150) head d6ffb6f, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49084133049) 포함 6/6 성공. squash 7adaf46, main 5/5 성공.
 - Chromium에서 super·miss·warning·voice4 직후 포인터 및 키 입력으로 배경음 감쇠 예약 취소 재현. primeAudio에서 음악·효과음 설정이 바뀔 때만 재적용하고 매 입력 시 활성화 및 화면 동기화는 유지.
 - node scripts/test-app.mjs jump-up 통과. Chromium에서 4종 모두 반복 입력 후 번들 BGM 음량 0.22 유지, 1초 뒤 0.44 복원 확인. 음소거·백그라운드 콜백 정지·복귀 후 재생 확인. 독립 리뷰·보안 차단 없음. 기기 청취와 Fold 검수 별도.
+
+### 2026-12-13 — 백그라운드 복귀 시 오디오 재개
+- [#151](https://github.com/1981-game-studio/ai-app-factory/pull/151) head 1911c8d, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49084867737) 포함 6/6, squash 9d1cf50, main 5/5 성공. Chromium에서 번들 음악 4개·효과음 30개 디코딩 및 신호 확인.
+- Chromium에서 jumpUpAudioActive(false) 뒤 AudioContext.suspend()로 중단을 모사. 기존에는 복귀 500ms 뒤에도 suspended. 수정 후 동일 컨텍스트 running 및 홈 BGM 재생 확인. 전체 음소거 시 중단 유지.
+- node scripts/test-app.mjs jump-up 통과. 첫 입력 전, 중복 알림, 재개 중 재진입과 다시 숨김, 동기 예외·비동기 거절 뒤 입력 재시도 검사. #151 음량 복구 4종 재확인. 독립 리뷰·보안 차단 없음. 실기기 오디오 포커스 및 청취 별도.

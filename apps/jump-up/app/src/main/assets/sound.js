@@ -105,7 +105,15 @@ class JumpAudio{
   if(!this.active||(!this.bgm&&!this.effects))return;
   try{
    if(!this.ctx){this.ctx=this.factory();if(!this.ctx)return;this.musicBus=this.ctx.createGain();this.fxBus=this.ctx.createGain();this.musicBus.connect(this.ctx.destination);this.fxBus.connect(this.ctx.destination);this.setPreferences(this.bgm,this.effects);}
-   if(this.ctx.state==='suspended'&&!this.pending){this.pending=true;Promise.resolve(this.ctx.resume()).catch(()=>{}).finally(()=>{this.pending=false;if(!this.active)this.stopAll()});}
+   if(this.ctx.state==='suspended'&&!this.pending){
+    // A synchronous resume failure must not lock out the next user gesture.
+    const resumed=this.ctx.resume();
+    this.pending=true;
+    Promise.resolve(resumed).catch(()=>{}).finally(()=>{
+     this.pending=false;
+     if(!this.active)this.stopAll();
+    });
+   }
   }catch{}
  }
  setPreferences(bgm,effects){
@@ -117,7 +125,13 @@ class JumpAudio{
  }
  stopKind(kind){for(const v of this.voices){if(kind&&v.kind!==kind)continue;try{v.o.stop();v.o.disconnect();v.g.disconnect();v.filter?.disconnect()}catch{}this.voices.delete(v)}}
  stopAll(){this.stopKind();this.stopFileMusic();this.stopFileEffects();this.mode=null;this.step=0;this.next=0;this.duckUntil=0;if(this.musicBus){this.musicBus.gain.cancelScheduledValues?.(this.ctx.currentTime);this.musicBus.gain.value=this.bgm?.13:0}}
- setActive(active){this.active=!!active;if(!this.active)this.stopAll()}
+ setActive(active){
+  const returning=!this.active&&active;
+  this.active=!!active;
+  if(!this.active)this.stopAll();
+  // syncAudio runs every frame. Only retry on return, after the first unlock.
+  else if(returning&&this.ctx)this.unlock();
+ }
  setMode(mode){
   if(!this.active||!this.bgm||!MUSIC_PATTERNS[mode])mode=null;
   if(this.mode===mode)return;
