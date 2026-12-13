@@ -207,3 +207,9 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 - Chromium에서 기존 640×320 기본 HUD 캐릭터 크기 18px, 720×280에서는 0px 재현. 짧은 가로 화면에서 상단 정보를 두 열로 재배치. 변경 후 이어하기 표시 상태에서도 각각 약 59px, 28px 확보. 원화·판정·점수는 유지.
 - 일시정지·결과 오버레이에서 캔버스 크기 변경 시 숨겨진 HUD 대신 현재 화면으로 발판 계산. 재개 시 HUD·점프 버튼 실측 복원. 실제 Fold 접기·펼치기 및 터치 검수 별도.
 - node scripts/test-app.mjs jump-up 및 Chromium menu-layout-qa.py 5건 통과. 일시정지→이어하기 표시→가로·세로 연속 변경→결과 화면 검사 포함. 독립 리뷰·보안 차단 사항 없음.
+
+### 2026-12-13 — 게임 화면 터치 중복 및 전환 후 오판정 방지
+- [#153](https://github.com/1981-game-studio/ai-app-factory/pull/153) head 11c1de8, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49087738283) 포함 6/6, squash 388500f, main 5/5 성공.
+- Chromium에서 2점 동시 터치가 두 번 판정되고, 360×760에서 673×695로 전환 후 기존 터치를 놓으면 한 번 판정되는 문제 재현. 변경 후 각각 1회·0회, 새 터치 1회 확인.
+- 캔버스의 주 포인터 ID를 추적하고 화면 이동·크기 변경·포커스 이탈·취소 시 폐기. 리뷰에서 확인한 마우스 ID 재사용 문제는 창 전체에서 해제 처리하고 양방향 드래그 검사 추가. 판정 시점과 난이도·원화·저장 형식 유지.
+- node scripts/test-app.mjs jump-up 및 Chromium menu-layout-qa.py 5건 통과. 일시정지 중단·터치 취소·우클릭·Space·점프 버튼 확인. 독립 재검토 및 보안 차단 사항 없음. 실제 기기 검수 별도.

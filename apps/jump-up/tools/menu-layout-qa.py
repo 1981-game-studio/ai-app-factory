@@ -48,6 +48,50 @@ def visible_bounds(page, selector, w, h):
           b["y"] + b["height"] <= h + 1, f"Clipped: {selector} {b}")
     return b
 
+def check_scene_input(page):
+    # Chromium sends a separate pointerup for each contact.
+    session = page.context.new_cdp_session(page)
+    def touch(kind, *xs):
+        points = [dict(x=x, y=410, id=i) for i, x in enumerate(xs)]
+        session.send("Input.dispatchTouchEvent", {"type": "touch"+kind, "touchPoints": points})
+
+    try:
+        page.evaluate("start();gate.ready=0")
+        touch("Start", 120, 240)
+        touch("End")
+        check(page.evaluate("g.impacts===1"), "Two contacts must count as one judgment")
+        page.evaluate("start();gate.ready=0")
+        touch("Start", 120)
+        page.set_viewport_size({"width": 360, "height": 760})
+        page.wait_for_function("W===360 && H===760")
+        touch("End")
+        touch("Start", 120)
+        touch("Cancel")
+        page.mouse.click(120, 410, button="right")
+        button = rect(page, "#jump")
+        jump_y = button["y"] + button["height"]/2
+        for start_y, end_y in [(410, jump_y), (jump_y, 410)]:
+            page.mouse.move(180, start_y)
+            page.mouse.down()
+            page.mouse.move(180, end_y)
+            page.mouse.up()
+        check(page.evaluate("g.impacts===0"), "Stale or secondary input judged")
+        touch("Start", 120)
+        touch("End")
+        check(page.evaluate("g.impacts===1"), "Fresh touch after resize lost")
+        page.evaluate("start();gate.ready=0")
+        touch("Start", 120)
+        page.evaluate("document.getElementById('pauseBtn').click();window.jumpUpBack();gate.ready=0")
+        touch("End")
+        check(page.evaluate("state==='play' && g.impacts===0"), "Pre-pause touch judged")
+        page.keyboard.press("Space")
+        check(page.evaluate("g.impacts===1"), "Space input lost")
+        page.evaluate("start();gate.ready=0")
+        page.locator("#jump").click()
+        check(page.evaluate("g.impacts===1"), "Jump button must judge once")
+    finally:
+        session.detach()
+
 def run_case(browser, base, name, width, total_height, footer, output):
     # Model the native reserved footer by reducing WebView height only.
     # This does not load Google ads or prove native banner layout.
@@ -113,6 +157,10 @@ def run_case(browser, base, name, width, total_height, footer, output):
         check(page.evaluate("qaScreens.at(-1)") == "select", "Selection ad route missing")
         visible_bounds(page, "#selectClose", width, height)
         check(page.evaluate("window.jumpUpBack()"), "Selection Back not handled")
+        if name == "fold-open-banner":
+            check_scene_input(page)
+            page.set_viewport_size({"width": width, "height": height})
+            page.wait_for_function("([w,h])=>W===w && H===h", arg=[width,height])
         page.evaluate("start();gate.ready=0")
         check(page.evaluate("qaScreens.at(-1)") == "hud", "Gameplay ad route incorrect")
         visible_bounds(page, "#jump", width, height)
