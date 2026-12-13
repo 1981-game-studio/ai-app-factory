@@ -3,7 +3,7 @@
 Phase 1: 독립 Godot 4.x 프로토타입. 기존 Factory Android registry 및 Jump Up 빌드는 변경하지 않는다.
 
 ## 확정 기획 및 작업 재개
-- [게임 상세 기획서 v2.0](../../docs/OTAKU-HERO-GDD.md)
+- [게임 상세 기획서 v2.1](../../docs/OTAKU-HERO-GDD.md)
 - [A안 캐릭터 및 아트 제작 규격](../../docs/OTAKU-HERO-ART-GUIDE.md)
 - [인트로·타이틀·시네마틱 기획](../../docs/OTAKU-HERO-CINEMATIC-GUIDE.md)
 - [인게임·몬스터·레벨링·보스전 설계](../../docs/OTAKU-HERO-BATTLE-DESIGN.md)
@@ -13,7 +13,11 @@ Phase 1: 독립 Godot 4.x 프로토타입. 기존 Factory Android registry 및 J
 - [스킬·수집·콘텐츠](../../docs/OTAKU-HERO-CONTENT-DESIGN.md)
 - [제품 UX·상점·오디오](../../docs/OTAKU-HERO-PRODUCT-UX-DESIGN.md)
 - [기술·저장·QA·릴리스](../../docs/OTAKU-HERO-TECH-QA-DESIGN.md)
-- [마스터 개발 작업 지시서 v2.0](../../docs/OTAKU-HERO-WORK-ORDER.md)
+- [자동사냥·방치 상세 설계](../../docs/OTAKU-HERO-AUTO-FARM-DESIGN.md)
+- [광고·인앱결제 상세 기획](../../docs/OTAKU-HERO-MONETIZATION-DESIGN.md)
+- [광고·인앱결제 작업 지시서](../../docs/OTAKU-HERO-MONETIZATION-WORK-ORDER.md)
+- [개발 일정 및 실행 순서](../../docs/OTAKU-HERO-DEVELOPMENT-PLAN.md)
+- [마스터 개발 작업 지시서 v2.1](../../docs/OTAKU-HERO-WORK-ORDER.md)
 
 주인공은 A안 친근한 코믹 SD 김덕후(32세). 실제 A안 스프라이트는 아직 미적용. 다음 작업 OH-001: Android debug APK export 및 CI 검증. 진행 상태와 완료 기준은 작업 지시서를 우선 확인한다.
 
