@@ -119,8 +119,31 @@ def run_case(browser, base, name, width, total_height, footer, output):
         page.locator("#pauseBtn").click()
         check(page.evaluate("qaScreens.at(-1)") == "modal", "Pause ad route incorrect")
         check(page.locator("#modal").is_visible(), "Pause overlay missing")
+        if name == "fold-open-banner":
+            page.set_viewport_size({"width": 740, "height": 360})
+            page.wait_for_function("W===740 && H===360")
+            check(page.evaluate("state==='modal' && playLayout.boardBase < H-24"),
+                  "Paused board outside landscape canvas")
         page.evaluate("window.jumpUpBack()")
+        if name == "fold-open-banner":
+            page.evaluate("gate.ready=999;g.continued=true;refresh()")
+            for w, h, minimum in [(720, 280, 24), (640, 320, 52), (740, 360, 80),
+                                  (360, 555, 100), (width, height, 100)]:
+                page.set_viewport_size({"width": w, "height": h})
+                page.wait_for_function("([w,h])=>W===w && H===h", arg=[w,h])
+                header = visible_bounds(page, "#hudHeader", w, h)
+                jump = visible_bounds(page, "#jump", w, h)
+                scale, safe, board = page.evaluate("[playLayout.scale,playLayout.hudSafe,playLayout.boardBase]")
+                check(scale*104 >= minimum, f"Character too small at {w}x{h}")
+                check(safe >= header["y"]+header["height"] and board+24 <= jump["y"],
+                      f"Stale HUD or controls at {w}x{h}")
         check(page.evaluate("state==='play'"), "Pause resume failed")
+        if name == "fold-open-banner":
+            page.evaluate("g.done=true;g.last='miss';finish()")
+            page.set_viewport_size({"width": 640, "height": 320})
+            page.wait_for_function("W===640 && H===320")
+            check(page.evaluate("state==='result' && playLayout.boardBase < H-24"),
+                  "Result board outside landscape canvas")
         check(not errors, "Browser errors: " + "; ".join(errors))
         return {"case": name, "viewport": [width, height], "simulated_footer": footer, "pass": True}
     finally:

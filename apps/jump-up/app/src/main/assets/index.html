@@ -336,6 +336,17 @@
 .guide .guideNote,.guide .guideFooter{font-size:12px;color:#c8d8f1}.guideFooter{text-align:center}
 @media(min-width:600px){.guideCards{grid-template-columns:repeat(2,minmax(0,1fr))}.guideWide{grid-column:1/-1}.guideGates{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:350px){.guideHero,.guideCard{padding:10px}.guideJudgments{gap:4px}.guideJudgments span{font-size:10px}.guideGate{gap:5px;padding:6px}.guideGate strong{font-size:12px}}
+/* Keep the board visible in a short landscape or split-screen viewport. */
+@media(min-width:540px) and (max-height:420px){
+ .hud .hudHeader{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px;gap:2px 8px}
+ .hud .hudHeader> *{min-width:0}
+ .hud .top{grid-area:1/1}
+ .hud .compactStats{grid-area:1/2}
+ .hud .timingGauge{grid-area:2/1/4/2}
+ .hud .journey{grid-area:2/2;width:100%}
+ .hud .superBand{grid-area:3/2}
+ .hud .assistedHUD{grid-column:1/-1;background:#201d3eea;border-radius:5px}
+}
 </style></head><body><main id="app"><section id="splash" aria-label="점프업 시작 화면" aria-busy="true"><picture class="splashArtwork" aria-hidden="true"><source media="(min-aspect-ratio:4/5)" srcset="jump-up-wide.webp"><img src="jump-up-splash.webp" alt="" decoding="async"></picture><h1 class="splashHeading">JUMP <span>UP!</span></h1><div class="splashLoading"><p id="splashStatus" role="status">LOADING…</p><div class="splashTrack" aria-hidden="true"></div><button id="splashRetry" class="btn hidden">다시 시도</button></div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
 <section class="screen" id="home">
  <div class="top"><button id="coins" class="chip coinShop" aria-label="코인 상점" disabled>코인 0</button><div class="homeUtilities"><button id="helpBtn" class="btn secondary tiny" aria-label="게임 방법">?</button><button id="settingsBtn" class="btn secondary tiny" aria-label="설정">⚙</button></div></div>
