@@ -31,7 +31,7 @@
 - v2.0 head 0c980002442bd2cf6d781e64923a4c6ed78c7c0d의 3개 CI 모두 성공 확인. 자동사냥/수익화/일정 문서 신규 head는 재검증 필요.
 - 기존 CI는 headless import/전투 테스트/main scene smoke만 확인. APK 산출물, 설치 및 실기기 검증 없음.
 - 사용자 선택 A안 확정. 기획/아트/작업 지시서 작성. 이전 대화의 디자인 합본 이미지는 저장소에 아직 없음.
-- 다음 최우선: OH-002 실기기 확인 및 OH-003/QA-01/SAVE-01 기반 구현. OH-001 완료. ART-00 병행 가능, 마스터 자체 검수 후 승인 대기 없이 진행. 다른 프로젝트/배포/라이브 광고는 범위 밖.
+- 다음 최우선: OH-002 실기기 확인, OH-003 잔여 계약, EQ-01/02 장비·방어 확장 및 ART-00/01. OH-001 완료. ART-00 병행 가능, 마스터 자체 검수 후 승인 대기 없이 진행. 다른 프로젝트/배포/라이브 광고는 범위 밖.
 
 ## 2. 단계 및 작업 상태
 상태: VERIFYING=구현 Push 후 CI/산출물 확인 대기, DONE=해당 범위 증거 있음, PENDING=미착수/미완료, BLOCKED=명시한 의존/승인 대기. 문서 작성은 코드 구현과 별개.
@@ -40,7 +40,7 @@
 | OH-000 | 독립 Godot 프로토타입/기본 smoke | 없음 | DONE (기존 head CI) |
 | OH-001 | Android debug APK export/CI | 000 | DONE (e808df9, run 49116559105, verified artifact) |
 | OH-002 | 실기기 첫 플레이/레이아웃/성능 | 001 | PENDING |
-| OH-003 | 로직/데이터/저장 분리 및 안정화 | 000 | IN_PROGRESS (balance/save foundation pushed, CI pending; content/event contracts remain) |
+| OH-003 | 로직/데이터/저장 분리 및 안정화 | 000 | IN_PROGRESS (save/XP verified; weapon inventory smoke passed; general claim/event contracts remain) |
 | ART-00 | A안 기준 원화/턴어라운드 승인 | A안 선택 | PENDING |
 | ART-01 | 기본 3모션/자동 검증 | ART-00 승인 | PENDING |
 | OH-004 | SpriteFrames 기반 실제 전투 렌더링 | ART-01,003 | PENDING |
@@ -230,7 +230,7 @@ OH-001 완료. OH-002와 OH-003 기반 작업을 다음으로 진행한다. QA-0
 
 
 ## 13. 실행 일정
-[DEVELOPMENT PLAN](OTAKU-HERO-DEVELOPMENT-PLAN.md)의 주차별 일정 및 15단계 우선 큐 적용. 집중 개발 기준 2026-12-14 시작, R0 1일/R1 2주/R3 4~6주 도전 목표(실제 검증/작업량에 따라 연장). 실제 일정은 단말 검증/아트 자체 검수/공수에 따라 재산정. 다음 작업은 OH-002 및 OH-003/QA-01/SAVE-01. 실제 배포는 별도 승인.
+[DEVELOPMENT PLAN](OTAKU-HERO-DEVELOPMENT-PLAN.md)의 주차별 일정 및 15단계 우선 큐 적용. 집중 개발 기준 2026-12-14 시작, R0 1일/R1 2주/R3 4~6주 도전 목표(실제 검증/작업량에 따라 연장). 실제 일정은 단말 검증/아트 자체 검수/공수에 따라 재산정. 다음 작업은 OH-002, ART-00/01, EQ-02/AF-01 및 OH-003 잔여 계약. 실제 배포는 별도 승인.
 
 
 ## 14. OH-001 구현 기록 (2026-12-13)
@@ -248,3 +248,10 @@ OH-001 완료. OH-002와 OH-003 기반 작업을 다음으로 진행한다. QA-0
 ### OH-003 / SAVE-01 / QA-01 기반 구현 (2026-12-13)
 - 1183fe527d4f1d827cb008a66143422ffc696edd: balance.gd로 기존 P1 공식/상한 분리, save_service.gd의 v2 envelope/v1 호환, 임시 파일 검증/교체/이전 정상본 백업/손상 복구/미래 버전 보호, UI 저장 실패 안내 및 앱 pause 시 모델 정지. smoke.gd에 정상/비정상 저장 회귀 추가. 기존 APK workflow 사용. 현재 코드 CI 확인 대기.
 - 외부 JSON 콘텐츠 schema/참조 검증, 범용 보상 claim transaction, 손상 초기화 UX 및 실제 기기 파일 교체/앱 복귀 검증은 아직 미완료. 손상/미래 저장은 원본 보존 및 쓰기 차단. OH-003 전체 DONE 아님. OH-002 실기기 확인 별개. 기존 임시 디버그 서명키 차이로 업데이트 설치 제한 가능.
+
+
+### 2026-12-13 저장/레벨/장비 1차 구현
+- SAVE-01: 822bf0f 저장 테스트 실패(JSON 숫자 타입 비교) → 943029e 정규화 수정 및 Godot smoke/Android export 성공. 499768b에서 저장·경험치·전직 테스트 재검증, run 49117260901 APK artifact 16676979145 확인. 강제종료 실제 기기 및 범용 트랜잭션은 잔여. 전체 SAVE-01 완료 처리하지 않음.
+- LV-01: data/progression.json, progression.gd, stage kill XP, 잔여 XP 이월, Lv30/100 명칭 전직, XP UI, Lv100 프로토타입 cap, 기존 세이브 total_kills×4 추정 이관. head 499768b APK 성공. 포인트/기본 스탯/콘텐츠 해금 및 실제 전직 외형 미완료.
+- EQ-01: 56188d9, data/weapons.json 10종 및 6계열 프로필, equipment.gd 개별 instance/용량/유효성/선택/ATK 보너스, 최초 클리어 보상 1회 및 기존 stage 이관, 세이브 정규화, 자동 테스트. run 49117586934의 Godot smoke 성공, Android export 확인 대기. 일반 확률 드롭/방어 슬롯/장비별 공격 방식/잠금 UI/강화/실제 아트는 미구현. EQ-01 전체 완료 아님.
+- OH-002 실제 기기 검증과 ART-00/01은 여전히 미완료. 중간 승인 없이 자체 검수하고 기존 보호 규칙 준수. 위 코드는 모두 Jump Up과 격리.
