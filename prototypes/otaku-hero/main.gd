@@ -11,6 +11,8 @@ var title_label: Label
 var status_label: Label
 var level_label: Label
 var xp_bar: ProgressBar
+var weapon_select: OptionButton
+var weapon_revision: int = -1
 var hp_bar: ProgressBar
 var gauge_bar: ProgressBar
 var power_button: Button
@@ -92,7 +94,7 @@ func _ready() -> void:
 	col.add_child(hp_bar)
 	arena = Arena.new()
 	arena.model = battle
-	arena.custom_minimum_size.y = 370
+	arena.custom_minimum_size.y = 300
 	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(arena)
 	var caption = make_label(col, 25)
@@ -104,6 +106,11 @@ func _ready() -> void:
 	skill_button = make_button(col, "SKILL", func(): battle.skill())
 	power_button = make_button(col, "POWER", func(): battle.upgrade("power"))
 	speed_button = make_button(col, "SPEED", func(): battle.upgrade("speed"))
+	weapon_select = OptionButton.new()
+	weapon_select.custom_minimum_size.y = 54
+	weapon_select.add_theme_font_size_override("font_size", 21)
+	col.add_child(weapon_select)
+	weapon_select.item_selected.connect(_on_weapon_selected)
 	retry_button = make_button(col, "RETRY BOSS", func(): battle.retry_boss())
 	refresh()
 
@@ -144,6 +151,7 @@ func refresh() -> void:
 	if battle.awakened > 0.0:
 		form = "BLACK DRAGON AWAKENED!"
 	status_label.text = "%s  |  Gold %d" % [form, battle.gold]
+	refresh_weapons()
 	hp_bar.max_value = battle.max_hp()
 	hp_bar.value = battle.hp
 	gauge_bar.value = battle.gauge
@@ -158,6 +166,25 @@ func refresh() -> void:
 	retry_button.visible = battle.farming or battle.is_boss() or battle.completed
 	retry_button.disabled = not battle.farming
 	retry_button.text = "PROTOTYPE CLEAR!" if battle.completed else "RETRY BOSS" if battle.farming else "BOSS  %.1fs" % battle.boss_time
+
+func refresh_weapons() -> void:
+	if weapon_select == null or weapon_revision == battle.equipment.revision:
+		return
+	weapon_revision = battle.equipment.revision
+	weapon_select.clear()
+	var selected: int = 0
+	for item in battle.equipment.items:
+		var definition: Dictionary = battle.equipment.definition(item["definitionId"])
+		var instance_id: int = int(item["instanceId"])
+		weapon_select.add_item("%s  |  ATK +%d" % [definition["label"], int(definition["attack"])], instance_id)
+		if instance_id == battle.equipment.equipped_id:
+			selected = weapon_select.item_count - 1
+	weapon_select.select(selected)
+
+func _on_weapon_selected(index: int) -> void:
+	if battle.equipment.equip(weapon_select.get_item_id(index)):
+		refresh()
+		save_game()
 
 func show_save_notice(message: String) -> void:
 	if save_notice != null:
