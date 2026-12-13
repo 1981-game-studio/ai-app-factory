@@ -7,6 +7,7 @@ Phase 1: 독립 Godot 4.x 프로토타입. 기존 Factory Android registry 및 J
 - [A안 캐릭터 및 아트 제작 규격](../../docs/OTAKU-HERO-ART-GUIDE.md)
 - [인트로·타이틀·시네마틱 기획](../../docs/OTAKU-HERO-CINEMATIC-GUIDE.md)
 - [인게임·몬스터·레벨링·보스전 설계](../../docs/OTAKU-HERO-BATTLE-DESIGN.md)
+- [보스 콘셉트 및 제작 가이드](../../docs/OTAKU-HERO-BOSS-ART-GUIDE.md)
 - [마스터 개발 작업 지시서](../../docs/OTAKU-HERO-WORK-ORDER.md)
 
 주인공은 A안 친근한 코믹 SD 김덕후(32세). 실제 A안 스프라이트는 아직 미적용. 다음 작업 OH-001: Android debug APK export 및 CI 검증. 진행 상태와 완료 기준은 작업 지시서를 우선 확인한다.
