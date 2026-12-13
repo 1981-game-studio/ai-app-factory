@@ -38,6 +38,7 @@ var warning: float = 0.0
 var phase: int = 1
 var mini_count: int = 0
 var mini_hp: float = 0.0
+var mini_second_hp: float = 0.0
 var auto_guard: bool = true
 var auto_skill: bool = false
 var auto_awaken: bool = false
@@ -114,6 +115,7 @@ func update_phase() -> void:
 	if phase == 2:
 		mini_count = 2
 		mini_hp = maxf(1.0, round(max_hp() * 0.06))
+		mini_second_hp = mini_hp
 
 func enemy_tick(delta: float) -> void:
 	var initial_stage: int = encounter_stage()
@@ -187,20 +189,12 @@ func skill(slot: int = 0) -> bool:
 	# Area attacks can hit each existing minion once and the boss once.
 	# New summons and a newly spawned encounter are not extra targets.
 	if def["area"]:
-		var existing: int = mini_count
-		if existing > 0:
-			var remaining: float = mini_hp - amount
-			var full: float = maxf(1.0, round(max_hp() * 0.06))
-			var survivors: int = 0
-			var first_health: float = 0.0
-			for i in range(existing):
-				var left: float = remaining if i == 0 else full - amount
-				if left > 0.0:
-					survivors += 1
-					if first_health == 0.0:
-						first_health = left
-			mini_count = survivors
-			mini_hp = first_health
+		if mini_count > 0:
+			var first: float = maxf(0.0, mini_hp - amount)
+			var second: float = maxf(0.0, mini_second_hp - amount) if mini_count == 2 else 0.0
+			mini_count = int(first > 0.0) + int(second > 0.0)
+			mini_hp = first if first > 0.0 else second
+			mini_second_hp = second if mini_count == 2 else 0.0
 		strike(amount, true)
 	else:
 		for i in range(int(def["hits"])):
@@ -221,6 +215,7 @@ func spawn() -> void:
 	phase = 1
 	mini_count = 0
 	mini_hp = 0.0
+	mini_second_hp = 0.0
 	defense.clear_encounter()
 
 func retry_boss() -> bool:
@@ -242,7 +237,8 @@ func strike(amount: float, target_boss: bool = false) -> void:
 		mini_hp -= amount
 		if mini_hp <= 0.0:
 			mini_count -= 1
-			mini_hp = maxf(1.0, round(max_hp() * 0.06)) if mini_count > 0 else 0.0
+			mini_hp = mini_second_hp if mini_count > 0 else 0.0
+			mini_second_hp = 0.0
 		return
 	last_hit = minf(hp, amount)
 	hit_id += 1
@@ -264,6 +260,8 @@ func strike(amount: float, target_boss: bool = false) -> void:
 		if stage == MAX_STAGE:
 			completed = true
 			mini_count = 0
+			mini_hp = 0.0
+			mini_second_hp = 0.0
 			warning = 0.0
 			defense.clear_encounter()
 			hp = 0.0
