@@ -651,3 +651,15 @@ for(let i=0;i<100;i++)layer.cue('perfect');assert(layer.voices.size<=48);assert.
 layer.setPreferences(true,false);assert.equal(layer.voices.size,0);const mutedNoise=noiseStarts;layer.cue('super');assert.equal(noiseStarts,mutedNoise);
 layer.setPreferences(true,true);layer.setMode('play');layer.pump();layer.setActive(false);assert.equal(layer.voices.size,0);assert(stops>0);assert.equal(layer.mode,null);
 assert.match(ui,/audio\.cue\('gate'\)/);assert.match(ui,/g\.cleared\?'clear'/);console.log('PASS layered arcade audio: 64 steps, noise reuse, 48-voice cap, mute and lifecycle cleanup');
+
+// Instrument wave cache and cartoon Foley coverage. Fallback remains compatible with older/mocked audio contexts.
+const instrumentsQA=new Function(sound+';return {JumpAudio,INSTRUMENTS,EFFECT_PATTERNS,EFFECT_NOISE}')();
+let waveCount=0,waveApplied=0;const waveCtx={...layeredCtx,currentTime:0,createPeriodicWave(real,imag){waveCount++;assert.equal(real.length,imag.length);assert.equal(imag[0],0);assert([...imag].every(Number.isFinite));return {id:waveCount}},createOscillator(){return {...fake95.createOscillator(),setPeriodicWave(){waveApplied++}}}};
+const musical=new instrumentsQA.JumpAudio(()=>waveCtx);musical.unlock();
+for(const name of Object.keys(instrumentsQA.INSTRUMENTS)){musical.tone('music',440,0,.2,name,.12);musical.tone('music',440,.3,.2,name,.12)}
+assert.equal(waveCount,7);assert.equal(waveApplied,14);assert.equal(musical.waves.size,7);
+musical.stopAll();assert.equal(musical.voices.size,0);
+for(let i=0;i<12;i++){const name='voice'+i;assert(instrumentsQA.EFFECT_PATTERNS[name].length>=2);assert(instrumentsQA.EFFECT_NOISE[name].length>=1);musical.cue(name);assert(musical.voices.size>=3);assert(musical.voices.size<=48);musical.stopAll()}
+assert.equal(new Set(Array.from({length:12},(_,i)=>JSON.stringify(instrumentsQA.EFFECT_PATTERNS['voice'+i]))).size,12);
+assert.equal(waveCount,7);musical.setActive(false);assert.equal(musical.voices.size,0);
+console.log('PASS instrument profiles, cached periodic waves, 12 unique cartoon Foley cues and voice cleanup');
