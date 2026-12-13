@@ -7,6 +7,7 @@ const Progression = preload("res://progression.gd")
 const Equipment = preload("res://equipment.gd")
 const Defense = preload("res://defense.gd")
 const Arena = preload("res://arena.gd")
+const Illustrated = preload("res://illustrated_art.gd")
 var failures: int = 0
 func check(condition: bool, message: String) -> void:
 	if not condition:
@@ -217,6 +218,7 @@ func skill_checks() -> void:
 	check(is_equal_approx(weapon.attack_interval(), 1.15) and is_equal_approx(weapon.basic_damage(), 11.6), "greatsword profile")
 
 func art_checks() -> void:
+	illustration_checks()
 	var heroes: SpriteFrames = Arena.build_hero_frames()
 	var enemies: SpriteFrames = Arena.build_enemy_frames()
 	for form in Arena.FORMS:
@@ -233,6 +235,22 @@ func art_checks() -> void:
 		var cell: Image = weapon_image.get_region(Rect2i((i % 5) * 128, floori(float(i) / 5.0) * 128, 128, 128))
 		check(cell.get_used_rect().size.x > 10 and cell.get_used_rect().size.y > 10, "weapon image present")
 	check(Arena.FOREST.get_width() == 1440 and Arena.FOREST.get_height() == 720, "forest image size")
+
+func illustration_checks() -> void:
+	var blank := Image.create_empty(1536, 768, false, Image.FORMAT_RGBA8)
+	check(not Illustrated.validate_atlas(blank), "blank illustration rejected")
+	for i in range(18):
+		blank.fill_rect(Rect2i((i % 6) * 256 + 70, floori(float(i) / 6.0) * 256 + 45, 116, 175), Color.WHITE)
+	check(Illustrated.validate_atlas(blank), "valid illustration geometry")
+	var anchors: Array = []
+	for i in range(18):
+		anchors.append({"x":185,"y":147,"angle":0})
+	check(Illustrated.validate_anchors({"schemaVersion":1,"frames":anchors}), "valid frame anchors")
+	anchors[0]["x"] = 400
+	check(not Illustrated.validate_anchors({"schemaVersion":1,"frames":anchors}), "invalid anchor rejected")
+	check(Illustrated.load_form("unknown").is_empty(), "unknown form rejected")
+	for texture in [Arena.FOREST_FAR, Arena.FOREST_MID, Arena.FOREST_GROUND]:
+		check(texture.get_width() == 1440 and texture.get_height() == 720, "background layer dimensions")
 
 func check_atlas(texture: Texture2D, count: int, width: int, height: int) -> void:
 	check(texture.get_width() == width and texture.get_height() == height, "atlas size")
