@@ -481,7 +481,10 @@ const BONUS_STUDENT_PAPER=Object.freeze({rows:['.22222..','.23332..','.23232..',
 function drawBonusComic(q,g,frame,x,foot,scale,variant,flip,top=0,reduced=false){
  const id=bonusEventVisual(g);if(reduced||id<0||g.superJump||!Number.isFinite(frame.u)||frame.u<.33||frame.u>.65||!Number.isFinite(scale)||scale<=0)return;
  const prop=variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
- const t=(frame.u-.33)/.32,w=q.canvas.width,h=q.canvas.height,k=scale>=1?2:1,dir=flip?1:-1;
+ const t=(frame.u-.33)/.32,w=q.canvas.width,h=q.canvas.height,k=scale>=1?2:1;
+ // Pick one side for the entire arc so the prop never jumps across the face.
+ const outward=flip?1:-1,room=flip?w-x:x;
+ const dir=room>=57*scale+12+4*k+3?outward:-outward;
  const drift=Math.sin(t*Math.PI),px=x+dir*(57*scale+12*drift)-4*k,py=foot-(56+20*drift)*scale-4*k;
  q.save();q.globalAlpha=Math.min(.9,drift*2);
  bonusPixelSprite(q,prop.rows,prop.colors,px,py,k,w,h,top);q.restore();

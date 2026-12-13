@@ -637,7 +637,7 @@ for(const [i,b] of lateGateQA.BREAKTHROUGHS.entries()){
 assert.match(ui,/GOOD · 진행 유지/);assert.match(ui,/달 이후 관문은 PERFECT를 누적/);console.log('PASS late gate progress, early reset, MISS reset, rewards, streaks and practice');
 
  // Bonus mission visuals: all eight motifs, all twelve props, bounded pixels and no state mutation.
-const bonusFXQA=new Function(game+effects+';return {makeGame,makePracticeGame,altitudeEventFor,bonusEventVisual,drawBonusEventFX,drawBonusComic,BONUS_MOTIFS,gateCeiling,BREAKTHROUGHS}')();
+const bonusFXQA=new Function(game+effects+';return {boardHalf,makeGame,makePracticeGame,altitudeEventFor,bonusEventVisual,drawBonusEventFX,drawBonusComic,BONUS_MOTIFS,gateCeiling,BREAKTHROUGHS}')();
 assert.equal(new Set(bonusFXQA.BONUS_MOTIFS.map(x=>x.join(''))).size,8);
 for(let band=0;band<4;band++)for(const variant of [0,1]){
  const seed=Array.from({length:64},(_,i)=>i).find(i=>Number(Boolean(bonusFXQA.altitudeEventFor(bonusFXQA.makeGame(i),band).mode))===variant);
@@ -649,6 +649,19 @@ for(let band=0;band<4;band++)for(const variant of [0,1]){
   const q={canvas:{width:w,height:h},save(){save++},restore(){restore++},fillRect(...a){calls.push(a)}};
   for(const clock of [0,450,1700]){calls=[];bonusFXQA.drawBonusEventFX(q,g,w,h,clock,top,false);assert(calls.length>0&&calls.length<=256);assert(calls.every(([x,y,ww,hh])=>x>=3&&y>=top+4&&x+ww<=w-3&&y+hh<=h-3))}
   for(let id=0;id<12;id++)for(const flip of [false,true]){calls=[];bonusFXQA.drawBonusComic(q,g,{u:.49},w/2,Math.min(h-20,400),1,id,flip,top,false);assert(calls.length>0&&calls.length<=64);assert(calls.every(([x,y,ww,hh])=>x>=3&&y>=top+4&&x+ww<=w-3&&y+hh<=h-3))}
+  // Match the two deck positions used by draw(), including the full prop arc.
+  for(const scale of [.9,1.23])for(const flip of [false,true]){
+   const dx=Math.min(bonusFXQA.boardHalf(w)-12,w/2-52*scale-3);
+   const center=Math.round(w/2)+(flip?dx:-dx);
+   for(let id=0;id<12;id++)for(const u of [.34,.49,.64]){
+    calls=[];
+    bonusFXQA.drawBonusComic(q,g,{u},center,400,scale,id,flip,top,false);
+    assert(calls.length>0&&calls.length<=64,'missing bonus prop '+[w,scale,flip,id,u]);
+    assert(calls.every(([x,y,ww,hh])=>x>=3&&x+ww<=w-3&&y>=top+4&&y+hh<=h-3));
+    const outward=(calls[0][0]>center)===flip;
+    assert.equal(outward,w>=673);
+   }
+  }
   calls=[];bonusFXQA.drawBonusEventFX(q,g,w,h,500,top,true);bonusFXQA.drawBonusComic(q,g,{u:.49},w/2,400,1,0,false,top,true);bonusFXQA.drawBonusComic(q,g,{u:.49},w/2,top+10,1,0,false,top,false);bonusFXQA.drawBonusEventFX(q,g,w,top+50,500,top,false);assert.equal(calls.length,0);assert.equal(save,restore);
  }
  assert.equal(JSON.stringify(g),before);
