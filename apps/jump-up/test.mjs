@@ -829,3 +829,20 @@ for(const [w,h] of [[360,800],[390,844],[800,600],[1100,800],[1200,900],[844,390
  cachedGround.drawGroundLayer(target,{width:480,height:854},390,844,0);assert.equal(builds,3);
 }
 console.log('PASS seamless ground overscan, viewport-space mask, stable world anchor and cache invalidation');
+
+{
+ const cityQA=new Function(game+effects+';return {CITY_BANDS,cityLayerPose,drawCityHorizon}')();
+ for(const h of [390,600,844,1100])for(const b of cityQA.CITY_BANDS){
+  assert.equal(cityQA.cityLayerPose(b,{offset:0},h).alpha,0);
+  assert(cityQA.cityLayerPose(b,{offset:h*.3},h).alpha>0);
+  assert.equal(cityQA.cityLayerPose(b,{offset:h*2},h).alpha,0);
+  let previous=-1;for(let i=0;i<=200;i++){
+   const p=cityQA.cityLayerPose(b,{offset:h*i/100},h);
+   assert(p.base>=previous&&p.alpha>=0&&p.alpha<=1);previous=p.base;
+  }
+ }
+ let depth=0,ops=0;const q={save(){depth++},restore(){depth--},fillRect(...v){assert(v.every(Number.isFinite));ops++}};
+ cityQA.drawCityHorizon(q,1100,800,{offset:240});assert.equal(depth,0);assert(ops>0&&ops<1500);
+ const old=ops;cityQA.drawCityHorizon(q,1100,800,{offset:1600});assert.equal(ops,old);
+}
+console.log('PASS world-anchored city parallax, smooth opacity and bounded drawing');
