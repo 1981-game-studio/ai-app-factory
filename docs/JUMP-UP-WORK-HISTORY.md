@@ -201,3 +201,9 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 - [#151](https://github.com/1981-game-studio/ai-app-factory/pull/151) head 1911c8d, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49084867737) 포함 6/6, squash 9d1cf50, main 5/5 성공. Chromium에서 번들 음악 4개·효과음 30개 디코딩 및 신호 확인.
 - Chromium에서 jumpUpAudioActive(false) 뒤 AudioContext.suspend()로 중단을 모사. 기존에는 복귀 500ms 뒤에도 suspended. 수정 후 동일 컨텍스트 running 및 홈 BGM 재생 확인. 전체 음소거 시 중단 유지.
 - node scripts/test-app.mjs jump-up 통과. 첫 입력 전, 중복 알림, 재개 중 재진입과 다시 숨김, 동기 예외·비동기 거절 뒤 입력 재시도 검사. #151 음량 복구 4종 재확인. 독립 리뷰·보안 차단 없음. 실기기 오디오 포커스 및 청취 별도.
+
+### 2026-12-13 — 짧은 가로 화면과 게임 중 크기 변경
+- [#152](https://github.com/1981-game-studio/ai-app-factory/pull/152) head 9c12ef7, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49085430857) 포함 6/6, squash 21ceadf, main 5/5 성공.
+- Chromium에서 기존 640×320 기본 HUD 캐릭터 크기 18px, 720×280에서는 0px 재현. 짧은 가로 화면에서 상단 정보를 두 열로 재배치. 변경 후 이어하기 표시 상태에서도 각각 약 59px, 28px 확보. 원화·판정·점수는 유지.
+- 일시정지·결과 오버레이에서 캔버스 크기 변경 시 숨겨진 HUD 대신 현재 화면으로 발판 계산. 재개 시 HUD·점프 버튼 실측 복원. 실제 Fold 접기·펼치기 및 터치 검수 별도.
+- node scripts/test-app.mjs jump-up 및 Chromium menu-layout-qa.py 5건 통과. 일시정지→이어하기 표시→가로·세로 연속 변경→결과 화면 검사 포함. 독립 리뷰·보안 차단 사항 없음.
