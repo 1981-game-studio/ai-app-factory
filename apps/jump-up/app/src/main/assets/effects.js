@@ -89,6 +89,36 @@ function drawSkyEncounter(q,node,frame,w,h,t,top=0){
  else q.drawImage(art.objects,p.sx,p.sy,p.sw,p.sh,p.x,p.y,p.w,p.h);
  q.restore();
 }
+// A lightweight, deterministic city layer fills the transition above the
+// illustrated lot. Fixed world positions, two parallax depths; no tile swaps.
+const CITY_BANDS=Object.freeze([
+ {depth:.48,count:17,color:'#91b0c6',roof:'#b7cbd5',min:.09,max:.25,base:.15},
+ {depth:.78,count:12,color:'#7799b5',roof:'#a2b8cb',min:.12,max:.32,base:.25}
+]);
+function cityLayerPose(b,frame,h){
+ const offset=Math.max(0,frame.offset),base=h*b.base+offset*b.depth;
+ return {base,alpha:ease(h*.035,h*.20,offset)*(1-ease(h*.85,h*1.65,offset))*.78};
+}
+function drawCityHorizon(q,w,h,frame){
+ if(w<=0||h<=0)return;
+ for(let j=0;j<CITY_BANDS.length;j++){
+  const b=CITY_BANDS[j],p=cityLayerPose(b,frame,h);
+  if(p.alpha<=0||p.base-h*b.max>=h)continue;
+  q.save();q.globalAlpha=p.alpha;
+  const cell=w/b.count;
+  for(let i=0;i<b.count;i++){
+   const seed=((i*37+j*19+11)%23)/22,x=Math.floor(i*cell),bw=Math.ceil(cell*(.82+seed*.15));
+   const bh=Math.round(h*(b.min+(b.max-b.min)*seed)),y=Math.round(p.base-bh);
+   q.fillStyle=b.color;q.fillRect(x,y,bw,bh);
+   q.fillStyle=b.roof;q.fillRect(x,y,bw,Math.max(1,Math.round(h*.004)));
+   if(j===1&&bw>=16&&bh>=20){
+    q.fillStyle='#aebfcc';const step=Math.max(7,Math.round(h*.025));
+    for(let yy=y+step;yy<p.base-step*.5;yy+=step)for(let xx=x+4;xx<x+bw-4;xx+=Math.max(7,Math.round(bw/3)))q.fillRect(xx,yy,3,3);
+   }
+  }
+  q.restore();
+ }
+}
 function atmosphere(q,w,h,t,frame,node=null,top=0,theme='day'){
  // Sample the sky at its world position: the same colors and objects return on descent.
  const gradient=q.createLinearGradient(0,0,0,h);
@@ -100,6 +130,7 @@ function atmosphere(q,w,h,t,frame,node=null,top=0,theme='day'){
  const cosmicTop=layerY(150000,frame,h)-h*.67,cosmicH=h*2.15;
  if(tex&&visibleBand(cosmicTop,cosmicH,h)){q.imageSmoothingEnabled=false;worldCover(q,tex.stars,w,cosmicH,cosmicTop)}
  drawFarScenery(q,w,h,frame);
+ drawCityHorizon(q,w,h,frame);
  // Distant fixed stars, not a repeating viewport pattern.
  q.save();for(let i=0;i<64;i++){const altitude=30000*Math.pow(5.3,i/63),y=layerY(altitude,frame,h,.85);if(y<0||y>h)continue;q.globalAlpha=ease(25000,80000,altitude)*.68;const x=(i*137+31)%Math.max(1,w),s=i%9===0?2:1;pixel(q,x,y,s,s,i%3?'#dbe8ff':'#ffe6a2')}q.restore();
  for(const node of CLOUD_NODES)if(node.depth<1)drawCloudNode(q,node,w,h,frame);
