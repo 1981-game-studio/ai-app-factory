@@ -902,3 +902,17 @@ console.log('PASS super launch wake, bounded particles, clipping and reduced mot
  assert.match(ui,/drawTeamComedy\(ctx,g,teamFor\(data.team\)/);
 }
 console.log('PASS six team-specific comedy stories, mirrored poses, timing and unchanged game state');
+
+const reviewFrame = new Function(game + read('./tools/review-frame.js') + ';return reviewFrame')();
+for (let variant=0; variant<12; variant++) {
+ for (const quiet of [false,true]) {
+  for (const age of [0,299,300,429,430,479,480,759,760,939,940,2000]) {
+   for (const miss of [true,false]) {
+    const expected=a.animationFrame({variant,flying:false,u:0,age,clock:age,quiet,
+     last:miss?'miss':'perfect',combo:miss?0:5,studentCue:variant===5&&!miss?'super':''});
+    assert.equal(reviewFrame(variant,miss?'missReturn':'comboReturn',age/2000,quiet,'super'),expected);
+   }
+  }
+ }
+}
+console.log('PASS: 12 character review timelines and reduced motion');
