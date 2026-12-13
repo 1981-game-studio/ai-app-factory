@@ -222,7 +222,13 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 
 ### 2026-12-13 — 김부장 바캉스 48셀 검수본
 - [#155](https://github.com/1981-game-studio/ai-app-factory/pull/155) head 2e25965, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49105931897) 포함 6/6, squash 4a45d14, main 5/5 성공.
-- 사용자 승인 시안 기준 하와이안 셔츠·선글라스·오리 튜브 제작. [48셀 PNG](../apps/jump-up/tools/costume-boss-vacation.png)와 [순서 확인용 GIF](../apps/jump-up/tools/boss-vacation.gif)는 검수 전용. GIF 재생 속도는 검토용이며 실제 게임과 다름.
+- 사용자 승인 시안 기준 하와이안 셔츠·선글라스·오리 튜브 제작. [48셀 PNG](../apps/jump-up/app/src/main/assets/costume-boss-vacation.png)와 [순서 확인용 GIF](../apps/jump-up/tools/boss-vacation.gif)는 검수 전용. GIF 재생 속도는 검토용이며 실제 게임과 다름.
 - 0~3 안경 조정, 4~8 준비, 9~15 도약, 16~20 누출, 21~22 하강, 23~35 착지 및 재팽창, 36~41 성공·로켓, 42~47 튜브가 납작해져 오열. 기본복과 가발 원화는 그대로 유지.
 - Python/Pillow 및 node tools/atlas-qa.mjs --require-detail tools/costume-boss-vacation.png 통과. 투명 RGBA 1536×1152, 192px 8×6 고유 48셀, 하단 y=186(0부터), 경계 접촉·정확한 3배 확대 없음. SHA-256 5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a.
 - 104px 전체 육안 검토 및 Chromium 검수 도구에서 기본복과 11개 모드 동기 재생·반전·개별 선택 확인. node scripts/test-app.mjs jump-up 통과. 최종 승인 전 COSTUME_ASSETS 미등록. 구매·장착, 실제 슈퍼 점프와 결과 연동, Android 기기 검수 별도.
+
+### 2026-12-13 — 김부장 휴가복 게임 연동
+- [#156](https://github.com/1981-game-studio/ai-app-factory/pull/156) head ab247e4, [필수 검사](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49107272925) 포함 6/6, squash 33b9345, main 5/5 성공.
+- 추가 승인 없이 계속 진행하라는 사용자 지시에 따라 기존 48셀 PNG를 변경 없이 게임 자산으로 이동. boss-vacation 800코인, 나머지 미등록 35벌 구매 차단 유지. 게임 내 코인 전용이며 스토어 배포 없음.
+- 로드된 의상에 맞춰 선택 소개·슈퍼 로켓·물방울 및 오리 소품·게임오버와 여고생 조합 분기. 실패 시 기본복과 가발 복원. 리뷰에서 확인한 비동기 로딩 뒤 소개·조합 갱신 문제 수정. 재검토·보안 차단 없음.
+- atlas-qa --require-detail 및 node scripts/test-app.mjs jump-up 통과. Chromium에서 800코인 구매·저장 실패 롤백·재시작 장착·로딩 뒤 선택 소개·슈퍼 39번·튜브 게임오버 대사 및 PNG 요청 차단 시 기본복과 구매 차단 확인. Android 실기기 검수 별도.

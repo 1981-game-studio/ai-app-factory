@@ -25,14 +25,14 @@ const $=id=>document.getElementById(id);
 const files={0:'anim-red-renewal.png',1:'anim-blue-renewal.png',2:'anim-guest-v071.png',3:'anim-fangirl-renewal.png',4:'anim-boss-renewal.png',5:'anim-student-renewal.png',6:'anim-yogurt-v120.png',7:'anim-chicken-v120.png',8:'anim-courier-v120.png',9:'anim-gym-renewal.png',10:'anim-pc-renewal.png',11:'anim-reserve-renewal.png'};
 const images={},root='../app/src/main/assets/';
 let playing=true,phase=0,lastTime=null,panels=[];
-// Optional review art stays outside the shipped catalog and the 12-player view.
+// Compare the shipped costume without adding a character to the roster.
 const vacation=new Image();
 vacation.onload=()=>{
  if(vacation.naturalWidth!==1536||vacation.naturalHeight!==1152)return;
  images.vacation=vacation;
  $('target').add(new Option('김부장 · 바캉스와 기본복 비교','vacation'));
 };
-vacation.src='costume-boss-vacation.png';
+vacation.src=root+'costume-boss-vacation.png';
 function getFrame(id,p){return reviewFrame(id==='vacation'?4:id,$('clip').value,p,$('quiet').checked,$('cue').value)}
 function timeline(){return ['missReturn','comboReturn'].includes($('clip').value)}
 function repaintMirror(){
@@ -44,7 +44,7 @@ function repaintMirror(){
 }
 function paint(c,id,frame){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.save();ctx.imageSmoothingEnabled=false;if($('mirror').checked){ctx.translate(c.width,0);ctx.scale(-1,1)}ctx.drawImage(images[id],frame%8*192,Math.floor(frame/8)*192,192,192,0,0,c.width,c.height);ctx.restore()}
 function rebuild(){panels=[];$('panels').replaceChildren();const all=$('target').value==='all',target=Number($('target').value);const subjects=$('target').value==='vacation'?[4,'vacation']:all?Object.keys(files).map(Number):[...new Set([target,6])];
-for(const id of subjects){const section=document.createElement('section');section.className='panel';const h=document.createElement('h2');h.textContent=id==='vacation'?'김부장 · 바캉스 (검수용)':CHAR_NAMES[id]+(id===6?' · 기준':'');section.append(h);const preview=document.createElement('div');preview.className='preview';const big=document.createElement('canvas');big.width=big.height=192;const actual=document.createElement('canvas');actual.width=actual.height=104;const label=document.createElement('small');preview.append(big,actual,label);section.append(preview);const grid=document.createElement('div');grid.className='frames';const cells=[];for(let f=0;!all&&f<48;f++){const item=document.createElement('button');item.type='button';const c=document.createElement('canvas');c.width=c.height=192;paint(c,id,f);const n=document.createElement('small');n.textContent='Frame '+f;item.append(c,n);item.addEventListener('click',()=>{playing=false;$('play').textContent='재생';const found=Array.from({length:1001},(_,i)=>i).find(i=>getFrame(id,i/1000)===f);if(found!==undefined){phase=found/1000;$('scrub').value=found;draw()}else{
+for(const id of subjects){const section=document.createElement('section');section.className='panel';const h=document.createElement('h2');h.textContent=id==='vacation'?'김부장 · 바캉스':CHAR_NAMES[id]+(id===6?' · 기준':'');section.append(h);const preview=document.createElement('div');preview.className='preview';const big=document.createElement('canvas');big.width=big.height=192;const actual=document.createElement('canvas');actual.width=actual.height=104;const label=document.createElement('small');preview.append(big,actual,label);section.append(preview);const grid=document.createElement('div');grid.className='frames';const cells=[];for(let f=0;!all&&f<48;f++){const item=document.createElement('button');item.type='button';const c=document.createElement('canvas');c.width=c.height=192;paint(c,id,f);const n=document.createElement('small');n.textContent='Frame '+f;item.append(c,n);item.addEventListener('click',()=>{playing=false;$('play').textContent='재생';const found=Array.from({length:1001},(_,i)=>i).find(i=>getFrame(id,i/1000)===f);if(found!==undefined){phase=found/1000;$('scrub').value=found;draw()}else{
  for(const panel of panels){
   if(panel.id!==id&&!subjects.includes('vacation'))continue;
   paint(panel.big,panel.id,f);paint(panel.actual,panel.id,f);
