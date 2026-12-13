@@ -864,3 +864,19 @@ console.log('PASS world-anchored city parallax, smooth opacity and bounded drawi
  assert.match(ui,/drawEndProps\(q,pair\[endScene.side\]/);
 }
 console.log('PASS all 12 final-miss prop stories, bounds, reduced motion and draw budget');
+
+{
+ const boostQA=new Function(game+effects+';return {superBoostPose,drawSuperBoost}')();
+ for(const u of [-1,.55,.8,1,NaN])assert.equal(boostQA.superBoostPose(u,100),null);
+ for(let i=0;i<55;i++)for(let age=0;age<1200;age+=25){
+  const p=boostQA.superBoostPose(i/100,age);assert(p.launch>=0&&p.launch<=1&&p.rise>=0&&p.rise<=1&&p.length>=22&&p.length<=94);
+ }
+ let calls=[];const q=new Proxy({},{get(o,k){return (...args)=>calls.push([k,...args])},set(){return true}});
+ boostQA.drawSuperBoost(q,390,800,195,350,1,.1,100,180,true);assert.equal(calls.length,0);
+ boostQA.drawSuperBoost(q,390,800,195,350,1,.6,100,180,false);assert.equal(calls.length,0);
+ boostQA.drawSuperBoost(q,390,800,195,350,1,.1,100,180,false);
+ assert(calls.some(x=>x[0]==='rect'&&x[2]===180));assert(calls.length>20&&calls.length<100);
+ assert.equal(calls.filter(x=>x[0]==='save').length,calls.filter(x=>x[0]==='restore').length);
+ assert.match(ui,/drawSuperBoost\(ctx,W,H,x,foot-cheer/);
+}
+console.log('PASS super launch wake, bounded particles, clipping and reduced motion');
