@@ -713,3 +713,33 @@ for(const mode of ['valid','missing','wrong-size']){
 }
 assert.match(effects,/art\.ground\|\|art\.roof/);
 console.log('PASS neighborhood lot identity, optional runtime decode, twelve-character atlas and rooftop fallback');
+
+
+ // The three optional far-field backdrops are mandatory reviewed assets for release.
+const sceneryHashes={
+ 'stratosphere-v200.webp':'e1da1b3d6bb2b0a27739de30f0992670bd93884722f71396f60ff42fdbdc2e22',
+ 'earth-orbit-v200.webp':'aa72539f38812b39fa038c16f10bc6573159ed52f4b8320b2056b3f3c8ec8372',
+ 'deep-nebula-v200.webp':'3f7c4633c412a00df10d800d3476502b8affebee77ae41f29b4ba67c57783344'
+};
+for(const [name,hash] of Object.entries(sceneryHashes)){
+ const b=readFileSync(new URL('./app/src/main/assets/'+name,import.meta.url));
+ assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
+ assert.equal(createHash('sha256').update(b).digest('hex'),hash);
+}
+const farQA=new Function(game+effects+';return {sceneryWeights,drawFarScenery,cameraFrame,flight,art,worldHeight}')();
+for(const h of [360,844,1080])for(const w of [180,390,700]){
+ for(const m of [0,3000,12000,50000,150000,1e6,4e6,1e12,1e15]){
+  const duration=farQA.flight(m||3),up=farQA.cameraFrame(m||3,duration*.25,h,w),down=farQA.cameraFrame(m||3,duration*.75,h,w);
+  const a=farQA.sceneryWeights(up,h),b=farQA.sceneryWeights(down,h);
+  for(const k of ['strato','orbit','nebula']){assert(a[k]>=0&&a[k]<=1);assert(Math.abs(a[k]-b[k])<1e-9);}
+  for(const present of [false,true]){
+   farQA.art.scenery=present?Object.fromEntries(['strato','orbit','nebula'].map(k=>[k,{naturalWidth:512,naturalHeight:1024}])):{};
+   let depth=0,calls=0;const q={save(){depth++},restore(){depth--},drawImage(img,...args){calls++;assert(args.every(Number.isFinite));assert(args[2]>0&&args[3]>0&&args[6]>0&&args[7]>0);}};
+   farQA.drawFarScenery(q,w,h,up);assert.equal(depth,0);assert(calls<=3);if(!present)assert.equal(calls,0);
+  }
+ }
+}
+for(const [alt,key] of [[10000,'strato'],[100000,'orbit'],[1e8,'nebula']]){
+ const h=844,frame={boardBase:h*.5,offset:farQA.worldHeight(alt,h)};assert(farQA.sceneryWeights(frame,h)[key]>.7);
+}
+console.log('PASS far-field backdrop hashes, deterministic ascent/descent, altitude coverage, draw budget and missing-art fallback');

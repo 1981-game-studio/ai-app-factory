@@ -44,6 +44,23 @@ function worldCover(q,img,w,h,y){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,scale=Math.max(w/iw,h/ih),sw=w/scale,sh=h/scale;
  q.drawImage(img,(iw-sw)/2,ih-sh,sw,sh,0,y,w,h);
 }
+// Far-field scenery fades and moves only with world position; never follows elapsed time.
+function sceneryWeights(frame,h){
+ const alt=worldAltitude(frame.boardBase+frame.offset-h*.5,h);
+ return {strato:ease(1800,6000,alt)*(1-ease(18000,70000,alt)),
+         orbit:ease(25000,85000,alt)*(1-ease(230000,1800000,alt)),
+         nebula:ease(300000,4000000,alt)*.82,alt};
+}
+function drawFarScenery(q,w,h,frame){
+ const weights=sceneryWeights(frame,h);
+ const layers=[['strato',1800,70000],['orbit',25000,1800000],['nebula',300000,MAX_HEIGHT]];
+ for(const [key,lo,hi] of layers){
+  const img=art.scenery?.[key],alpha=weights[key];if(!img||alpha<=0||w<=0||h<=0)continue;
+  const progress=clamp(Math.log(Math.max(lo,weights.alt)/lo)/Math.log(hi/lo),0,1);
+  q.save();q.globalAlpha=alpha;q.imageSmoothingEnabled=true;
+  worldCover(q,img,w,h*1.22,-h*.22*(1-progress));q.restore();
+ }
+}
 function drawSkyEncounter(q,node,frame,w,h,t,top=0){
  const p=skyObjectPose(node,frame,w,h,t);
  if(!art.objects||!p||p.x+p.w<=0||p.x>=w||p.y+p.h<=top||p.y>=h)return;
@@ -62,6 +79,7 @@ function atmosphere(q,w,h,t,frame,node=null,top=0,theme='day'){
  // A single world-anchored space panorama. Its lower edge is around the upper atmosphere.
  const cosmicTop=layerY(150000,frame,h)-h*.67,cosmicH=h*2.15;
  if(tex&&visibleBand(cosmicTop,cosmicH,h)){q.imageSmoothingEnabled=false;worldCover(q,tex.stars,w,cosmicH,cosmicTop)}
+ drawFarScenery(q,w,h,frame);
  // Distant fixed stars, not a repeating viewport pattern.
  q.save();for(let i=0;i<64;i++){const altitude=30000*Math.pow(5.3,i/63),y=layerY(altitude,frame,h,.85);if(y<0||y>h)continue;q.globalAlpha=ease(25000,80000,altitude)*.68;const x=(i*137+31)%Math.max(1,w),s=i%9===0?2:1;pixel(q,x,y,s,s,i%3?'#dbe8ff':'#ffe6a2')}q.restore();
  for(const node of CLOUD_NODES)if(node.depth<1)drawCloudNode(q,node,w,h,frame);
@@ -378,7 +396,7 @@ function drawSpaceLandmark(q,o,p){
  }
  q.restore();
 }
-function drawHole(q,x,y,r,t=0){q.save();q.translate(x,y);q.rotate(-.28);for(let i=5;i>=1;i--){q.strokeStyle=['#ffdf9a','#ffb55c','#c45c42','#723650','#39213e'][i-1];q.lineWidth=Math.max(1,r*.065);q.beginPath();q.ellipse(0,0,r*(1+i*.13),r*(.24+i*.045),0,0,Math.PI*2);q.stroke()}q.fillStyle='#030207';q.beginPath();q.arc(0,0,r*.57,0,Math.PI*2);q.fill();q.strokeStyle='#f4bc80';q.lineWidth=Math.max(1,r*.035);q.stroke();q.restore()}
+function drawHole(q,x,y,r,t=0){q.save();q.translate(x,y);q.rotate(-.28);for(let i=8;i>=1;i--){q.strokeStyle=i%2?'#b34279':'#e66e41';q.globalAlpha=.035+(8-i)*.017;q.lineWidth=Math.max(1,r*.15);q.beginPath();q.ellipse(0,0,r*(1.05+i*.115),r*(.23+i*.047),0,0,Math.PI*2);q.stroke()}q.globalAlpha=1;for(let i=5;i>=1;i--){q.strokeStyle=['#ffdf9a','#ffb55c','#c45c42','#723650','#39213e'][i-1];q.lineWidth=Math.max(1,r*.065);q.beginPath();q.ellipse(0,0,r*(1+i*.13),r*(.24+i*.045),0,0,Math.PI*2);q.stroke()}q.fillStyle='#030207';q.beginPath();q.arc(0,0,r*.57,0,Math.PI*2);q.fill();q.strokeStyle='#f4bc80';q.lineWidth=Math.max(1,r*.035);q.stroke();q.restore()}
 function drawDeepSpace(q,w,h,f,top){
  if(h<=top||w<=0||f.meters<25000)return;
  q.save();q.beginPath();q.rect(0,top,w,h-top);q.clip();
@@ -387,7 +405,7 @@ function drawDeepSpace(q,w,h,f,top){
  for(const o of SPACE_LANDMARKS){const p=spaceLandmarkPose(o,f,w,h);if(p.y+p.r*1.5<top||p.y-p.r*1.5>h)continue;drawSpaceLandmark(q,o,p)}
  q.restore();
 }
-function drawBlackHoleEnding(q,w,h,g,team,colors,quiet=false){const p=clamp(g.endingTime/BLACK_HOLE_SECONDS,0,1),cx=w*.5,cy=h*.43,r=Math.min(w,h)*(.16+.12*p);q.fillStyle='#090511';q.fillRect(0,0,w,h);q.save();for(let i=0;i<60;i++){const a=i*2.39996+(quiet?0:p*3),d=(.15+(i*17%59)/59)*Math.hypot(w,h)*.55*(1-p*.72),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;q.globalAlpha=.7*(1-p*.45);pixel(q,x,y,i%7===0?3:1,i%7===0?3:1,i%3?'#c5c6ee':'#ffc17a')}q.restore();drawHole(q,cx,cy,r);for(let i=0;i<2;i++){const angle=(i?1:-1)*(quiet?0:p*6)+i*Math.PI,d=(1-p)*Math.min(w*.32,h*.28),scale=Math.min(1.2,w/260,h/320)*(1-p);if(scale<=0)continue;q.save();q.translate(cx+Math.cos(angle)*d,cy+Math.sin(angle)*d);if(!quiet)q.rotate(angle*p);q.globalAlpha=1-p*.65;sprite(q,0,20*scale,scale,colors[team[i]],'fall',i===1,team[i],team[i]===STUDENT_CHARACTER?studentAbsorptionFrame(p,quiet):26,false);q.restore()}if(p>.72){q.fillStyle='rgba(0,0,0,'+clamp((p-.72)/.28,0,1)+')';q.fillRect(0,0,w,h)}}
+function drawBlackHoleEnding(q,w,h,g,team,colors,quiet=false){const p=clamp(g.endingTime/BLACK_HOLE_SECONDS,0,1),cx=w*.5,cy=h*.43,r=Math.min(w,h)*(.16+.12*p);q.fillStyle='#090511';q.fillRect(0,0,w,h);if(art.scenery?.nebula){q.save();q.globalAlpha=.48*(1-p*.4);q.imageSmoothingEnabled=true;worldCover(q,art.scenery.nebula,w,h,0);q.restore()}q.save();for(let i=0;i<60;i++){const a=i*2.39996+(quiet?0:p*3),d=(.15+(i*17%59)/59)*Math.hypot(w,h)*.55*(1-p*.72),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;q.globalAlpha=.7*(1-p*.45);pixel(q,x,y,i%7===0?3:1,i%7===0?3:1,i%3?'#c5c6ee':'#ffc17a')}q.restore();drawHole(q,cx,cy,r);for(let i=0;i<2;i++){const angle=(i?1:-1)*(quiet?0:p*6)+i*Math.PI,d=(1-p)*Math.min(w*.32,h*.28),scale=Math.min(1.2,w/260,h/320)*(1-p);if(scale<=0)continue;q.save();q.translate(cx+Math.cos(angle)*d,cy+Math.sin(angle)*d);if(!quiet)q.rotate(angle*p);q.globalAlpha=1-p*.65;sprite(q,0,20*scale,scale,colors[team[i]],'fall',i===1,team[i],team[i]===STUDENT_CHARACTER?studentAbsorptionFrame(p,quiet):26,false);q.restore()}if(p>.72){q.fillStyle='rgba(0,0,0,'+clamp((p-.72)/.28,0,1)+')';q.fillRect(0,0,w,h)}}
 
 // Cosmetic effects are rendering-only; never change timing, height, score or RNG.
 const COSMETICS=Object.freeze([

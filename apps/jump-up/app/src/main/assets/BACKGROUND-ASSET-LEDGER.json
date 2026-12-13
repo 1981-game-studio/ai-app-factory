@@ -1,0 +1,23 @@
+{
+  "source": "Original generated triptych; three distinct 512x1024 panels; no external art or text overlays.",
+  "files": {
+    "stratosphere-v200.webp": {
+      "sha256": "e1da1b3d6bb2b0a27739de30f0992670bd93884722f71396f60ff42fdbdc2e22",
+      "bytes": 41858,
+      "width": 512,
+      "height": 1024
+    },
+    "earth-orbit-v200.webp": {
+      "sha256": "aa72539f38812b39fa038c16f10bc6573159ed52f4b8320b2056b3f3c8ec8372",
+      "bytes": 39464,
+      "width": 512,
+      "height": 1024
+    },
+    "deep-nebula-v200.webp": {
+      "sha256": "3f7c4633c412a00df10d800d3476502b8affebee77ae41f29b4ba67c57783344",
+      "bytes": 43850,
+      "width": 512,
+      "height": 1024
+    }
+  }
+}
