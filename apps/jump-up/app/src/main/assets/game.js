@@ -1,5 +1,5 @@
 // Fictional arcade destination, not a real black-hole location.
-const AU_METERS=149597870700, LY_METERS=9.4607304725808e15, MAX_HEIGHT=LY_METERS, BLACK_HOLE_SECONDS=2.4, WORLDS=['도시 옥상','도시 상공','구름층','구름 위','고고도 하늘','성층권','상층 대기','우주','저궤도','지구 궤도','정지궤도','달','심우주','태양계','태양계 외곽','블랙홀'], ZONE_HEIGHTS=[0,80,250,800,6000,12000,50000,100000,400000,1e6,35786000,384400000,1e9,1e11,1e12,MAX_HEIGHT],SKINS=[{name:'레트로 듀오',cost:0,c:['#b94b55','#657aa9']},{name:'숲속 듀오',cost:80,c:['#64b481','#a380d0']},{name:'별빛 듀오',cost:180,c:['#69b6e1','#e99a4d']},{name:'우주 듀오',cost:350,c:['#a5c5dc','#78d6c2']}];
+const AU_METERS=149597870700, LY_METERS=9.4607304725808e15, MAX_HEIGHT=LY_METERS, BLACK_HOLE_SECONDS=2.4, WORLDS=['동네 공터','도시 상공','구름층','구름 위','고고도 하늘','성층권','상층 대기','우주','저궤도','지구 궤도','정지궤도','달','심우주','태양계','태양계 외곽','블랙홀'], ZONE_HEIGHTS=[0,80,250,800,6000,12000,50000,100000,400000,1e6,35786000,384400000,1e9,1e11,1e12,MAX_HEIGHT],SKINS=[{name:'레트로 듀오',cost:0,c:['#b94b55','#657aa9']},{name:'숲속 듀오',cost:80,c:['#64b481','#a380d0']},{name:'별빛 듀오',cost:180,c:['#69b6e1','#e99a4d']},{name:'우주 듀오',cost:350,c:['#a5c5dc','#78d6c2']}];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function worldFor(h){for(let i=ZONE_HEIGHTS.length-1;i>0;i--)if(h>=ZONE_HEIGHTS[i])return i;return 0}
 function flight(h){return clamp(1.15+Math.log1p(h)*.12+Math.log1p(h/80)*.36,1.32,3.5)}
@@ -84,16 +84,28 @@ const ALTITUDE_EVENTS=Object.freeze([
  {height:1e9,name:'유성우 통과',required:4,attempts:5,coins:25},
  {height:1e13,name:'별빛 질주',required:5,attempts:6,coins:30}
 ]);
-// Choose one of two missions per altitude band, fixed for the entire run.
+// Choose one of four missions per altitude band, fixed for the entire run.
 const ALTITUDE_EVENT_VARIANTS=Object.freeze([
  {name:'난기류 버티기',mode:'stable',required:4,attempts:4},
  {name:'위성 리듬 맞추기',mode:'streak',required:2,attempts:4},
  {name:'유성우 생존',mode:'stable',required:5,attempts:5},
  {name:'별빛 연속 점프',mode:'streak',required:3,attempts:6}
 ].map((v,i)=>Object.freeze({...ALTITUDE_EVENTS[i],...v})));
+// Alternate comedy themes keep the original mission rules, payout and gate spacing.
+const COMIC_EVENT_NAMES=Object.freeze([
+ ['빨래 탈출 작전','공중 빨래 수거'],
+ ['우주 택배 배송','위성 주차 소동'],
+ ['유성 치킨 배달','우주 돌멩이 피하기'],
+ ['은하 야근 탈출','별나라 퇴근길']
+].map(Object.freeze));
+const COMIC_EVENT_VARIANTS=Object.freeze(ALTITUDE_EVENTS.map((base,i)=>Object.freeze([
+ Object.freeze({...base,name:COMIC_EVENT_NAMES[i][0],comic:true}),
+ Object.freeze({...ALTITUDE_EVENT_VARIANTS[i],name:COMIC_EVENT_NAMES[i][1],comic:true})
+])));
 function altitudeEventFor(g,i){
  if(!ALTITUDE_EVENTS[i])return null;
- return (gateMix((g.rhythmSeed>>>0)^Math.imul(i+1,0x27d4eb2d))&1)?ALTITUDE_EVENT_VARIANTS[i]:ALTITUDE_EVENTS[i];
+ const pick=gateMix((g.rhythmSeed>>>0)^Math.imul(i+1,0x27d4eb2d)),mode=pick&1;
+ return pick&2?COMIC_EVENT_VARIANTS[i][mode]:mode?ALTITUDE_EVENT_VARIANTS[i]:ALTITUDE_EVENTS[i];
 }
 function altitudeEvent(g){return altitudeEventFor(g,g.eventIndex)}
 function altitudeEventThreshold(g,i){return ALTITUDE_EVENTS[i].height*(1+.5*gateMix((g.rhythmSeed>>>0)^Math.imul(i+1,0x85ebca6b))/4294967295)}
