@@ -584,6 +584,15 @@ function syncDaily(data,key){
  const next=dailyState(data.daily,key);const changed=JSON.stringify(next)!==JSON.stringify(data.daily);if(changed)data.daily=next;
  return changed;
 }
+// Read-only recommendation: never credit progress or change the daily schedule.
+function nextDailyGoal(day,key,team){
+ if(!day||day.day!==key||dailyOrdinal(key)===null)return null;
+ const pair=Array.isArray(team)?team:[],tasks=dailyMissions(day.day);
+ const candidates=tasks.map((m,i)=>({m,i,n:Math.min(m.target,safeScore(day.progress?.[i]))}))
+  .filter(({m,i,n})=>!(day.paid&(1<<i))&&n<m.target&&(!m.pair||m.pair.every(id=>pair.includes(id))));
+ candidates.sort((a,b)=>(1-a.n/a.m.target)-(1-b.n/b.m.target)||Number(!!a.m.bonus)-Number(!!b.m.bonus)||a.i-b.i);
+ const c=candidates[0];return c?{name:c.m.name,desc:c.m.desc,id:c.m.id,progress:c.n,target:c.m.target,reward:c.m.reward}:null;
+}
 function dailyRecord(data,g,peak,team,key,priorBest=0){
  syncDaily(data,key);
  const day=data.daily;if(!g.settled||g.dailyRecorded||g.practiceGate!==null||key!==day.day)return 0;
