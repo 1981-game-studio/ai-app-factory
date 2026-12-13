@@ -177,6 +177,15 @@ assert(!elem('resultHighlights').classList.contains('hidden'));assert(!elem('nex
 run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);
 assert(elem('resultHighlights').classList.contains('hidden'));run(`revealEndScene();endContinue();home()`);
 console.log('PASS read-only next daily goal, result highlights, continue visibility and date lock');
+run(`home();start();data.coins=300;data.costumeOwned=[];data.costumeEquipped={};g.done=true;g.coins=0;finalizeRun()`);
+assert.match(elem('nextCostumeGoal').textContent,/휴가 나온 김부장/);
+assert.match(elem('nextCostumeGoal').textContent,/500 코인 남음/);
+run(`data.coins=800;renderResultGoals(true)`);
+assert.match(elem('nextCostumeGoal').textContent,/구매 가능한 코인 확보/);
+run(`renderResultGoals(false)`);assert.equal(elem('nextCostumeGoal').textContent,'');
+run(`data.costumeOwned=['boss-vacation'];renderResultGoals(true)`);assert.equal(elem('nextCostumeGoal').textContent,'');
+run(`data.costumeOwned=[];home()`);
+console.log('PASS result savings goal, current wallet and unsettled/owned exclusions');
 
 {
  const coachQA=new Function(game+';return {makeGame,firstPlayCoach,timingGauge,flightFor,noteTiming,impact}')();
