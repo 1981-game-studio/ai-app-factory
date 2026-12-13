@@ -41,8 +41,20 @@ jobs:
       - name: Install Android export requirements
         run: |
           sdk="${ANDROID_HOME:?Android SDK missing}"
-          sdkmanager --sdk_root="$sdk" --licenses < <(yes) >/dev/null
-          sdkmanager --sdk_root="$sdk" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$manager" ]; then
+            manager="$(find "$sdk/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ ! -x "$manager" ]; then
+            curl --fail --location --retry 3 --output /tmp/android-commandline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q /tmp/android-commandline.zip -d /tmp/android-commandline
+            mkdir -p "$sdk/cmdline-tools"
+            mv /tmp/android-commandline/cmdline-tools "$sdk/cmdline-tools/11076708"
+            manager="$sdk/cmdline-tools/11076708/bin/sdkmanager"
+          fi
+          test -x "$manager"
+          "$manager" --sdk_root="$sdk" --licenses < <(yes) >/dev/null
+          "$manager" --sdk_root="$sdk" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           curl --fail --location --retry 3 --output /tmp/godot-templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable/Godot_v4.5.1-stable_export_templates.tpz
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
           template_dir="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/4.5.1.stable"
