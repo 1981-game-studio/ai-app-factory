@@ -174,3 +174,22 @@ assert(!elem('resultHighlights').classList.contains('hidden'));assert(!elem('nex
 run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);
 assert(elem('resultHighlights').classList.contains('hidden'));run(`revealEndScene();endContinue();home()`);
 console.log('PASS read-only next daily goal, result highlights, continue visibility and date lock');
+
+{
+ const coachQA=new Function(game+';return {makeGame,firstPlayCoach,timingGauge,flightFor,noteTiming,impact}')();
+ const g=coachQA.makeGame(),before=JSON.stringify(g);
+ let model=coachQA.timingGauge(g);
+ assert.equal(coachQA.firstPlayCoach(g,0,model,0).phase,'wait');assert.equal(JSON.stringify(g),before);
+ g.elapsed=coachQA.flightFor(g);model=coachQA.timingGauge(g);assert.equal(coachQA.firstPlayCoach(g,0,model,0).phase,'now');
+ assert.equal(coachQA.firstPlayCoach(g,7,model,0),null);
+ g.elapsed=0;coachQA.noteTiming(g,'miss',-1);coachQA.impact(g,'miss');model=coachQA.timingGauge(g);
+ assert.equal(coachQA.firstPlayCoach(g,0,model,100).prompt,'조금 더 기다려!');
+ assert.equal(coachQA.firstPlayCoach(g,0,model,700).phase,'wait');
+ g.jumps=7;assert.equal(coachQA.firstPlayCoach(g,0,model,100),null);
+ g.jumps=0;g.continued=true;assert.equal(coachQA.firstPlayCoach(g,0,model,100),null);
+}
+run(`home();data.bestCombo=0;start();gate.ready=0;refresh()`);
+assert.equal(elem('timingGauge').dataset.coach,'wait');assert.match(elem('difficultyLabel').textContent,/금색/);
+run(`g.elapsed=flightFor(g);refresh()`);assert.equal(elem('timingGauge').dataset.coach,'now');
+run(`data.bestCombo=7;refresh()`);assert.equal(elem('timingGauge').dataset.coach,'');run(`home()`);
+console.log('PASS first-play contextual coach, exact timing and experienced-player suppression');
