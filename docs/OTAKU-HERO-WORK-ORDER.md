@@ -31,14 +31,14 @@
 - v2.0 head 0c980002442bd2cf6d781e64923a4c6ed78c7c0d의 3개 CI 모두 성공 확인. 자동사냥/수익화/일정 문서 신규 head는 재검증 필요.
 - 기존 CI는 headless import/전투 테스트/main scene smoke만 확인. APK 산출물, 설치 및 실기기 검증 없음.
 - 사용자 선택 A안 확정. 기획/아트/작업 지시서 작성. 이전 대화의 디자인 합본 이미지는 저장소에 아직 없음.
-- 다음 최우선: OH-001 (Android debug export 준비 및 테스트 APK). ART-00 병행 가능, 마스터 자체 검수 후 승인 대기 없이 진행. 다른 프로젝트/배포/라이브 광고는 범위 밖.
+- 다음 최우선: OH-002 실기기 확인 및 OH-003/QA-01/SAVE-01 기반 구현. OH-001 완료. ART-00 병행 가능, 마스터 자체 검수 후 승인 대기 없이 진행. 다른 프로젝트/배포/라이브 광고는 범위 밖.
 
 ## 2. 단계 및 작업 상태
 상태: VERIFYING=구현 Push 후 CI/산출물 확인 대기, DONE=해당 범위 증거 있음, PENDING=미착수/미완료, BLOCKED=명시한 의존/승인 대기. 문서 작성은 코드 구현과 별개.
 | ID | 단계/작업 | 선행 | 상태 |
 |---|---|---|---|
 | OH-000 | 독립 Godot 프로토타입/기본 smoke | 없음 | DONE (기존 head CI) |
-| OH-001 | Android debug APK export/CI | 000 | VERIFYING (preset/workflow pushed; APK artifact pending) |
+| OH-001 | Android debug APK export/CI | 000 | DONE (e808df9, run 49116559105, verified artifact) |
 | OH-002 | 실기기 첫 플레이/레이아웃/성능 | 001 | PENDING |
 | OH-003 | 로직/데이터/저장 분리 및 안정화 | 000 | PENDING |
 | ART-00 | A안 기준 원화/턴어라운드 승인 | A안 선택 | PENDING |
@@ -71,7 +71,7 @@
 | OH-018 | 하이라이트 공유/계정/랭킹/라이브 | 출시 이후 별도 승인 | PENDING |
 
 ## 3. P0 — 설치 가능한 프로토타입
-### OH-001 Android debug export (다음 작업)
+### OH-001 Android debug export (완료)
 - 기존 Godot 4.5.1 고정 및 Compatibility 유지. 실제 Godot export 문서/SDK 요구 조건 확인, 버전 맞는 export templates/JDK/SDK 설치. 기존 Factory Android registry는 Godot을 지원하지 않으므로 먼저 별도 debug workflow로 격리. 기존 required gate나 릴리스 워크플로 변경 금지.
 - 파일: prototypes/otaku-hero/export_presets.cfg, .github/workflows/otaku-hero-prototype.yml 또는 독립 개발 APK workflow, README. Android 패키지 ID 제안 com.factory.otakuhero, 기존 충돌 확인, portrait, 테스트용 versionName 0.1.0 / versionCode1. arm64-v8a 우선 및 필요시 armeabi-v7a. min/target SDK는 현재 지원/스토어 요구 확인 후 결정. 서명 키/secret 커밋 금지.
 - PR 빌드에는 비밀정보 없이 디버그 APK만 생성. Godot headless import → smoke → main scene → export-debug → APK 존재/크기/package/manifest/signature 검사 → CI artifact upload. 동일 SDK/템플릿 버전 고정. 실패 시 첫 원인 로그 기록.
@@ -208,7 +208,7 @@ prototypes/otaku-hero/
 | REL-02 / OH-017 | REL-01,사용자 승인 | 서명/AAB/스토어 게시(별도 승인) | 정확한 서명/버전/스토어 확인 |
 | LIVE-01 / OH-018 | R3,별도 승인 | 9:16 하이라이트 공유/사용자 트리거 | 개인정보·음원/용량/실패/실기기 |
 | LIVE-02 / OH-018 | 별도 서버·비용 승인 | 계정/클라우드/랭킹/시즌 설계 및 검증 | 인증/권한/복구/비용/삭제/서버 검증 |
-OH-001은 여전히 가장 먼저 진행한다. QA-02 초기 실행과 ART-00/003은 이후 병렬 가능. 실제 에셋 승인과 실기기 결과 없이는 R1 완료 불가. 장기 기능 미구현 상태에서 출시 수량 목표를 달성했다고 보고하지 않는다.
+OH-001 완료. OH-002와 OH-003 기반 작업을 다음으로 진행한다. QA-02 초기 실행과 ART-00/003은 이후 병렬 가능. 실제 에셋 승인과 실기기 결과 없이는 R1 완료 불가. 장기 기능 미구현 상태에서 출시 수량 목표를 달성했다고 보고하지 않는다.
 
 ## 12. 기획 범위 추적 및 문서 우선순위
 | 기능 범위 | 세부 설계 권위 문서 | 구현 ID |
@@ -230,10 +230,16 @@ OH-001은 여전히 가장 먼저 진행한다. QA-02 초기 실행과 ART-00/00
 
 
 ## 13. 실행 일정
-[DEVELOPMENT PLAN](OTAKU-HERO-DEVELOPMENT-PLAN.md)의 주차별 일정 및 15단계 우선 큐 적용. 집중 개발 기준 2026-12-14 시작, R0 1일/R1 2주/R3 4~6주 도전 목표(실제 검증/작업량에 따라 연장). 실제 일정은 단말 검증/아트 자체 검수/공수에 따라 재산정. 다음 작업은 OH-001. 실제 배포는 별도 승인.
+[DEVELOPMENT PLAN](OTAKU-HERO-DEVELOPMENT-PLAN.md)의 주차별 일정 및 15단계 우선 큐 적용. 집중 개발 기준 2026-12-14 시작, R0 1일/R1 2주/R3 4~6주 도전 목표(실제 검증/작업량에 따라 연장). 실제 일정은 단말 검증/아트 자체 검수/공수에 따라 재산정. 다음 작업은 OH-002 및 OH-003/QA-01/SAVE-01. 실제 배포는 별도 승인.
 
 
 ## 14. OH-001 구현 기록 (2026-12-13)
 - export_presets.cfg 추가, Godot 4.5.1 prebuilt debug export, Java 17 / Android 35 / build-tools 35.0.0, arm64, com.factory.otakuhero, 0.1.0. 기존 독립 workflow에 export, apksigner/aapt 및 체크섬, 14일 artifact 추가. 실제 서명 키/라이브 광고/결제 없음.
 - CI 임시 디버그 키는 빌드마다 달라 기존 APK 덮어쓰기 설치가 실패할 수 있음; 삭제 시 로컬 저장 손실 주의. 지속 테스트 서명은 별도 안전한 개발 키 관리 설계 필요.
 - 순차 자체 검토(실제 subagent 미사용), 로컬 Android SDK/Godot 실행 검증 없음. 최신 CI 및 APK artifact 확인 후 OH-001 DONE 판정, 실기기 OH-002는 별개. 이전 계획 head 5bab8c1과 최신 code head를 혼동하지 않음.
+
+
+### OH-001 검증 완료 증거 (2026-12-13)
+- Head e808df91a566d86bb0726c935f3462620248af24: registry, Godot prototype checks, Factory merge gate 모두 success. SDK 설치, import, battle smoke, main scene, APK export/signature/package/ABI/permissions/checksum 및 artifact upload 통과.
+- [Actions run 49116559105](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49116559105), [artifact 16677361978](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49116559105/artifacts/16677361978), ZIP 27,653,958 bytes, 보관 2026-12-27 22:40 KST까지. 실제 설치/플레이 OH-002 미검증. 임시 SVG 아이콘은 출시용 원화 아님.
+- 수정 3회: sdkmanager 경로/bootstrap, ETC2/ASTC import, 임시 프로젝트 icon 등록. 검증 기준 완화 없음. 이후 문서 변경 head의 CI 결과는 별도.
