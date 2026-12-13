@@ -1,7 +1,11 @@
 extends Control
 
 const Battle = preload("res://battle.gd")
-const SAVE = "user://otaku_hero_v1.json"
+const SaveService = preload("res://save_service.gd")
+const Balance = preload("res://balance.gd")
+var saves = SaveService.new()
+var save_notice: Label
+var paused_for_app: bool = false
 var battle = Battle.new()
 var title_label: Label
 var status_label: Label
@@ -69,6 +73,13 @@ func _ready() -> void:
 	outer.add_child(col)
 	title_label = make_label(col, 34)
 	status_label = make_label(col, 25)
+	save_notice = make_label(col, 19)
+	save_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	save_notice.hide()
+	if saves.blocked:
+		show_save_notice("Save unavailable. Original files kept; progress is not saved.")
+	elif saves.status == "recovered":
+		show_save_notice("Recovered previous save.")
 	hp_bar = ProgressBar.new()
 	hp_bar.custom_minimum_size.y = 36
 	col.add_child(hp_bar)
@@ -106,7 +117,7 @@ func make_button(parent: Control, label: String, action: Callable) -> Button:
 	return item
 
 func _process(delta: float) -> void:
-	if title_label == null:
+	if title_label == null or paused_for_app:
 		return
 	battle.tick(minf(delta, 0.25))
 	refresh()
@@ -129,25 +140,39 @@ func refresh() -> void:
 	skill_button.text = "DELIVERY STRIKE  %.1fs" % battle.cooldown
 	skill_button.disabled = battle.cooldown > 0 or battle.completed
 	power_button.text = "POWER Lv.%d  |  %d G" % [battle.power, battle.cost(battle.power)]
-	power_button.disabled = battle.power >= 60 or battle.gold < battle.cost(battle.power)
+	power_button.disabled = battle.power >= Balance.MAX_UPGRADE or battle.gold < battle.cost(battle.power)
 	speed_button.text = "SPEED Lv.%d  |  %d G" % [battle.speed, battle.cost(battle.speed)]
-	speed_button.disabled = battle.speed >= 60 or battle.gold < battle.cost(battle.speed)
+	speed_button.disabled = battle.speed >= Balance.MAX_UPGRADE or battle.gold < battle.cost(battle.speed)
 	retry_button.visible = battle.farming or battle.is_boss() or battle.completed
 	retry_button.disabled = not battle.farming
 	retry_button.text = "PROTOTYPE CLEAR!" if battle.completed else "RETRY BOSS" if battle.farming else "BOSS  %.1fs" % battle.boss_time
 
+func show_save_notice(message: String) -> void:
+	if save_notice != null:
+		save_notice.text = message
+		save_notice.show()
+
 func save_game() -> void:
-	var file = FileAccess.open(SAVE, FileAccess.WRITE)
-	if file != null:
-		file.store_string(JSON.stringify(battle.snapshot()))
+	if not saves.loaded:
+		return
+	if saves.blocked:
+		show_save_notice("Save unavailable. Original files kept; progress is not saved.")
+		return
+	if not saves.save_state(battle.snapshot()):
+		show_save_notice("Save failed. Retrying on the next save.")
+	elif save_notice != null and save_notice.text == "Save failed. Retrying on the next save.":
+		save_notice.hide()
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE):
-		return
-	var value = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
-	if value is Dictionary:
-		battle.restore(value)
+	var state: Dictionary = saves.load_state()
+	if not state.is_empty():
+		battle.restore(state)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		paused_for_app = true
+		save_game()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		paused_for_app = false
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_game()
