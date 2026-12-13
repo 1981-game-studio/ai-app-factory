@@ -455,9 +455,63 @@ function recordMastery(data,g,team){
  for(const id of team){const before=masteryRank(data.mastery[id]);data.mastery[id]=Math.min(MASTERY_TIERS.at(-1),data.mastery[id]+safeScore(g.jumps));const after=masteryRank(data.mastery[id]);for(let r=before+1;r<=after;r++)unlocked.push({id,rank:r,title:MASTERY_TITLES[id][r]})}
  return unlocked;
 }
+// Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
+const COSTUME_ASSETS=Object.freeze({}); // e.g. 'boss-vacation':'costume-boss-vacation.png'
+const COSTUME_ROWS=Object.freeze([
+ ['red','festival','축제 덕후','hero','열혈 용사','demon','불꽃 마왕'],
+ ['blue','pro','프로게이머','cyber','사이버 전사','god','게임의 신'],
+ ['vendor','repair','수리 기사','robot','로봇 엔지니어','emperor','전자상가 황제'],
+ ['fan','concert','콘서트 패션','manager','아이돌 매니저','star','월드스타'],
+ ['boss','vacation','휴가 나온 김부장','hero','슈퍼 김부장','gold','황금 회장님'],
+ ['student','sports','체육복','wizard','공부 마법사','research','우주 수석 연구원'],
+ ['yogurt','market','전통시장 상인','agent','특급 배달 요원','space','우주 요구르트 배달왕'],
+ ['chicken','mascot','치킨 인형탈','knight','치킨 기사단장','gold','황금 치킨왕'],
+ ['courier','express','특급 배송복','ninja','닌자 택배 기사','galaxy','은하 배송왕'],
+ ['gym','builder','보디빌더','hero','근육 히어로','god','근육의 신'],
+ ['pc','night','야간 근무복','esports','e스포츠 선수','master','게임 마스터'],
+ ['reserve','leave','휴가 복장','trainer','특급 교관','space','우주 사령관']
+].map(Object.freeze));
+const COSTUMES=Object.freeze(COSTUME_ROWS.flatMap((row,character)=>[0,1,2,3].map(tier=>{
+ const id=row[0]+'-'+(tier?row[tier*2-1]:'default');
+ return Object.freeze({id,character,tier,name:tier?row[tier*2]:CHAR_NAMES[character]+' 기본복',cost:[0,800,2500,6000][tier],required:[0,0,100,1500][tier],asset:tier?COSTUME_ASSETS[id]||'':''});
+})));
+function costumeState(saved,catalog=COSTUMES){
+ const owned=[...new Set(Array.isArray(saved?.costumeOwned)?saved.costumeOwned.filter(id=>catalog.some(c=>c.tier&&c.id===id)):[])],equip={};
+ for(const c of catalog)if(c.tier&&c.asset&&owned.includes(c.id)&&saved?.costumeEquipped?.[c.character]===c.id)equip[c.character]=c.id;
+ return {costumeOwned:owned,costumeEquipped:equip};
+}
+function costumeStatus(d,c,ready=false){
+ if(!c)return 'invalid';
+ if(!c.tier)return d.costumeEquipped?.[c.character]?'equip':'equipped';
+ if(!c.asset)return 'planned';if(!ready)return 'unavailable';
+ if(d.costumeOwned?.includes(c.id))return d.costumeEquipped?.[c.character]===c.id?'equipped':'equip';
+ if(safeScore(d.mastery?.[c.character])<c.required)return 'locked';
+ return Number.isSafeInteger(d.coins)&&d.coins>=c.cost?'buy':'poor';
+}
+function costumeAction(d,id,ready=false,catalog=COSTUMES){
+ const c=catalog.find(x=>x.id===id),status=costumeStatus(d,c,ready);
+ if(status!=='buy'&&status!=='equip')return status;
+ if(status==='buy'){d.coins-=c.cost;d.costumeOwned.push(id)}
+ if(c.tier)d.costumeEquipped[c.character]=id;else delete d.costumeEquipped[c.character];
+ return status==='buy'?'bought':'equipped';
+}
+function loadCostumeImage(c){
+ if(!c?.asset||!/^costume-[a-z0-9-]+\.png$/.test(c.asset)||typeof Image==='undefined')return Promise.resolve(null);
+ return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im.naturalWidth===1536&&im.naturalHeight===1152?im:null);im.onerror=()=>resolve(null);im.src=c.asset});
+}
+// At most the selected team's two optional atlases are retained. Old async loads cannot overwrite a newer team.
+let costumeEpoch=0;
+const activeCostumeArt=new Map();
+async function syncCostumeArt(d,team){
+ const epoch=++costumeEpoch,items=team.map(id=>COSTUMES.find(c=>c.id===d.costumeEquipped?.[id]&&c.character===id&&c.asset)).filter(Boolean);
+ for(const id of activeCostumeArt.keys())if(!items.some(c=>c.character===id&&c.id===activeCostumeArt.get(id).id))activeCostumeArt.delete(id);
+ const pending=items.filter(c=>!activeCostumeArt.has(c.character));const loaded=await Promise.all(pending.map(loadCostumeImage));
+ if(epoch!==costumeEpoch)return;
+ for(let i=0;i<pending.length;i++)if(loaded[i])activeCostumeArt.set(pending[i].character,{id:pending[i].id,image:loaded[i]});
+}
 function collectionEntry(mask,o){return {known:Boolean(mask&o.bit),name:mask&o.bit?o.name:'미발견',tier:o.tier,min:o.min,max:o.max,cell:o.cell}}
 function loadArt(){if(typeof Image==='undefined')return Promise.resolve(false);const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error(src));im.src=src});return Promise.all([load('anim-red-renewal.png'),load('anim-blue-renewal.png'),load('anim-guest-v071.png'),load('rooftop-v040.png'),load('sky-v060.png'),load('clouds-v070.png'),load('sky-objects-v083.png'),load('anim-fangirl-renewal.png'),load('anim-boss-renewal.png'),load('anim-student-renewal.png'),load('anim-yogurt-v120.png'),load('anim-chicken-v120.png'),load('anim-courier-v120.png'),load('anim-gym-renewal.png'),load('anim-pc-renewal.png'),load('anim-reserve-renewal.png'),load('neighborhood-lot-v200.webp').catch(()=>null),Promise.all(['stratosphere-v200.webp','earth-orbit-v200.webp','deep-nebula-v200.webp'].map(src=>load(src).catch(()=>null)))]).then(([red,blue,guest,roof,sky,clouds,objects,fangirl,boss,student,...neighborhood])=>{const scenes=neighborhood.pop();art.scenery=Object.fromEntries(['strato','orbit','nebula'].map((key,i)=>[key,scenes[i]&&scenes[i].naturalWidth===512&&scenes[i].naturalHeight===1024?scenes[i]:null]));const ground=neighborhood.pop();art.ground=ground&&ground.naturalWidth===960&&ground.naturalHeight===1280?ground:null;for(const a of [red,blue,guest,fangirl,boss,student,...neighborhood])if(a.naturalWidth!==1536||a.naturalHeight!==1152)throw Error('atlas size');art.atlas=[red,blue,guest,fangirl,boss,student,...neighborhood];art.roof=roof;if(sky.naturalWidth!==960||sky.naturalHeight!==854||clouds.naturalWidth!==768||clouds.naturalHeight!==512)throw Error('world atlas size');if(objects.naturalWidth!==576||objects.naturalHeight!==576)throw Error('sky object atlas size');art.objects=objects;art.sky=sky;art.clouds=clouds;art.ready=true;return true}).catch(()=>false)}
-function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true,body=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);if(body)q.scale(body.sx,body.sy);q.imageSmoothingEnabled=smooth;const skin=side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
+function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true,body=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);if(body)q.scale(body.sx,body.sy);q.imageSmoothingEnabled=smooth;const skin=side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(activeCostumeArt.get(side)?.image||art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}
 function worldAltitude(y,h){return 18*Math.expm1(Math.max(0,y)/Math.max(1,h)*Math.LN2/.8)}
