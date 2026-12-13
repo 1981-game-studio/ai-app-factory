@@ -222,6 +222,20 @@ const all90={actualBest:150000,bestCombo:30,skySeen:511,coins:0,claimedChallenge
 assert.match(game,/data.actualBest=Math.max\(data.actualBest,peak\)/);assert.match(ui,/claimChallenge\(data,c.id\)\)\{persist\(\);challenges\(\)/);assert.match(ui,/q.globalCompositeOperation='source-in'/);assert.match(html,/id="collectionBtn"/);assert.match(html,/id="challengeBtn"/);assert.doesNotMatch(html,/id="actualPeak"/);
 console.log('PASS: nine discovery entries, ten lifetime challenges, one-time claims, actual peak and existing save migration');
 
+const masteryQA=new Function(game+';return {makeGame,masteryState,masteryEntry,masteryRank,recordMastery,MASTERY_TITLES,CHAR_NAMES,TEAMS}')();
+assert.equal(new Set(masteryQA.MASTERY_TITLES.flatMap(x=>x.slice(1))).size,36);
+assert.deepEqual(masteryQA.masteryState(null),Array(12).fill(0));
+assert.deepEqual(masteryQA.masteryState([100,-1,NaN,99999,4.5]),[100,0,0,1500,0,0,0,0,0,0,0,0]);
+for(const [n,r] of [[0,0],[99,0],[100,1],[499,1],[500,2],[1499,2],[1500,3]])assert.equal(masteryQA.masteryRank(n),r);
+for(const pair of masteryQA.TEAMS){const d={mastery:masteryQA.masteryState(null),coins:5},g=Object.assign(masteryQA.makeGame(),{done:true,settled:true,jumps:1600});
+ assert.equal(masteryQA.recordMastery(d,g,pair).length,6);assert.equal(masteryQA.recordMastery(d,g,pair).length,0);assert.equal(d.coins,5);
+ assert(d.mastery.every((v,i)=>v===(pair.includes(i)?1500:0)));assert.equal(masteryQA.masteryEntry(d,pair[0]).rank,3);
+}
+for(const patch of [{done:false},{settled:false},{continued:true},{practiceGate:0}]){const d={mastery:Array(12).fill(0)},g=Object.assign(masteryQA.makeGame(),{done:true,settled:true,jumps:100},patch);assert.equal(masteryQA.recordMastery(d,g,[0,1]).length,0);assert(d.mastery.every(v=>v===0))}
+assert.equal(masteryQA.recordMastery({},Object.assign(masteryQA.makeGame(),{done:true,settled:true,jumps:100}),[0,0]).length,0);
+assert.match(html,/id="masteryResult"/);assert.match(ui,/recordMastery\(data,g,teamFor\(data.team\)\)/);
+console.log('PASS character mastery: 132 teams, 36 titles, thresholds, legacy saves, no double count or practice/assisted progress');
+
 const sound=read('./app/src/main/assets/sound.js');
 
 const audio95=new Function(sound+';return {JumpAudio,audioScene,MUSIC_PATTERNS,EFFECT_PATTERNS,midiHz}')();
