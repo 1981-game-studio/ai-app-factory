@@ -37,24 +37,35 @@ static func valid_state(state: Variant) -> bool:
 		return false
 	return not state["completed"] or int(state["stage"]) == Balance.MAX_STAGE
 
+# JSON numbers are floats in Godot. Canonicalize before comparing snapshots.
+static func normalize_state(state: Dictionary) -> Dictionary:
+	var normalized: Dictionary = state.duplicate(true)
+	for key in ["version", "stage", "gold", "power", "speed", "total_kills"]:
+		normalized[key] = int(state[key])
+	return normalized
+
 static func decode(value: Variant) -> Dictionary:
 	if not value is Dictionary:
 		return {}
 	if valid_integer(value.get("version"), 1, 1) and valid_state(value):
-		return {"version": VERSION, "revision": 0, "state": value.duplicate(true)}
+		return {"version": VERSION, "revision": 0, "state": normalize_state(value)}
 	if not valid_integer(value.get("version"), VERSION, VERSION):
 		return {}
 	if not valid_integer(value.get("revision"), 1, MAX_REVISION) or not valid_state(value.get("state")):
 		return {}
-	return value
+	return {"version": VERSION, "revision": int(value["revision"]), "state": normalize_state(value["state"])}
 
 func read_raw(file_path: String) -> Variant:
+	if not FileAccess.file_exists(file_path):
+		return null
 	var file := FileAccess.open(file_path, FileAccess.READ)
 	if file == null or file.get_length() > MAX_BYTES:
 		return null
 	# JSON.parse rather than parse_string: expected malformed input is handled without engine error logging.
 	var parser := JSON.new()
-	if parser.parse(file.get_as_text()) != OK:
+	var raw_text: String = file.get_as_text()
+	file.close()
+	if parser.parse(raw_text) != OK:
 		return null
 	return parser.data
 
@@ -116,7 +127,7 @@ func save_state(state: Dictionary) -> bool:
 		blocked = true
 		status = "future"
 		return false
-	var envelope: Dictionary = {"version": VERSION, "revision": revision + 1, "state": state.duplicate(true)}
+	var envelope: Dictionary = {"version": VERSION, "revision": revision + 1, "state": normalize_state(state)}
 	if not write_verified(path + ".tmp", envelope):
 		return false
 	# Keep the last known good file; never copy a corrupt primary over a good backup.
