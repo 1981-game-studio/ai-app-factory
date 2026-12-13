@@ -192,6 +192,18 @@ function noteTiming(g,quality,offset){
 }
 function timingFeedback(g){const t=g.lastTiming;if(!t||t.kind==='perfect')return '';return t.kind==='timeout'?'시간 초과':(t.kind==='early'?'빠름 ':'늦음 ')+t.ms+'ms'}
 function timingSummary(g){const s=g.timingStats;return '평균 착지 오차 '+(s.taps?Math.round(s.offsetTotal/s.taps)+'ms':'—')+' · 빠름 '+s.early+' / 늦음 '+s.late+' / 미입력 '+s.timeout}
+// First-play coaching is presentation-only; experienced saves need no tutorial.
+function firstPlayCoach(g,bestCombo,model,age){
+ if(!g||!model||safeScore(bestCombo)>=7||g.jumps>=7||g.continued||g.done||g.ending||activeBreakthrough(g)||altitudeEvent(g))return null;
+ if(model.quality==='perfect')return {label:'금색 중앙에 터치',prompt:'지금 터치!',phase:'now'};
+ if(model.quality==='good')return {label:'초록도 성공 · 금색은 최고',prompt:'터치!',phase:'window'};
+ if(age>=0&&age<680&&g.last==='miss'&&g.lastTiming){
+  const kind=g.lastTiming.kind;
+  return {label:'금색 중앙에 터치',prompt:kind==='early'?'조금 더 기다려!':kind==='late'||kind==='timeout'?'조금 더 일찍!':'착지 준비!',phase:'retry'};
+ }
+ if(age>=0&&age<680&&g.last==='perfect')return {label:'좋아요! 같은 리듬으로',prompt:'착지 준비!',phase:'wait'};
+ return {label:'금색 중앙에 터치',prompt:model.early?'커서가 올 때까지 기다려!':'다음 착지를 노려요',phase:'wait'};
+}
 function timingAdvice(g){
  const {early,late,timeout}=g.timingStats;
  const center='게이지 커서가 금색 구간 가운데에 올 때 터치해 보세요.';
