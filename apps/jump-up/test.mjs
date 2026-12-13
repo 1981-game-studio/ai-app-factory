@@ -1058,3 +1058,17 @@ console.log('PASS: foreground audio recovery, mute, retry and pending resume');
  assert(!api.vacationBoss(4));
 }
 console.log('PASS vacation rocket, end props, both team orders, stale loads and default wig');
+
+ // Early warm-up: same timing model for gauge, input and timeout; no gate assistance.
+ {
+ const warm=new Function(game+';return {makeGame,makePracticeGame,windowFor,flightFor,timingGauge,tap,advance}')();
+ const close=(a,b)=>assert(Math.abs(a-b)<1e-9);
+ const g=warm.makeGame();close(warm.windowFor(g).perfect,.165);close(warm.windowFor(g).good,.315);
+ let previous=warm.windowFor(g).good;
+ for(let i=1;i<=12;i++){g.impacts=i;const w=warm.windowFor(g);assert(w.good<previous);previous=w.good}
+ close(previous,.24);g.height=80;g.impacts=0;close(warm.windowFor(g).perfect,.12);
+ close(warm.windowFor(warm.makePracticeGame(0)).perfect,.066);
+ g.height=3;g.elapsed=warm.flightFor(g)+.16;assert.equal(warm.timingGauge(g).quality,'perfect');assert.equal(warm.tap(g),'perfect');
+ const m=warm.makeGame();m.elapsed=warm.flightFor(m)+.31;warm.advance(m,.01);assert.equal(m.last,'miss');assert.equal(m.impacts,1);
+ }
+ console.log('PASS early warm-up boundaries, taper, practice, gauge and timeout');
