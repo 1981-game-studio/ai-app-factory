@@ -491,7 +491,7 @@ for(const trail of shopQA.COSMETICS.filter(x=>x.kind==='trail'))for(const aura o
  let saves=0,restores=0,ops=0;const q=new Proxy({canvas:{width:280,height:240}},{get(o,k){if(k==='canvas')return o.canvas;return (...args)=>{ops++;if(k==='save')saves++;if(k==='restore')restores++;for(const a of args)if(typeof a==='number')assert(Number.isFinite(a))}},set(){return true}});shopQA.cosmeticDraw(q,equip,140,f.foot,.96,f.clock,f.u,f.age,f.superJump,0,quiet);assert.equal(saves,restores);assert(ops<1200);
 }
 assert.equal(JSON.stringify(shopWallet),shopBefore);assert.deepEqual(shopQA.cosmeticPreviewEquip(shopWallet,'confetti',false),{trail:'confetti'});assert.equal(shopQA.cosmeticPreviewEquip(shopWallet,'confetti',true).aura,'gold');assert.equal(shopQA.cosmeticState({cosmeticOwned:['fire','gold'],cosmeticEquip:{trail:'fire',aura:'gold'}}).cosmeticEquip.trail,'fire');
-console.log('PASS thirteen shop items, 750 combined preview frames, no wallet mutation and legacy saves');
+console.log('PASS sixteen shop items, 1440 combined preview frames, no wallet mutation and legacy saves');
 
  // v0.18.7: distinct character prop reactions; student retains existing specialized effects.
 const comicQA=new Function(game+effects+';return {COMIC_PROPS,COMIC_STORIES,COMIC_EXTRAS,CHAR_NAMES,comicReactionState,drawComicReaction,makeGame}')();
