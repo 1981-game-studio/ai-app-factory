@@ -28,7 +28,8 @@ var hp_bar: ProgressBar
 var gauge_bar: ProgressBar
 var power_button: Button
 var speed_button: Button
-var skill_button: Button
+var skill_buttons: Array[Button] = []
+var skill_toggles: Array[CheckButton] = []
 var awake_button: Button
 var retry_button: Button
 var arena: Arena
@@ -67,7 +68,7 @@ func _ready() -> void:
 	boss_notice = make_label(col, 19)
 	arena = Arena.new()
 	arena.model = battle
-	arena.custom_minimum_size.y = 240
+	arena.custom_minimum_size.y = 220
 	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(arena)
 	var caption = make_label(col, 25)
@@ -78,8 +79,17 @@ func _ready() -> void:
 	var actions = HBoxContainer.new()
 	col.add_child(actions)
 	awake_button = make_button(actions, "AWAKEN", func(): battle.awaken())
-	skill_button = make_button(actions, "SKILL", func(): battle.skill())
 	guard_button = make_button(actions, "GUARD", func(): battle.guard())
+	var skill_row = HBoxContainer.new()
+	col.add_child(skill_row)
+	var skill_auto_row = HBoxContainer.new()
+	col.add_child(skill_auto_row)
+	for slot in range(battle.skills.definitions.size()):
+		var index: int = slot
+		var btn: Button = make_button(skill_row, str(battle.skills.definitions[index]["label"]), func(): battle.skill(index))
+		btn.add_theme_font_size_override("font_size", 16)
+		skill_buttons.append(btn)
+		skill_toggles.append(make_toggle(skill_auto_row, str(index + 1), battle.skills.automatic[index], func(v: bool): battle.skills.automatic[index] = v))
 	var upgrades = HBoxContainer.new()
 	col.add_child(upgrades)
 	power_button = make_button(upgrades, "POWER", func(): battle.upgrade("power"))
@@ -173,8 +183,13 @@ func refresh() -> void:
 	gauge_bar.value = battle.gauge
 	awake_button.text = "AWAKEN  %.1fs" % battle.awakened if battle.awakened > 0.0 else "AWAKEN  x4"
 	awake_button.disabled = battle.gauge < 100 or battle.awakened > 0 or battle.completed
-	skill_button.text = "SKILL %.1fs" % battle.cooldown
-	skill_button.disabled = battle.cooldown > 0 or battle.completed
+	for slot in range(skill_buttons.size()):
+		var def: Dictionary = battle.skills.definitions[slot]
+		var unlocked: bool = battle.skills.unlocked(slot, battle.growth.level)
+		var timer: float = battle.skills.timers[slot]
+		skill_buttons[slot].text = "%s\nLv.%d" % [def["label"], int(def["unlockLevel"])] if not unlocked else "%s\n%.1fs" % [def["label"], timer] if timer > 0.0 else str(def["label"])
+		skill_buttons[slot].disabled = not unlocked or timer > 0.0 or battle.completed
+		skill_toggles[slot].disabled = not unlocked
 	power_button.text = "POWER Lv.%d  |  %d G" % [battle.power, battle.cost(battle.power)]
 	power_button.disabled = battle.power >= Balance.MAX_UPGRADE or battle.gold < battle.cost(battle.power)
 	speed_button.text = "SPEED Lv.%d  |  %d G" % [battle.speed, battle.cost(battle.speed)]
@@ -218,7 +233,7 @@ func refresh_weapons() -> void:
 	for item in battle.equipment.items:
 		var definition: Dictionary = battle.equipment.definition(item["definitionId"])
 		var instance_id: int = int(item["instanceId"])
-		weapon_select.add_item("%s  |  ATK +%d" % [definition["label"], int(definition["attack"])], instance_id)
+		weapon_select.add_item("%s | +%d ATK | %s" % [definition["label"], int(definition["attack"]), definition["family"]], instance_id)
 		if instance_id == battle.equipment.equipped_id:
 			selected = weapon_select.item_count - 1
 	weapon_select.select(selected)
