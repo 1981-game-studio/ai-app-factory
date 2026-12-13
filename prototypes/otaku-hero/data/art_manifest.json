@@ -69,5 +69,35 @@
     "Lv30 and Lv100 share cosplay graphic until dark swordsman asset",
     "Enemy idle squash only; attack/hit/death clips not complete",
     "Single forest background; no parallax layers"
-  ]
+  ],
+  "weaponLayer": {
+    "path": "assets/characters/weapon_atlas.svg",
+    "width": 640,
+    "height": 256,
+    "cellWidth": 128,
+    "cellHeight": 128,
+    "columns": 5,
+    "frameCount": 10,
+    "grip": [
+      29,
+      99
+    ],
+    "heroHand": [
+      185,
+      147
+    ],
+    "ids": [
+      "cheap_lightstick",
+      "striped_slipper",
+      "selfie_stick",
+      "toy_wood_sword",
+      "rolled_poster",
+      "carton_greatsword",
+      "mechanical_keyboard",
+      "magical_staff",
+      "model_gauntlet",
+      "slime_king_scepter"
+    ],
+    "motion": "tracks hero arm/body transform; prototype shared swing with family effects"
+  }
 }
