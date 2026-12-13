@@ -3,15 +3,12 @@ package com.factory.jumpup;
 import android.app.Activity;
 import android.annotation.SuppressLint;
 import android.graphics.Color;
-import android.graphics.Insets;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowInsets;
-import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.LinearLayout;
@@ -44,7 +41,8 @@ final class RewardAds {
     private String screen = "";
     private int active;
     private int bannerWidth;
-    private int safeLeft, safeTop, safeRight, safeBottom, captionTop;
+    private int safeTop;
+    private final ScreenInsets screenInsets;
     private long retryBannerAt;
     private boolean showing, earned, disposed, initialized, initializing, privacyOpen;
     private boolean resumed, keyboard, infoReady, consentBusy, consentSettled, granted, rewardLoading, bannerLoaded;
@@ -76,40 +74,18 @@ final class RewardAds {
         footer.addView(slot,new LinearLayout.LayoutParams(-1,dp(100)));
         root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
         footer.setVisibility(View.GONE);
-        if (Build.VERSION.SDK_INT >= 30) {
-            activity.getWindow().setDecorFitsSystemWindows(false);
-            WindowManager.LayoutParams attrs = activity.getWindow().getAttributes();
-            attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-            activity.getWindow().setAttributes(attrs);
-            activity.getWindow().setStatusBarColor(Color.TRANSPARENT);
-            activity.getWindow().setStatusBarContrastEnforced(false);
-            root.setOnApplyWindowInsetsListener((v,insets) -> {
-                Insets s = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                safeLeft=s.left; safeTop=s.top; safeRight=s.right; safeBottom=s.bottom;
-                captionTop=insets.getInsets(WindowInsets.Type.captionBar()).top;
-                keyboard = insets.isVisible(WindowInsets.Type.ime());
-                applyContentInsets();
-                updateBanner();
-                return WindowInsets.CONSUMED;
-            });
-            root.requestApplyInsets();
-        }
+        screenInsets = new ScreenInsets(activity,root,web,(top,ime) -> {
+            safeTop=top;
+            keyboard=ime;
+            updateBanner();
+        });
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
             if (r-l != or-ol || b-t != ob-ot) pump();
         });
         // Host loads only packaged HTML and blocks network/navigation in WebView.
         web.addJavascriptInterface(new Bridge(), "JumpUpRewardAds");
     }
-    // Home artwork draws behind the status bar and camera cutout; controls stay safe.
-    // Reserve desktop caption bars and all side/bottom insets.
-    private void applyContentInsets() {
-        boolean fullHome = "home".equals(screen) && !keyboard;
-        int top = fullHome ? Math.min(safeTop, captionTop) : safeTop;
-        int homeOffset = Math.max(0, safeTop-top);
-        float density = activity.getResources().getDisplayMetrics().density;
-        web.evaluateJavascript("document.documentElement.style.setProperty('--home-native-top','"+Math.ceil(homeOffset/density)+"px')", null);
-        root.setPadding(safeLeft,top,safeRight,safeBottom);
-    }
+    void refreshInsets() { screenInsets.refresh(); }
     View contentView() { return root; }
     private int dp(int n) { return Math.round(n*activity.getResources().getDisplayMetrics().density); }
     public final class Bridge {
@@ -119,7 +95,6 @@ final class RewardAds {
         @JavascriptInterface public void screen(String name) { main.post(() -> {
             if (!alive() || !("home".equals(name) || "result".equals(name) || "hud".equals(name) || "modal".equals(name) || "menuPage".equals(name) || "select".equals(name))) return;
             screen = name;
-            if (Build.VERSION.SDK_INT >= 30) applyContentInsets();
             if (!"result".equals(screen) && active != 0 && !showing) reset();
             pump();
         }); }
