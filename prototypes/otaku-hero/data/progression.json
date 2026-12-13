@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "maxLevel": 100,
+  "nextXp": {
+    "base": 10,
+    "linear": 2,
+    "quadratic": 0.12
+  },
+  "killXp": {
+    "base": 4,
+    "stageGrowth": 1.05,
+    "bossMultiplier": 5
+  },
+  "evolutions": [
+    {
+      "level": 1,
+      "id": "room_otaku",
+      "label": "Room Otaku"
+    },
+    {
+      "level": 30,
+      "id": "cosplay_hero",
+      "label": "Cosplay Hero"
+    },
+    {
+      "level": 100,
+      "id": "chuunibyou_knight",
+      "label": "Chuunibyou Knight"
+    }
+  ]
+}
