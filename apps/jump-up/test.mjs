@@ -1058,3 +1058,6 @@ console.log('PASS: foreground audio recovery, mute, retry and pending resume');
  assert(!api.vacationBoss(4));
 }
 console.log('PASS vacation rocket, end props, both team orders, stale loads and default wig');
+
+// Highlight capture is part of the required Jump Up test path.
+await import('./tools/highlight-core.test.mjs');
