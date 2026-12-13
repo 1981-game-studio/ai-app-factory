@@ -6,6 +6,12 @@ const WEAPONS = preload("res://assets/characters/weapon_atlas.svg")
 const WEAPON_IDS = ["cheap_lightstick", "striped_slipper", "selfie_stick", "toy_wood_sword", "rolled_poster", "carton_greatsword", "mechanical_keyboard", "magical_staff", "model_gauntlet", "slime_king_scepter"]
 const FOREST = preload("res://assets/backgrounds/ch01/forest.svg")
 const Balance = preload("res://balance.gd")
+const Illustrated = preload("res://illustrated_art.gd")
+const FOREST_FAR = preload("res://assets/backgrounds/ch01/forest_far.svg")
+const FOREST_MID = preload("res://assets/backgrounds/ch01/forest_mid.svg")
+const FOREST_GROUND = preload("res://assets/backgrounds/ch01/forest_ground.svg")
+var art_packs: Dictionary = {}
+var forest_layers: Array[Texture2D] = []
 const CELL: int = 256
 const FORMS: Array[String] = ["base", "cosplay", "awake"]
 const ENEMIES: Array[String] = ["slime", "mimic", "dust", "king_1", "king_2", "king_3"]
@@ -32,14 +38,16 @@ static func add_clip(frames: SpriteFrames, texture: Texture2D, clip: StringName,
 		atlas.filter_clip = true
 		frames.add_frame(clip, atlas)
 
-static func build_hero_frames() -> SpriteFrames:
+static func build_hero_frames(packs: Dictionary = {}) -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	for f in range(FORMS.size()):
 		var prefix: String = FORMS[f]
-		add_clip(frames, HERO, prefix + "_idle", f * 18, 6, 6.0, true)
-		add_clip(frames, HERO, prefix + "_attack", f * 18 + 6, 8, 16.0, false)
-		add_clip(frames, HERO, prefix + "_hit", f * 18 + 14, 4, 12.0, false)
+		var texture: Texture2D = packs[prefix]["texture"] if packs.has(prefix) else HERO
+		var start: int = 0 if packs.has(prefix) else f * 18
+		add_clip(frames, texture, prefix + "_idle", start, 6, 6.0, true)
+		add_clip(frames, texture, prefix + "_attack", start + 6, 8, 16.0, false)
+		add_clip(frames, texture, prefix + "_hit", start + 14, 4, 12.0, false)
 	return frames
 
 static func build_enemy_frames() -> SpriteFrames:
@@ -50,7 +58,16 @@ static func build_enemy_frames() -> SpriteFrames:
 	return frames
 
 func _ready() -> void:
-	hero_frames = build_hero_frames()
+	for form in FORMS:
+		var pack: Dictionary = Illustrated.load_form(form)
+		if not pack.is_empty():
+			art_packs[form] = pack
+	hero_frames = build_hero_frames(art_packs)
+	forest_layers = [
+		Illustrated.load_background("forest_far", FOREST_FAR),
+		Illustrated.load_background("forest_mid", FOREST_MID),
+		Illustrated.load_background("forest_ground", FOREST_GROUND)
+	]
 	enemy_frames = build_enemy_frames()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
@@ -89,7 +106,7 @@ func draw_sprite(frames: SpriteFrames, clip: StringName, time: float, foot: Vect
 	var rect := Rect2(foot - Vector2(128, 220) * scale_factor, Vector2.ONE * extent)
 	draw_texture_rect(tex, rect, false, tint)
 
-func draw_weapon(foot: Vector2, extent: float, action: String, time: float, awake: bool) -> void:
+func draw_weapon(foot: Vector2, extent: float, action: String, time: float, awake: bool, form: String = "base") -> void:
 	var id: String = str(model.equipment.equipped_definition().get("id", WEAPON_IDS[0]))
 	var index: int = WEAPON_IDS.find(id)
 	if index < 0:
@@ -114,6 +131,12 @@ func draw_weapon(foot: Vector2, extent: float, action: String, time: float, awak
 	var body_pivot := Vector2(123, 219)
 	var hand: Vector2 = arm_pivot + (Vector2(185, 147) - arm_pivot).rotated(deg_to_rad(angle))
 	hand = body_pivot + (hand + Vector2(0, bob) - body_pivot).rotated(deg_to_rad(tilt))
+	if art_packs.has(form):
+		var frame_index: int = n + (6 if action == "attack" else 14 if action == "hit" else 0)
+		var anchor: Dictionary = art_packs[form]["anchors"][frame_index]
+		hand = Vector2(float(anchor["x"]), float(anchor["y"]))
+		angle = float(anchor["angle"])
+		tilt = 0.0
 	var scale_factor: float = extent / CELL
 	var hand_world: Vector2 = foot + (hand - Vector2(128, 220)) * scale_factor
 	var weapon_scale: float = extent * 0.34 / 128.0
@@ -138,7 +161,16 @@ func _draw() -> void:
 	var crop_height: float = minf(source.y, source.x * s.y / s.x)
 	var crop_width: float = minf(source.x, source.y * s.x / s.y)
 	var crop := Rect2((source.x - crop_width) * 0.5, source.y - crop_height, crop_width, crop_height)
-	draw_texture_rect_region(FOREST, Rect2(Vector2.ZERO, s), crop)
+	# Each layer uses the same vertical framing. Camera sway is bounded by
+	# the source crop margin, so no uncovered edge or tile seam is exposed.
+	if forest_layers.size() == 3:
+		for layer in range(3):
+			var layer_crop: Rect2 = crop
+			var spare: float = maxf(0.0, (source.x - crop_width) * 0.5)
+			layer_crop.position.x += minf(spare, 24.0 * float(layer + 1)) * sin(elapsed * 0.18)
+			draw_texture_rect_region(forest_layers[layer], Rect2(Vector2.ZERO, s), layer_crop)
+	else:
+		draw_texture_rect_region(FOREST, Rect2(Vector2.ZERO, s), crop)
 	# Subtle moving foreground motes; do not obscure actors or bake effects into sprites.
 	for i in range(8):
 		var mote := Vector2(fposmod(float(i) * 97.0 + elapsed * (9.0 + i), s.x), s.y * (0.19 + 0.07 * (i % 5)) + sin(elapsed * 0.9 + i) * 8.0)
@@ -163,7 +195,7 @@ func _draw() -> void:
 		action = "attack"
 		time = minf(2.0 / 16.0, maxf(0.0, model.attack_clock - (interval - 0.18)))
 	draw_sprite(hero_frames, form + "_" + action, time, p, hero_size)
-	draw_weapon(p, hero_size, action, time, awake)
+	draw_weapon(p, hero_size, action, time, awake, form)
 	if model.completed:
 		draw_string(ThemeDB.fallback_font, Vector2(s.x * 0.52, s.y * 0.40), "CLEAR!", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#fff1a3"))
 		return
