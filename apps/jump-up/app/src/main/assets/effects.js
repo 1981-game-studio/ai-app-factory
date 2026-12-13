@@ -348,6 +348,40 @@ function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced,st
  }
 }
 
+// Final-miss stage props: reuse original pixel art; two new tiny wig/paper
+// motifs complement the existing atlas poses. No game or reward state changes.
+const END_PROP_EXTRA=Object.freeze({
+ wig:{colors:['#33232d','#654036','#ac7751'],rows:['..1111..','.112211.','11222211','12233221','12111121','11....11','1......1','........']},
+ paper:{colors:['#8a7895','#fff3db','#ed7776'],rows:['.22222..','.211122.','.222222.','.213122.','.222222.','.211122.','.222222.','........']}
+});
+const END_PROP_STORIES=Object.freeze([
+ ['prop','spark','prop'],['prop','button','button'],['prop','sleep'],['prop','heart','heart'],
+ ['wig','prop','stamp'],['paper','paper','paper'],['prop','prop','drops'],['prop','crumb','prop'],
+ ['prop','duck'],['prop','muscle'],['prop','button','ramen'],['prop','boot','whistle']
+].map(Object.freeze));
+function endPropPoses(variant,side,age,w,h,quiet=false){
+ const spec=END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
+ const dir=side===0?-1:1,x=w*(side===0?.28:.72),k=Math.max(1,Math.min(3,Math.floor(w/120),Math.floor(h/54))),size=k*8;
+ const out=[];
+ for(let i=0;i<spec.length;i++){
+  const key=spec[i],prop=key==='prop'?COMIC_PROPS[variant]:END_PROP_EXTRA[key]||COMIC_EXTRAS[key];if(!prop)continue;
+  const t=quiet?1:clamp((age-i*105)/900,0,1);
+  if(!quiet&&age<i*105)continue;
+  const travel=(22+i*15)*w/360,arc=Math.sin(t*Math.PI)*(25+i*6)*h/160;
+  const px=clamp(Math.round(x+dir*(24*w/360+travel*t)-size/2),2,w-size-2);
+  const py=clamp(Math.round(h*(.16+i*.06)+h*.48*t*t-arc),2,h-size-2);
+  out.push({prop,x:px,y:py,k,alpha:quiet?1:clamp(.35+t*5,0,1)});
+ }
+ return out;
+}
+function drawEndProps(q,variant,side,age,w,h,quiet=false){
+ for(const p of endPropPoses(variant,side,age,w,h,quiet)){
+  q.save();q.globalAlpha=p.alpha;
+  for(let row=0;row<8;row++)for(let col=0;col<8;col++){const d=Number(p.prop.rows[row][col]);if(d)pixel(q,p.x+col*p.k,p.y+row*p.k,p.k,p.k,p.prop.colors[d-1])}
+  q.restore();
+ }
+}
+
 // Bonus encounters use small, distinct pixel motifs in the scene margins.
 // Visual only: never move the character, landing target, timing window or HUD.
 const BONUS_MOTIFS=Object.freeze([
