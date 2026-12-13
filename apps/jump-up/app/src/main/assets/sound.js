@@ -1,5 +1,5 @@
 'use strict';
-// Original 16-bit-inspired arcade arrangements, procedural instruments and comedy cues. Offline; no samples or speech.
+// Original instrument-inspired arcade arrangements and cartoon Foley synthesis. Offline; no recorded samples or speech.
 // Two contrasting 32-step phrases per scene. Bass and harmony follow each four-step group.
 const MUSIC_PATTERNS=Object.freeze({
  home:{beat:.24,lead:[67,71,74,71,69,67,64,0,65,69,72,76,74,72,69,0,67,71,74,79,76,74,71,0,69,65,67,71,72,67,64,0,72,76,79,76,74,72,69,0,71,74,79,81,79,74,71,0,69,72,76,79,77,76,72,0,74,71,67,71,72,0,67,0],bass:[48,48,53,53,55,55,53,55,48,48,55,55,53,53,55,48],minor:[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]},
@@ -7,24 +7,35 @@ const MUSIC_PATTERNS=Object.freeze({
  space:{beat:.25,lead:[76,0,83,0,81,0,79,0,74,0,81,0,79,0,76,0,72,0,79,0,77,0,76,0,74,0,78,0,83,0,79,0,81,0,84,0,83,0,79,0,77,0,84,0,81,0,76,0,79,0,83,0,81,0,77,0,76,0,79,0,74,0,71,0],bass:[45,45,47,47,48,48,43,43,45,45,50,50,48,48,43,43],minor:[true,true,true,true,false,false,false,false,true,true,true,true,false,false,false,false]}
 });
 const EFFECT_PATTERNS=Object.freeze({
- ready:[[330,.09,0,'triangle']],
- go:[[523,.07,0,'square'],[784,.13,.075,'triangle']],
- good:[[150,.075,0,'sine',75],[392,.09,.01,'triangle'],[523,.08,.055,'sine']],
- perfect:[[180,.10,0,'sine',65],[523,.07,0,'triangle'],[659,.09,.04,'triangle'],[1047,.16,.085,'sine'],[1568,.09,.09,'sine']],
- charge:[[523,.08,0,'triangle'],[784,.10,.065,'triangle'],[1047,.11,.14,'triangle']],
- super:[[105,.22,0,'sine',45],[260,.19,.015,'triangle',1040],[392,.14,.045,'triangle',784],[784,.18,.12,'triangle',1568],[1047,.24,.18,'sine'],[1568,.28,.23,'triangle']],
- miss:[[120,.13,0,'sine',46],[330,.13,.015,'triangle',155],[175,.19,.10,'triangle',80]],
+ ready:[[330,0.09,0,"marimba"]],
+ go:[[523,0.09,0,"brass"],[784,0.18,0.07,"bell"]],
+ good:[[155,0.09,0,"sine",65],[392,0.1,0.015,"marimba"],[523,0.1,0.055,"pluck"]],
+ perfect:[[185,0.12,0,"sine",55],[523,0.09,0,"marimba"],[659,0.12,0.045,"bell"],[1047,0.19,0.085,"bell"],[1568,0.13,0.095,"sine"]],
+ charge:[[523,0.1,0,"pluck"],[784,0.13,0.065,"bell"],[1047,0.14,0.14,"bell"]],
+ super:[[115,0.23,0,"sine",44],[240,0.2,0.015,"reed",1050],[392,0.14,0.045,"brass",784],[784,0.18,0.12,"brass",1568],[1047,0.27,0.18,"bell"],[1568,0.29,0.23,"bell"]],
+ miss:[[140,0.16,0,"sine",43],[360,0.14,0.015,"reed",140],[175,0.22,0.1,"bass",65]],
  discovery:[[784,.075,0,'triangle'],[988,.08,.075,'triangle'],[1175,.17,.155,'triangle']],
  milestone:[[523,.10,0,'triangle'],[659,.10,.10,'triangle'],[784,.10,.20,'triangle'],[1047,.22,.30,'triangle']],
  record:[[659,.09,0,'square'],[784,.09,.09,'triangle'],[988,.09,.18,'triangle'],[1319,.20,.27,'triangle']],
  claim:[[523,.07,0,'triangle'],[1047,.13,.08,'triangle']],
  finish:[[392,.12,0,'triangle'],[330,.12,.12,'triangle'],[262,.20,.24,'triangle']],
- gate:[[196,.14,0,'sine',98],[523,.12,.04,'triangle'],[659,.13,.14,'triangle'],[784,.14,.25,'triangle'],[1047,.28,.36,'sine']],
- clear:[[262,.35,0,'triangle'],[392,.35,0,'sine'],[523,.15,.03,'triangle'],[659,.15,.18,'triangle'],[784,.15,.33,'triangle'],[1047,.42,.48,'triangle'],[1319,.42,.48,'sine'],[1568,.42,.48,'sine']],
- voice0:[[260,.09,0,'triangle',390]],voice1:[[310,.10,0,'triangle',180]],voice2:[[160,.085,0,'triangle',230],[245,.10,.07,'triangle',145]],voice3:[[520,.075,0,'triangle',780],[784,.09,.07,'triangle',1047]],voice4:[[145,.12,0,'triangle',100],[410,.10,.05,'sine',880],[120,.13,.15,'triangle',75]],voice5:[[410,.08,0,'triangle',325],[660,.07,.09,'triangle',530],[920,.08,.16,'sine',460]],voice6:[[330,.10,0,'triangle',460],[520,.11,.10,'triangle',360],[160,.09,.20,'sine',90]],voice7:[[185,.11,0,'triangle',255],[290,.08,.11,'triangle',170],[610,.07,.18,'triangle',330]],voice8:[[380,.055,0,'triangle',550],[480,.055,.06,'triangle',640],[720,.065,.12,'sine']],voice9:[[105,.14,0,'triangle',190],[155,.11,.12,'triangle',80],[85,.12,.22,'sine',42]],voice10:[[295,.075,0,'sine',420],[440,.065,.075,'triangle',350]],voice11:[[140,.14,0,'triangle',95],[175,.10,.13,'triangle',120]]
+ gate:[[196,0.14,0,"sine",98],[523,0.13,0.04,"brass"],[659,0.14,0.14,"brass"],[784,0.16,0.25,"brass"],[1047,0.31,0.36,"bell"]],
+ clear:[[262,0.35,0,"brass"],[392,0.35,0,"pluck"],[523,0.17,0.03,"brass"],[659,0.17,0.18,"brass"],[784,0.17,0.33,"brass"],[1047,0.46,0.48,"brass"],[1319,0.46,0.48,"bell"],[1568,0.46,0.48,"bell"]],
+ voice0:[[240,0.1,0,"reed",480],[640,0.09,0.08,"pluck",300]],voice1:[[400,0.09,0,"reed",205],[300,0.12,0.08,"marimba",145]],voice2:[[135,0.13,0,"brass",210],[180,0.12,0.1,"reed",110],[350,0.08,0.18,"pluck",180]],voice3:[[660,0.09,0,"bell",980],[784,0.09,0.08,"brass",1175],[1047,0.12,0.16,"bell"]],voice4:[[145,0.12,0,"reed",95],[380,0.13,0.05,"reed",1200],[120,0.16,0.16,"bass",65]],voice5:[[450,0.09,0,"marimba",300],[690,0.07,0.09,"pluck",510],[920,0.1,0.16,"bell",460]],voice6:[[430,0.11,0,"bell"],[660,0.1,0.055,"bell"],[430,0.09,0.14,"bell",400]],voice7:[[190,0.11,0,"reed",285],[320,0.09,0.1,"marimba",150],[610,0.09,0.18,"pluck",330]],voice8:[[360,0.07,0,"brass"],[520,0.08,0.07,"brass"],[240,0.1,0.15,"marimba",110]],voice9:[[105,0.15,0,"brass",220],[155,0.12,0.12,"reed",82],[85,0.13,0.22,"bass",42]],voice10:[[360,0.06,0,"marimba"],[500,0.05,0.055,"pluck"],[750,0.08,0.11,"bell"]],voice11:[[196,0.12,0,"brass"],[262,0.12,0.12,"brass"],[392,0.16,0.24,"brass"]]
 });
 // Optional filtered noise accents. All sources count toward the same voice limit.
-const EFFECT_NOISE=Object.freeze({good:[[0,.055,.08,'lowpass',500]],perfect:[[0,.07,.15,'bandpass',1300]],super:[[0,.12,.18,'lowpass',650],[.15,.18,.10,'highpass',1800]],miss:[[0,.12,.14,'lowpass',420]],voice4:[[.05,.10,.12,'highpass',1200]],voice5:[[.06,.10,.09,'highpass',2500]],voice7:[[.04,.09,.09,'bandpass',2000]],gate:[[0,.10,.12,'bandpass',900]],clear:[[0,.10,.10,'bandpass',900],[.48,.22,.08,'highpass',2200]]});
+const EFFECT_NOISE=Object.freeze({"good":[[0,0.055,0.12,"lowpass",700]],"perfect":[[0,0.07,0.18,"bandpass",1500]],"super":[[0,0.12,0.21,"lowpass",650],[0.15,0.18,0.13,"highpass",1800]],"miss":[[0,0.12,0.19,"lowpass",420]],"voice4":[[0.05,0.14,0.17,"highpass",1200]],"voice5":[[0.04,0.07,0.11,"highpass",2500],[0.14,0.1,0.1,"bandpass",3200]],"voice7":[[0.04,0.09,0.14,"bandpass",2000]],"gate":[[0,0.1,0.12,"bandpass",900]],"clear":[[0,0.1,0.1,"bandpass",900],[0.48,0.22,0.08,"highpass",2200]],"voice0":[[0.02,0.07,0.08,"bandpass",1200]],"voice1":[[0.02,0.06,0.07,"bandpass",900]],"voice2":[[0.1,0.11,0.11,"lowpass",700]],"voice3":[[0.1,0.1,0.09,"highpass",3500]],"voice6":[[0.04,0.035,0.07,"highpass",4500]],"voice8":[[0.12,0.08,0.1,"lowpass",900]],"voice9":[[0,0.11,0.12,"lowpass",450]],"voice10":[[0.04,0.035,0.07,"highpass",4000],[0.1,0.035,0.06,"highpass",4000]],"voice11":[[0.2,0.11,0.08,"bandpass",1400]]});
+// Harmonic profiles cached once per AudioContext. Distinct attack/decay shapes emulate
+// struck wood, plucked strings, bells, brass, reeds and soft pads without audio files.
+const INSTRUMENTS=Object.freeze({
+ marimba:{wave:[1,.12,.27,.03,.08],attack:.004,hold:.14,sustain:.24,fallback:'triangle'},
+ pluck:{wave:[1,.43,.21,.11,.05,.035],attack:.004,hold:.12,sustain:.32,fallback:'triangle'},
+ bass:{wave:[1,.28,.16,.07,.025],attack:.009,hold:.22,sustain:.55,fallback:'triangle'},
+ bell:{wave:[1,.09,.36,.04,.19,.02,.08],attack:.003,hold:.12,sustain:.28,fallback:'sine'},
+ brass:{wave:[1,.50,.29,.18,.10,.05],attack:.018,hold:.27,sustain:.70,fallback:'triangle'},
+ reed:{wave:[1,.06,.42,.04,.15,.02,.06],attack:.012,hold:.30,sustain:.65,fallback:'triangle'},
+ pad:{wave:[1,.15,.07,.025],attack:.065,hold:.44,sustain:.72,fallback:'sine'}
+});
 const midiHz=n=>440*2**((n-69)/12);
 function audioScene(state,ready,alt,visible,enabled){
  if(!visible||!enabled)return null;
@@ -33,7 +44,7 @@ function audioScene(state,ready,alt,visible,enabled){
  return null;
 }
 class JumpAudio{
- constructor(factory){this.factory=factory;this.ctx=null;this.musicBus=null;this.fxBus=null;this.mode=null;this.next=0;this.step=0;this.voices=new Set();this.active=true;this.bgm=true;this.effects=true;this.pending=false;this.noiseBuffer=null;}
+ constructor(factory){this.factory=factory;this.ctx=null;this.musicBus=null;this.fxBus=null;this.mode=null;this.next=0;this.step=0;this.voices=new Set();this.active=true;this.bgm=true;this.effects=true;this.pending=false;this.noiseBuffer=null;this.waves=new Map();}
  unlock(){
   if(!this.active||(!this.bgm&&!this.effects))return;
   try{
@@ -56,12 +67,24 @@ class JumpAudio{
   if(this.mode===mode)return;
   this.stopKind('music');this.mode=mode;this.step=0;this.next=(this.ctx?.currentTime??0)+.025;
  }
+ wave(type){
+  const profile=INSTRUMENTS[type],ctx=this.ctx;if(!profile||!ctx?.createPeriodicWave)return null;
+  if(this.waves.has(type))return this.waves.get(type);
+  try{const imag=new Float32Array([0,...profile.wave]),real=new Float32Array(imag.length);
+   const wave=ctx.createPeriodicWave(real,imag);this.waves.set(type,wave);return wave;
+  }catch{return null}
+ }
  tone(kind,freq,at,duration,type,volume,end,attack=.012){
   if(!this.active||this.ctx?.state!=='running'||this.voices.size>=48)return;
   if(kind==='music'&&!this.bgm||kind==='fx'&&!this.effects)return;
   try{const ctx=this.ctx,o=ctx.createOscillator(),g=ctx.createGain(),t=Math.max(ctx.currentTime+.003,at),v={o,g,kind};
-   o.type=type;o.frequency.setValueAtTime(freq,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+duration*.83);
-   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+Math.min(attack,duration*.35));g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+   const profile=INSTRUMENTS[type],wave=profile&&o.setPeriodicWave?this.wave(type):null;
+   if(wave)o.setPeriodicWave(wave);else o.type=profile?.fallback||type;
+   o.frequency.setValueAtTime(freq,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+duration*.83);
+   const rise=Math.min(profile?.attack??attack,duration*.22);
+   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+rise);
+   if(profile){const decay=Math.max(rise+duration*.04,duration*profile.hold);g.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*profile.sustain),t+decay)}
+   g.gain.exponentialRampToValueAtTime(.0001,t+duration);
    o.connect(g);g.connect(kind==='music'?this.musicBus:this.fxBus);this.voices.add(v);
    o.onended=()=>{this.voices.delete(v);try{o.disconnect();g.disconnect()}catch{}};
    o.start(t);o.stop(t+duration+.012);
@@ -89,15 +112,15 @@ class JumpAudio{
   if(this.next<now-.12)this.next=now+.025; // Never replay a backlog after stalls.
   for(let i=0;i<4&&this.next<now+.085;i++){
    const n=this.step%song.lead.length,lead=song.lead[n],t=this.next,space=this.mode==='space',group=Math.floor(n/4)%song.bass.length,root=song.bass[group],beat=song.beat,third=song.minor[group]?3:4;
-   if(lead){this.tone('music',midiHz(lead),t,beat*(space?1.45:.78),space?'sine':'triangle',.16,undefined,space?.04:.012);
-    if(n%4===0)this.tone('music',midiHz(lead+12),t+.012,beat*.64,'sine',.045)}
-   if(n%4===0){this.tone('music',midiHz(root),t,beat*2.8,'triangle',.16);
-    this.tone('music',midiHz(root+12+third),t,beat*3.4,'sine',.075,undefined,.04);
-    this.tone('music',midiHz(root+19),t,beat*3.4,'sine',.065,undefined,.04);
-    if(!space)this.tone('music',105,t,.13,'sine',.14,48)}
-   if(n%4===2){this.tone('music',midiHz(root+12),t,beat*.63,'triangle',.09);
-    if(!space)this.noise('music',t,.09,.10,'bandpass',1600)}
-   if(!space&&n%2===1)this.noise('music',t,.045,.05,'highpass',5000);
+   if(lead){this.tone('music',midiHz(lead),t,beat*(space?1.8:.92),space?'bell':this.mode==='home'?'marimba':'pluck',.19);
+    if(n%4===0)this.tone('music',midiHz(lead+12),t+.018,beat*.85,space?'bell':'pluck',.038)}
+   if(n%4===0){this.tone('music',midiHz(root),t,beat*2.8,'bass',.21);
+    this.tone('music',midiHz(root+12+third),t,beat*3.5,space?'pad':'pluck',.083);
+    this.tone('music',midiHz(root+19),t,beat*3.5,space?'pad':'pluck',.068);
+    if(!space)this.tone('music',115,t,.14,'sine',.19,48)}
+   if(n%4===2){this.tone('music',midiHz(root+12),t,beat*.72,'bass',.12);
+    if(!space){this.noise('music',t,.095,.13,'bandpass',1800);this.tone('music',180,t,.07,'sine',.055,105)}}
+   if(!space&&n%2===1)this.noise('music',t,.04,n%4===3?.065:.036,'highpass',5600);
    this.step=(this.step+1)%song.lead.length;this.next+=song.beat;
   }
  }
