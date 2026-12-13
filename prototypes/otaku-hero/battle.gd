@@ -60,7 +60,7 @@ func equip_armor(id: String) -> bool:
 	var previous: float = max_player_hp()
 	if not defense.equip(id, cleared_stage()):
 		return false
-	player_hp = minf(max_player_hp(), player_hp + maxf(0.0, max_player_hp() - previous))
+	player_hp = minf(max_player_hp(), player_hp * max_player_hp() / maxf(1.0, previous))
 	return true
 
 func guard() -> bool:
@@ -75,7 +75,7 @@ func set_repeat(target: int) -> bool:
 	return true
 
 func power_metric() -> float:
-	return damage() / Balance.attack_interval(speed) + max_player_hp() * 0.2 + defense.defense_points(growth.level) * 0.2
+	return (Balance.attack_damage(power, false) + equipment.attack_bonus()) / Balance.attack_interval(speed) + max_player_hp() * 0.2 + defense.defense_points(growth.level) * 0.2
 
 func fail_encounter() -> void:
 	farming = true
