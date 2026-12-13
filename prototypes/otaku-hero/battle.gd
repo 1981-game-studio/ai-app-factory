@@ -2,6 +2,8 @@ extends RefCounted
 
 const Balance = preload("res://balance.gd")
 const MAX_STAGE = Balance.MAX_STAGE
+const Progression = preload("res://progression.gd")
+var growth = Progression.new()
 var stage: int = 1
 var gold: int = 0
 var power: int = 1
@@ -83,6 +85,7 @@ func strike(amount: float) -> void:
 	var boss: bool = is_boss()
 	gold = mini(Balance.MAX_GOLD, gold + Balance.gold_reward(stage, boss))
 	total_kills = mini(Balance.MAX_KILLS, total_kills + 1)
+	growth.gain(growth.kill_reward(stage, boss))
 	kills += 1
 	if awakened <= 0.0:
 		gauge = minf(100.0, gauge + 12.0)
@@ -114,7 +117,7 @@ func tick(delta: float) -> void:
 		strike(damage())
 
 func snapshot() -> Dictionary:
-	return {"version": 1, "stage": stage, "gold": gold, "power": power, "speed": speed, "total_kills": total_kills, "completed": completed}
+	return {"version": 1, "stage": stage, "gold": gold, "power": power, "speed": speed, "total_kills": total_kills, "xp_total": growth.total_xp, "completed": completed}
 
 func restore(data: Dictionary) -> void:
 	if not preload("res://save_service.gd").valid_state(data):
@@ -124,6 +127,7 @@ func restore(data: Dictionary) -> void:
 	power = clampi(int(data.get("power", 1)), 1, Balance.MAX_UPGRADE)
 	speed = clampi(int(data.get("speed", 1)), 1, 60)
 	total_kills = clampi(int(data.get("total_kills", 0)), 0, Balance.MAX_KILLS)
+	growth.restore_total(int(data.get("xp_total", mini(Progression.MAX_TOTAL_XP, total_kills * 4))))
 	completed = stage == MAX_STAGE and data.get("completed", false) == true
 	kills = 0
 	gauge = 0.0
