@@ -1,30 +1,85 @@
 'use strict';
 // Original instrument-inspired arcade arrangements and cartoon Foley synthesis. Offline; no recorded samples or speech.
-// Two contrasting 32-step phrases per scene. Bass and harmony follow each four-step group.
+// Four contrasting 32-step phrases per theme, with evolving harmony and instrumentation.
 const MUSIC_PATTERNS=Object.freeze({
- home:{beat:.24,lead:[67,71,74,71,69,67,64,0,65,69,72,76,74,72,69,0,67,71,74,79,76,74,71,0,69,65,67,71,72,67,64,0,72,76,79,76,74,72,69,0,71,74,79,81,79,74,71,0,69,72,76,79,77,76,72,0,74,71,67,71,72,0,67,0],bass:[48,48,53,53,55,55,53,55,48,48,55,55,53,53,55,48],minor:[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]},
- play:{beat:.17,lead:[72,0,76,79,74,77,76,0,69,72,76,81,79,76,72,0,74,77,81,77,76,79,83,79,77,74,72,76,71,74,67,0,79,76,72,76,81,77,74,77,84,81,77,81,79,76,72,76,81,79,76,79,83,79,74,79,84,79,76,72,74,71,67,0],bass:[48,48,45,45,50,50,55,55,48,50,53,48,45,55,48,55],minor:[false,false,true,true,true,true,false,false,false,true,false,false,true,false,false,false]},
- space:{beat:.25,lead:[76,0,83,0,81,0,79,0,74,0,81,0,79,0,76,0,72,0,79,0,77,0,76,0,74,0,78,0,83,0,79,0,81,0,84,0,83,0,79,0,77,0,84,0,81,0,76,0,79,0,83,0,81,0,77,0,76,0,79,0,74,0,71,0],bass:[45,45,47,47,48,48,43,43,45,45,50,50,48,48,43,43],minor:[true,true,true,true,false,false,false,false,true,true,true,true,false,false,false,false]}
+ home:{"beat":0.24,"lead":[67,71,74,71,69,67,64,0,65,69,72,76,74,72,69,0,67,71,74,79,76,74,71,0,69,65,67,71,72,67,64,0,72,76,79,76,74,72,69,0,71,74,79,81,79,74,71,0,69,72,76,79,77,76,72,0,74,71,67,71,72,0,67,0,76,74,72,69,72,74,76,0,77,76,72,69,65,69,72,0,74,76,79,76,74,71,67,0,69,71,72,74,76,0,72,0,79,76,72,76,81,79,76,0,77,74,71,74,79,77,74,0,76,72,69,72,77,76,74,0,71,74,67,71,72,0,0,0],"bass":[48,48,53,53,55,55,53,55,48,48,55,55,53,53,55,48,48,45,53,53,55,55,50,55,48,45,50,55,45,53,55,48],"minor":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,true,false,false,true,true,false,true,false,false,false]},
+ play:{"beat":0.17,"lead":[72,0,76,79,74,77,76,0,69,72,76,81,79,76,72,0,74,77,81,77,76,79,83,79,77,74,72,76,71,74,67,0,79,76,72,76,81,77,74,77,84,81,77,81,79,76,72,76,81,79,76,79,83,79,74,79,84,79,76,72,74,71,67,0,76,79,84,79,81,77,74,77,79,83,86,83,84,79,76,79,81,84,88,84,83,79,76,79,77,81,74,77,79,76,74,0,72,76,79,84,81,79,76,72,74,77,81,86,84,81,77,74,76,79,83,86,84,83,79,76,77,74,72,74,76,79,72,0],"bass":[48,48,45,45,50,50,55,55,48,50,53,48,45,55,48,55,48,50,55,48,45,52,50,55,48,45,50,50,52,48,53,55],"minor":[false,false,true,true,true,true,false,false,false,true,false,false,true,false,false,false,false,true,false,false,true,true,true,false,false,true,true,true,true,false,false,false]},
+ space:{"beat":0.25,"lead":[76,0,83,0,81,0,79,0,74,0,81,0,79,0,76,0,72,0,79,0,77,0,76,0,74,0,78,0,83,0,79,0,81,0,84,0,83,0,79,0,77,0,84,0,81,0,76,0,79,0,83,0,81,0,77,0,76,0,79,0,74,0,71,0,81,0,84,0,88,0,84,0,79,0,83,0,86,0,83,0,76,0,79,0,84,0,79,0,74,0,77,0,81,0,77,0,83,0,86,0,88,0,86,0,81,0,84,0,88,0,84,0,79,0,84,0,81,0,79,0,74,0,77,0,76,0,72,0],"bass":[45,45,47,47,48,48,43,43,45,45,50,50,48,48,43,43,45,45,47,47,48,48,50,50,43,43,45,45,48,48,43,43],"minor":[true,true,true,true,false,false,false,false,true,true,true,true,false,false,false,false,true,true,true,true,false,false,true,true,false,false,true,true,false,false,false,false]},
+ boss:{"beat":0.2,"lead":[57,57,64,69,60,60,67,72,62,62,69,74,64,64,71,76,69,76,81,76,72,79,84,79,74,81,86,81,71,76,80,76,69,0,69,72,76,72,69,0,67,0,67,71,74,71,67,0,65,0,65,69,72,69,65,0,64,67,71,76,74,71,64,0,81,76,72,69,84,79,76,72,86,81,77,74,88,83,80,76,81,84,88,84,86,81,77,74,84,79,76,72,83,80,76,0,69,72,76,81,79,76,72,69,67,71,74,79,77,74,71,67,65,69,72,77,76,72,69,65,64,67,71,76,80,76,69,0],"bass":[45,48,50,52,45,48,50,52,45,45,43,43,41,41,52,52,45,48,50,52,45,50,48,52,45,45,43,43,41,41,52,52],"minor":[true,false,true,true,true,false,true,true,true,true,false,false,false,false,true,true,true,false,true,true,true,true,false,true,true,true,false,false,false,false,true,true]}
 });
 const EFFECT_PATTERNS=Object.freeze({
  ready:[[330,0.09,0,"marimba"]],
  go:[[523,0.09,0,"brass"],[784,0.18,0.07,"bell"]],
- good:[[155,0.09,0,"sine",65],[392,0.1,0.015,"marimba"],[523,0.1,0.055,"pluck"]],
- perfect:[[185,0.12,0,"sine",55],[523,0.09,0,"marimba"],[659,0.12,0.045,"bell"],[1047,0.19,0.085,"bell"],[1568,0.13,0.095,"sine"]],
+ good:[[155,0.09,0,"sine",65],[392,0.1,0.015,"marimba"],[523,0.1,0.055,"pluck"],[245,0.065,0.01,"marimba",180]],
+ perfect:[[185,0.12,0,"sine",55],[523,0.09,0,"marimba"],[659,0.12,0.045,"bell"],[1047,0.19,0.085,"bell"],[1568,0.13,0.095,"sine"],[310,0.095,0.015,"marimba",160],[2093,0.17,0.145,"bell"]],
  charge:[[523,0.1,0,"pluck"],[784,0.13,0.065,"bell"],[1047,0.14,0.14,"bell"]],
- super:[[115,0.23,0,"sine",44],[240,0.2,0.015,"reed",1050],[392,0.14,0.045,"brass",784],[784,0.18,0.12,"brass",1568],[1047,0.27,0.18,"bell"],[1568,0.29,0.23,"bell"]],
- miss:[[140,0.16,0,"sine",43],[360,0.14,0.015,"reed",140],[175,0.22,0.1,"bass",65]],
- discovery:[[784,.075,0,'triangle'],[988,.08,.075,'triangle'],[1175,.17,.155,'triangle']],
- milestone:[[523,.10,0,'triangle'],[659,.10,.10,'triangle'],[784,.10,.20,'triangle'],[1047,.22,.30,'triangle']],
- record:[[659,.09,0,'square'],[784,.09,.09,'triangle'],[988,.09,.18,'triangle'],[1319,.20,.27,'triangle']],
- claim:[[523,.07,0,'triangle'],[1047,.13,.08,'triangle']],
- finish:[[392,.12,0,'triangle'],[330,.12,.12,'triangle'],[262,.20,.24,'triangle']],
- gate:[[196,0.14,0,"sine",98],[523,0.13,0.04,"brass"],[659,0.14,0.14,"brass"],[784,0.16,0.25,"brass"],[1047,0.31,0.36,"bell"]],
- clear:[[262,0.35,0,"brass"],[392,0.35,0,"pluck"],[523,0.17,0.03,"brass"],[659,0.17,0.18,"brass"],[784,0.17,0.33,"brass"],[1047,0.46,0.48,"brass"],[1319,0.46,0.48,"bell"],[1568,0.46,0.48,"bell"]],
- voice0:[[240,0.1,0,"reed",480],[640,0.09,0.08,"pluck",300]],voice1:[[400,0.09,0,"reed",205],[300,0.12,0.08,"marimba",145]],voice2:[[135,0.13,0,"brass",210],[180,0.12,0.1,"reed",110],[350,0.08,0.18,"pluck",180]],voice3:[[660,0.09,0,"bell",980],[784,0.09,0.08,"brass",1175],[1047,0.12,0.16,"bell"]],voice4:[[145,0.12,0,"reed",95],[380,0.13,0.05,"reed",1200],[120,0.16,0.16,"bass",65]],voice5:[[450,0.09,0,"marimba",300],[690,0.07,0.09,"pluck",510],[920,0.1,0.16,"bell",460]],voice6:[[430,0.11,0,"bell"],[660,0.1,0.055,"bell"],[430,0.09,0.14,"bell",400]],voice7:[[190,0.11,0,"reed",285],[320,0.09,0.1,"marimba",150],[610,0.09,0.18,"pluck",330]],voice8:[[360,0.07,0,"brass"],[520,0.08,0.07,"brass"],[240,0.1,0.15,"marimba",110]],voice9:[[105,0.15,0,"brass",220],[155,0.12,0.12,"reed",82],[85,0.13,0.22,"bass",42]],voice10:[[360,0.06,0,"marimba"],[500,0.05,0.055,"pluck"],[750,0.08,0.11,"bell"]],voice11:[[196,0.12,0,"brass"],[262,0.12,0.12,"brass"],[392,0.16,0.24,"brass"]]
+ super:[[115,0.23,0,"sine",44],[240,0.2,0.015,"reed",1050],[392,0.14,0.045,"brass",784],[784,0.18,0.12,"brass",1568],[1047,0.27,0.18,"bell"],[1568,0.29,0.23,"bell"],[75,0.28,0.035,"bass",42],[1760,0.15,0.3,"bell",2349],[2093,0.2,0.38,"bell"]],
+ miss:[[140,0.16,0,"sine",43],[360,0.14,0.015,"reed",140],[175,0.22,0.1,"bass",65],[95,0.19,0.14,"bass",42],[260,0.11,0.19,"reed",125]],
+ discovery:[[784,0.075,0,"triangle"],[988,0.08,0.075,"triangle"],[1175,0.17,0.155,"triangle"]],
+ milestone:[[523,0.1,0,"triangle"],[659,0.1,0.1,"triangle"],[784,0.1,0.2,"triangle"],[1047,0.22,0.3,"triangle"]],
+ record:[[659,0.09,0,"square"],[784,0.09,0.09,"triangle"],[988,0.09,0.18,"triangle"],[1319,0.2,0.27,"triangle"]],
+ claim:[[523,0.07,0,"triangle"],[1047,0.13,0.08,"triangle"]],
+ finish:[[392,0.12,0,"triangle"],[330,0.12,0.12,"triangle"],[262,0.2,0.24,"triangle"]],
+ gate:[[196,0.14,0,"sine",98],[523,0.13,0.04,"brass"],[659,0.14,0.14,"brass"],[784,0.16,0.25,"brass"],[1047,0.31,0.36,"bell"],[392,0.22,0.15,"brass"],[659,0.26,0.33,"brass"],[1319,0.25,0.43,"bell"]],
+ clear:[[262,0.35,0,"brass"],[392,0.35,0,"pluck"],[523,0.17,0.03,"brass"],[659,0.17,0.18,"brass"],[784,0.17,0.33,"brass"],[1047,0.46,0.48,"brass"],[1319,0.46,0.48,"bell"],[1568,0.46,0.48,"bell"],[523,0.48,0.48,"brass"],[784,0.46,0.48,"brass"]],
+ voice0:[[240,0.1,0,"reed",480],[640,0.09,0.08,"pluck",300],[740,0.14,0.19,"reed",1180],[520,0.13,0.34,"pluck",265]],
+ voice1:[[400,0.09,0,"reed",205],[300,0.12,0.08,"marimba",145],[440,0.13,0.17,"reed",700],[210,0.17,0.32,"marimba",110]],
+ voice2:[[135,0.13,0,"brass",210],[180,0.12,0.1,"reed",110],[350,0.08,0.18,"pluck",180],[110,0.18,0.28,"reed",190],[380,0.15,0.42,"brass",140]],
+ voice3:[[660,0.09,0,"bell",980],[784,0.09,0.08,"brass",1175],[1047,0.12,0.16,"bell"],[1047,0.16,0.26,"bell"],[1319,0.16,0.36,"brass",1568]],
+ voice4:[[145,0.12,0,"reed",95],[380,0.13,0.05,"reed",1200],[120,0.16,0.16,"bass",65],[820,0.15,0.22,"reed",1400],[165,0.18,0.38,"bass",68]],
+ voice5:[[450,0.09,0,"marimba",300],[690,0.07,0.09,"pluck",510],[920,0.1,0.16,"bell",460],[1100,0.11,0.23,"pluck",480],[620,0.13,0.34,"marimba",260]],
+ voice6:[[430,0.11,0,"bell"],[660,0.1,0.055,"bell"],[430,0.09,0.14,"bell",400],[860,0.1,0.22,"bell"],[1120,0.1,0.29,"bell"],[430,0.13,0.38,"bell"]],
+ voice7:[[190,0.11,0,"reed",285],[320,0.09,0.1,"marimba",150],[610,0.09,0.18,"pluck",330],[720,0.12,0.24,"reed",1050],[390,0.14,0.38,"reed",165]],
+ voice8:[[360,0.07,0,"brass"],[520,0.08,0.07,"brass"],[240,0.1,0.15,"marimba",110],[290,0.12,0.24,"brass"],[190,0.16,0.38,"bass",85]],
+ voice9:[[105,0.15,0,"brass",220],[155,0.12,0.12,"reed",82],[85,0.13,0.22,"bass",42],[210,0.15,0.28,"brass",320],[105,0.18,0.42,"reed",65]],
+ voice10:[[360,0.06,0,"marimba"],[500,0.05,0.055,"pluck"],[750,0.08,0.11,"bell"],[950,0.05,0.2,"bell"],[520,0.06,0.28,"marimba"],[1100,0.1,0.36,"bell"]],
+ voice11:[[196,0.12,0,"brass"],[262,0.12,0.12,"brass"],[392,0.16,0.24,"brass"],[523,0.12,0.35,"brass"],[392,0.17,0.48,"brass"]],
+ fail0:[[390,0.13,0,"reed",180],[240,0.15,0.15,"marimba",90],[90,0.18,0.3,"bass",42]],
+ fail1:[[520,0.1,0,"reed",300],[310,0.12,0.11,"reed",120],[110,0.18,0.26,"bass",60]],
+ fail2:[[160,0.17,0,"brass",90],[290,0.12,0.17,"reed",115],[85,0.15,0.3,"bass",45]],
+ fail3:[[880,0.13,0,"bell",520],[660,0.13,0.1,"reed",330],[330,0.18,0.28,"marimba",165]],
+ fail4:[[620,0.15,0,"reed",1400],[125,0.19,0.16,"bass",52],[180,0.13,0.35,"reed",80]],
+ fail5:[[850,0.08,0,"pluck",400],[650,0.08,0.11,"marimba",220],[420,0.12,0.24,"reed",180]],
+ fail6:[[610,0.12,0,"bell",580],[815,0.1,0.09,"bell",800],[340,0.14,0.2,"bell",250],[140,0.17,0.35,"bass",60]],
+ fail7:[[810,0.1,0,"reed",350],[680,0.12,0.13,"reed",220],[190,0.18,0.28,"marimba",85]],
+ fail8:[[420,0.13,0,"brass",220],[220,0.13,0.15,"brass",130],[90,0.18,0.28,"bass",45]],
+ fail9:[[155,0.14,0,"reed",100],[100,0.2,0.13,"bass",45],[210,0.12,0.33,"reed",85]],
+ fail10:[[780,0.07,0,"bell",520],[480,0.07,0.1,"marimba",270],[250,0.12,0.22,"pluck",130]],
+ fail11:[[392,0.11,0,"brass",330],[262,0.13,0.13,"brass",220],[196,0.22,0.28,"brass",98]]
 });
 // Optional filtered noise accents. All sources count toward the same voice limit.
-const EFFECT_NOISE=Object.freeze({"good":[[0,0.055,0.12,"lowpass",700]],"perfect":[[0,0.07,0.18,"bandpass",1500]],"super":[[0,0.12,0.21,"lowpass",650],[0.15,0.18,0.13,"highpass",1800]],"miss":[[0,0.12,0.19,"lowpass",420]],"voice4":[[0.05,0.14,0.17,"highpass",1200]],"voice5":[[0.04,0.07,0.11,"highpass",2500],[0.14,0.1,0.1,"bandpass",3200]],"voice7":[[0.04,0.09,0.14,"bandpass",2000]],"gate":[[0,0.1,0.12,"bandpass",900]],"clear":[[0,0.1,0.1,"bandpass",900],[0.48,0.22,0.08,"highpass",2200]],"voice0":[[0.02,0.07,0.08,"bandpass",1200]],"voice1":[[0.02,0.06,0.07,"bandpass",900]],"voice2":[[0.1,0.11,0.11,"lowpass",700]],"voice3":[[0.1,0.1,0.09,"highpass",3500]],"voice6":[[0.04,0.035,0.07,"highpass",4500]],"voice8":[[0.12,0.08,0.1,"lowpass",900]],"voice9":[[0,0.11,0.12,"lowpass",450]],"voice10":[[0.04,0.035,0.07,"highpass",4000],[0.1,0.035,0.06,"highpass",4000]],"voice11":[[0.2,0.11,0.08,"bandpass",1400]]});
+const EFFECT_NOISE=Object.freeze({
+ good:[[0,0.055,0.12,"lowpass",700]],
+ perfect:[[0,0.07,0.18,"bandpass",1500],[0.025,0.055,0.1,"highpass",3600]],
+ super:[[0,0.12,0.21,"lowpass",650],[0.15,0.18,0.13,"highpass",1800],[0.26,0.2,0.14,"bandpass",1050]],
+ miss:[[0,0.12,0.19,"lowpass",420],[0.11,0.14,0.12,"bandpass",700]],
+ voice4:[[0.05,0.14,0.17,"highpass",1200],[0.23,0.1,0.08,"highpass",1800]],
+ voice5:[[0.04,0.07,0.11,"highpass",2500],[0.14,0.1,0.1,"bandpass",3200],[0.23,0.1,0.08,"highpass",3200]],
+ voice7:[[0.04,0.09,0.14,"bandpass",2000],[0.23,0.1,0.08,"bandpass",1100]],
+ gate:[[0,0.1,0.12,"bandpass",900]],
+ clear:[[0,0.1,0.1,"bandpass",900],[0.48,0.22,0.08,"highpass",2200]],
+ voice0:[[0.02,0.07,0.08,"bandpass",1200],[0.23,0.1,0.08,"bandpass",1100]],
+ voice1:[[0.02,0.06,0.07,"bandpass",900],[0.23,0.1,0.08,"bandpass",1100]],
+ voice2:[[0.1,0.11,0.11,"lowpass",700],[0.23,0.1,0.08,"bandpass",1100]],
+ voice3:[[0.1,0.1,0.09,"highpass",3500],[0.23,0.1,0.08,"bandpass",1100]],
+ voice6:[[0.04,0.035,0.07,"highpass",4500],[0.23,0.1,0.08,"bandpass",1100]],
+ voice8:[[0.12,0.08,0.1,"lowpass",900],[0.23,0.1,0.08,"bandpass",1100]],
+ voice9:[[0,0.11,0.12,"lowpass",450],[0.23,0.1,0.08,"bandpass",1100]],
+ voice10:[[0.04,0.035,0.07,"highpass",4000],[0.1,0.035,0.06,"highpass",4000],[0.23,0.1,0.08,"bandpass",1100]],
+ voice11:[[0.2,0.11,0.08,"bandpass",1400],[0.23,0.1,0.08,"bandpass",1100]],
+ fail0:[[0.02,0.07,0.068,"bandpass",1200]],
+ fail1:[[0.02,0.06,0.059500000000000004,"bandpass",900]],
+ fail2:[[0.1,0.11,0.0935,"lowpass",700]],
+ fail3:[[0.1,0.1,0.0765,"highpass",3500]],
+ fail4:[[0.05,0.14,0.14450000000000002,"highpass",1200]],
+ fail5:[[0.04,0.07,0.0935,"highpass",2500],[0.14,0.1,0.085,"bandpass",3200]],
+ fail6:[[0.04,0.035,0.059500000000000004,"highpass",4500]],
+ fail7:[[0.04,0.09,0.11900000000000001,"bandpass",2000]],
+ fail8:[[0.12,0.08,0.085,"lowpass",900]],
+ fail9:[[0,0.11,0.102,"lowpass",450]],
+ fail10:[[0.04,0.035,0.059500000000000004,"highpass",4000],[0.1,0.035,0.051,"highpass",4000]],
+ fail11:[[0.2,0.11,0.068,"bandpass",1400]]
+});
 // Harmonic profiles cached once per AudioContext. Distinct attack/decay shapes emulate
 // struck wood, plucked strings, bells, brass, reeds and soft pads without audio files.
 const INSTRUMENTS=Object.freeze({
@@ -37,14 +92,14 @@ const INSTRUMENTS=Object.freeze({
  pad:{wave:[1,.15,.07,.025],attack:.065,hold:.44,sustain:.72,fallback:'sine'}
 });
 const midiHz=n=>440*2**((n-69)/12);
-function audioScene(state,ready,alt,visible,enabled){
+function audioScene(state,ready,alt,visible,enabled,boss=false){
  if(!visible||!enabled)return null;
  if(state==='home'||state==='select')return 'home';
- if(state==='play'&&!ready)return alt>=100000?'space':'play';
+ if(state==='play'&&!ready)return boss?'boss':alt>=100000?'space':'play';
  return null;
 }
 class JumpAudio{
- constructor(factory){this.factory=factory;this.ctx=null;this.musicBus=null;this.fxBus=null;this.mode=null;this.next=0;this.step=0;this.voices=new Set();this.active=true;this.bgm=true;this.effects=true;this.pending=false;this.noiseBuffer=null;this.waves=new Map();}
+ constructor(factory){this.factory=factory;this.ctx=null;this.musicBus=null;this.fxBus=null;this.mode=null;this.next=0;this.step=0;this.voices=new Set();this.active=true;this.bgm=true;this.effects=true;this.pending=false;this.noiseBuffer=null;this.waves=new Map();this.duckUntil=0;}
  unlock(){
   if(!this.active||(!this.bgm&&!this.effects))return;
   try{
@@ -55,12 +110,12 @@ class JumpAudio{
  setPreferences(bgm,effects){
   this.bgm=!!bgm;this.effects=!!effects;
   if(!this.bgm)this.setMode(null);
-  if(!this.effects)this.stopKind('fx');
-  if(this.musicBus)this.musicBus.gain.value=this.bgm?.12:0;
+  if(!this.effects){this.stopKind('fx');this.stopKind('comic');}
+  if(this.musicBus){const p=this.musicBus.gain;p.cancelScheduledValues?.(this.ctx.currentTime);p.value=this.bgm?.13:0;this.duckUntil=0;}
   if(this.fxBus)this.fxBus.gain.value=this.effects?.22:0;
  }
  stopKind(kind){for(const v of this.voices){if(kind&&v.kind!==kind)continue;try{v.o.stop();v.o.disconnect();v.g.disconnect();v.filter?.disconnect()}catch{}this.voices.delete(v)}}
- stopAll(){this.stopKind();this.mode=null;this.step=0;this.next=0}
+ stopAll(){this.stopKind();this.mode=null;this.step=0;this.next=0;this.duckUntil=0;if(this.musicBus){this.musicBus.gain.cancelScheduledValues?.(this.ctx.currentTime);this.musicBus.gain.value=this.bgm?.13:0}}
  setActive(active){this.active=!!active;if(!this.active)this.stopAll()}
  setMode(mode){
   if(!this.active||!this.bgm||!MUSIC_PATTERNS[mode])mode=null;
@@ -75,8 +130,8 @@ class JumpAudio{
   }catch{return null}
  }
  tone(kind,freq,at,duration,type,volume,end,attack=.012){
-  if(!this.active||this.ctx?.state!=='running'||this.voices.size>=48)return;
-  if(kind==='music'&&!this.bgm||kind==='fx'&&!this.effects)return;
+  if(!this.active||this.ctx?.state!=='running'||this.voices.size>=48||kind==='music'&&this.voices.size>=32)return;
+  if(kind==='music'&&!this.bgm||kind!=='music'&&!this.effects)return;
   try{const ctx=this.ctx,o=ctx.createOscillator(),g=ctx.createGain(),t=Math.max(ctx.currentTime+.003,at),v={o,g,kind};
    const profile=INSTRUMENTS[type],wave=profile&&o.setPeriodicWave?this.wave(type):null;
    if(wave)o.setPeriodicWave(wave);else o.type=profile?.fallback||type;
@@ -91,7 +146,7 @@ class JumpAudio{
   }catch{}
  }
  noise(kind,at,duration,volume,type,cutoff){
-  if(!this.active||this.ctx?.state!=='running'||this.voices.size>=48||kind==='music'&&!this.bgm||kind==='fx'&&!this.effects)return;
+  if(!this.active||this.ctx?.state!=='running'||this.voices.size>=48||kind==='music'&&this.voices.size>=32||kind==='music'&&!this.bgm||kind!=='music'&&!this.effects)return;
   const ctx=this.ctx;if(!ctx.createBuffer||!ctx.createBufferSource||!ctx.createBiquadFilter)return;
   try{
    if(!this.noiseBuffer){const rate=ctx.sampleRate||44100;this.noiseBuffer=ctx.createBuffer(1,Math.ceil(rate*.3),rate);const data=this.noiseBuffer.getChannelData(0);let seed=0x7a13b9;for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed/2147483648-1}}
@@ -103,24 +158,39 @@ class JumpAudio{
    o.start(t);o.stop(t+duration);
   }catch{}
  }
+ duck(now,duration){
+  const p=this.musicBus?.gain;if(!this.bgm||!p?.cancelScheduledValues)return;
+  const until=Math.max(this.duckUntil,now+duration);this.duckUntil=until;
+  try{p.cancelScheduledValues(now);p.setValueAtTime(Math.max(.065,Math.min(.13,p.value)),now);p.linearRampToValueAtTime(.065,now+.025);p.setValueAtTime(.065,until);p.linearRampToValueAtTime(.13,until+.18)}catch{}
+ }
  cue(name){if(!this.active||!this.effects||this.ctx?.state!=='running')return;const notes=EFFECT_PATTERNS[name];if(!notes)return;
-  const t=this.ctx.currentTime;for(const [f,d,offset,type,end] of notes)this.tone('fx',f,t+offset,d,type,type==='square'?.07:.15,end);for(const [offset,d,vol,type,cutoff] of EFFECT_NOISE[name]||[])this.noise('fx',t+offset,d,vol,type,cutoff);
+  const t=this.ctx.currentTime,comic=/^(voice|fail)\d+$/.test(name),accent=comic||/^(super|miss|gate|clear)$/.test(name);
+  if(accent)this.duck(t,Math.max(...notes.map(n=>n[1]+n[2])));
+  if(comic)this.stopKind('comic');
+  const kind=comic?'comic':'fx';
+  for(const [f,d,offset,type,end] of notes)this.tone(kind,f,t+offset,d,type,type==='square'?.06:accent?.12:.14,end);
+  for(const [offset,d,vol,type,cutoff] of EFFECT_NOISE[name]||[])this.noise(kind,t+offset,d,vol*.85,type,cutoff);
  }
  pump(){
   if(!this.active||!this.bgm||!this.mode||this.ctx?.state!=='running')return;
   const song=MUSIC_PATTERNS[this.mode],now=this.ctx.currentTime;
   if(this.next<now-.12)this.next=now+.025; // Never replay a backlog after stalls.
   for(let i=0;i<4&&this.next<now+.085;i++){
-   const n=this.step%song.lead.length,lead=song.lead[n],t=this.next,space=this.mode==='space',group=Math.floor(n/4)%song.bass.length,root=song.bass[group],beat=song.beat,third=song.minor[group]?3:4;
-   if(lead){this.tone('music',midiHz(lead),t,beat*(space?1.8:.92),space?'bell':this.mode==='home'?'marimba':'pluck',.19);
-    if(n%4===0)this.tone('music',midiHz(lead+12),t+.018,beat*.85,space?'bell':'pluck',.038)}
-   if(n%4===0){this.tone('music',midiHz(root),t,beat*2.8,'bass',.21);
-    this.tone('music',midiHz(root+12+third),t,beat*3.5,space?'pad':'pluck',.083);
-    this.tone('music',midiHz(root+19),t,beat*3.5,space?'pad':'pluck',.068);
-    if(!space)this.tone('music',115,t,.14,'sine',.19,48)}
-   if(n%4===2){this.tone('music',midiHz(root+12),t,beat*.72,'bass',.12);
-    if(!space){this.noise('music',t,.095,.13,'bandpass',1800);this.tone('music',180,t,.07,'sine',.055,105)}}
+   const n=this.step%song.lead.length,lead=song.lead[n],t=this.next,space=this.mode==='space',boss=this.mode==='boss',phrase=Math.floor(n/32),group=Math.floor(n/4)%song.bass.length,root=song.bass[group],beat=song.beat,third=song.minor[group]?3:4;
+   const instrument=space?'bell':boss?'brass':this.mode==='home'?(phrase%2?'pluck':'marimba'):(phrase>=2?'reed':'pluck');
+   if(lead){this.tone('music',midiHz(lead),t,beat*(space?1.8:.92),instrument,.18);
+    if(n%4===0)this.tone('music',midiHz(lead+12),t+.018,beat*.85,space?'bell':'pluck',.032);
+    if(phrase>=2&&n%4===2)this.tone('music',midiHz(root+19),t+.025,beat*.9,space?'bell':'marimba',.055)}
+   if(n%4===0){this.tone('music',midiHz(root),t,beat*2.8,'bass',.19);
+    this.tone('music',midiHz(root+12+third),t,beat*3.5,space||boss?'pad':'pluck',.076);
+    this.tone('music',midiHz(root+19),t,beat*3.5,space||boss?'pad':'pluck',.064);
+    if(phrase%2||boss)this.tone('music',midiHz(root+24),t+.03,beat*2.7,space?'pad':'pluck',.045);
+    if(!space)this.tone('music',115,t,.14,'sine',.17,48)}
+   if(n%4===2){this.tone('music',midiHz(root+12),t,beat*.72,'bass',.11);
+    if(!space){this.noise('music',t,.095,.11,'bandpass',1800);this.tone('music',180,t,.07,'sine',.05,105)}}
+   if((n%4===1||n%4===3)&&(space||phrase%2||boss)){const note=root+12+(n%4===1?third:7);this.tone('music',midiHz(note+12),t,beat*.75,space?'bell':'pluck',.045)}
    if(!space&&n%2===1)this.noise('music',t,.04,n%4===3?.065:.036,'highpass',5600);
+   if(!space&&n%32===31)this.noise('music',t,.14,.09,'highpass',3000);
    this.step=(this.step+1)%song.lead.length;this.next+=song.beat;
   }
  }
