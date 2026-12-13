@@ -13,6 +13,16 @@ var level_label: Label
 var xp_bar: ProgressBar
 var weapon_select: OptionButton
 var weapon_revision: int = -1
+var hero_hp_bar: ProgressBar
+var boss_notice: Label
+var guard_button: Button
+var armor_select: OptionButton
+var farm_select: OptionButton
+var armor_seen: int = -1
+var auto_skill_check: CheckButton
+var auto_awaken_check: CheckButton
+var auto_guard_check: CheckButton
+var auto_retry_check: CheckButton
 var hp_bar: ProgressBar
 var gauge_bar: ProgressBar
 var power_button: Button
@@ -58,7 +68,9 @@ class Arena:
 		draw_line(p + Vector2(25, 43), p + Vector2(73, -25), Color("#d98cff") if awake else Color("#f4c55e"), 13, true)
 		if not model.completed:
 			var r: float = 62.0 if model.is_boss() else 36.0
-			draw_circle(e, r, Color.WHITE if flash > 0.15 else Color("#a86bd1") if model.is_boss() else Color("#84d66e"))
+			draw_circle(e, r, Color.WHITE if flash > 0.15 else (Color("#a86bd1") if model.phase == 3 else Color("#3e9c78") if model.phase == 2 else Color("#84d66e")) if model.is_boss() else Color("#84d66e"))
+			for i in range(model.mini_count):
+				draw_circle(e + Vector2(-65 - i * 40, 45), 20, Color("#72bc83"))
 			draw_circle(e + Vector2(-12, -4), 5, Color("#24243c"))
 			draw_circle(e + Vector2(12, -4), 5, Color("#24243c"))
 			if flash > 0.0:
@@ -73,7 +85,7 @@ func _ready() -> void:
 	for edge in ["left", "top", "right", "bottom"]:
 		outer.add_theme_constant_override("margin_" + edge, 24)
 	var col = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
+	col.add_theme_constant_override("separation", 6)
 	outer.add_child(col)
 	title_label = make_label(col, 34)
 	status_label = make_label(col, 25)
@@ -92,9 +104,13 @@ func _ready() -> void:
 	hp_bar = ProgressBar.new()
 	hp_bar.custom_minimum_size.y = 36
 	col.add_child(hp_bar)
+	hero_hp_bar = ProgressBar.new()
+	hero_hp_bar.custom_minimum_size.y = 24
+	col.add_child(hero_hp_bar)
+	boss_notice = make_label(col, 19)
 	arena = Arena.new()
 	arena.model = battle
-	arena.custom_minimum_size.y = 300
+	arena.custom_minimum_size.y = 240
 	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(arena)
 	var caption = make_label(col, 25)
@@ -102,15 +118,35 @@ func _ready() -> void:
 	gauge_bar = ProgressBar.new()
 	gauge_bar.custom_minimum_size.y = 36
 	col.add_child(gauge_bar)
-	awake_button = make_button(col, "AWAKEN", func(): battle.awaken())
-	skill_button = make_button(col, "SKILL", func(): battle.skill())
-	power_button = make_button(col, "POWER", func(): battle.upgrade("power"))
-	speed_button = make_button(col, "SPEED", func(): battle.upgrade("speed"))
+	var actions = HBoxContainer.new()
+	col.add_child(actions)
+	awake_button = make_button(actions, "AWAKEN", func(): battle.awaken())
+	skill_button = make_button(actions, "SKILL", func(): battle.skill())
+	guard_button = make_button(actions, "GUARD", func(): battle.guard())
+	var upgrades = HBoxContainer.new()
+	col.add_child(upgrades)
+	power_button = make_button(upgrades, "POWER", func(): battle.upgrade("power"))
+	speed_button = make_button(upgrades, "SPEED", func(): battle.upgrade("speed"))
 	weapon_select = OptionButton.new()
 	weapon_select.custom_minimum_size.y = 54
 	weapon_select.add_theme_font_size_override("font_size", 21)
 	col.add_child(weapon_select)
 	weapon_select.item_selected.connect(_on_weapon_selected)
+	armor_select = OptionButton.new()
+	armor_select.custom_minimum_size.y = 44
+	armor_select.add_theme_font_size_override("font_size", 20)
+	col.add_child(armor_select)
+	armor_select.item_selected.connect(func(index: int): battle.equip_armor(str(armor_select.get_item_metadata(index))); refresh(); save_game())
+	farm_select = OptionButton.new()
+	farm_select.custom_minimum_size.y = 44
+	col.add_child(farm_select)
+	farm_select.item_selected.connect(func(index: int): battle.set_repeat(farm_select.get_item_id(index)); refresh(); save_game())
+	var toggles = HBoxContainer.new()
+	col.add_child(toggles)
+	auto_skill_check = make_toggle(toggles, "Skill", battle.auto_skill, func(v: bool): battle.auto_skill = v)
+	auto_awaken_check = make_toggle(toggles, "Awake", battle.auto_awaken, func(v: bool): battle.auto_awaken = v)
+	auto_guard_check = make_toggle(toggles, "Guard", battle.auto_guard, func(v: bool): battle.auto_guard = v)
+	auto_retry_check = make_toggle(toggles, "Retry", battle.auto_retry, func(v: bool): battle.auto_retry = v)
 	retry_button = make_button(col, "RETRY BOSS", func(): battle.retry_boss())
 	refresh()
 
@@ -124,10 +160,21 @@ func make_label(parent: Control, font_size: int) -> Label:
 func make_button(parent: Control, label: String, action: Callable) -> Button:
 	var item = Button.new()
 	item.text = label
-	item.custom_minimum_size.y = 66
-	item.add_theme_font_size_override("font_size", 26)
+	item.custom_minimum_size.y = 54
+	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	item.add_theme_font_size_override("font_size", 20)
 	parent.add_child(item)
 	item.pressed.connect(func(): action.call(); refresh(); save_game())
+	return item
+
+func make_toggle(parent: Control, label: String, initial: bool, action: Callable) -> CheckButton:
+	var item = CheckButton.new()
+	item.text = label
+	item.button_pressed = initial
+	item.add_theme_font_size_override("font_size", 17)
+	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(item)
+	item.toggled.connect(func(value: bool): action.call(value); save_game())
 	return item
 
 func _process(delta: float) -> void:
@@ -141,7 +188,7 @@ func _process(delta: float) -> void:
 		save_game()
 
 func refresh() -> void:
-	title_label.text = "OTAKU HERO  |  STAGE %02d" % battle.stage
+	title_label.text = "OTAKU HERO  |  STAGE %02d" % battle.encounter_stage()
 	var form: String = battle.growth.evolution_label()
 	var required: int = battle.growth.required_xp(battle.growth.level)
 	var at_cap: bool = battle.growth.level >= battle.growth.max_level()
@@ -152,12 +199,24 @@ func refresh() -> void:
 		form = "BLACK DRAGON AWAKENED!"
 	status_label.text = "%s  |  Gold %d" % [form, battle.gold]
 	refresh_weapons()
+	refresh_armor_and_farm()
+	hero_hp_bar.max_value = battle.max_player_hp()
+	hero_hp_bar.value = battle.player_hp
+	boss_notice.text = "HP %d/%d  |  DEF %d" % [int(battle.player_hp), int(battle.max_player_hp()), int(battle.defense.defense_points(battle.growth.level))]
+	if battle.is_boss():
+		boss_notice.text += "  |  P%d" % battle.phase
+	if battle.warning > 0.0:
+		boss_notice.text = ("JELLY STORM!" if battle.phase == 3 else "BOSS SLAM!") + " %.1fs  |  GUARD!" % battle.warning
+	elif battle.mini_count > 0:
+		boss_notice.text += "  |  MINI x%d" % battle.mini_count
+	guard_button.disabled = battle.warning <= 0.0 or battle.defense.guard_reserved or battle.defense.guard_clock > 0.0 or battle.completed
+	guard_button.text = "READY!" if battle.defense.guard_reserved else "GUARD %.1fs" % battle.defense.guard_clock if battle.defense.guard_clock > 0 else "GUARD"
 	hp_bar.max_value = battle.max_hp()
 	hp_bar.value = battle.hp
 	gauge_bar.value = battle.gauge
 	awake_button.text = "AWAKEN  %.1fs" % battle.awakened if battle.awakened > 0.0 else "AWAKEN  x4"
 	awake_button.disabled = battle.gauge < 100 or battle.awakened > 0 or battle.completed
-	skill_button.text = "DELIVERY STRIKE  %.1fs" % battle.cooldown
+	skill_button.text = "SKILL %.1fs" % battle.cooldown
 	skill_button.disabled = battle.cooldown > 0 or battle.completed
 	power_button.text = "POWER Lv.%d  |  %d G" % [battle.power, battle.cost(battle.power)]
 	power_button.disabled = battle.power >= Balance.MAX_UPGRADE or battle.gold < battle.cost(battle.power)
@@ -166,6 +225,32 @@ func refresh() -> void:
 	retry_button.visible = battle.farming or battle.is_boss() or battle.completed
 	retry_button.disabled = not battle.farming
 	retry_button.text = "PROTOTYPE CLEAR!" if battle.completed else "RETRY BOSS" if battle.farming else "BOSS  %.1fs" % battle.boss_time
+
+func refresh_armor_and_farm() -> void:
+	var cleared: int = battle.cleared_stage()
+	if armor_seen != cleared:
+		armor_seen = cleared
+		armor_select.clear()
+		armor_select.add_item("Armor: None")
+		armor_select.set_item_metadata(0, "none")
+		for entry in battle.defense.catalog.get("sets", []):
+			if battle.defense.available(entry["id"], cleared):
+				armor_select.add_item("Armor: " + str(entry["label"]))
+				armor_select.set_item_metadata(armor_select.item_count - 1, entry["id"])
+		farm_select.clear()
+		farm_select.add_item("Auto push", 0)
+		for target in range(1, cleared + 1):
+			if target % Balance.BOSS_EVERY != 0:
+				farm_select.add_item("Repeat stage %d" % target, target)
+	for index in range(armor_select.item_count):
+		if armor_select.get_item_metadata(index) == battle.defense.armor_id:
+			armor_select.select(index)
+			break
+	for index in range(farm_select.item_count):
+		if farm_select.get_item_id(index) == battle.repeat_stage:
+			farm_select.select(index)
+			break
+	farm_select.disabled = battle.completed
 
 func refresh_weapons() -> void:
 	if weapon_select == null or weapon_revision == battle.equipment.revision:
