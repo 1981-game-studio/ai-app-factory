@@ -25,6 +25,8 @@ const BREAKTHROUGHS=Object.freeze([
  {height:MAX_HEIGHT,name:'블랙홀 진입',boss:'최종 중력장',required:15,perfect:.021,good:.09,pattern:[1,.88,.77,.68,.94,.74,.85],warp:1.15}
 ]);
 const GATE_REWARD=50;
+// Late gates require accumulated PERFECTs without a MISS, not an unbroken streak.
+function gateKeepsGood(g){return g.gateIndex>=2}
 function nextBreakthrough(g){return BREAKTHROUGHS[g.gateIndex||0]||null}
 function gateCeiling(b){return b.height*.999}
 function activeBreakthrough(g){const b=nextBreakthrough(g);return b&&g.height>=gateCeiling(b)?b:null}
@@ -61,7 +63,7 @@ function rhythmFor(g){
  const pace=g.height>=MAX_HEIGHT?1:d.pace;
  return {factor:1-v,pace,label:d.variation===0?'기본':v>d.variation*.66?'빠름':v>d.variation*.33?'보통':'느림',name:d.name};
 }
-function breakthroughGrowth(g,quality,proposed){const b=nextBreakthrough(g);if(!b)return Math.min(MAX_HEIGHT,proposed);if(activeBreakthrough(g)){g.gateAttempt++;g.gateProgress=quality==='perfect'?g.gateProgress+1:0;g.gateBest=[...g.gateBest];g.gateBest[g.gateIndex]=Math.max(g.gateBest[g.gateIndex],g.gateProgress);if(g.gateProgress>=b.required){
+function breakthroughGrowth(g,quality,proposed){const b=nextBreakthrough(g);if(!b)return Math.min(MAX_HEIGHT,proposed);if(activeBreakthrough(g)){g.gateAttempt++;g.gateProgress=quality==='perfect'?g.gateProgress+1:quality==='good'&&gateKeepsGood(g)?g.gateProgress:0;g.gateBest=[...g.gateBest];g.gateBest[g.gateIndex]=Math.max(g.gateBest[g.gateIndex],g.gateProgress);if(g.gateProgress>=b.required){
  if(g.practiceGate!==null){g.gateNotice=b.name+' 성공!';g.done=true;return gateCeiling(b)}
  g.gateIndex++;g.gateProgress=0;g.gateAttempt=0;g.gateNotice=b.name+' 성공! +'+GATE_REWARD+' 코인';g.coins+=GATE_REWARD;return Math.min(MAX_HEIGHT,proposed)}}else if(proposed>=gateCeiling(b)){g.gateProgress=0;g.gateAttempt=0;g.gateNotice='WARNING · '+b.boss}return Math.min(gateCeiling(b),proposed)}
 // Progress is logarithmic, based on actual reached altitude, not projected height.
