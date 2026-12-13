@@ -1072,3 +1072,19 @@ console.log('PASS vacation rocket, end props, both team orders, stale loads and 
  const m=warm.makeGame();m.elapsed=warm.flightFor(m)+.31;warm.advance(m,.01);assert.equal(m.last,'miss');assert.equal(m.impacts,1);
  }
  console.log('PASS early warm-up boundaries, taper, practice, gauge and timeout');
+
+// Shared edge-to-edge policy for both APK flavors and all screen controls.
+const insetSource=read('./app/src/main/java/com/factory/jumpup/ScreenInsets.java');
+const freeInsets=read('./app/src/adfree/java/com/factory/jumpup/RewardAds.java');
+const hostInsets=read('./app/src/main/java/com/factory/jumpup/MainActivity.java');
+for(const source of [adSource,freeInsets]){assert.match(source,/new ScreenInsets\(activity,root,web/);assert.match(source,/void refreshInsets\(\)/)}
+assert.match(hostInsets,/onPageFinished[\s\S]*rewardAds\.refreshInsets\(\)/);
+assert.match(insetSource,/LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS/);
+assert.match(insetSource,/setStatusBarColor\(Color\.TRANSPARENT\)/);
+assert.match(insetSource,/WindowInsets\.Type\.captionBar\(\)/);
+assert.match(insetSource,/root\.setPadding\(safe.left,caption,safe.right,safe.bottom\)/);
+assert.match(insetSource,/window.dispatchEvent\(new Event\('resize'\)\)/);
+assert.match(adSource,/root\.getHeight\(\)-safeTop-root\.getPaddingBottom\(\)>=dp\(620\)/);
+for(const selector of ['#home','#hud,#modal','#select','#result','#menuPage .pageHeader','#splash'])assert(html.includes(selector+'{padding-top:'));
+assert.match(html,/#hud\{padding-top:calc\(6px \+ var\(--safe-top\)\)\}/);
+console.log('PASS shared top edge, all screen safe controls, page reload and unchanged ad threshold');
