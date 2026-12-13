@@ -24,6 +24,7 @@ var farming: bool = false
 var completed: bool = false
 var last_hit: float = 0.0
 var hit_id: int = 0
+var hurt_id: int = 0
 var player_hp: float = 100.0
 var enemy_clock: float = 0.0
 var special_clock: float = 6.0
@@ -87,6 +88,7 @@ func fail_encounter() -> void:
 	spawn()
 
 func receive_enemy(raw: float, special: bool = false) -> void:
+	hurt_id += 1
 	player_hp = maxf(0.0, player_hp - defense.receive(raw, special, auto_guard, growth.level, encounter_stage()))
 	if player_hp <= 0.0:
 		fail_encounter()
