@@ -168,3 +168,9 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 
 - #108 수능 여고생, #109 헬스장/PC방, #110 예비군, #111 빨강 오타쿠 병합 확인. #111 main push CI 5/5 성공.
 - #112 파랑 오타쿠: SHA-256 4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109. 테스트 크기 배열에 해시가 잘못 삽입된 오류와 후속 배열 구문 오류 수정. head 2531103062fc857a61c8dfea1f04e6581d7ff106 CI 6/6 성공, squash e62b69d387f7d9c2a200bc3dfe4f4aef1b640d6c main push CI 5/5 성공. 실기기 검수 미완료.
+
+### 2026-12-13 — 12종 결과 동작 검수
+- main #146 b6f0ba0, PR 필수 검사 [성공](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49082329455). 해당 main push 실행 기록 없음.
+- jump-up/browser-qa에서 게임 animationFrame을 공유하는 실패·5콤보 복귀 모드와 경과 시간 표시 추가. 대기 중 김부장 47번 셀이 반전 시 0번으로 바뀌던 오류 수정.
+- node scripts/test-app.mjs jump-up 통과. Chromium 360×760에서 12종 비행·결과 재생, 개별 격자, 반전과 430/480/760/940ms 경계 확인. 독립 리뷰·보안 검사에서 차단 사항 없음. 로컬 Gradle 부재로 Android 빌드는 필수 CI에서 확인.
+- 원화 및 게임 실행 코드 변경 없음. 소품 효과와 실제 청취, 48셀씩 육안 평가 및 Fold 검수는 별도.
