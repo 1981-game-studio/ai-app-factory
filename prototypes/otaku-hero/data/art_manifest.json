@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "status": "prototype_vector_not_final_master",
+  "license": "Original project artwork authored for OTAKU HERO; no external IP/assets.",
+  "cellWidth": 256,
+  "cellHeight": 256,
+  "columns": 6,
+  "pivot": [
+    128,
+    220
+  ],
+  "atlases": [
+    {
+      "path": "assets/characters/hero_atlas.svg",
+      "width": 1536,
+      "height": 2304,
+      "frameCount": 54,
+      "forms": [
+        "base",
+        "cosplay",
+        "awake"
+      ],
+      "clips": [
+        {
+          "name": "idle",
+          "count": 6,
+          "fps": 6,
+          "loop": true
+        },
+        {
+          "name": "attack",
+          "count": 8,
+          "fps": 16,
+          "loop": false,
+          "contactFrame": 3
+        },
+        {
+          "name": "hit",
+          "count": 4,
+          "fps": 12,
+          "loop": false
+        }
+      ]
+    },
+    {
+      "path": "assets/monsters/enemy_atlas.svg",
+      "width": 1536,
+      "height": 1536,
+      "frameCount": 36,
+      "rows": [
+        "slime",
+        "mimic",
+        "dust",
+        "king_1",
+        "king_2",
+        "king_3"
+      ],
+      "fps": 6,
+      "loop": true
+    }
+  ],
+  "background": {
+    "path": "assets/backgrounds/ch01/forest.svg",
+    "width": 1440,
+    "height": 720,
+    "layers": [
+      {
+        "fallback": "assets/backgrounds/ch01/forest_far.svg",
+        "illustrated": "assets/backgrounds/ch01/forest_far.png",
+        "width": 1440,
+        "height": 720
+      },
+      {
+        "fallback": "assets/backgrounds/ch01/forest_mid.svg",
+        "illustrated": "assets/backgrounds/ch01/forest_mid.png",
+        "width": 1440,
+        "height": 720
+      },
+      {
+        "fallback": "assets/backgrounds/ch01/forest_ground.svg",
+        "illustrated": "assets/backgrounds/ch01/forest_ground.png",
+        "width": 1440,
+        "height": 720
+      }
+    ]
+  },
+  "limitations": [
+    "SVG prototype, not approved raster master or final PNG sheet",
+    "Lv30 and Lv100 share cosplay graphic until dark swordsman asset",
+    "Enemy idle squash only; attack/hit/death clips not complete",
+    "Forest now layered with bounded camera sway; still prototype SVG art until illustrated PNG layers supplied"
+  ],
+  "weaponLayer": {
+    "path": "assets/characters/weapon_atlas.svg",
+    "width": 640,
+    "height": 256,
+    "cellWidth": 128,
+    "cellHeight": 128,
+    "columns": 5,
+    "frameCount": 10,
+    "grip": [
+      29,
+      99
+    ],
+    "heroHand": [
+      185,
+      147
+    ],
+    "ids": [
+      "cheap_lightstick",
+      "striped_slipper",
+      "selfie_stick",
+      "toy_wood_sword",
+      "rolled_poster",
+      "carton_greatsword",
+      "mechanical_keyboard",
+      "magical_staff",
+      "model_gauntlet",
+      "slime_king_scepter"
+    ],
+    "motion": "tracks hero arm/body transform; prototype shared swing with family effects"
+  },
+  "illustrated": {
+    "status": "source_reference_recovered_runtime_loader_ready_no_raster_committed",
+    "reference": "Selected A panel in original concept sheet (generation dfd3afdf-37d3-4173-8d6a-84efa4b296fd)",
+    "directory": "assets/characters/illustrated/",
+    "forms": [
+      "base",
+      "cosplay",
+      "awake"
+    ],
+    "width": 1536,
+    "height": 768,
+    "columns": 6,
+    "frameCount": 18,
+    "pivot": [
+      128,
+      220
+    ],
+    "order": [
+      "idle 6",
+      "attack 8",
+      "hit 4"
+    ],
+    "anchorFile": "<form>.json with schemaVersion 1, frames[18] entries {x,y,angle} in 256px cell coordinates; angle degrees relative to weapon atlas grip",
+    "activation": "per-form only after validated PNG and matching anchors; invalid or missing art falls back to previous SVG"
+  }
+}

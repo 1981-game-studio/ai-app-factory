@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<title>Otaku Hero prototype icon</title>
+<rect width="256" height="256" rx="42" fill="#262447"/>
+<circle cx="128" cy="128" r="100" fill="#49477a"/>
+<path d="M59 185 Q61 155 87 151 L170 151 Q196 155 197 185 L197 220 H59Z" fill="#28558a" stroke="#17192d" stroke-width="7"/>
+<path d="M96 164 L128 192 L160 164 L156 220 H100Z" fill="#f6eee0"/>
+<ellipse cx="128" cy="111" rx="70" ry="65" fill="#f3c09a" stroke="#17192d" stroke-width="7"/>
+<path d="M59 106 Q42 48 95 34 L110 25 L127 35 L144 26 L158 37 Q210 45 197 107 L176 81 L159 94 L138 77 L120 92 L95 78 L80 99Z" fill="#292331" stroke="#17192d" stroke-width="6" stroke-linejoin="round"/>
+<g fill="#e7eff9" stroke="#17192d" stroke-width="7"><rect x="66" y="98" width="53" height="35" rx="9"/><rect x="137" y="98" width="53" height="35" rx="9"/><path d="M119 111H137" fill="none"/></g>
+<g fill="#292331"><circle cx="94" cy="116" r="5"/><circle cx="163" cy="116" r="5"/></g>
+<path d="M110 145 Q128 166 146 145" fill="#a84945" stroke="#713533" stroke-width="4" stroke-linejoin="round"/>
+<path d="M211 159 L228 107" stroke="#17192d" stroke-width="18" stroke-linecap="round"/>
+<path d="M211 159 L228 107" stroke="#f385cf" stroke-width="11" stroke-linecap="round"/>
+<path d="M227 72V92 M211 82H243" stroke="#fff0ad" stroke-width="6" stroke-linecap="round"/>
+</svg>

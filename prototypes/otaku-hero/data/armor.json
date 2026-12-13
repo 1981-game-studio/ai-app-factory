@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "slots": [
+    "head",
+    "chest",
+    "legs",
+    "feet",
+    "back",
+    "accessory"
+  ],
+  "sets": [
+    {
+      "id": "cardboard",
+      "label": "Cardboard Armor",
+      "unlockStage": 2,
+      "hpPerPiece": 8,
+      "defPerPiece": 6
+    },
+    {
+      "id": "otaku",
+      "label": "Otaku Starter Set",
+      "unlockStage": 6,
+      "hpPerPiece": 12,
+      "defPerPiece": 4
+    }
+  ]
+}

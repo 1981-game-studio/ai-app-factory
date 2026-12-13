@@ -1,0 +1,117 @@
+name: Otaku Hero prototype checks
+on:
+  pull_request:
+    paths:
+      - 'prototypes/otaku-hero/**'
+      - '.github/workflows/otaku-hero-prototype.yml'
+  workflow_dispatch:
+    inputs:
+      build_apk:
+        description: 'Build Android debug APK (explicit request only)'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  godot-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Godot
+        run: |
+          curl --fail --location --retry 3 --output /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          ln -s /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+      - name: Import and parse
+        run: |
+          godot --headless --path prototypes/otaku-hero --editor --import 2>&1 | tee /tmp/godot-import.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-import.log
+      - name: Battle logic smoke tests
+        run: |
+          godot --headless --path prototypes/otaku-hero --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-test.log
+          ! grep -E 'SCRIPT ERROR|ERROR:' /tmp/godot-test.log
+      - name: Main scene runtime smoke test
+        run: |
+          godot --headless --path prototypes/otaku-hero --quit-after 120 2>&1 | tee /tmp/godot-scene.log
+          ! grep -E 'SCRIPT ERROR|ERROR:' /tmp/godot-scene.log
+
+      - name: Game HUD and navigation smoke tests
+        run: |
+          set -o pipefail
+          godot --headless --path prototypes/otaku-hero --script res://tests/ui_smoke.gd 2>&1 | tee /tmp/godot-ui.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-ui.log; then exit 1; fi
+      - name: Set up Java 17
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk == true }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android export requirements
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk == true }}
+        run: |
+          sdk="${ANDROID_HOME:?Android SDK missing}"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$manager" ]; then
+            manager="$(find "$sdk/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ ! -x "$manager" ]; then
+            curl --fail --location --retry 3 --output /tmp/android-commandline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q /tmp/android-commandline.zip -d /tmp/android-commandline
+            mkdir -p "$sdk/cmdline-tools"
+            mv /tmp/android-commandline/cmdline-tools "$sdk/cmdline-tools/11076708"
+            manager="$sdk/cmdline-tools/11076708/bin/sdkmanager"
+          fi
+          test -x "$manager"
+          "$manager" --sdk_root="$sdk" --licenses < <(yes) >/dev/null
+          "$manager" --sdk_root="$sdk" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          curl --fail --location --retry 3 --output /tmp/godot-templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable/Godot_v4.5.1-stable_export_templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          template_dir="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/4.5.1.stable"
+          mkdir -p "$template_dir"
+          cp /tmp/godot-templates/templates/android_debug.apk "$template_dir/"
+          cp /tmp/godot-templates/templates/android_release.apk "$template_dir/"
+          settings_dir="${XDG_CONFIG_HOME:-$HOME/.config}/godot"
+          mkdir -p "$settings_dir"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$sdk" > "$settings_dir/editor_settings-4.5.tres"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/otaku-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/otaku-debug.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+      - name: Export and verify Android debug APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk == true }}
+        run: |
+          set -euo pipefail
+          project="$GITHUB_WORKSPACE/prototypes/otaku-hero"
+          mkdir -p "$project/build"
+          apk="$project/build/otaku-hero-debug.apk"
+          godot --headless --path "$project" --export-debug Android "$apk" 2>&1 | tee /tmp/godot-export.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-export.log; then exit 1; fi
+          test -s "$apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" | tee "$project/build/apk-badging.txt"
+          grep -F "package: name='com.factory.otakuhero'" "$project/build/apk-badging.txt"
+          grep -F "versionCode='1'" "$project/build/apk-badging.txt"
+          grep -F "native-code: 'arm64-v8a'" "$project/build/apk-badging.txt"
+          "$tools/aapt" dump permissions "$apk" | tee "$project/build/apk-permissions.txt"
+          if grep -E 'android\.permission\.(INTERNET|BILLING)|com\.android\.vending\.BILLING' "$project/build/apk-permissions.txt"; then exit 1; fi
+          cd "$project/build"
+          sha256sum otaku-hero-debug.apk > SHA256SUMS.txt
+      - name: Upload Android debug APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: otaku-hero-debug-apk
+          path: |
+            prototypes/otaku-hero/build/otaku-hero-debug.apk
+            prototypes/otaku-hero/build/SHA256SUMS.txt
+            prototypes/otaku-hero/build/apk-badging.txt
+            prototypes/otaku-hero/build/apk-permissions.txt
+          if-no-files-found: error
+          retention-days: 14
