@@ -221,7 +221,7 @@ audioTest95.unlock();audioTest95.setMode('home');audioTest95.pump();assert(start
 const initial95=started95;for(let i=0;i<100;i++)audioTest95.pump();assert.equal(started95,initial95);
 fake95.currentTime=50;audioTest95.pump();assert(started95-initial95<=12);
 audioTest95.setPreferences(false,true);assert.equal(audioTest95.mode,null);assert.equal(audioTest95.voices.size,0);
-audioTest95.cue('super');assert.equal(audioTest95.voices.size,4);audioTest95.setPreferences(false,false);assert.equal(audioTest95.voices.size,0);const muted95=started95;audioTest95.cue('go');assert.equal(started95,muted95);
+audioTest95.cue('super');assert.equal(audioTest95.voices.size,6);audioTest95.setPreferences(false,false);assert.equal(audioTest95.voices.size,0);const muted95=started95;audioTest95.cue('go');assert.equal(started95,muted95);
 audioTest95.setPreferences(true,true);audioTest95.setMode('play');audioTest95.pump();audioTest95.setActive(false);assert.equal(audioTest95.voices.size,0);assert.equal(audioTest95.mode,null);const hidden95=started95;audioTest95.cue('record');audioTest95.setMode('home');audioTest95.pump();assert.equal(started95,hidden95);
 audioTest95.setActive(true);audioTest95.setMode('space');audioTest95.pump();assert(started95>hidden95);assert(stopped95>0);
 assert.match(html,/src="sound.js"/);assert.match(ui,/audio\.cue\('discovery'\)/);assert.match(ui,/audio\.cue\('milestone'\)/);assert.match(ui,/audio\.cue\('record'\)/);assert.match(ui,/syncAudio\(\);audio\.pump\(\)/);assert.match(ui,/id="music"/);assert.match(sound,/voices.size>=48/);
@@ -638,3 +638,16 @@ const previewSuper=new Function(game+effects+';return cosmeticPreviewFrame')();a
 const adSource=read('./app/src/adtest/java/com/factory/jumpup/RewardAds.java');const menuAllow=adSource.match(/private boolean menu\(\) \{[^\n]+/)[0];for(const name of ['home','result','menuPage','select'])assert(menuAllow.includes('"'+name+'".equals(screen)'));for(const name of ['hud','modal'])assert(!menuAllow.includes('"'+name+'".equals(screen)'));assert.match(adSource,/footer.setPadding\(0,dp\(24\)/);assert.match(adSource,/menu\(\) && !keyboard && room\(\)/);assert.match(adSource,/"result".equals\(screen\)/);assert.doesNotMatch(read('./app/src/adfree/java/com/factory/jumpup/RewardAds.java'),/MobileAds|AdView|addJavascriptInterface/);console.log('PASS menu structure, selected shop action, frequent super preview and test-only native ad placement');
 
 assert.match(ui,/function gameGuide\(/);assert.match(ui,/BREAKTHROUGHS\.map\(\(b,i\)/);assert.match(ui,/gateKeepsGood\(\{gateIndex:i\}\)/);assert.match(html,/\.guideJudgments\{display:grid/);assert.match(html,/\.guideGauge \.timingTrack\{[^}]*--cursor:50%/);console.log('PASS illustrated guide uses engine gate rules and accessible judgment labels');
+
+// Layered arcade sound: real scheduler logic with bounded fake Web Audio sources.
+const arcadeAudio=new Function(sound+';return {JumpAudio,MUSIC_PATTERNS,EFFECT_PATTERNS,EFFECT_NOISE}')();
+for(const song of Object.values(arcadeAudio.MUSIC_PATTERNS)){assert.equal(song.lead.length,64);assert.equal(song.bass.length,16);assert.equal(song.minor.length,16)}
+for(const name of ['good','perfect','super','miss','gate','clear',...Array.from({length:12},(_,i)=>'voice'+i)])assert(arcadeAudio.EFFECT_PATTERNS[name].length>=1);
+let noiseStarts=0,bufferCount=0,filters=0,stops=0;const mkSource=()=>({connect(){},disconnect(){},start(){noiseStarts++},stop(){stops++}});
+const layeredCtx={...fake95,currentTime:0,sampleRate:8000,createBuffer(ch,n,rate){bufferCount++;return {getChannelData(){return new Float32Array(n)}}},createBufferSource:mkSource,createBiquadFilter(){filters++;return {frequency:{value:0},Q:{value:0},connect(){},disconnect(){}}}};
+const layer=new arcadeAudio.JumpAudio(()=>layeredCtx);layer.unlock();layer.setMode('home');layer.pump();assert(layer.voices.size>=5);
+layer.setMode(null);layer.cue('super');assert.equal(layer.voices.size,8);assert.equal(bufferCount,1);assert.equal(noiseStarts,2);assert.equal(filters,2);
+for(let i=0;i<100;i++)layer.cue('perfect');assert(layer.voices.size<=48);assert.equal(bufferCount,1);
+layer.setPreferences(true,false);assert.equal(layer.voices.size,0);const mutedNoise=noiseStarts;layer.cue('super');assert.equal(noiseStarts,mutedNoise);
+layer.setPreferences(true,true);layer.setMode('play');layer.pump();layer.setActive(false);assert.equal(layer.voices.size,0);assert(stops>0);assert.equal(layer.mode,null);
+assert.match(ui,/audio\.cue\('gate'\)/);assert.match(ui,/g\.cleared\?'clear'/);console.log('PASS layered arcade audio: 64 steps, noise reuse, 48-voice cap, mute and lifecycle cleanup');
