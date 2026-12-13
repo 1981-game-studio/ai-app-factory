@@ -1,2 +1,2 @@
-// Enable only reviewed, bundled OGG assets. Empty = use the original synthesis engine.
-const JUMP_AUDIO_PACK=Object.freeze({music:Object.freeze([]),effects:Object.freeze([])});
+// Bundled original procedural renders, no external audio samples.
+const JUMP_AUDIO_PACK=Object.freeze({"music":["home","play","space","boss"],"effects":["good","perfect","miss","super","gate","clear","voice0","fail0","voice1","fail1","voice2","fail2","voice3","fail3","voice4","fail4","voice5","fail5","voice6","fail6","voice7","fail7","voice8","fail8","voice9","fail9","voice10","fail10","voice11","fail11"]});

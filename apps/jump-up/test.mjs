@@ -743,3 +743,9 @@ for(const [alt,key] of [[10000,'strato'],[100000,'orbit'],[1e8,'nebula']]){
  const h=844,frame={boardBase:h*.5,offset:farQA.worldHeight(alt,h)};assert(farQA.sceneryWeights(frame,h)[key]>.7);
 }
 console.log('PASS far-field backdrop hashes, deterministic ascent/descent, altitude coverage, draw budget and missing-art fallback');
+
+// Audio pack must be complete and match its provenance ledger before enabling any file.
+const manifestQA=new Function(read('./app/src/main/assets/audio-pack.js')+';return JUMP_AUDIO_PACK')();
+const audioFiles=[];for(const kind of ['music','effects']){assert(Array.isArray(manifestQA[kind]));assert.equal(new Set(manifestQA[kind]).size,manifestQA[kind].length);for(const name of manifestQA[kind]){assert.match(name,/^[a-z0-9]+$/);audioFiles.push('audio/'+kind+'/'+name+'.ogg')}}
+if(audioFiles.length){const ledger=JSON.parse(read('./app/src/main/assets/AUDIO-ASSET-LEDGER.json'));assert(ledger.source);assert.deepEqual(Object.keys(ledger.files).sort(),audioFiles.slice().sort());for(const p of audioFiles){const b=readFileSync(new URL('./app/src/main/assets/'+p,import.meta.url));assert.equal(b.toString('ascii',0,4),'OggS');assert(b.length>512);assert.equal(createHash('sha256').update(b).digest('hex'),ledger.files[p])}}
+console.log('PASS enabled audio pack file signatures and provenance hashes');
