@@ -66,7 +66,7 @@ assert.match(ui,/selectDraft=null;selectStartsGame=false;clearReward\(\)/);
 assert.match(ui,/selectStartsGame\?'게임 시작':'팀 선택 완료'/);
 const selectionFlow=new Function('teamFor','teamIndex',[
  "let state='home',selectDraft=null,selectStartsGame=false,selectStep=0,selectPulse=-1,previewAt=0;const art={ready:true},data={team:0},calls=[];",
- "function show(s){calls.push(s)}function renderSelect(){}function persist(){calls.push('persist')}function home(){state='home';selectDraft=null;selectStartsGame=false;calls.push('home')}function start(){state='play';calls.push('play')}",
+ "function syncCostumeArt(){}function show(s){calls.push(s)}function renderSelect(){}function persist(){calls.push('persist')}function home(){state='home';selectDraft=null;selectStartsGame=false;calls.push('home')}function start(){state='play';calls.push('play')}",
  ...ui.split('\n').filter(line=>/^function (skins|selectNext|selectBack)\(/.test(line)),
  "return {skins,selectNext,selectBack,snapshot:()=>({state,selectDraft,selectStartsGame,selectStep,calls:[...calls]})}"
 ].join('\n'))(sel.teamFor,sel.teamIndex);
@@ -241,6 +241,27 @@ for(const patch of [{done:false},{settled:false},{continued:true},{practiceGate:
 assert.equal(masteryQA.recordMastery({},Object.assign(masteryQA.makeGame(),{done:true,settled:true,jumps:100}),[0,0]).length,0);
 assert.match(html,/id="masteryResult"/);assert.match(ui,/recordMastery\(data,g,teamFor\(data.team\)\)/);
 console.log('PASS character mastery: 132 teams, 36 titles, thresholds, legacy saves, no double count or practice/assisted progress');
+
+const wardrobeQA=new Function(game+';return {COSTUMES,costumeState,costumeAction,costumeStatus,loadCostumeImage}')();
+assert.equal(wardrobeQA.COSTUMES.length,48);assert.equal(new Set(wardrobeQA.COSTUMES.map(c=>c.id)).size,48);
+assert.equal(wardrobeQA.COSTUMES.reduce((n,c)=>n+c.cost,0),111600);
+for(const c of wardrobeQA.COSTUMES){const d={...wardrobeQA.costumeState({}),mastery:Array(12).fill(1500),coins:10000},before=JSON.stringify(d);
+ assert.equal(wardrobeQA.costumeAction(d,c.id,true),c.tier?'planned':'equipped');assert.equal(JSON.stringify(d),before);
+ if(c.tier)assert.equal(await wardrobeQA.loadCostumeImage(c),null);
+}
+const published=wardrobeQA.COSTUMES.map(c=>c.id==='boss-hero'?{...c,asset:'costume-boss-hero.png'}:c);
+const w={...wardrobeQA.costumeState({},published),mastery:Array(12).fill(0),coins:3000};
+assert.equal(wardrobeQA.costumeAction(w,'boss-hero',true,published),'locked');w.mastery[4]=100;
+assert.equal(wardrobeQA.costumeAction(w,'boss-hero',false,published),'unavailable');assert.equal(w.coins,3000);
+assert.equal(wardrobeQA.costumeAction(w,'boss-hero',true,published),'bought');assert.equal(w.coins,500);
+assert.deepEqual(wardrobeQA.costumeState(w,published),{costumeOwned:['boss-hero'],costumeEquipped:{4:'boss-hero'}});
+assert.equal(wardrobeQA.costumeAction(w,'boss-default',true,published),'equipped');assert.equal(wardrobeQA.costumeAction(w,'boss-hero',true,published),'equipped');assert.equal(w.coins,500);
+assert.deepEqual(wardrobeQA.costumeState({costumeOwned:['boss-hero','bad','boss-hero'],costumeEquipped:{3:'boss-hero',4:'bad'}},published),{costumeOwned:['boss-hero'],costumeEquipped:{}});
+class CostumeTestImage{set src(v){this.naturalWidth=v.includes('bad')?192:1536;this.naturalHeight=1152;if(v.includes('missing'))this.onerror();else this.onload()}}
+const loaderQA=new Function('Image',game+';return {loadCostumeImage}')(CostumeTestImage);
+for(const [asset,ok] of [['costume-boss-hero.png',true],['costume-bad.png',false],['costume-missing.png',false],['../costume-boss-hero.png',false]])assert.equal(Boolean(await loaderQA.loadCostumeImage({asset})),ok);
+assert.match(ui,/id="costumeCollectionTab"/);assert.match(ui,/costumeAction\(data,item.id,ready\)/);
+console.log('PASS wardrobe: 48 stable IDs, planned assets blocked, mastery and wallet guards, save migration, dimensions and path checks');
 
 const sound=read('./app/src/main/assets/sound.js');
 
