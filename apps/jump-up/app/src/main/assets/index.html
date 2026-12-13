@@ -347,9 +347,21 @@
  .hud .superBand{grid-area:3/2}
  .hud .assistedHUD{grid-column:1/-1;background:#201d3eea;border-radius:5px}
 }
-/* Home artwork reaches the top edge; keep interactive content below the cutout. */
-#home{padding-top:calc(8px + var(--home-native-top,0px))}
-@media(max-height:620px){#home{padding-top:calc(5px + var(--home-native-top,0px))}}
+/* Native top edge for every screen; artwork/canvas remain full bleed. */
+:root{--safe-top:max(env(safe-area-inset-top,0px),var(--native-top,0px))}
+#home{padding-top:calc(8px + var(--safe-top))}
+#hud,#modal{padding-top:calc(12px + var(--safe-top))}
+#select{padding-top:calc(10px + var(--safe-top))}
+#result{padding-top:calc(8px + var(--safe-top))}
+#menuPage .pageHeader{padding-top:calc(8px + var(--safe-top))}
+#splash{padding-top:var(--safe-top)}
+@media(max-height:620px){
+ #home{padding-top:calc(5px + var(--safe-top))}
+ #hud,#modal{padding-top:calc(7px + var(--safe-top))}
+ #select{padding-top:calc(6px + var(--safe-top))}
+}
+@media(max-height:540px){#result{padding-top:calc(5px + var(--safe-top))}}
+@media(max-height:520px){#hud{padding-top:calc(6px + var(--safe-top))}}
 </style></head><body><main id="app"><section id="splash" aria-label="점프업 시작 화면" aria-busy="true"><picture class="splashArtwork" aria-hidden="true"><source media="(min-aspect-ratio:4/5)" srcset="jump-up-wide.webp"><img src="jump-up-splash.webp" alt="" decoding="async"></picture><h1 class="splashHeading">JUMP <span>UP!</span></h1><div class="splashLoading"><p id="splashStatus" role="status">LOADING…</p><div class="splashTrack" aria-hidden="true"></div><button id="splashRetry" class="btn hidden">다시 시도</button></div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
 <section class="screen" id="home">
  <div class="top"><button id="coins" class="chip coinShop" aria-label="코인 상점" disabled>코인 0</button><div class="homeUtilities"><button id="helpBtn" class="btn secondary tiny" aria-label="게임 방법">?</button><button id="settingsBtn" class="btn secondary tiny" aria-label="설정">⚙</button></div></div>
