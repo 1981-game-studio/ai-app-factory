@@ -118,6 +118,15 @@ func equipped_definition() -> Dictionary:
 func attack_bonus() -> int:
 	return int(equipped_definition().get("attack", 0))
 
+func weapon_profile() -> Dictionary:
+	return catalog.get("families", {}).get(equipped_definition().get("family", "idol"), {"damageMultiplier": 0.8, "interval": 0.65})
+
+func basic_multiplier() -> float:
+	return float(weapon_profile().get("damageMultiplier", 0.8))
+
+func attack_interval(speed: int) -> float:
+	return maxf(0.18, float(weapon_profile().get("interval", 0.65)) / (1.0 + (speed - 1) * 0.1))
+
 func snapshot() -> Dictionary:
 	return {"next_id": next_id, "equipped_id": equipped_id, "items": items.duplicate(true)}
 
