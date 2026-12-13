@@ -1,0 +1,23 @@
+# 덕후 용사 키우기 / Otaku Hero
+
+Phase 1: 독립 Godot 4.x 프로토타입. 기존 Factory Android registry 및 Jump Up 빌드는 변경하지 않는다.
+
+## 실행
+Godot 4.x 표준(GDScript) 에디터에서 project.godot을 열고 F6 대신 F5로 실행한다. CLI:
+```sh
+godot --headless --path prototypes/otaku-hero --editor --import --quit
+godot --headless --path prototypes/otaku-hero --script res://tests/smoke.gd
+godot --path prototypes/otaku-hero
+```
+
+## 범위
+- 720x1280 세로형 Compatibility 렌더러.
+- 자동 공격, 골드, 공격력/속도 강화, 6초 수동 스킬, 망상 게이지 및 8초 x4 각성.
+- 30개 스테이지, 5단계마다 30초 보스전, 실패 시 안전한 일반 사냥 및 재도전.
+- 15킬 후 전직명 변경(별도 외형은 미구현), 임시 도형 그래픽 및 피격 숫자.
+- 로컬 진행 저장(스테이지 중간 진행/각성 상태는 재시작 시 초기화).
+- 네트워크, 광고, 결제, 외부 에셋 없음. 광고/결제/배포는 후속 승인 및 검증.
+- 오프라인 보상, 정식 스프라이트, 다국어, Android export preset/SDK/CI 통합은 후속 작업.
+
+## 완료 기준
+headless import 및 smoke 테스트 통과, 에디터 플레이와 모바일 실기기/빌드 별도 검증. 현재 저장소에 독립 소스를 추가하는 단계이며 실행 검증은 Godot 설치 환경이 필요하다. 영문 UI는 프로토타입 임시 표기다. 밸런스 수치는 임시 가설이며 실제 테스트 후 JSON 설정으로 이동한다.
