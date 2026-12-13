@@ -1,6 +1,7 @@
 extends RefCounted
 # v2 disk envelope, retaining the v1 battle snapshot contract.
 const Balance = preload("res://balance.gd")
+const Equipment = preload("res://equipment.gd")
 const VERSION: int = 2
 const MAX_REVISION: int = 1000000000000
 const MAX_BYTES: int = 1048576
@@ -35,6 +36,8 @@ static func valid_state(state: Variant) -> bool:
 		return false
 	if state.has("xp_total") and not valid_integer(state.get("xp_total"), 0, 1000000000000):
 		return false
+	if state.has("equipment") and not Equipment.valid_snapshot(state.get("equipment")):
+		return false
 	if not state.get("completed") is bool:
 		return false
 	return not state["completed"] or int(state["stage"]) == Balance.MAX_STAGE
@@ -46,6 +49,8 @@ static func normalize_state(state: Dictionary) -> Dictionary:
 		normalized[key] = int(state[key])
 	if state.has("xp_total"):
 		normalized["xp_total"] = int(state["xp_total"])
+	if state.has("equipment"):
+		normalized["equipment"] = Equipment.normalize_snapshot(state["equipment"])
 	return normalized
 
 static func decode(value: Variant) -> Dictionary:
