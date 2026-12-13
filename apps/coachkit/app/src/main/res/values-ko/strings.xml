@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">CoachKit 전술판</string>
+    <string name="hint">선수를 끌어서 이동하거나 화살표 모드로 전술을 표시하세요.</string>
+    <string name="sport">종목</string>
+    <string name="football">축구</string>
+    <string name="basketball">농구</string>
+    <string name="futsal">풋살</string>
+    <string name="move">이동</string>
+    <string name="arrow">화살표</string>
+    <string name="undo">되돌리기</string>
+    <string name="clear">경로 지우기</string>
+    <string name="marker">선수 선택</string>
+    <string name="left">왼쪽</string>
+    <string name="right">오른쪽</string>
+    <string name="up">위</string>
+    <string name="down">아래</string>
+    <string name="reset">초기화</string>
+    <string name="export">PNG 저장</string>
+    <string name="confirm_reset">이 전술판을 초기 배치로 되돌릴까요?</string>
+    <string name="team_a">파랑 %1$d</string>
+    <string name="team_b">빨강 %1$d</string>
+    <string name="ball">공</string>
+    <string name="save_error">저장에 실패했습니다.</string>
+    <string name="load_error">저장된 전술판을 읽을 수 없어 초기 배치를 표시합니다.</string>
+    <string name="export_error">PNG 저장에 실패했습니다.</string>
+    <string name="export_ok">PNG 저장 완료</string>
+    <string name="pitch">전술 경기장. 아래에서 선수를 선택해 방향 버튼으로 이동할 수 있습니다.</string>
+</resources>
