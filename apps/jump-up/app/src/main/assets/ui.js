@@ -10,7 +10,7 @@ const audio=new JumpAudio(()=>{const A=window.AudioContext||window.webkitAudioCo
 function formatHeight(m){return formatAltitude(m)}
 function formatClearTime(s){const n=Math.max(0,Math.floor(s));return Math.floor(n/60)+'분 '+String(n%60).padStart(2,'0')+'초'}
 const formatScore=n=>safeScore(n).toLocaleString('ko-KR');
-function persist(){try{localStorage.setItem('jump-up-v1',JSON.stringify(data))}catch{}}
+function persist(){try{localStorage.setItem('jump-up-v1',JSON.stringify(data));return true}catch{return false}}
 const bridge=()=>window.JumpUpRewardAds;
 function renderStudentResultPose(){
  const canvas=$('studentResultPose'),side=teamFor(data.team).indexOf(STUDENT_CHARACTER);
@@ -164,7 +164,7 @@ function finish(){
  if(state!=='play')return;
  if(g.done&&!g.cleared&&g.last==='miss'){
   const side=g.turn,v=teamFor(data.team)[side];endScene={age:0,side,cue:'finish'};
-  const chemistry=teamComedy(teamFor(data.team));$('gameOverGag').textContent=CHAR_NAMES[v]+' · '+END_GAGS[v]+(chemistry?' / '+chemistry.end:'');
+  const chemistry=teamComedy(teamFor(data.team));$('gameOverGag').textContent=CHAR_NAMES[v]+' · '+(vacationBoss(v)?'오리 튜브가 푸슈우욱!':END_GAGS[v])+(chemistry?' / '+chemistry.end:'');
  }
  if(canContinue(g)){showContinueOffer();if(!endScene)audio.cue('finish')}else finalizeRun();
  if(endScene){drawEndScene();audio.cue('fail'+teamFor(data.team)[endScene.side]);}
@@ -202,7 +202,25 @@ function costumeCollection(){
  for(const c of items)$('wardrobeTier'+c.tier).onclick=()=>{wardrobeTier=c.tier;costumeCollection()};
  const cv=$('wardrobePreview'),q=cv.getContext('2d'),button=$('wardrobeAction'),note=$('wardrobeNote');
  function paint(im){q.clearRect(0,0,cv.width,cv.height);q.imageSmoothingEnabled=false;q.drawImage(im,0,0,192,192,40,20,200,200)}
- function refreshAction(ready){const status=costumeStatus(data,item,ready);button.textContent=labels[status]||'사용 불가';button.disabled=status!=='buy'&&status!=='equip';button.onclick=()=>{if(button.disabled)return;const result=costumeAction(data,item.id,ready);if(result==='bought'||result==='equipped'){persist();syncCostumeArt(data,teamFor(data.team));costumeCollection();audio.cue('claim')}}}
+ function refreshAction(ready){
+  const status=costumeStatus(data,item,ready);
+  button.textContent=labels[status]||'사용 불가';
+  button.disabled=status!=='buy'&&status!=='equip';
+  button.onclick=()=>{
+   if(button.disabled||epoch!==wardrobeEpoch||$('wardrobePreview')!==cv)return;
+   const before={coins:data.coins,...costumeState(data)};
+   const result=costumeAction(data,item.id,ready);
+   if(result!=='bought'&&result!=='equipped')return;
+   if(!persist()){
+    Object.assign(data,before);
+    note.textContent='저장 실패 · 코인과 장착 상태를 유지했습니다.';
+    return;
+   }
+   syncCostumeArt(data,teamFor(data.team));
+   costumeCollection();
+   audio.cue('claim');
+  };
+ }
  if(!item.tier){paint(art.atlas[item.character]);refreshAction(true)}
  else if(item.asset){loadCostumeImage(item).then(im=>{if(epoch!==wardrobeEpoch||state!=='menuPage'||$('wardrobePreview')!==cv)return;if(im){paint(im);note.textContent='실제 의상 미리보기 · 능력치 변화 없음';refreshAction(true)}else{note.textContent='원화 로딩 실패 · 구매 불가';refreshAction(false)}})}
 }
@@ -249,19 +267,25 @@ const SELECT_GAGS=Object.freeze([
  ['PC방 버프','사장님, 1시간 추가요!','fail','success','＋','#a8c1ff'],
  ['예비군 점프','훈련 끝! 집에 보내주세요!','land','success','!','#d7e5a2']
 ].map(Object.freeze));
+const VACATION_GAG=Object.freeze(['오리 튜브 로켓','바람 빠지기 전에 출발!','prep','success','✧','#ffe881']);
+function selectionGag(id){return vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
 const SELECT_REACTION_MS=1100;
 function selectionFrame(variant,t,age,quiet=false){
- const gag=SELECT_GAGS[variant],reacting=age>=0&&age<SELECT_REACTION_MS;
+ const gag=selectionGag(variant),reacting=age>=0&&age<SELECT_REACTION_MS;
  if(quiet)return clipFrame(reacting?gag[3]:'idle',reacting?1:0,false,variant);
  if(!reacting)return clipFrame('idle',t/idleDuration(variant),true,variant);
  const p=age/SELECT_REACTION_MS;
  return p<.4?clipFrame(gag[2],p/.4,false,variant):clipFrame(gag[3],(p-.4)/.6,false,variant);
 }
-function skins(startAfterSelection=false){if(!art.ready)return;selectStartsGame=startAfterSelection===true;selectDraft=teamFor(data.team).slice();syncCostumeArt(data,selectDraft);selectStep=0;selectPulse=-1;previewAt=-1000;state='select';show('select');renderSelect()}
-function renderSelect(){if(!selectDraft)return;$('selectStage').textContent=selectStep===0?'1P · 왼쪽 캐릭터 선택':'2P · 오른쪽 캐릭터 선택';const e=masteryEntry(data,selectDraft[selectStep]);const chemistry=teamComedy(selectDraft);$('selectChemistry').textContent=chemistry?'특별 조합 · '+chemistry.name:'';$('selectMastery').textContent=e.title+' · '+(e.rank===3?'칭호 완성':MASTERY_TITLES[e.id][e.rank+1]+'까지 '+formatScore(e.next-e.n)+'회');$('selectNext').textContent=selectStep===0?'1P 확정 · 다음':selectStartsGame?'게임 시작':'팀 선택 완료';for(let i=0;i<2;i++){$('player'+i).classList.toggle('active',selectStep===i);const v=selectDraft[i],gag=SELECT_GAGS[v];$('playerName'+i).textContent=CHAR_NAMES[v];$('heroGag'+i).textContent=gag[0];$('heroQuote'+i).textContent=gag[1];$('heroBurst'+i).textContent=gag[4];const b=$('player'+i);b.style.setProperty('--hero-accent',gag[5]);b.setAttribute('aria-current',selectStep===i?'step':'false')}
+async function syncSelectionArt(draft){
+ await syncCostumeArt(data,draft);
+ if(state==='select'&&selectDraft===draft)renderSelect();
+}
+function skins(startAfterSelection=false){if(!art.ready)return;selectStartsGame=startAfterSelection===true;selectDraft=teamFor(data.team).slice();syncSelectionArt(selectDraft);selectStep=0;selectPulse=-1;previewAt=-1000;state='select';show('select');renderSelect()}
+function renderSelect(){if(!selectDraft)return;$('selectStage').textContent=selectStep===0?'1P · 왼쪽 캐릭터 선택':'2P · 오른쪽 캐릭터 선택';const e=masteryEntry(data,selectDraft[selectStep]);const chemistry=teamComedy(selectDraft);$('selectChemistry').textContent=chemistry?'특별 조합 · '+chemistry.name:'';$('selectMastery').textContent=e.title+' · '+(e.rank===3?'칭호 완성':MASTERY_TITLES[e.id][e.rank+1]+'까지 '+formatScore(e.next-e.n)+'회');$('selectNext').textContent=selectStep===0?'1P 확정 · 다음':selectStartsGame?'게임 시작':'팀 선택 완료';for(let i=0;i<2;i++){$('player'+i).classList.toggle('active',selectStep===i);const v=selectDraft[i],gag=selectionGag(v);$('playerName'+i).textContent=CHAR_NAMES[v];$('heroGag'+i).textContent=gag[0];$('heroQuote'+i).textContent=gag[1];$('heroBurst'+i).textContent=gag[4];const b=$('player'+i);b.style.setProperty('--hero-accent',gag[5]);b.setAttribute('aria-current',selectStep===i?'step':'false')}
 for(let i=0;i<CHAR_NAMES.length;i++){const b=$('pick'+i);b.disabled=selectStep===1&&i===selectDraft[0];b.dataset.teamSlot=i===selectDraft[0]?'1P':i===selectDraft[1]?'2P':'';const m=masteryEntry(data,i);b.dataset.masteryRank=String(m.rank);b.setAttribute('aria-label',m.name+' · '+m.title);b.classList.toggle('picked',i===selectDraft[selectStep]);b.setAttribute('aria-pressed',i===selectDraft[selectStep]?'true':'false');const cv=$('face'+i),q=cv.getContext('2d');q.clearRect(0,0,cv.width,cv.height);sprite(q,cv.width/2,cv.height-4,cv.height/104*.98,SKINS[data.skin].c[i],'stand',false,i,0,false)}drawSelection(performance.now(),true)}
 function drawSelection(t,force=false){if(!selectDraft||!force&&t-previewAt<75)return;previewAt=t;for(let i=0;i<2;i++){const cv=$('hero'+i),q=cv.getContext('2d'),v=selectDraft[i],age=t-selectPulse,celebrate=i===selectStep&&selectPulse>=0&&age>=0&&age<SELECT_REACTION_MS,quiet=reducedMotion();$('player'+i).dataset.reacting=String(celebrate);const id=selectionFrame(v,t,celebrate?age:-1,quiet);q.clearRect(0,0,cv.width,cv.height);sprite(q,cv.width/2,cv.height-12,cv.width/104*.98,SKINS[data.skin].c[v],'stand',i===1,v,id,false,v>=4?neighborhoodMotion({variant:v,flying:false,u:0,age:celebrate?480+Math.min(age,459):-1,clock:t,last:celebrate?'perfect':'',combo:celebrate?5:0,quiet}):null)}}
-function selectPick(id){if(state!=='select'||!selectDraft)return;const next=chooseCharacter(selectDraft,selectStep,id);if(next===selectDraft)return;selectDraft=next;syncCostumeArt(data,selectDraft);selectPulse=performance.now();$('player'+selectStep).dataset.reacting='false';renderSelect();audio.cue('voice'+id)}
+function selectPick(id){if(state!=='select'||!selectDraft)return;const next=chooseCharacter(selectDraft,selectStep,id);if(next===selectDraft)return;selectDraft=next;syncSelectionArt(selectDraft);selectPulse=performance.now();$('player'+selectStep).dataset.reacting='false';renderSelect();audio.cue('voice'+id)}
 function selectNext(){if(state!=='select'||!selectDraft)return;if(selectStep===0){selectStep=1;selectPulse=-1;renderSelect();return}const index=teamIndex(selectDraft);if(index<0)return;data.team=index;syncCostumeArt(data,teamFor(index));persist();const playNow=selectStartsGame;selectDraft=null;selectStartsGame=false;if(playNow)start();else home()}
 function selectBack(){if(state!=='select')return;if(selectStep===1){selectStep=0;selectPulse=-1;renderSelect()}else home()}
 let shopKind='trail',shopOpen=false,shopItem='',shopCombined=true,shopPreviewAt=-1,shopPreviewStart=-1;
@@ -369,7 +393,7 @@ for(let i=0;i<2;i++){const sign=i===0?-1:1,dx=sign*Math.min(half-12,W/2-52*sc-3)
 const studentGameOver=variant===STUDENT_CHARACTER&&g.done&&!g.cleared&&g.last==='miss'&&y>=0&&y<=H+8;
 const foot=y-(f&&!studentGameOver?frame.lift:0);
 if(foot>H+8||foot<-10)continue;
-const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,quiet):'',anim={flying:f,demo,u:frame.u,age,clock,last:g.last,combo:g.combo,variant,duration:flightFor(g),ready:gate.ready,quiet,studentCue,studentGameOver},id=gate.ready>0&&g.elapsed===0&&variant<4?clipFrame('prep',0,false,variant):animationFrame(anim),body=variant>=4&&!studentGameOver?neighborhoodMotion(anim):null;const cheer=cheerLift(anim);
+const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,quiet):'',anim={flying:f,demo,u:frame.u,age,clock,last:g.last,combo:g.combo,variant,duration:flightFor(g),ready:gate.ready,quiet,studentCue,studentGameOver,superJump:g.superJump&&!activeBreakthrough(g)},id=gate.ready>0&&g.elapsed===0&&variant<4?clipFrame('prep',0,false,variant):animationFrame(anim),body=variant>=4&&!studentGameOver?neighborhoodMotion(anim):null;const cheer=cheerLift(anim);
 const stance=!f||gate.ready>0?stanceOffset(variant,id,sc):0;
 if(!demo&&f&&g.superJump&&!activeBreakthrough(g)){if(!quiet){if(state==='play'&&gate.ready===0)drawSuperBoost(ctx,W,H,x,foot-cheer,sc,frame.u,age,layout?.hudSafe??0,quiet);superAura(ctx,x,foot-cheer,sc,frame.u,clock,layout?.hudSafe??0);}drawFlightTrail(ctx,g,frame,x,foot-cheer,sc,variant,i===1,colors[variant],clock,layout?.hudSafe??0,quiet)}if(f&&!demo&&gate.ready===0)cosmeticDraw(ctx,data.cosmeticEquip,x,foot-cheer,sc,clock,frame.u,age,g.superJump&&!activeBreakthrough(g),layout?.hudSafe??0,quiet);sprite(ctx,x,foot-cheer+stance,sc,colors[variant],'stand',i===1,variant,id,true,body);
 if(f||g.last==='miss'||studentCue==='super'||g.last==='perfect'&&g.combo%5===0)drawComicReaction(ctx,x,foot-cheer,sc,g,age,frame,variant,layout?.hudSafe??0,quiet,studentCue,f,i===1);

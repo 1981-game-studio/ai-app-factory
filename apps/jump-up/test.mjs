@@ -66,7 +66,7 @@ assert.match(ui,/selectDraft=null;selectStartsGame=false;clearReward\(\)/);
 assert.match(ui,/selectStartsGame\?'게임 시작':'팀 선택 완료'/);
 const selectionFlow=new Function('teamFor','teamIndex',[
  "let state='home',selectDraft=null,selectStartsGame=false,selectStep=0,selectPulse=-1,previewAt=0;const art={ready:true},data={team:0},calls=[];",
- "function syncCostumeArt(){}function show(s){calls.push(s)}function renderSelect(){}function persist(){calls.push('persist')}function home(){state='home';selectDraft=null;selectStartsGame=false;calls.push('home')}function start(){state='play';calls.push('play')}",
+ "function syncSelectionArt(){}function syncCostumeArt(){}function show(s){calls.push(s)}function renderSelect(){}function persist(){calls.push('persist')}function home(){state='home';selectDraft=null;selectStartsGame=false;calls.push('home')}function start(){state='play';calls.push('play')}",
  ...ui.split('\n').filter(line=>/^function (skins|selectNext|selectBack)\(/.test(line)),
  "return {skins,selectNext,selectBack,snapshot:()=>({state,selectDraft,selectStartsGame,selectStep,calls:[...calls]})}"
 ].join('\n'))(sel.teamFor,sel.teamIndex);
@@ -246,6 +246,20 @@ const wardrobeQA=new Function(game+';return {COSTUMES,costumeState,costumeAction
 assert.equal(wardrobeQA.COSTUMES.length,48);assert.equal(new Set(wardrobeQA.COSTUMES.map(c=>c.id)).size,48);
 assert.equal(wardrobeQA.COSTUMES.reduce((n,c)=>n+c.cost,0),111600);
 for(const c of wardrobeQA.COSTUMES){const d={...wardrobeQA.costumeState({}),mastery:Array(12).fill(1500),coins:10000},before=JSON.stringify(d);
+ if(c.id==='boss-vacation'){
+  assert.equal(c.asset,'costume-boss-vacation.png');
+  assert.equal(c.character,4);assert.equal(c.cost,800);
+  assert.equal(wardrobeQA.costumeAction(d,c.id,false),'unavailable');
+  assert.equal(JSON.stringify(d),before);
+  d.coins=799;assert.equal(wardrobeQA.costumeAction(d,c.id,true),'poor');
+  assert.equal(d.coins,799);
+  d.coins=800;assert.equal(wardrobeQA.costumeAction(d,c.id,true),'bought');
+  assert.equal(d.coins,0);
+  assert.deepEqual(wardrobeQA.costumeState(JSON.parse(JSON.stringify(d))),{costumeOwned:[c.id],costumeEquipped:{4:c.id}});
+  for(const id of ['boss-default',c.id,c.id])assert.equal(wardrobeQA.costumeAction(d,id,true),'equipped');
+  assert.equal(d.coins,0);assert.deepEqual(d.costumeOwned,[c.id]);
+  continue;
+ }
  assert.equal(wardrobeQA.costumeAction(d,c.id,true),c.tier?'planned':'equipped');assert.equal(JSON.stringify(d),before);
  if(c.tier)assert.equal(await wardrobeQA.loadCostumeImage(c),null);
 }
@@ -425,7 +439,7 @@ runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),
 console.log('PASS: renewed idol fan atlas detail gate');
 runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(new URL('./app/src/main/assets/anim-student-renewal.png',import.meta.url))],{stdio:'pipe'});
 console.log('PASS: renewed student atlas detail gate');
-for(const [file,digest] of [['anim-blue-renewal.png','4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109'],['anim-red-renewal.png','879eaed4d5fd918f8dcca8250fb068076da4fd29122e0fdfc4221e0c8ea7c4c2'],['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf'],['anim-reserve-renewal.png','49dbbdf2d7edc9566e77bdd56a04949fbbaf8379f98cabc6da116d0d1ffa2e7a']]){
+for(const [file,digest] of [['costume-boss-vacation.png','5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a'],['anim-blue-renewal.png','4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109'],['anim-red-renewal.png','879eaed4d5fd918f8dcca8250fb068076da4fd29122e0fdfc4221e0c8ea7c4c2'],['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf'],['anim-reserve-renewal.png','49dbbdf2d7edc9566e77bdd56a04949fbbaf8379f98cabc6da116d0d1ffa2e7a']]){
  const url=new URL('./app/src/main/assets/'+file,import.meta.url);
  assert.equal(createHash('sha256').update(readFileSync(url)).digest('hex'),digest,'Renewed atlas must match uploaded original: '+file);
  runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(url)],{stdio:'pipe'});
@@ -1018,3 +1032,29 @@ console.log('PASS: repeated input preserves music ducking and preference changes
  player.stopAll();
 }
 console.log('PASS: foreground audio recovery, mute, retry and pending resume');
+
+{
+ const api=new Function('Image',game+effects+selectGagSource+';return {selectionGag,syncCostumeArt,vacationBoss,animationFrame,teamComedy,endPropPoses,COMIC_EXTRAS}')(CostumeTestImage);
+ const saved={costumeEquipped:{4:'boss-vacation'}};
+ const anim={variant:4,flying:true,u:.5,superJump:true};
+ const original=api.animationFrame(anim);
+ assert(original>=16&&original<=20);
+ for(const pair of [[4,5],[5,4]]){
+  await api.syncCostumeArt(saved,pair);
+  assert(api.vacationBoss(4));
+  assert.match(api.selectionGag(4)[0],/오리 튜브/);
+  assert.equal(api.animationFrame(anim),39);
+  assert.equal(api.animationFrame({...anim,quiet:true}),original);
+  assert.equal(api.animationFrame({...anim,superJump:false}),original);
+  assert.equal(api.teamComedy(pair).props[0],'duck');
+  const props=api.endPropPoses(4,pair.indexOf(4),600,360,160);
+  assert.deepEqual(props.map(p=>p.prop),[api.COMIC_EXTRAS.drops,api.COMIC_EXTRAS.duck,api.COMIC_EXTRAS.drops]);
+  await api.syncCostumeArt({},pair);
+  assert.equal(api.teamComedy(pair).props[0],'wig');
+  assert.match(api.selectionGag(4)[0],/대머리/);
+  assert.equal(api.animationFrame(anim),original);
+ }
+ await Promise.all([api.syncCostumeArt(saved,[4,5]),api.syncCostumeArt(saved,[0,1])]);
+ assert(!api.vacationBoss(4));
+}
+console.log('PASS vacation rocket, end props, both team orders, stale loads and default wig');

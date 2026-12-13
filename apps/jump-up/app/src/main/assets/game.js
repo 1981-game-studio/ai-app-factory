@@ -276,6 +276,9 @@ const TEAM_COMEDY=Object.freeze([
 ].map(x=>Object.freeze({...x,pair:Object.freeze(x.pair),props:Object.freeze(x.props)})));
 function teamComedy(pair){
  if(teamIndex(pair)<0)return null;
+ if(pair.includes(5)&&pair.includes(4)&&vacationBoss(4)){
+  return {pair:[4,5],name:'방학과 휴가',line:'튜브 타고 방학으로!',end:'튜브도 방학 끝!',props:['duck','paper']};
+ }
  return TEAM_COMEDY.find(s=>s.pair.every(id=>pair.includes(id)))||null;
 }
 function teamComedyCue(g,pair,age){
@@ -324,13 +327,14 @@ function neighborhoodAir(p,duration,variant){
  const t=clamp(p,0,1)*legs,i=Math.min(legs-1,Math.floor(t)),local=t-i;
  return i%2?1-local:local;
 }
-function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1.32,ready=0,quiet=false,studentCue='',studentGameOver=false}){
+function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1.32,ready=0,quiet=false,studentCue='',studentGameOver=false,superJump=false}){
  const frame=(name,p,loop=false)=>clipFrame(name,p,loop,variant),local=variant>=4,student=variant===STUDENT_CHARACTER;
  if(student&&studentGameOver)return frame('fail',1);
  if(ready>0&&local)return frame('prep',1-clamp(ready/READY_SECONDS,0,1));
  if(demo&&!flying)return frame('idle',clock/(local||variant===3?idleDuration(variant):600),true);
  if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68){
   const p=(u-.31)/.37;
+  if(superJump&&!quiet&&vacationBoss(variant))return frame('success',p);
   if(student&&!quiet&&studentCue==='super')return frame('success',p);
   if(student){
    const poses=(!quiet&&STUDENT_AIR_POSES[studentCue])||STUDENT_AIR_POSES.normal;
@@ -502,7 +506,10 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({}); // e.g. 'boss-vacation':'costume-boss-vacation.png'
+const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png'});
+function vacationBoss(variant){
+ return variant===4&&activeCostumeArt.get(4)?.id==='boss-vacation';
+}
 const COSTUME_ROWS=Object.freeze([
  ['red','festival','축제 덕후','hero','열혈 용사','demon','불꽃 마왕'],
  ['blue','pro','프로게이머','cyber','사이버 전사','god','게임의 신'],

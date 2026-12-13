@@ -252,7 +252,7 @@ function drawFlightTrail(q,g,frame,x,foot,scale,variant,flip,color,clock,hudSafe
  const ghosts=flightGhosts(g,frame,q.canvas.height,scale,reduced);if(!ghosts.length)return;
  q.save();q.beginPath();q.rect(0,hudSafe,q.canvas.width,Math.max(0,q.canvas.height-hudSafe));q.clip();
  const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,reduced):'';
- for(const p of ghosts){q.globalAlpha=p.alpha;const id=animationFrame({flying:true,demo:false,u:p.u,age:0,clock,last:g.last,combo:g.combo,variant,studentCue});sprite(q,x,foot+p.dy,scale,color,'stand',flip,variant,id,false)}
+ for(const p of ghosts){q.globalAlpha=p.alpha;const id=animationFrame({flying:true,demo:false,u:p.u,age:0,clock,last:g.last,combo:g.combo,variant,studentCue,superJump:g.superJump});sprite(q,x,foot+p.dy,scale,color,'stand',flip,variant,id,false)}
  q.restore();
 }
 function drawStudentStudyEffect(q,x,foot,scale,age,frame,hudSafe,cue,flying,flip){
@@ -324,8 +324,12 @@ const COMIC_STORIES=Object.freeze([
  {name:'키보드와 컵라면',miss:['prop','shake','button'],super:['prop','pulse','button'],cheer:['ramen','float'],fall:['ramen','swing']},
  {name:'예비군 퇴소 소동',miss:['prop','drop','boot'],super:['whistle','burst','prop'],cheer:['prop','wave'],fall:['boot','swing']}
 ].map(Object.freeze));
+const VACATION_STORY=Object.freeze({
+ miss:['drops','scatter'],super:['duck','burst','drops'],
+ cheer:['duck','wave'],fall:['drops','drop']
+});
 function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
- const story=COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
+ const story=vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
  const t=mode==='miss'?clamp(age/420,0,1):mode==='cheer'?clamp((age-480)/460,0,1):mode==='super'?clamp((frame.u-.10)/.38,0,1):clamp((frame.u-.72)/.16,0,1);
  const dir=flip?-1:1, k=p.k, size=8*k,w=q.canvas.width,h=q.canvas.height;
  const wave=Math.sin(t*Math.PI),beat=Math.sin(t*4*Math.PI),curve=Math.sin(t*2*Math.PI);
@@ -396,7 +400,7 @@ const END_PROP_STORIES=Object.freeze([
  ['prop','duck'],['prop','muscle'],['prop','button','ramen'],['prop','boot','whistle']
 ].map(Object.freeze));
 function endPropPoses(variant,side,age,w,h,quiet=false){
- const spec=END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
+ const spec=vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
  const dir=side===0?-1:1,x=w*(side===0?.28:.72),k=Math.max(1,Math.min(3,Math.floor(w/120),Math.floor(h/54))),size=k*8;
  const out=[];
  for(let i=0;i<spec.length;i++){
@@ -480,7 +484,7 @@ function drawBonusEventFX(q,g,w,h,clock,top=0,reduced=false){
 const BONUS_STUDENT_PAPER=Object.freeze({rows:['.22222..','.23332..','.23232..','.23332..','.23232..','.23332..','.22222..','........'],colors:['#8495b4','#f5eedc','#9cb1ca']});
 function drawBonusComic(q,g,frame,x,foot,scale,variant,flip,top=0,reduced=false){
  const id=bonusEventVisual(g);if(reduced||id<0||g.superJump||!Number.isFinite(frame.u)||frame.u<.33||frame.u>.65||!Number.isFinite(scale)||scale<=0)return;
- const prop=variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
+ const prop=vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
  const t=(frame.u-.33)/.32,w=q.canvas.width,h=q.canvas.height,k=scale>=1?2:1;
  // Pick one side for the entire arc so the prop never jumps across the face.
  const outward=flip?1:-1,room=flip?w-x:x;
