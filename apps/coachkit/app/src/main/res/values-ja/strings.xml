@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">CoachKit 戦術ボード</string>
+    <string name="hint">選手をドラッグ、または矢印モードで戦術を描きます。</string>
+    <string name="sport">競技</string>
+    <string name="football">サッカー</string>
+    <string name="basketball">バスケットボール</string>
+    <string name="futsal">フットサル</string>
+    <string name="move">移動</string>
+    <string name="arrow">矢印</string>
+    <string name="undo">元に戻す</string>
+    <string name="clear">矢印消去</string>
+    <string name="marker">選手を選択</string>
+    <string name="left">左</string>
+    <string name="right">右</string>
+    <string name="up">上</string>
+    <string name="down">下</string>
+    <string name="reset">リセット</string>
+    <string name="export">PNG 保存</string>
+    <string name="confirm_reset">初期配置に戻しますか？</string>
+    <string name="team_a">青 %1$d</string>
+    <string name="team_b">赤 %1$d</string>
+    <string name="ball">ボール</string>
+    <string name="save_error">保存できませんでした。</string>
+    <string name="load_error">保存データを読み込めないため初期配置を表示します。</string>
+    <string name="export_error">PNG の保存に失敗しました。</string>
+    <string name="export_ok">PNG を保存しました。</string>
+    <string name="pitch">戦術フィールド。下の選手選択と方向ボタンで移動できます。</string>
+</resources>
