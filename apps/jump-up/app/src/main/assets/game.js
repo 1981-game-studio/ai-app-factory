@@ -550,6 +550,15 @@ function costumeStatus(d,c,ready=false){
  if(safeScore(d.mastery?.[c.character])<c.required)return 'locked';
  return Number.isSafeInteger(d.coins)&&d.coins>=c.cost?'buy':'poor';
 }
+// Read-only savings goals: exclude default, unpublished, owned and mastery-locked outfits.
+function costumeSavings(d,c){
+ if(!c?.tier||!c.asset||!Number.isSafeInteger(c.cost)||c.cost<=0||d.costumeOwned?.includes(c.id)||safeScore(d.mastery?.[c.character])<c.required)return null;
+ const saved=Math.min(safeScore(d.coins),c.cost);
+ return {id:c.id,name:c.name,cost:c.cost,saved,remaining:c.cost-saved,percent:Math.floor(saved/c.cost*100)};
+}
+function nextCostumeGoal(d,catalog=COSTUMES){
+ return catalog.map(c=>costumeSavings(d,c)).filter(Boolean).sort((a,b)=>a.remaining-b.remaining||a.cost-b.cost||a.id.localeCompare(b.id))[0]||null;
+}
 function costumeAction(d,id,ready=false,catalog=COSTUMES){
  const c=catalog.find(x=>x.id===id),status=costumeStatus(d,c,ready);
  if(status!=='buy'&&status!=='equip')return status;

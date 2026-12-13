@@ -1112,3 +1112,20 @@ assert.match(adSource,/root\.getHeight\(\)-safeTop-root\.getPaddingBottom\(\)>=d
 for(const selector of ['#home','#hud,#modal','#select','#result','#menuPage .pageHeader','#splash'])assert(html.includes(selector+'{padding-top:'));
 assert.match(html,/#hud\{padding-top:calc\(6px \+ var\(--safe-top\)\)\}/);
 console.log('PASS shared top edge, all screen safe controls, page reload and unchanged ad threshold');
+
+// Savings targets are read-only; no price, mastery, ownership or purchase rules change.
+{
+ const qa=new Function(game+';return {COSTUMES,costumeSavings,nextCostumeGoal,costumeAction}')();
+ const d={coins:300,mastery:Array(12).fill(0),costumeOwned:[],costumeEquipped:{}};
+ const before=JSON.stringify(d),goal=qa.nextCostumeGoal(d);
+ assert.equal(goal.id,'boss-vacation');assert.equal(goal.remaining,500);assert.equal(goal.percent,37);assert.equal(JSON.stringify(d),before);
+ assert.equal(qa.costumeSavings(d,qa.COSTUMES.find(c=>c.id==='boss-hero')),null);
+ d.coins=800;assert.equal(qa.nextCostumeGoal(d).remaining,0);assert.equal(qa.nextCostumeGoal(d).percent,100);
+ assert.equal(qa.costumeAction(d,'boss-vacation',false),'unavailable');assert.equal(d.coins,800);
+ assert.equal(qa.costumeAction(d,'boss-vacation',true),'bought');assert.equal(d.coins,0);assert.equal(qa.nextCostumeGoal(d),null);
+ const custom=[{id:'test-hero',character:4,tier:2,asset:'approved.png',name:'test',cost:2500,required:100}];
+ assert.equal(qa.nextCostumeGoal(d,custom),null);d.mastery[4]=100;d.coins=2600;assert.equal(qa.nextCostumeGoal(d,custom).saved,2500);
+ d.coins=-1;assert.equal(qa.nextCostumeGoal(d,custom).saved,0);
+ assert.match(html,/id="nextCostumeGoal"/);assert.match(ui,/id="wardrobeSavingsBar"/);
+}
+console.log('PASS costume savings goal, registered assets, mastery, balance, ownership and purchase protections');
