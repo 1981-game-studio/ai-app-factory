@@ -9,6 +9,8 @@ var paused_for_app: bool = false
 var battle = Battle.new()
 var title_label: Label
 var status_label: Label
+var level_label: Label
+var xp_bar: ProgressBar
 var hp_bar: ProgressBar
 var gauge_bar: ProgressBar
 var power_button: Button
@@ -73,6 +75,11 @@ func _ready() -> void:
 	outer.add_child(col)
 	title_label = make_label(col, 34)
 	status_label = make_label(col, 25)
+	level_label = make_label(col, 22)
+	xp_bar = ProgressBar.new()
+	xp_bar.custom_minimum_size.y = 20
+	xp_bar.show_percentage = false
+	col.add_child(xp_bar)
 	save_notice = make_label(col, 19)
 	save_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	save_notice.hide()
@@ -128,7 +135,12 @@ func _process(delta: float) -> void:
 
 func refresh() -> void:
 	title_label.text = "OTAKU HERO  |  STAGE %02d" % battle.stage
-	var form: String = "Cosplay Hero" if battle.total_kills >= 15 else "Room Otaku"
+	var form: String = battle.growth.evolution_label()
+	var required: int = battle.growth.required_xp(battle.growth.level)
+	var at_cap: bool = battle.growth.level >= battle.growth.max_level()
+	level_label.text = "Lv.%d | MAX" % battle.growth.level if at_cap else "Lv.%d | XP %d / %d" % [battle.growth.level, battle.growth.xp, required]
+	xp_bar.max_value = required
+	xp_bar.value = required if at_cap else battle.growth.xp
 	if battle.awakened > 0.0:
 		form = "BLACK DRAGON AWAKENED!"
 	status_label.text = "%s  |  Gold %d" % [form, battle.gold]
