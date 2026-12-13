@@ -158,3 +158,19 @@ ok("endingCues.filter(n=>n==='fail'+teamFor(data.team)[g.turn]).length>=1");
 run(`stepEndScene(1.49)`);ok("endScene!==null");run(`stepEndScene(.02)`);ok("endScene===null&&continueOffer&&!g.settled");assert.equal(screens.at(-1),'result');assert(!elem('resultPanel').classList.contains('hidden'));assert(elem('gameOverScene').classList.contains('hidden'));
 run(`endContinue();start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()} $('gameOverSkip').onclick()`);ok("endScene===null&&continueOffer");run(`endContinue();audio.cue=savedEndCue;home()`);
 ok("state==='home'&&endScene===null");assert.equal(run('END_GAGS.length'),12);console.log('PASS game-over scene, timer/skip, 12 gags, native banner and unchanged settlement');
+
+{
+ const api=new Function(game+';return {dailyState,dailyMissions,nextDailyGoal}')();
+ for(let i=1;i<=28;i++){
+  const key='2026-12-'+String(i).padStart(2,'0'),d=api.dailyState(null,key),tasks=api.dailyMissions(key);
+  const snapshot=JSON.stringify(d);assert(api.nextDailyGoal(d,key,[0,1]));assert.equal(JSON.stringify(d),snapshot);
+  assert.equal(api.nextDailyGoal(d,'2026-11-01',[0,1]),null);
+  d.progress[0]=tasks[0].target-1;assert.equal(api.nextDailyGoal(d,key,[0,1]).id,tasks[0].id);
+  d.paid=(1<<tasks.length)-1;assert.equal(api.nextDailyGoal(d,key,[0,1]),null);
+ }
+}
+run(`home();start();data.daily=dailyState(null,dailyKey());g.done=true;finalizeRun()`);
+assert(!elem('resultHighlights').classList.contains('hidden'));assert(!elem('nextDailyGoal').classList.contains('hidden'));assert.match(elem('nextDailyTitle').textContent,/다음 도전/);
+run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);
+assert(elem('resultHighlights').classList.contains('hidden'));run(`revealEndScene();endContinue();home()`);
+console.log('PASS read-only next daily goal, result highlights, continue visibility and date lock');
