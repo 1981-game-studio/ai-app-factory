@@ -1,6 +1,7 @@
 # OTAKU HERO — 인게임·몬스터·레벨링·보스전 상세 설계 v1.1
 2026-12-13 / 1981 GAME STUDIO
 기준 [GDD](OTAKU-HERO-GDD.md), [ART GUIDE](OTAKU-HERO-ART-GUIDE.md), [CINEMATIC GUIDE](OTAKU-HERO-CINEMATIC-GUIDE.md), [WORK ORDER](OTAKU-HERO-WORK-ORDER.md).
+보스의 시각 디자인과 제작 규격은 [보스 아트 가이드](OTAKU-HERO-BOSS-ART-GUIDE.md) 참조. 실제 전투 규칙은 본 문서 우선.
 이 문서는 세부 설계 제안. 수치/패턴은 초기 가설이며 시뮬레이션/실기기 검증 후 조정. 기존 P1 코드와 밸런스는 그대로 유지하고 P2에서 점진 반영.
 
 ## 1. 인게임 컨셉 및 UX
