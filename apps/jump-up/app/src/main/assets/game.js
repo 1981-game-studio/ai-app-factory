@@ -84,7 +84,18 @@ const ALTITUDE_EVENTS=Object.freeze([
  {height:1e9,name:'유성우 통과',required:4,attempts:5,coins:25},
  {height:1e13,name:'별빛 질주',required:5,attempts:6,coins:30}
 ]);
-function altitudeEvent(g){return ALTITUDE_EVENTS[g.eventIndex]||null}
+// Choose one of two missions per altitude band, fixed for the entire run.
+const ALTITUDE_EVENT_VARIANTS=Object.freeze([
+ {name:'난기류 버티기',mode:'stable',required:4,attempts:4},
+ {name:'위성 리듬 맞추기',mode:'streak',required:2,attempts:4},
+ {name:'유성우 생존',mode:'stable',required:5,attempts:5},
+ {name:'별빛 연속 점프',mode:'streak',required:3,attempts:6}
+].map((v,i)=>Object.freeze({...ALTITUDE_EVENTS[i],...v})));
+function altitudeEventFor(g,i){
+ if(!ALTITUDE_EVENTS[i])return null;
+ return (gateMix((g.rhythmSeed>>>0)^Math.imul(i+1,0x27d4eb2d))&1)?ALTITUDE_EVENT_VARIANTS[i]:ALTITUDE_EVENTS[i];
+}
+function altitudeEvent(g){return altitudeEventFor(g,g.eventIndex)}
 function altitudeEventThreshold(g,i){return ALTITUDE_EVENTS[i].height*(1+.5*gateMix((g.rhythmSeed>>>0)^Math.imul(i+1,0x85ebca6b))/4294967295)}
 function clearAltitudeEvent(g){g.eventIndex=-1;g.eventHits=0;g.eventLeft=0}
 function updateAltitudeEvent(g,quality){
@@ -93,7 +104,7 @@ function updateAltitudeEvent(g,quality){
  const event=altitudeEvent(g);
  if(event){
   if(quality==='miss'||g.done||g.ending||activeBreakthrough(g)){clearAltitudeEvent(g);return}
-  g.eventLeft--;if(quality==='perfect')g.eventHits++;
+  g.eventLeft--;if(event.mode==='stable'||quality==='perfect')g.eventHits++;else if(event.mode==='streak')g.eventHits=0;
   if(g.eventHits>=event.required){g.coins+=event.coins;g.eventBonus+=event.coins;g.eventWins++;g.eventNotice=event.name+' 성공! +'+event.coins+' 코인';clearAltitudeEvent(g)}
   else if(g.eventHits+g.eventLeft<event.required||g.eventLeft<=0){g.eventNotice='보너스 미션 종료';clearAltitudeEvent(g)}
   return;
@@ -101,7 +112,7 @@ function updateAltitudeEvent(g,quality){
  if(quality==='miss'||g.done||g.ending||activeBreakthrough(g)||g.gateNotice)return;
  const next=nextBreakthrough(g);
  for(let i=0;i<ALTITUDE_EVENTS.length;i++){
-  const event=ALTITUDE_EVENTS[i],bit=1<<i;
+  const event=altitudeEventFor(g,i),bit=1<<i;
   if((g.eventMask&bit)||g.height<altitudeEventThreshold(g,i))continue;
   // Leave room for the entire event, even with a super jump. Never overlap gates.
   const end=ALTITUDE_EVENTS[i+1]?.height||MAX_HEIGHT;
@@ -111,7 +122,7 @@ function updateAltitudeEvent(g,quality){
 }
 function altitudeEventText(g){
  const event=altitudeEvent(g);
- return event?'⚡ '+event.name+' '+g.eventHits+'/'+event.required+' · '+g.eventLeft+'회 남음':g.eventNotice||'';
+ return event?'⚡ '+event.name+' · '+(event.mode==='stable'?'안정 착지':event.mode==='streak'?'연속 P':'누적 P')+' '+g.eventHits+'/'+event.required+' · '+g.eventLeft+'회 남음':g.eventNotice||'';
 }
 function makeGame(seed=1,eventsEnabled=false){return {eventsEnabled,eventIndex:-1,eventMask:0,eventHits:0,eventLeft:0,eventBonus:0,eventWins:0,eventNotice:'',superCount:0,maxPerfectStreak:0,flawlessPeak:0,dailyRecorded:false,practiceGate:null,rhythmSeed:seed>>>0,gateIndex:0,gateProgress:0,gateAttempt:0,gateNotice:"",gateBest:Array(BREAKTHROUGHS.length).fill(0),timingStats:{early:0,late:0,timeout:0,offsetTotal:0,taps:0},lastTiming:null,continued:false,settled:false,ending:false,cleared:false,endingTime:0,playTime:0,spaceMilestones:0,spaceBonus:0,score:0,lastScore:0,perfectCount:0,goodCount:0,missCount:0,height:3,best:3,elapsed:0,turn:0,lives:3,combo:0,maxCombo:0,jumps:0,coins:0,done:false,flash:'',last:'',impacts:0,perfectStreak:0,superJump:false}}
 function makePracticeGame(index){

@@ -408,19 +408,29 @@ assert.match(html,/id="superLabel"/);assert.match(ui,/SUPER \+500 포함/);asser
 console.log('PASS super anticipation, bonus unchanged, boss suppression, clipped bounded shockwave, reduced motion');
 
 // v0.18.4: seeded altitude events opt in for actual runs, preserve classic QA baseline.
-const eventQA=new Function(game+';return {makeGame,makePracticeGame,impact,tap,advance,flightFor,altitudeEventThreshold,ALTITUDE_EVENTS,gateCeiling,BREAKTHROUGHS,continueRun}')();
-for(const [i,event] of eventQA.ALTITUDE_EVENTS.entries()){
- const init=()=>{const q=eventQA.makeGame(42,true);q.eventMask=(1<<i)-1;q.gateIndex=i+1;q.height=eventQA.altitudeEventThreshold(q,i);eventQA.impact(q,'perfect');assert.equal(q.eventIndex,i);assert.equal(q.eventHits,0);return q};
- const success=init();eventQA.impact(success,'good');for(let j=0;j<event.required;j++)eventQA.impact(success,'perfect');assert.equal(success.eventBonus,event.coins);assert.equal(success.eventIndex,-1);for(let j=0;j<3;j++)eventQA.impact(success,'perfect');assert.equal(success.eventBonus,event.coins);
- const fail=init();eventQA.impact(fail,'good');eventQA.impact(fail,'good');assert.equal(fail.eventBonus,0);assert.equal(fail.eventIndex,-1);assert.equal(fail.lives,3);
- const death=init();death.lives=1;eventQA.impact(death,'miss');assert(death.done);assert.equal(death.eventIndex,-1);assert(eventQA.continueRun(death,{coins:100},'coin'));assert(death.eventMask&(1<<i));assert.equal(death.eventBonus,0);
- const gate=init();gate.height=eventQA.gateCeiling(eventQA.BREAKTHROUGHS[i+1]);eventQA.impact(gate,'perfect');assert.equal(gate.eventIndex,-1);assert.equal(gate.eventBonus,0);
- const practice=eventQA.makePracticeGame(i);practice.eventsEnabled=true;eventQA.impact(practice,'perfect');assert.equal(practice.eventMask,0);
+const eventQA=new Function(game+';return {makeGame,makePracticeGame,impact,tap,advance,flightFor,altitudeEventThreshold,ALTITUDE_EVENTS,altitudeEventFor,altitudeEvent,altitudeEventText,gateCeiling,BREAKTHROUGHS,continueRun}')();
+const eventNames=new Set();
+for(const [i,base] of eventQA.ALTITUDE_EVENTS.entries()){
+ for(const mode of [undefined,i%2===0?'stable':'streak']){
+  const seed=Array.from({length:64},(_,j)=>j).find(j=>eventQA.altitudeEventFor(eventQA.makeGame(j),i).mode===mode);assert.notEqual(seed,undefined);
+  const init=()=>{const q=eventQA.makeGame(seed,true);q.eventMask=(1<<i)-1;q.gateIndex=i+1;q.height=eventQA.altitudeEventThreshold(q,i);eventQA.impact(q,'perfect');assert.equal(q.eventIndex,i);assert.equal(q.eventHits,0);return q};
+  const success=init(),event=eventQA.altitudeEvent(success);eventNames.add(event.name);assert.equal(event.coins,base.coins);assert.equal(eventQA.altitudeEventFor(eventQA.makeGame(seed),i).name,event.name);
+  assert(eventQA.altitudeEventText(success).includes(mode==='stable'?'안정 착지':mode==='streak'?'연속 P':'누적 P'));
+  if(mode==='streak'){eventQA.impact(success,'perfect');eventQA.impact(success,'good');assert.equal(success.eventHits,0)}
+  else if(!mode){eventQA.impact(success,'good');assert.equal(success.eventHits,0)}
+  for(let j=0;j<event.required;j++)eventQA.impact(success,mode==='stable'?'good':'perfect');
+  assert.equal(success.eventBonus,event.coins);assert.equal(success.eventIndex,-1);for(let j=0;j<3;j++)eventQA.impact(success,'perfect');assert.equal(success.eventBonus,event.coins);
+  if(mode!=='stable'){const fail=init();for(let j=0;j<event.attempts;j++)eventQA.impact(fail,'good');assert.equal(fail.eventBonus,0);assert.equal(fail.eventIndex,-1);assert.equal(fail.lives,3)}
+  const death=init();death.lives=1;eventQA.impact(death,'miss');assert(death.done);assert.equal(death.eventIndex,-1);assert(eventQA.continueRun(death,{coins:100},'coin'));assert(death.eventMask&(1<<i));assert.equal(death.eventBonus,0);
+  const gate=init();gate.height=eventQA.gateCeiling(eventQA.BREAKTHROUGHS[i+1]);eventQA.impact(gate,'perfect');assert.equal(gate.eventIndex,-1);assert.equal(gate.eventBonus,0);
+  const practice=eventQA.makePracticeGame(i);practice.eventsEnabled=true;eventQA.impact(practice,'perfect');assert.equal(practice.eventMask,0);
+ }
 }
+assert.equal(eventNames.size,8);
 for(const seed of [0,1,42,1592639710,4294967295]){
  const q=eventQA.makeGame(seed,true);let guard=0;while(!q.done&&guard++<50000){if(q.ending){eventQA.advance(q,.025);continue}const dt=Math.min(.025,eventQA.flightFor(q)-q.elapsed);if(dt>1e-9)eventQA.advance(q,dt);if(!q.ending&&q.elapsed>=eventQA.flightFor(q)-1e-8)eventQA.tap(q)}assert(q.cleared);assert.equal(q.eventMask,15);assert.equal(q.eventBonus,87);assert.equal(q.coins,1206);assert.equal(q.score,139400);
 }
-assert.match(ui,/makeGame\(Math.floor\(Math.random\(\)\*4294967296\),true\)/);assert.match(html,/id="eventResult"/);console.log('PASS altitude events: 4 types, no overlap or duplicate rewards, five full clears with unchanged score');
+assert.match(ui,/makeGame\(Math.floor\(Math.random\(\)\*4294967296\),true\)/);assert.match(html,/id="eventResult"/);console.log('PASS altitude events: 8 seeded variants, no overlap or duplicate rewards, five full clears with unchanged score');
 
  // v0.18.5: deterministic world-anchored scenery.
 const sceneryQA=new Function(game+effects+';return {SPACE_LANDMARKS,DEEP_STARS,spaceLandmarkPose,spaceStarPose,drawDeepSpace,cameraFrame,flight}')();
