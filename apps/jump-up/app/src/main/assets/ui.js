@@ -107,7 +107,11 @@ function renderGauge(){
  const phase=model.quality!=='miss'?model.quality:model.early?'flight':'late';
  if(gauge.dataset.phase!==phase)gauge.dataset.phase=phase;
  const message=model.quality==='perfect'?'지금 터치!':model.quality==='good'?(activeBreakthrough(g)?(gateKeepsGood(g)?'GOOD · 진행 유지':'PERFECT 필요'):'터치!'):!model.early?'시간 초과':timing(g)<-.45?'점프 중…':'착지 준비!';
- if(p.textContent!==message)p.textContent=message;
+ const coach=state==='play'&&gate.ready===0?firstPlayCoach(g,data.bestCombo,model,clock-impactAt):null;
+ gauge.dataset.coach=coach?coach.phase:'';
+ if(coach)$('difficultyLabel').textContent=coach.label;
+ const prompt=coach?coach.prompt:message;
+ if(p.textContent!==prompt)p.textContent=prompt;
 }
 function recordMilestones(m){const fresh=newMilestones(m,data.milestones);if(!fresh)return;data.milestones|=fresh;milestonePending=milestoneLabel(fresh);milestoneAt=-10000;milestoneId++;persist();audio.cue('milestone')}
 function renderJudgment(){const flash=$('flash');let j=judgmentFor(g,clock-impactAt),key='hit-'+g.impacts;
