@@ -244,3 +244,17 @@ run(`home();start();gate.ready=0;refresh()`);
 assert(!elem('hud').classList.contains('assistedRun'));assert(!elem('hud').classList.contains('bossActive'));assert(!elem('normalSuperBand').classList.contains('hidden'));
 run(`home()`);
 console.log('PASS U02 assisted/normal and boss HUD state reset');
+
+// U03 shared wallet, tabs, per-category item/scroll and collection return.
+run(`home();data.coins=799;const unifiedBefore=JSON.stringify(data);$('shopBtn').onclick()`);
+assert.equal(elem('pageTitle').textContent,'코인 상점');assert.match(elem('pageBody').innerHTML,/id="tab-costume"/);
+run(`$('fx-pick-confetti').onclick();$('pageBody').scrollTop=120;$('tab-costume').onclick()`);
+assert.match(elem('pageBody').innerHTML,/id="wardrobePreview"/);assert.match(elem('pageBody').innerHTML,/id="tab-trail"/);
+run(`$('tab-trail').onclick()`);ok("shopItem==='confetti'&&shopOpen&&JSON.stringify(data)===unifiedBefore");assert.equal(elem('pageBody').scrollTop,120);
+run(`$('tab-costume').onclick();$('pageBack').onclick()`);ok("state==='home'");
+run(`collection();$('pageBody').scrollTop=72;$('costumeCollectionTab').onclick();$('tab-aura').onclick();$('pageBack').onclick()`);
+assert.equal(elem('pageTitle').textContent,'하늘 발견 도감');assert.equal(elem('pageBody').scrollTop,72);
+run(`masteryCollection();$('pageBody').scrollTop=34;$('costumeCollectionTab').onclick();$('pageBack').onclick()`);
+assert.equal(elem('pageTitle').textContent,'캐릭터 숙련도');assert.equal(elem('pageBody').scrollTop,34);
+run(`home()`);
+console.log('PASS U03 tab/item/scroll restoration, no wallet mutation and collection return');
