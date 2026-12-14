@@ -532,6 +532,42 @@
 #result .resultDetailBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:left}
 #result #resultDetails .resultDetailBody p{margin:0;padding:8px 2px;border-top:1px solid #ffffff1c;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
 @media(max-height:420px){#result #resultDetails .resultDetail{padding:8px;gap:4px}#result #resultDetails .resultDetailBody p{padding:5px 2px}}
+/* U01c: emphasize the run score, keep earned rewards visible and disclose optional goals. */
+#result:not(.endSceneActive) .compactResult{gap:8px}
+#result:not(.endSceneActive) .resultContent{padding:4px;scrollbar-width:thin}
+#result .resultScoreCard{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:8px;background:#20304e;border:1px solid #5e769b;border-radius:12px;padding:8px 10px;margin-top:4px;text-align:center}
+#result .resultCurrent,#result .resultBestLine{min-width:0;overflow-wrap:anywhere}
+#result .resultScoreCard .big{font-size:clamp(27px,7vw,48px);line-height:1.12;margin:0}
+#result .resultScoreCard .resultBestLine{border-left:1px solid #5e769b;padding-left:8px;display:grid;gap:3px;line-height:1.15}
+#result .resultBestLine strong{font-size:clamp(16px,4.5vw,27px);font-variant-numeric:tabular-nums;color:#fff2c1}
+#result .resultSummary{gap:6px;margin-top:8px}
+#result .resultSummary>div{padding:7px 5px}
+#result .resultSummary .label{margin-bottom:2px}
+#result #resultHighlights{margin-top:8px;padding:5px 8px}
+#result #resultHighlights:has(>#resultGoalToggle:not(.hidden)):not(:has(>p:not(:empty))){padding:0;border:0;background:none}
+#result #resultGoalToggle{width:100%;max-width:none;min-height:44px;margin:0;padding:6px 8px;font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+#result #resultGoalBody:not(.hidden){padding:6px 8px;margin-top:4px;border:1px solid #5e769b;border-radius:8px;background:#203451}
+#result #resultDetails{margin-top:6px}
+#result:not(.endSceneActive) .resultActions{gap:6px;padding:3px 4px 6px}
+#result .resultActions>.btn{min-height:44px}
+#result #retry{min-height:48px}
+#result #toHome,#result #resultChangeTeam{min-height:44px}
+@media(max-height:540px){
+ #result:not(.endSceneActive) .compactResult{gap:4px}
+ #result:not(.endSceneActive) .resultContent{padding:2px 4px}
+ #result #resultHeading h2{font-size:21px;margin-bottom:3px}
+ #result .resultScoreCard{padding:4px 7px;margin-top:2px}
+ #result .resultScoreCard .big{font-size:clamp(25px,6vw,36px)}
+ #result .resultSummary{margin-top:5px;gap:4px}
+ #result .resultSummary>div{padding:4px}
+ #result .resultSummary .label{margin-bottom:1px}
+ #result .resultSummary strong{font-size:16px}
+ #result #resultHighlights{margin-top:5px;padding:3px 6px}
+}
+@media(min-width:540px) and (min-aspect-ratio:4/5){
+ #result:not(.endSceneActive) .compactResult{gap:14px}
+ #result .resultSummary{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style></head><body><main id="app"><section id="splash" aria-label="점프업 시작 화면" aria-busy="true"><picture class="splashArtwork" aria-hidden="true"><source media="(min-aspect-ratio:4/5)" srcset="jump-up-wide.webp"><img src="jump-up-splash.webp" alt="" decoding="async"></picture><h1 class="splashHeading">JUMP <span>UP!</span></h1><div class="splashLoading"><p id="splashStatus" role="status">LOADING…</p><div class="splashTrack" aria-hidden="true"></div><button id="splashRetry" class="btn hidden">다시 시도</button></div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
 <section class="screen" id="home">
  <div class="top"><button id="coins" class="chip coinShop" aria-label="코인 상점" disabled>코인 0</button><div class="homeUtilities"><button id="helpBtn" class="btn secondary tiny" aria-label="게임 방법">?</button><button id="settingsBtn" class="btn secondary tiny" aria-label="설정">⚙</button></div></div>
@@ -544,10 +580,9 @@
  <div class="resultContent" id="resultContent" role="region" aria-label="게임 결과 기록" tabindex="0">
   <div id="resultHeading"><h2 id="resultTitle">도전 종료</h2><canvas id="studentResultPose" class="hidden" width="120" height="90" aria-hidden="true"></canvas></div>
   <div id="resultMode" class="continueLabel"></div>
-  <div class="resultScoreLabel">SCORE</div><div class="big" id="resultScore"></div>
-  <div class="resultBestLine">BEST <span id="resultBestScore">0</span></div>
+  <div class="resultScoreCard"><div class="resultCurrent"><div class="resultScoreLabel">SCORE</div><div class="big" id="resultScore"></div></div><div class="resultBestLine"><span>BEST</span><strong id="resultBestScore">0</strong></div></div>
   <div class="resultSummary"><div><span class="label">최고 높이</span><strong id="resultHeight"></strong></div><div><span class="label" id="rewardLabel">획득 코인</span><strong id="reward"></strong></div><div><span class="label">PERFECT 정확도</span><strong id="resultPerfectRate">0%</strong></div><div><span class="label">최고 콤보</span><strong id="resultMaxCombo">0</strong></div></div>
-  <div id="resultHighlights" class="hidden"><p id="resultDiscovery"></p><p id="eventResult"></p><p id="dailyResult"></p><p id="masteryResult"></p><div id="nextMasteryGoal" class="hidden"><p id="nextMasteryText"></p></div><p id="nextCostumeGoal"></p><div id="nextDailyGoal" class="hidden"><strong id="nextDailyTitle"></strong><p id="nextDailyDesc"></p><div id="nextDailyBar" role="progressbar" aria-label="다음 일일 미션 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="nextDailyFill"></i></div><small id="nextDailyProgress"></small></div></div>
+  <div id="resultHighlights" class="hidden"><p id="resultDiscovery"></p><p id="eventResult"></p><p id="dailyResult"></p><p id="masteryResult"></p><button id="resultGoalToggle" class="btn secondary hidden" aria-expanded="false" aria-controls="resultGoalBody">다음 목표 보기 ›</button><div id="resultGoalBody" class="hidden"><div id="nextMasteryGoal" class="hidden"><p id="nextMasteryText"></p></div><p id="nextCostumeGoal"></p><div id="nextDailyGoal" class="hidden"><strong id="nextDailyTitle"></strong><p id="nextDailyDesc"></p><div id="nextDailyBar" role="progressbar" aria-label="다음 일일 미션 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="nextDailyFill"></i></div><small id="nextDailyProgress"></small></div></div></div>
   <details id="resultDetails"><summary id="resultDetailsToggle" aria-haspopup="dialog">상세 기록 보기 ›</summary><div class="resultDetailOverlay" id="resultDetailOverlay"><div class="resultDetail" role="dialog" aria-modal="true" aria-labelledby="resultDetailTitle"><header class="resultDetailHeader"><h3 id="resultDetailTitle">상세 기록</h3><button class="btn secondary" id="resultDetailsClose" aria-label="상세 기록 닫기">닫기 ×</button></header><div class="resultDetailBody" id="resultDetailBody"><p id="stats"></p><p id="accuracy"></p><p id="timingSummary"></p><p id="retryTiming" class="hidden"></p><p id="gateSummary"></p><p id="resultCombo"></p><p id="spaceBonus"></p><p id="clearStats" class="hidden"></p></div></div></div></details>
  </div>
  <div class="resultActions" id="resultActions" role="region" aria-label="다음 행동">

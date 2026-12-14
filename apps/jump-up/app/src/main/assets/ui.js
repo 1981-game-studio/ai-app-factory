@@ -218,12 +218,23 @@ function renderCostumeGoal(settled){
  $('nextCostumeGoal').textContent=goal?'옷장 목표 · '+goal.name+' · '+(goal.remaining?formatScore(goal.remaining)+' 코인 남음':'구매 가능한 코인 확보'):'';
  return goal;
 }
+function setResultGoalOpen(open){
+ const toggle=$('resultGoalToggle'),body=$('resultGoalBody');
+ const active=!!open&&!toggle.classList.contains('hidden');
+ body.classList.toggle('hidden',!active);
+ toggle.setAttribute('aria-expanded',String(active));
+ toggle.textContent=active?'다음 목표 접기 ▲':(toggle.dataset.summary||'다음 목표 보기')+' ›';
+}
 function renderResultGoals(settled){
  const box=$('resultHighlights'),goal=settled?nextDailyGoal(data.daily,dailyKey(),teamFor(data.team)):null;
  const bonus=settled&&($('dailyResult').textContent||$('masteryResult').textContent||$('eventResult').textContent||$('resultDiscovery').textContent);
  const mastery=settled?nextMasteryGoal(data,teamFor(data.team)):null;
  const costume=renderCostumeGoal(settled);
- box.classList.toggle('hidden',!bonus&&!goal&&!mastery&&!costume);
+ const hasGoals=!!(goal||mastery||costume),goalToggle=$('resultGoalToggle');
+ box.classList.toggle('hidden',!bonus&&!hasGoals);
+ goalToggle.classList.toggle('hidden',!hasGoals);
+ goalToggle.dataset.summary=goal?'다음 도전 · '+goal.name:mastery?'다음 칭호 · '+mastery.nextTitle:costume?'옷장 목표 · '+costume.name:'다음 목표 보기';
+ setResultGoalOpen(hasGoals&&!$('resultGoalBody').classList.contains('hidden'));
  $('nextMasteryGoal').classList.toggle('hidden',!mastery);
  $('nextMasteryText').textContent=mastery?(mastery.inTeam?'다음 칭호 · ':'새 캐릭터 도전 · ')+mastery.name+' / '+mastery.nextTitle+'까지 '+formatScore(mastery.remaining)+'회':'';
  $('resultChangeTeam').classList.toggle('hidden',!settled);
@@ -238,6 +249,7 @@ function renderResultGoals(settled){
 }
 // Only presentation: do not mutate the run, payout or saved state.
 function renderResultSummary(){
+ setResultGoalOpen(false);
  $('resultPerfectRate').textContent=(g.impacts?Math.round(g.perfectCount/g.impacts*100):0)+'%';
  $('resultMaxCombo').textContent=formatScore(g.maxCombo);
  $('resultContent').scrollTop=0;
@@ -559,7 +571,7 @@ function gameGuide(){
  menuPage('게임 방법','<div class="guide"><section class="guideHero"><small>JUMP UP! · QUICK GUIDE</small><h3>착지 순간, 딱 한 번!</h3><p>금색 구간에 커서가 들어오면 화면을 터치하세요.</p><p class="guideNote">착지 게이지 예시</p><div class="guideGauge" role="img" aria-label="회색 MISS, 초록색 GOOD, 금색 PERFECT 구간과 금색 구간에 위치한 흰색 커서"><div class="timingTrack" ><span class="timingCursor"></span></div><div class="guideGaugeLabels" aria-hidden="true"><span>MISS</span><span>GOOD</span><span>PERFECT</span><span>GOOD</span><span>MISS</span></div></div><div class="guideJudgments"><div data-quality="perfect"><strong>PERFECT</strong><span>정확한 착지 · 더 높이!</span></div><div data-quality="good"><strong>GOOD</strong><span>착지 성공 · 상승</span></div><div data-quality="miss"><strong>MISS</strong><span>생명 1개 감소</span></div></div><p class="guideNote">반대편 친구가 다음 점프를 합니다. 너무 빠르거나 늦으면 MISS!</p></section><div class="guideCards"><section class="guideCard"><h3><span class="guideIcon" aria-hidden="true">⚡</span> 슈퍼 점프</h3><div class="guideSeven" aria-label="연속 PERFECT 7회">'+Array.from({length:SUPER_EVERY},()=>'<i>P</i>').join('')+'</div><p>연속 PERFECT '+SUPER_EVERY+'회마다 슈퍼 점프! GOOD이나 MISS는 연속 PERFECT를 끊습니다. 높이 올라갈수록 판정 범위가 좁아지고 리듬이 달라집니다.</p></section><section class="guideCard"><h3><span class="guideIcon guideLife" aria-hidden="true">♥</span> 생명과 보상</h3><div class="guideLives" aria-label="생명 3개">♥ ♥ ♥</div><p>실수 3회면 도전 종료. 관문을 통과하면 '+GATE_REWARD+'코인!</p></section><section class="guideCard guideWide"><h3><span class="guideIcon" aria-hidden="true">★</span> 돌파 미션</h3><div class="guideGates">'+gateRows+'</div><p>초반 두 관문은 GOOD에서 진행도 초기화. 달 이후 관문은 PERFECT를 누적하며 GOOD은 진행도를 유지합니다. 모든 관문에서 MISS는 진행도 초기화.</p><p class="guideNote">달 이후에는 점프마다 금색 목표와 리듬이 달라집니다. 한 번의 점프 도중에는 목표가 움직이지 않아요.</p></section><section class="guideCard guideWide"><h3><span class="guideIcon" aria-hidden="true">!</span> 돌발 미션</h3><div class="guideEvents"><div><strong>누적 P</strong><span>PERFECT 횟수 누적</span></div><div><strong>연속 P</strong><span>GOOD에서 연속 기록 초기화</span></div><div><strong>안정 착지</strong><span>PERFECT 또는 GOOD으로 성공</span></div></div><p>매 판 고도별로 달라지는 미션! MISS는 미션을 종료하며 별도 벌점은 없습니다.</p></section></div><p class="guideFooter">게이지는 실제 착지 시간과 일치합니다.</p></div>','guide');
 }
 $('helpBtn').onclick=gameGuide;$('skinBtn').onclick=skins;$('collectionBtn').onclick=collection;$('challengeBtn').onclick=dailyChallenges;
-$('resultDetailsToggle').onclick=e=>{e.preventDefault();setResultDetails(true)};$('resultDetailsClose').onclick=()=>setResultDetails(false,true);$('resultDetailOverlay').onclick=e=>{if(e.target===$('resultDetailOverlay'))setResultDetails(false,true)};$('gameOverSkip').onclick=finishEndScene;$('gameOverContinue').onclick=chooseEndContinue;$('pauseBtn').onclick=()=>{if(state==='play'){modal('일시정지','<button id="quit" class="btn secondary">홈으로</button>');$('quit').onclick=home}};$('play').onclick=()=>skins(true);$('retry').onclick=()=>start();$('resultChangeTeam').onclick=()=>{if(state==='result'&&!continueOffer&&!endScene&&!rewardRun?.pending){clearReward();skins(true)}};$('toHome').onclick=home;$('rewardAd').onclick=requestAd;$('continueCoin').onclick=()=>{if(!continueAdId)resumeContinue('coin')};$('continueAd').onclick=requestContinueAd;$('continueEnd').onclick=endContinue;
+$('resultGoalToggle').onclick=()=>setResultGoalOpen($('resultGoalBody').classList.contains('hidden'));$('resultDetailsToggle').onclick=e=>{e.preventDefault();setResultDetails(true)};$('resultDetailsClose').onclick=()=>setResultDetails(false,true);$('resultDetailOverlay').onclick=e=>{if(e.target===$('resultDetailOverlay'))setResultDetails(false,true)};$('gameOverSkip').onclick=finishEndScene;$('gameOverContinue').onclick=chooseEndContinue;$('pauseBtn').onclick=()=>{if(state==='play'){modal('일시정지','<button id="quit" class="btn secondary">홈으로</button>');$('quit').onclick=home}};$('play').onclick=()=>skins(true);$('retry').onclick=()=>start();$('resultChangeTeam').onclick=()=>{if(state==='result'&&!continueOffer&&!endScene&&!rewardRun?.pending){clearReward();skins(true)}};$('toHome').onclick=home;$('rewardAd').onclick=requestAd;$('continueCoin').onclick=()=>{if(!continueAdId)resumeContinue('coin')};$('continueAd').onclick=requestContinueAd;$('continueEnd').onclick=endContinue;
 // Keep the button's native click timing and keyboard/assistive activation.
 const jumpButton=$('jump');
 jumpButton.onclick=e=>{
