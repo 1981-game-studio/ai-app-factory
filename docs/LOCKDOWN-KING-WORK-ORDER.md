@@ -14,3 +14,9 @@
 4. LK-PLATFORM-001: 다국어, 광고/IAP 테스트 어댑터; 실제 광고 ID, 결제, 출시·서명은 별도 승인.
 
 매 작업 기획/작업 지시서/변경 이력 갱신, 전용 브랜치, 실제 커밋, PR, 정확한 head CI 확인. Factory required checks 통과 전 병합 금지. 현재 APK 빌드·원격 전체 소스·CI·실기기 검증 미완료.
+
+
+## LK-IMPORT-001A — 웹판 우선 전송
+- v0.12-ui 원본 preview.html, README.md 및 내장 런타임 원화/음원 8개를 GitHub blob API로 전송. 로컬 Git blob SHA와 일치 확인.
+- 직접 Git 전송은 여전히 DNS 오류. 남은 Godot GDScript/scene/project, 원본 아트, 맵, 테스트 및 전체 문서는 아직 원격 미반영. 이 상태는 완전한 Godot 프로젝트 등록이 아니다. README.md는 원본 그대로 보존한 과거 이력이며 현재 원격 파일 목록과 다를 수 있다.
+- 웹판은 단일 HTML로 오프라인 실행 가능. 이번 커밋에 대한 Factory/Godot 검증 및 실기기 검증 미실시. Draft 유지, 병합 금지. 사용자에게 모바일 터미널 작업을 요구하지 않는다.
