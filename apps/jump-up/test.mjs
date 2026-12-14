@@ -1216,8 +1216,15 @@ assert.match(ui,/id="wardrobeChar'\+id/);
 assert.match(ui,/epoch!==wardrobeEpoch/);
 assert.match(html,/\.wardrobeGrid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 assert.match(html,/\.wardrobeRoster\{display:flex;[^}]*overflow-x:auto/);
+assert.match(ui,/id="wardrobeCatalog"/);
+assert.match(ui,/id="wardrobeDetailPanel" class="hidden"/);
+assert.match(ui,/wardrobeTier=c\.tier;costumeCollection\(true\)/);
+assert.match(ui,/if\(closeWardrobePreview\(\)\)return/);
+assert.match(ui,/costumeCelebration\|\|!wardrobePreviewOpen\|\|button\.disabled/);
+assert.match(html,/#wardrobeCatalog \.wardrobeGrid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/);
+
 {
- const cards=new Function('data','wardrobeTier','formatScore',ui.slice(ui.indexOf('function wardrobeCards('),ui.indexOf('function costumeCollection()'))+';return wardrobeCards')({costumeOwned:[],costumeEquipped:{}},0,String);
+ const cards=new Function('data','wardrobeTier','formatScore',ui.slice(ui.indexOf('function wardrobeCards('),ui.indexOf('function costumeCollection('))+';return wardrobeCards')({costumeOwned:[],costumeEquipped:{}},0,String);
  const rendered=cards([{id:'a',tier:0,character:4,name:'기본복',cost:0},{id:'b',tier:1,character:4,name:'휴가',cost:800,asset:'costume-boss-vacation.png'},{id:'c',tier:2,character:4,name:'영웅',cost:2000}],['기본','희귀','영웅','전설']);
  assert.match(rendered,/id="wardrobeThumb0"/);assert.match(rendered,/id="wardrobeThumb1"/);
  assert.doesNotMatch(rendered,/id="wardrobeThumb2"/);assert.match(rendered,/제작 예정/);
