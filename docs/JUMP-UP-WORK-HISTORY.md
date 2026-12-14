@@ -267,3 +267,6 @@ apps/jump-up/app/src/main/assets/costume-student-sports.png는 #187과 바이트
 
 ### #190 축제 덕후 시안
 docs/jump-up-concepts/red-festival.png, red-festival-reference.png, 캐릭터 작업 지시서·의상 대장·통합 지시 갱신. 독립 검토에서 참조본과 원본 0번 셀 픽셀 일치, 안경·머리띠·체형과 부채 실패 확인. 104px 검수는 제작 후 진행. 앱 변경 없음.
+
+### #191 축제 덕후 원화
+docs/jump-up-concepts/red-festival-{atlas.png,preview.gif}, 캐릭터 작업 지시·의상 대장·통합 지시서 변경. 대기 배경 잔상 제거와 준비·도약 재배치 후 정밀 검사 통과. 독립 검토에서 GIF 48장 순서와 104px 안경·머리띠·체형, 꽃잎·부채 실패 식별 확인. 게임 실재생은 승인 후 별도 확인한다.
