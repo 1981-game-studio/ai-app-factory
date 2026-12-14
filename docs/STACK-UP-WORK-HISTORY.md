@@ -41,3 +41,8 @@
 - VM 회귀 추가: 749/750ms 경계, 정산 즉시 저장·중복 방지, 낙하 진행/방향, 숨김·포커스·리사이즈·모션 감소, 종료 3경로, 뒤로가기/상세/재시작, 연출 중 광고 미호출. 소스 비교: 내장 WebP 2종, resolvePlacement/draw/광고 지급 콜백 동일, 결과 DOM ID 유일·div 균형 확인. 네트워크/권한/가격/보상/이어하기 변경 없음.
 - 로컬 테스트·실제 Chromium/Android/Fold/애니메이션/광고 슬롯/뒤로가기 검수 미실행; CI 및 기기 검수 별도. manifest 변경 첫 API Action failed 후 파일 상태 확인 및 1회 재시도로 성공. 수동 APK 미실행.
 - 다음: S03 정확한 head CI·병합 확인 후 S05 난이도/손맛 분석. S00~S03 실화면 QA 병행 추적.
+
+### S03 CI 복구 1차
+- #210 최초 head 0ca2bc1: Test apps/registry/web 성공, required gate/Android/test-ads 실패. 세 실패 공통 원인 MainActivity.onBackPressed의 Android Lint GestureBackNavigation. API33+ OnBackInvokedCallback 등록은 이미 존재.
+- API24~32에서만 legacy override가 handleGameBack을 실행하도록 명시적 SDK 분기, 해당 메서드에 한정한 GestureBackNavigation lint 예외와 근거 주석. 전역 lint 비활성화 없음. API33+ 등록 경로 유지. 두 SDK 경로의 정적 회귀 검사 추가.
+- 동일 PR에서 재검증. CI 통과 전 병합 금지. S05는 읽기 전용 기준선 분석만 허용, 다음 구현은 #210 병합 이후.
