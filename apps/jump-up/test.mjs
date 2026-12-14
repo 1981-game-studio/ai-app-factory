@@ -604,8 +604,8 @@ const splashHarness=new Function(ui.slice(ui.indexOf('function bootSplash(){'))+
  return {bootSplash,$,attempts,advance}
 `)();
 const sh=splashHarness;
-sh.bootSplash();assert(sh.$('play').disabled);assert(!sh.$('splash').classList.contains('hidden'));
-sh.attempts[0].resolve(true);sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
+sh.bootSplash();assert(sh.$('homeTeamBtn').disabled&&sh.$('homeDailyBtn').disabled);assert(sh.$('play').disabled);assert(!sh.$('splash').classList.contains('hidden'));
+sh.attempts[0].resolve(true);sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(!sh.$('homeTeamBtn').disabled&&!sh.$('homeDailyBtn').disabled);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
 sh.bootSplash();sh.attempts[1].resolve(false);assert.equal(sh.$('splash').dataset.error,'true');assert(!sh.$('splashRetry').classList.contains('hidden'));
 sh.bootSplash();sh.advance(12000);assert.equal(sh.$('splash').dataset.error,'true');sh.attempts[2].resolve(true);assert(sh.$('play').disabled);
 sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(600);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
@@ -717,7 +717,7 @@ for(let i=0;i<365;i++){
  else {assert.equal(award({cleared:true,continued:true}),0);assert.equal(award({cleared:true}),bonus.reward)}
  assert.equal(award({jumps:100,score:1000,cleared:true},100),0);assert.equal(d.coins,bonus.reward);assert.equal(d.daily.paid,(1<<tasks.length)-1);
 }
-assert.equal(dailyBonusNames.size,3);assert.match(ui,/추가 도전 · /);console.log('PASS daily bonus tasks: 365 days, legacy slots, three objectives, no duplicate rewards or assisted record claims');
+assert.equal(dailyBonusNames.size,3);assert.match(ui,/group\('추가 도전'/);console.log('PASS daily bonus tasks: 365 days, legacy slots, three objectives, no duplicate rewards or assisted record claims');
 
 // Full-screen menu CSS and native test-only banner allowlist.
 assert.match(html,/id="menuPage" aria-labelledby="pageTitle"/);assert.match(html,/#pageBody\{[^}]*overflow-y:auto/);assert.match(html,/#pageBack\{[^}]*min-height:44px/);assert.match(html,/\.shopList\{display:grid/);
@@ -1095,7 +1095,7 @@ console.log('PASS vacation rocket, end props, both team orders, stale loads and 
   assert.equal(qa.dailyRecord(data,run(100),0,[0,1],key),0);
   const next=new Date(Date.UTC(2027,0,i+2)).toISOString().slice(0,10);qa.syncDaily(data,next);assert(data.daily.progress.every(n=>n===0));assert.equal(data.daily.paid,0);
  }
- assert.match(ui,/입문 미션 · /);
+ assert.match(ui,/group\('입문 미션'/);
 }
 console.log('PASS daily starter: 365-day migration, cumulative landings, no duplicate/practice awards, rollover, result recommendation');
 
