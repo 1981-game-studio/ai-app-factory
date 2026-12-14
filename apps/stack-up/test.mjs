@@ -138,7 +138,7 @@ assert.match(activity, /@SuppressLint\("GestureBackNavigation"\)\s*@SuppressWarn
 // S05a: visual-only tier selection, recovery display and bounded effect budgets.
 const comboVisual=new Function(js.slice(js.indexOf('function comboVisual'),js.indexOf('function feedbackFrame'))+';return comboVisual')();
 for(const [streak,tier] of [[1,'aqua'],[4,'aqua'],[5,'gold'],[9,'gold'],[10,'violet'],[19,'violet'],[20,'aurora'],[100,'aurora']]){
- const v=comboVisual(streak);assert.equal(v.tier,tier);assert(v.shards<=30&&v.duration<=.66);
+ const v=comboVisual(streak);assert.equal(v.tier,tier);assert(v.shards<=45&&v.duration<=.86);
  assert.equal(v.milestone,streak%5===0);assert.equal(v.label.includes('폭 +'),false);
 }
 assert.equal(comboVisual(5,10).label,'5 CHAIN · 폭 +10');
@@ -356,3 +356,26 @@ assert.equal(mission('beginner','classic',5).allPct,97);
 assert.equal(mission('regular','classic',3).meanBonus,29.8);
 assert.equal(mission('expert','combo',5).allPct,84);
 console.log('PASS: S09a deterministic 2,400-day daily mission reward model.');
+
+// S05c: prominent PERFECT banner plus tier-scaled geometry, not a tiny HUD chip.
+for(const streak of [1,2,4,5,9,10,19,20,25,100]){
+ const v=comboVisual(streak);
+ assert.equal(v.headline,'PERFECT!');
+ assert.equal(v.chain,streak===1?'':'× '+streak+' COMBO');
+ assert(v.shards>=18&&v.shards<=45&&v.reach>=23&&v.reach<=66);
+ assert(v.bannerDuration>=.85&&v.bannerDuration<=1.1&&v.rings>=1&&v.rings<=3);
+ assert.equal(v.recoveryLabel,'');
+}
+assert.equal(comboVisual(5,10).recoveryLabel,'폭 +10 회복');
+assert.equal(comboVisual(4,10).recoveryLabel,'');
+assert(comboVisual(20).shards>comboVisual(5).shards);
+assert(comboVisual(20).reach>comboVisual(5).reach);
+assert(comboVisual(20).particleSize>comboVisual(1).particleSize);
+assert.equal(comboVisual(20).rings,3);
+assert.match(html,/<\/div><div id="flash" class="flash" aria-hidden="true"><strong id="perfectHeadline">PERFECT!<\/strong>/);
+assert.match(html,/#hud \.flash strong\{[^}]*font-size:clamp\(38px,13vw,72px\)/);
+assert.match(html,/#hud \.flash\.milestone strong\{font-size:clamp\(45px,15vw,82px\)/);
+assert.match(html,/#hud \.flash\.pop\{display:flex;animation:perfectBurst/);
+assert.match(html,/#hud \.flash\{[^}]*pointer-events:none/);
+assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{#hud \.flash\.pop\{animation:perfectStatic/);
+console.log('PASS: S05c big PERFECT typography, tier progression, recovery truth and bounded visuals.');
