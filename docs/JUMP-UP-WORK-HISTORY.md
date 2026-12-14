@@ -261,3 +261,6 @@ docs/jump-up-concepts/fan-concert-{atlas.png,preview.gif}, 캐릭터 지시서·
 
 ### #187 체육복 검토본
 docs/jump-up-concepts/student-sports-{atlas.png,preview.gif}, 캐릭터 지시서·의상 대장·통합 지시서 갱신. 정밀 검사 통과, GIF 50장 디코딩 및 104px 단발·머리핀·교재·시험지 식별 확인. 원화 하단 y=183으로 기본복과 같지만 stanceOffset은 의상 제외이므로 실제 화면에서 뜰 가능성 확인 필요. #186 반영 기준, #185 별도 작업 유지. 앱 변경 없음.
+
+### #188 체육복
+apps/jump-up/app/src/main/assets/costume-student-sports.png는 #187과 바이트 일치. game.js·ui.js·effects.js에 0~9번 접지 보정, 선택·계주·결과 반응 추가. test.mjs·verify-continue.mjs, 캐릭터 기획·지시서·의상 대장·통합 지시 갱신. 정밀 검사와 node scripts/test-app.mjs jump-up 통과. 799/800, 김부장 기본·휴가 양방향, 6개 공중 분기 및 기본복 복원 검증. Chromium 360×760에서 갤러리 구매, 저장 실패 원복, 재실행, 선택, 슈퍼 39·41셀, 종료 대사, 누락 시 구매 차단 확인. 독립 검토 완료. Android 및 Fold 실기기 별도.
