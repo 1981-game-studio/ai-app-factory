@@ -12,6 +12,12 @@ const EFFECT_PATTERNS=Object.freeze({
  go:[[523,0.09,0,"brass"],[784,0.18,0.07,"bell"]],
  good:[[155,0.09,0,"sine",65],[392,0.1,0.015,"marimba"],[523,0.1,0.055,"pluck"],[245,0.065,0.01,"marimba",180]],
  perfect:[[185,0.12,0,"sine",55],[523,0.09,0,"marimba"],[659,0.12,0.045,"bell"],[1047,0.19,0.085,"bell"],[1568,0.13,0.095,"sine"],[310,0.095,0.015,"marimba",160],[2093,0.17,0.145,"bell"]],
+ combo5good:[[155,.08,0,"sine",65],[523,.10,.025,"marimba"],[784,.13,.10,"bell"]],
+ combo5perfect:[[185,.10,0,"sine",55],[659,.09,.02,"marimba"],[1047,.16,.09,"bell"],[1319,.12,.15,"bell"]],
+ combo10good:[[155,.08,0,"sine",65],[523,.10,.025,"marimba"],[784,.10,.10,"pluck"],[1047,.14,.17,"bell"]],
+ combo10perfect:[[185,.10,0,"sine",55],[659,.09,.02,"marimba"],[988,.10,.09,"bell"],[1319,.14,.16,"bell"],[1568,.12,.23,"bell"]],
+ combo15good:[[155,.08,0,"sine",65],[523,.10,.025,"marimba"],[784,.10,.10,"brass"],[1047,.13,.17,"bell"],[1319,.15,.24,"bell"]],
+ combo15perfect:[[185,.10,0,"sine",55],[659,.09,.02,"marimba"],[988,.10,.09,"brass"],[1319,.14,.16,"bell"],[1568,.12,.23,"bell"],[2093,.16,.29,"bell"]],
  charge:[[523,0.1,0,"pluck"],[784,0.13,0.065,"bell"],[1047,0.14,0.14,"bell"]],
  super:[[115,0.23,0,"sine",44],[240,0.2,0.015,"reed",1050],[392,0.14,0.045,"brass",784],[784,0.18,0.12,"brass",1568],[1047,0.27,0.18,"bell"],[1568,0.29,0.23,"bell"],[75,0.28,0.035,"bass",42],[1760,0.15,0.3,"bell",2349],[2093,0.2,0.38,"bell"]],
  miss:[[140,0.16,0,"sine",43],[360,0.14,0.015,"reed",140],[175,0.22,0.1,"bass",65],[95,0.19,0.14,"bass",42],[260,0.11,0.19,"reed",125]],
@@ -99,8 +105,21 @@ function audioScene(state,ready,alt,visible,enabled,boss=false){
  if(state==='play'&&!ready)return boss?'boss':alt>=100000?'space':'play';
  return null;
 }
+// Presentation routing: milestone accents replace, rather than stack on, a landing cue.
+function landingSound(quality,combo,superJump=false,charged=false){
+ if(quality==='perfect'&&superJump)return 'super';
+ if(quality==='perfect'&&charged)return 'charge';
+ if((quality==='perfect'||quality==='good')&&Number.isInteger(combo)&&combo>=5&&combo%5===0)return 'combo'+Math.min(15,combo)+quality;
+ return quality;
+}
+function effectMix(name){
+ const comic=/^(voice|fail)\d+$/.test(name),combo=/^combo/.test(name);
+ return {level:comic?.70:name==='good'?.76:name==='perfect'?.84:name==='super'||name==='gate'?.88:combo?.90:.82,
+  file:comic?.48:name==='good'?.50:name==='perfect'?.54:name==='super'||name==='gate'?.62:.55,
+  duck:comic||combo||/^(super|miss|gate|clear|warning)$/.test(name)};
+}
 class JumpAudio{
- constructor(factory,mediaFactory=null,pack={}){this.factory=factory;this.ctx=null;this.musicBus=null;this.fxBus=null;this.mode=null;this.next=0;this.step=0;this.voices=new Set();this.active=true;this.bgm=true;this.effects=true;this.pending=false;this.noiseBuffer=null;this.waves=new Map();this.duckUntil=0;this.mediaFactory=mediaFactory;this.pack=pack||{};this.fileMusic=null;this.fileEffects=new Set();this.failedFiles=new Set();}
+ constructor(factory,mediaFactory=null,pack={}){this.factory=factory;this.ctx=null;this.musicBus=null;this.fxBus=null;this.mode=null;this.next=0;this.step=0;this.voices=new Set();this.active=true;this.bgm=true;this.effects=true;this.pending=false;this.noiseBuffer=null;this.waves=new Map();this.duckUntil=0;this.mediaFactory=mediaFactory;this.pack=pack||{};this.fileMusic=null;this.fileEffects=new Set();this.failedFiles=new Set();this.lastCue=new Map();}
  unlock(){
   if(!this.active||(!this.bgm&&!this.effects))return;
   try{
@@ -119,12 +138,12 @@ class JumpAudio{
  setPreferences(bgm,effects){
   this.bgm=!!bgm;this.effects=!!effects;
   if(!this.bgm)this.setMode(null);
-  if(!this.effects){this.stopKind('fx');this.stopKind('comic');this.stopFileEffects();}
+  if(!this.effects){this.stopKind('fx');this.stopKind('comic');this.stopFileEffects();this.lastCue.clear();}
   if(this.musicBus){const p=this.musicBus.gain;p.cancelScheduledValues?.(this.ctx.currentTime);p.value=this.bgm?.13:0;this.duckUntil=0;}
   if(this.fxBus)this.fxBus.gain.value=this.effects?.22:0;
  }
  stopKind(kind){for(const v of this.voices){if(kind&&v.kind!==kind)continue;try{v.o.stop();v.o.disconnect();v.g.disconnect();v.filter?.disconnect()}catch{}this.voices.delete(v)}}
- stopAll(){this.stopKind();this.stopFileMusic();this.stopFileEffects();this.mode=null;this.step=0;this.next=0;this.duckUntil=0;if(this.musicBus){this.musicBus.gain.cancelScheduledValues?.(this.ctx.currentTime);this.musicBus.gain.value=this.bgm?.13:0}}
+ stopAll(){this.stopKind();this.stopFileMusic();this.stopFileEffects();this.lastCue.clear();this.mode=null;this.step=0;this.next=0;this.duckUntil=0;if(this.musicBus){this.musicBus.gain.cancelScheduledValues?.(this.ctx.currentTime);this.musicBus.gain.value=this.bgm?.13:0}}
  setActive(active){
   const returning=!this.active&&active;
   this.active=!!active;
@@ -160,7 +179,7 @@ class JumpAudio{
  startFileEffect(name,comic){
   const path=this.filePath('effects',name);if(!path||this.fileEffects.size>=6)return false;let entry;
   try{
-   const el=this.mediaFactory(path);if(!el)return false;entry={el,path,comic,closed:false};this.fileEffects.add(entry);el.volume=.65;el.preload='auto';
+   const el=this.mediaFactory(path);if(!el)return false;entry={el,path,comic,closed:false};this.fileEffects.add(entry);el.volume=effectMix(name).file;el.preload='auto';
    const done=()=>{if(entry.closed)return;this.fileEffects.delete(entry);this.releaseMedia(entry)};
    const fail=()=>{if(entry.closed)return;this.failedFiles.add(path);done();if(this.active&&this.effects)this.cue(name,true)};
    el.onended=done;el.onerror=fail;const play=el.play();if(play?.catch)play.catch(fail);return true;
@@ -208,13 +227,15 @@ class JumpAudio{
   try{p.cancelScheduledValues(now);p.setValueAtTime(Math.max(.065,Math.min(.13,p.value)),now);p.linearRampToValueAtTime(.065,now+.025);p.setValueAtTime(.065,until);p.linearRampToValueAtTime(.13,until+.18)}catch{}
  }
  cue(name,synthOnly=false){if(!this.active||!this.effects||this.ctx?.state!=='running')return;const notes=EFFECT_PATTERNS[name];if(!notes)return;
-  const t=this.ctx.currentTime,comic=/^(voice|fail)\d+$/.test(name),accent=comic||/^(super|miss|gate|clear|warning)$/.test(name);
-  if(accent)this.duck(t,Math.max(...notes.map(n=>n[1]+n[2])));
+  const t=this.ctx.currentTime,comic=/^(voice|fail)\d+$/.test(name),mix=effectMix(name);
+  // Ignore duplicate dispatch in a single input burst, but never suppress OGG error fallback.
+  if(!synthOnly){const previous=this.lastCue.get(name);if(previous!==undefined&&t>=previous&&t-previous<.09)return;this.lastCue.set(name,t)}
+  if(mix.duck)this.duck(t,Math.max(...notes.map(n=>n[1]+n[2])));
   if(comic){this.stopKind('comic');this.stopFileEffects(true)}
   if(!synthOnly&&this.startFileEffect(name,comic))return;
   const kind=comic?'comic':'fx';
-  for(const [f,d,offset,type,end] of notes)this.tone(kind,f,t+offset,d,type,type==='square'?.06:accent?.12:.14,end);
-  for(const [offset,d,vol,type,cutoff] of EFFECT_NOISE[name]||[])this.noise(kind,t+offset,d,vol*.85,type,cutoff);
+  for(const [f,d,offset,type,end] of notes)this.tone(kind,f,t+offset,d,type,(type==='square'?.06:mix.duck?.12:.14)*mix.level,end);
+  for(const [offset,d,vol,type,cutoff] of EFFECT_NOISE[name]||[])this.noise(kind,t+offset,d,vol*.85*mix.level,type,cutoff);
  }
  pump(){
   if(!this.active||!this.bgm||!this.mode||this.ctx?.state!=='running')return;
