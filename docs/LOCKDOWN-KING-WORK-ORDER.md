@@ -20,3 +20,9 @@
 - v0.12-ui 원본 preview.html, README.md 및 내장 런타임 원화/음원 8개를 GitHub blob API로 전송. 로컬 Git blob SHA와 일치 확인.
 - 직접 Git 전송은 여전히 DNS 오류. 남은 Godot GDScript/scene/project, 원본 아트, 맵, 테스트 및 전체 문서는 아직 원격 미반영. 이 상태는 완전한 Godot 프로젝트 등록이 아니다. README.md는 원본 그대로 보존한 과거 이력이며 현재 원격 파일 목록과 다를 수 있다.
 - 웹판은 단일 HTML로 오프라인 실행 가능. 이번 커밋에 대한 Factory/Godot 검증 및 실기기 검증 미실시. Draft 유지, 병합 금지. 사용자에게 모바일 터미널 작업을 요구하지 않는다.
+
+## LK-IMPORT-001B — 원본 복구 및 맵 데이터 전송 (2026-12-15 KST)
+- 파일 라이브러리에서 원본 ZIP(138 files) 및 Git bundle(139 files, commit 710cc26)을 복구하고 bundle verify/fetch 성공. ZIP과 bundle 사이에는 .gitignore 추가 및 CHANGELOG.md 차이가 있으므로 Git bundle을 원격 초기 등록의 기준으로 사용한다.
+- 원격 preview.html의 configs를 원본 JSON 형식으로 복원한 10개 스테이지 파일을 등록. 각 Git blob SHA가 bundle 기준과 모두 일치한다. 게임 규칙과 원화는 변경하지 않는다.
+- 복구 ZIP 기준 웹 테스트: UI 4종 뷰포트 별도 통과. art/campaign/difficulty/economy/environment_art/lobby_art/missions/modes/preview/settings 10개 스위트 재실행 종료코드 0. 나머지 special_enemies 및 병렬 UI 재실행은 시간 제한으로 결과 미확정. Godot 실행기 부재.
+- GitHub 직접 접속 DNS 오류 지속. GDScript/scene/project, 나머지 원화, 테스트 및 전체 문서 미반영. 다음 작업 LK-IMPORT-002 유지; 모든 원본 등록 및 검증까지 Draft 유지, 병합 및 APK 빌드 금지.
