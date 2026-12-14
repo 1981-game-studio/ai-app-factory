@@ -871,6 +871,36 @@ for(const [alt,key] of [[10000,'strato'],[100000,'orbit'],[1e8,'nebula']]){
  const h=844,frame={boardBase:h*.5,offset:farQA.worldHeight(alt,h)};assert(farQA.sceneryWeights(frame,h)[key]>.7);
 }
 console.log('PASS far-field backdrop hashes, deterministic ascent/descent, altitude coverage, draw budget and missing-art fallback');
+// U02d: panorama edge continuity and gate feedback remain cosmetic and bounded.
+{
+ const qa=new Function(game+effects+';return {panoramaVisibility,gatePassPose,drawGatePassFX,BREAKTHROUGHS,makeGame}')();
+ for(const h of [300,640,844]){
+  const height=2.15*h;
+  assert.equal(qa.panoramaVisibility(-height,height,h),0);
+  assert.equal(qa.panoramaVisibility(h,height,h),0);
+  let last=0;
+  for(let i=0;i<=500;i++){const y=-height+(height+h)*i/500,v=qa.panoramaVisibility(y,height,h);assert(v>=0&&v<=1&&Math.abs(v-last)<.04);last=v}
+ }
+ const colors=new Set();
+ for(let i=0;i<qa.BREAKTHROUGHS.length;i++){
+  const g=qa.makeGame();g.gateIndex=i+1;g.last='perfect';g.gateNotice=qa.BREAKTHROUGHS[i].name+' 성공! +50 코인';
+  colors.add(qa.gatePassPose(g,0).color);
+  const before=JSON.stringify(g);
+  for(const [w,h] of [[180,360],[390,844],[720,840],[876,555]])for(const age of [-1,0,100,425,849,850])for(const quiet of [false,true]){
+   let ops=0,depth=0;
+   const q=new Proxy({},{get(o,k){return (...args)=>{ops++;if(k==='save')depth++;if(k==='restore')depth--;if(k==='rect')assert.deepEqual(args,[0,100,w,h-100]);assert(args.every(x=>typeof x!=='number'||Number.isFinite(x)))}},set(o,k,v){if(k==='globalAlpha')assert(v>=0&&v<=1);o[k]=v;return true}});
+   qa.drawGatePassFX(q,g,w,h,age,100,quiet);
+   assert.equal(depth,0);assert(ops<=30);if(quiet||age<0||age>=850)assert.equal(ops,0);
+  }
+  assert.equal(JSON.stringify(g),before);
+  g.practiceGate=i;assert.equal(qa.gatePassPose(g,100),null);
+  g.practiceGate=null;g.gateNotice='WARNING';assert.equal(qa.gatePassPose(g,100),null);
+ }
+ assert.equal(colors.size,5);
+ assert.match(ui,/state==='play'&&gate.ready===0\)drawGatePassFX/);
+}
+console.log('PASS U02d panorama edge continuity, five gate accents, clipping, reduced motion and no mutation');
+
 
 // Audio pack must be complete and match its provenance ledger before enabling any file.
 const manifestQA=new Function(read('./app/src/main/assets/audio-pack.js')+';return JUMP_AUDIO_PACK')();
