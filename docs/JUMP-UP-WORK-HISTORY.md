@@ -246,3 +246,8 @@ fd82717 기준 docs/JUMP-UP-CHARACTER-{PLAN,AUDIT,WORK-ORDER}.md, JUMP-UP-COSTUM
 
 ### #181 A02 시장 상인 원화 검토본
 docs/jump-up-concepts/yogurt-market-{atlas.png,preview.gif}, 전용 설계·캐릭터 지시서·목록·통합 지시서 갱신. PNG 정밀 검사 및 GIF 48장 디코딩 성공. 독립 104px 대조에서 모자·곱슬머리·얼굴 유지, 상대적으로 작은 머리와 긴 다리 검토 필요. 채소가 뜨는 장면은 성공 41~42번이며 공중 20~24번에는 없다. 슈퍼 전용 회전은 연동 단계에서 별도 구현 필요. 앱 및 판매 미반영.
+
+### #182 시장 상인 판매 및 게임 연동
+- #181 승인 PNG와 동일한 apps/jump-up/app/src/main/assets/costume-yogurt-market.png. game.js, effects.js, ui.js에 선택·슈퍼 성공 클립·채소 회전·실패·신기록·예비군 팀 연출 적용. 기존 음향 및 진동 경로 유지. 의상 목록·제품 기획·캐릭터 지시·시장 설계·통합 지시 갱신.
+- test.mjs, verify-continue.mjs 갱신. node scripts/test-app.mjs jump-up 통과. 799/800, 두 의상 동시 장착, 기본복 복원, 양방향 회전 및 모션 감소, 두 번째 저축 목표 검증.
+- 로컬 Chromium 360×760에서 저장 실패 원복, 구매·재실행, 선택 및 슈퍼 41·42셀, 종료 대사, 원화 누락 시 기본복 대체 및 구매 차단 확인. 독립 검토 통과. 실기기 음향·진동·Fold 별도.
