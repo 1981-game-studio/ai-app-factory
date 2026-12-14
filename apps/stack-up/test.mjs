@@ -131,3 +131,6 @@ assert.match(activity, /registerOnBackInvokedCallback/);
 assert.match(activity, /window\.stackUpBack\?window\.stackUpBack\(\):false/);
 assert.match(manifest, /android:enableOnBackInvokedCallback="true"/);
 console.log('PASS: S03 ending/result layout and native back contracts (static checks).');
+
+assert.match(activity, /if \(Build\.VERSION\.SDK_INT >= 33\) \{\s*getOnBackInvokedDispatcher\(\)\.registerOnBackInvokedCallback/);
+assert.match(activity, /@SuppressLint\("GestureBackNavigation"\)\s*@SuppressWarnings\("deprecation"\)\s*@Override public void onBackPressed\(\) \{\s*if \(Build\.VERSION\.SDK_INT < 33\) handleGameBack\(\);/);
