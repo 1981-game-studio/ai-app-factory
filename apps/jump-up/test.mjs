@@ -67,14 +67,14 @@ assert.match(ui,/selectStartsGame\?'게임 시작':'팀 선택 완료'/);
 const selectionFlow=new Function('teamFor','teamIndex',[
  "let state='home',selectDraft=null,selectStartsGame=false,selectStep=0,selectPulse=-1,previewAt=0;const art={ready:true},data={team:0},calls=[];",
  "function syncSelectionArt(){}function syncCostumeArt(){}function show(s){calls.push(s)}function renderSelect(){}function persist(){calls.push('persist')}function home(){state='home';selectDraft=null;selectStartsGame=false;calls.push('home')}function start(){state='play';calls.push('play')}",
- ...ui.split('\n').filter(line=>/^function (skins|selectNext|selectBack)\(/.test(line)),
- "return {skins,selectNext,selectBack,snapshot:()=>({state,selectDraft,selectStartsGame,selectStep,calls:[...calls]})}"
+ ...ui.split('\n').filter(line=>/^function (skins|selectSlot|selectNext|selectBack)\(/.test(line)),
+ "return {skins,selectSlot,selectNext,selectBack,snapshot:()=>({state,selectDraft,selectStartsGame,selectStep,calls:[...calls]})}"
 ].join('\n'))(sel.teamFor,sel.teamIndex);
 selectionFlow.skins(true);assert.equal(selectionFlow.snapshot().state,'select');
-selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().selectStep,1);assert.equal(selectionFlow.snapshot().state,'select');
-selectionFlow.selectBack();assert.equal(selectionFlow.snapshot().selectStep,0);
-selectionFlow.selectNext();selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().state,'play');assert.deepEqual(selectionFlow.snapshot().calls,['select','persist','play']);assert.equal(selectionFlow.snapshot().selectDraft,null);
-selectionFlow.skins({type:'click'});selectionFlow.selectNext();selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().state,'home');assert.deepEqual(selectionFlow.snapshot().calls.slice(-3),['select','persist','home']);
+selectionFlow.selectSlot(1);assert.equal(selectionFlow.snapshot().selectStep,1);assert.equal(selectionFlow.snapshot().state,'select');
+selectionFlow.selectSlot(0);assert.equal(selectionFlow.snapshot().selectStep,0);
+selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().state,'play');assert.deepEqual(selectionFlow.snapshot().calls,['select','persist','play']);assert.equal(selectionFlow.snapshot().selectDraft,null);
+selectionFlow.skins({type:'click'});selectionFlow.selectNext();assert.equal(selectionFlow.snapshot().state,'home');assert.deepEqual(selectionFlow.snapshot().calls.slice(-3),['select','persist','home']);
 selectionFlow.skins(true);selectionFlow.selectBack();assert.equal(selectionFlow.snapshot().state,'home');assert.equal(selectionFlow.snapshot().selectStartsGame,false);
 console.log('PASS: play opens team selection, confirm starts, collection selection returns home, back cancels, retry stays direct');
 
@@ -1168,3 +1168,9 @@ assert.match(ui,/shopScroll\[section\]/);
 assert.match(ui,/openWardrobeFromCollection/);
 assert.match(html,/\.unifiedShopTabs\{display:grid/);
 console.log('PASS U03 unified storefront, scroll and collection return wiring');
+
+// U04 slot selection is independent of committing the ordered team.
+for(const id of ['selectSlot0','selectSlot1','selectNext','selectBack'])assert.equal(html.split('id="'+id+'"').length,2);
+assert.match(html,/\.selectSlots\{display:grid/);assert.match(html,/#select \.selectActions\{position:sticky/);
+assert.match(ui,/function selectSlot\(slot\)/);assert.match(ui,/selectStartsGame\?'게임 시작':'팀 선택 완료'/);
+console.log('PASS U04 direct slot editing and single team confirmation');
