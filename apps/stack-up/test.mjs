@@ -280,3 +280,13 @@ assert.match(html,/\.menu-body\{[^}]*overflow-y:auto/);
 assert.match(html,/\.menu-header button\{width:48px;height:48px/);
 assert.match(html,/#menu\{[^}]*overflow:hidden/);
 console.log('PASS: S04 unique menu nodes, back routing, locked-world guard and scroll structure.');
+
+// S08a: deterministic acquisition model, not production prices.
+const {verifyEconomy}=await import('./economy-analysis.mjs');
+const economy=verifyEconomy();
+const econ=(profile,mode,adRate)=>economy.find(r=>r.profile===profile&&r.mode===mode&&r.adRate===adRate);
+assert.equal(econ('beginner','classic',0).first.p50,4);
+assert.equal(econ('regular','classic',0).all.p50,59);
+assert.equal(econ('expert','classic',0).all.p50,10);
+assert.equal(econ('regular','combo',.25).all.p50,726);
+console.log('PASS: S08a reproducible 2,400-session cosmetic acquisition model.');
