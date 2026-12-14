@@ -61,8 +61,8 @@ assert.equal(rewardAttempt({...run,amount:0},7,true),0);
 assert.equal(rewardAttempt({...run,amount:-1},7,true),0);
 assert.equal(rewardAttempt({...run,pending:0},0,true),0);
 assert.equal(rewardAttempt(null,7,true),0);
-assert.match(js,/function start\(\)\{clearRewardRun\(\)/);
-assert.match(js,/function home\(\)\{clearRewardRun\(\)/);
+assert.match(js,/function start\(\)\{clearPointer\(\);clearRewardRun\(\)/);
+assert.match(js,/function home\(\)\{clearPointer\(\);clockAt=null;clearRewardRun\(\)/);
 assert.match(js,/rewardRun\.pending!==id/);
 assert.match(js,/rewardRun\.claimed=true;data\.coins\+=extra;persist\(\)/);
 const adsOff=readFileSync(new URL('./app/src/adfree/java/com/perfectstack/game/RewardAds.java',import.meta.url),'utf8');
@@ -115,3 +115,9 @@ assert.match(adsTest, /root\.getHeight\(\)-topInset-root\.getPaddingBottom\(\)>=
 assert.doesNotMatch(adsTest, /setOnApplyWindowInsetsListener/);
 assert.doesNotMatch(manifest, /NoActionBar\.Fullscreen/);
 console.log('PASS: S01 shared inset ownership, full-width canvas, adaptive HUD and ad footer contract (static checks).');
+
+assert.match(activity, /window\.stackUpSuspend&&window\.stackUpSuspend\(\)/);
+assert.match(activity, /if \(!focused\) suspendGame\(\)/);
+assert.match(js, /state==='play'&&syncPlayClock\(t\)/);
+assert.doesNotMatch(js, /elapsed\+=dt/);
+console.log('PASS: native suspension and independent clock contract.');

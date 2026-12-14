@@ -79,7 +79,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() {
         if (rewardAds != null) rewardAds.pause();
         super.onPause();
-        web.evaluateJavascript("if(state==='play') document.getElementById('pauseBtn').click()", null);
+        suspendGame();
         web.onPause();
     }
 
@@ -91,7 +91,14 @@ public final class MainActivity extends Activity {
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
+        if (!focused) suspendGame();
         if (focused && rewardAds != null) rewardAds.focus();
+    }
+
+    private void suspendGame() {
+        if (web != null && pageReady) {
+            web.evaluateJavascript("window.stackUpSuspend&&window.stackUpSuspend()", null);
+        }
     }
 
     @Override protected void onDestroy() {
