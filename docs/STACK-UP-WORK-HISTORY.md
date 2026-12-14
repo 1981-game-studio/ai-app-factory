@@ -33,3 +33,16 @@
 - 타임 어택 활성 시계는 performance.now와 rAF의 동일 단조 시간축으로 계산, 기존 .05초 렌더/이동 dt 상한과 분리. 시작/재개 시 기준 초기화, pause 직전 활성 시간 정산, 60초 이후 입력 거절 및 1회 결과, 타이머 초기 표시 리셋. 네이티브 focus/pause에서 고정 JS 콜백으로 게임 일시정지. 블록 이동 속도/판정/점수/코인/월드/그래픽/광고 로직 보존. 저프레임 실제 움직임 체감은 별도 검수.
 - VM 등록 이벤트 회귀: 중복/멀티터치/취소/캡처 상실/외부 해제/리사이즈/모달/blur/hidden/Space 및 10초 지연 프레임·30초 정지 제외·60초 경계/만료 입력·재시작. 기존 광고 정리 정적 검사도 유지. 소스 비교로 기존 판정/정산 본문·draw·WebP 2종 동일 확인. 로컬 실행 및 실제 WebView/Fold 터치/타이머/뒤로가기 QA 미수행; PR CI 대기.
 - 다음: S02 필수 CI 및 병합 확인 후 S03 실패 연출. S00~S02 실제 화면·기기 QA 별도 추적. 수동 APK/AAB 미실행.
+
+## 2026-12-14 KST — S03 게임오버 연출 및 결과
+- #209 PR CI 6/6 성공, main d96e21ea29e6e3c793e430d4b7b9c1f2a9933a75 병합 확인.
+- MISS/콤보 종료/시간 만료 공통 ending 상태: 입력·시계 즉시 정지, 기존 최고기록 및 score+perfects*2 코인 즉시 1회 저장. 실패 블록 실제 이탈 방향으로 낙하, 기존 탑/월드 유지, 종료 원인 표시. 750ms 뒤 결과 표시, 모션 감소/숨김/포커스 이탈 즉시 결과. 결과 자동 이탈/자동 재도전 없음. 연출 중 버튼 및 직접 호출 방어, Android 뒤로가기 소비; 플레이→일시정지, 모달→이전, 결과→홈, 홈→앱 종료. API33+ back callback, 이전 API fallback.
+- 결과는 단일 반응형 레이아웃, 짧은 넓은 창 2열, 작은 창 왕관 생략 및 축약, 상세 기록 패널. 기존 스킨/홈/재도전/선택형 광고 유지; 네이티브 배너 정책 그대로. 접근 가능한 단일 결과 스크롤은 극소 창 대비 유지, 중첩 스크롤 추가 없음.
+- VM 회귀 추가: 749/750ms 경계, 정산 즉시 저장·중복 방지, 낙하 진행/방향, 숨김·포커스·리사이즈·모션 감소, 종료 3경로, 뒤로가기/상세/재시작, 연출 중 광고 미호출. 소스 비교: 내장 WebP 2종, resolvePlacement/draw/광고 지급 콜백 동일, 결과 DOM ID 유일·div 균형 확인. 네트워크/권한/가격/보상/이어하기 변경 없음.
+- 로컬 테스트·실제 Chromium/Android/Fold/애니메이션/광고 슬롯/뒤로가기 검수 미실행; CI 및 기기 검수 별도. manifest 변경 첫 API Action failed 후 파일 상태 확인 및 1회 재시도로 성공. 수동 APK 미실행.
+- 다음: S03 정확한 head CI·병합 확인 후 S05 난이도/손맛 분석. S00~S03 실화면 QA 병행 추적.
+
+### S03 CI 복구 1차
+- #210 최초 head 0ca2bc1: Test apps/registry/web 성공, required gate/Android/test-ads 실패. 세 실패 공통 원인 MainActivity.onBackPressed의 Android Lint GestureBackNavigation. API33+ OnBackInvokedCallback 등록은 이미 존재.
+- API24~32에서만 legacy override가 handleGameBack을 실행하도록 명시적 SDK 분기, 해당 메서드에 한정한 GestureBackNavigation lint 예외와 근거 주석. 전역 lint 비활성화 없음. API33+ 등록 경로 유지. 두 SDK 경로의 정적 회귀 검사 추가.
+- 동일 PR에서 재검증. CI 통과 전 병합 금지. S05는 읽기 전용 기준선 분석만 허용, 다음 구현은 #210 병합 이후.
