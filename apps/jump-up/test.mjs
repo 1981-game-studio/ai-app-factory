@@ -1180,6 +1180,17 @@ console.log('PASS U01 full-page result, responsive action area and summary wirin
  assert.match(ui,/observer\.observe\(\$\('hudHeader'\)\)/);
 }
 console.log('PASS U02 HUD compact layout, boss/assisted states and measured scene contract');
+// U02b: presentation changes must preserve the exact engine-driven timing boundaries.
+assert.match(html,/\.hud \.timingTrack\{[^}]*height:23px[^}]*var\(--good-start\)[^}]*var\(--perfect-start\)[^}]*var\(--perfect-end\)[^}]*var\(--good-end\)/);
+assert.match(html,/\.hud \.timingTrack:before\{[^}]*left:var\(--landing\)[^}]*dashed/);
+assert.match(html,/\.hud \.timingCursor\{[^}]*width:4px/);
+assert.match(html,/\.hud \.timingGauge\[data-phase=perfect\] \.prompt\{[^}]*background:#ffe071[^}]*color:#33240d/);
+assert.match(html,/\.hud \.timingGauge\[data-phase=good\] \.prompt\{/);
+assert.match(html,/\.hud \.timingGauge\[data-phase=late\] \.prompt\{/);
+assert.match(html,/\.hud \.timingTrack\{height:14px;min-height:14px\}/);
+assert.match(ui,/track\.style\.setProperty\('--cursor',\(100\*model\.cursor\)\.toFixed\(4\)\+'%'\)/);
+console.log('PASS U02b HUD target/cursor/phase contrast and responsive gauge presentation contract');
+
 
 // U03 shared storefront: stable category links and existing guarded purchase APIs.
 assert.match(ui,/SHOP_SECTIONS=\['costume','trail','aura','super'\]/);
@@ -1233,7 +1244,9 @@ console.log('PASS U04 direct slot editing and single team confirmation');
 
 // U05 cosmetic-only entry feedback. No gameplay transform, JS delay or animation lock.
 {
- const css=html.slice(html.indexOf('/* U05: cosmetic-only'),html.indexOf('</style>'));
+ const start=html.indexOf('/* U05: cosmetic-only'),end=html.indexOf('/* U06:',start);
+ assert(start>=0&&end>start,'U05 CSS section must have explicit boundaries');
+ const css=html.slice(start,end);
  assert.match(css,/@keyframes menuScreenEnter\{from\{opacity:\.78\}to\{opacity:1\}\}/);
  assert.match(css,/#result:not\(\.hidden\):not\(\.endSceneActive\)\{animation:menuScreenEnter 150ms ease-out\}/);
  assert.match(css,/:not\(:disabled\):active\{filter:brightness\(\.86\)\}/);
