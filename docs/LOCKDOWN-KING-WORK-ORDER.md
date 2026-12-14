@@ -1,0 +1,16 @@
+# 봉쇄왕 — 상세 작업 관리 인덱스
+
+## LK-IMPORT-001 (진행 중)
+- 범위: `apps/lockdown-king` 및 봉쇄왕 문서만. 기존 앱 변경 금지.
+- 기준: v0.12-ui, 로컬 Git commit `710cc26d0c869efa155d7b028a39b60f518bcd04` (139 files). Bundle: `lockdown-king-v0.12-ui-import.bundle`; SHA-256 `5e7caddf7fdb34a95b9ec26d2bc06a1754cc27be30cf2158dfa8d4070d0b85e9`.
+- GitHub 직접 Git 전송은 현재 작업 환경의 DNS 제약으로 실패. 원격에는 본 문서 및 기획 요약만 우선 등록. 전체 소스는 인증된 기존 checkout에서 bundle fetch + cherry-pick으로 가져온다. Bundle은 별도 제공이며 저장소에 아직 없다.
+- 검수: 프로젝트/원화/음원/10개 JSON 맵/기획서/작업 지시서 포함, ZIP 및 Git bundle 무결성, 범위·비밀정보 검토. 기존 웹 테스트 기록은 제공되지만 이번 등록에서 재실행하지 않았다.
+- 전체 원본 문서: `apps/lockdown-king/docs/LOCKDOWN-KING-GAME-DESIGN.md`, `LOCKDOWN-KING-WORK-ORDER.md`, `CHANGELOG.md` (import 이후).
+
+## 다음 순서
+1. LK-IMPORT-002: 전체 소스 import, 저장소 diff 검토. Factory registry는 실제 Godot 빌드/test 방식 검증 후 등록; 기존 CI를 우회하거나 약화하지 않음.
+2. LK-QA-001: Godot import/컴파일/헤드리스 smoke, Python 웹 스위트 12종 재실행, 실제 영구 저장 및 실기기 검증.
+3. LK-FX-001: 걷기 프레임, 봉쇄·구조·파손 이펙트. 게임 규칙 보존, 화면 잘림/필수 UI 스크롤 금지.
+4. LK-PLATFORM-001: 다국어, 광고/IAP 테스트 어댑터; 실제 광고 ID, 결제, 출시·서명은 별도 승인.
+
+매 작업 기획/작업 지시서/변경 이력 갱신, 전용 브랜치, 실제 커밋, PR, 정확한 head CI 확인. Factory required checks 통과 전 병합 금지. 현재 APK 빌드·원격 전체 소스·CI·실기기 검증 미완료.
