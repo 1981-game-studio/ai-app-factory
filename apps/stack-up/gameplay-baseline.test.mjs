@@ -383,3 +383,33 @@ console.log('PASS: S05a real placement feedback, geometry recovery, world coinci
  g.run('home()');value(g,'audioGroups.length',0);
 }
 console.log('PASS: S05b Web Audio mock scheduling, voice recycling, pause/mute/ad cancellation.');
+
+// S06a: exercise the production block renderer with an instrumented canvas stub.
+// This verifies finite path coordinates and bounded detail calls, not pixel quality/FPS.
+{
+ const g=boot();
+ g.node('playBtn').click();
+ g.run(`
+  let materialOps={saves:0,clips:0,gradients:0};
+  const finiteArgs=(...args)=>{if(!args.every(Number.isFinite))throw Error('nonfinite canvas coordinate')};
+  Object.assign(ctx,{
+   save(){materialOps.saves++},restore(){materialOps.saves--},
+   beginPath(){},closePath(){},moveTo:finiteArgs,lineTo:finiteArgs,quadraticCurveTo:finiteArgs,
+   fill(){},stroke(){},clip(){materialOps.clips++},
+   createLinearGradient(...args){finiteArgs(...args);materialOps.gradients++;return {addColorStop(n,color){finiteArgs(n);if(typeof color!=='string')throw Error('bad color')}}}
+  });
+  scale=1;anchor=600;
+ `);
+ for(let i=0;i<6;i++){
+  g.run(`data.skin=${i}; materialOps.clips=materialOps.gradients=0;block({x:-67,z:-67,w:134,d:134,c:1},1,-8,'moving');`);
+  value(g,'materialOps.saves',0);value(g,'materialOps.clips',2);value(g,'materialOps.gradients',3);
+  g.run("materialOps.clips=materialOps.gradients=0;block({x:0,z:0,w:1,d:134,c:1},1,0,'cut')");
+  value(g,'materialOps.clips',0);value(g,'materialOps.gradients',3);value(g,'materialOps.saves',0);
+ }
+ for(let i=0;i<200;i++)place(g);
+ g.run("materialOps.clips=materialOps.gradients=0;for(let i=stack.length-23;i<stack.length;i++)block(stack[i],i)");
+ value(g,'materialOps.gradients',69);value(g,'materialOps.clips',10);value(g,'materialOps.saves',0);
+ value(g,'score',200);value(g,'activeWorld',3);
+ g.run("finish();window.stackUpSuspend()");value(g,'data.coins',600);
+}
+console.log('PASS: S06a production material paths, six skins, tiny cut and 200-floor bounded renderer (canvas stub).');

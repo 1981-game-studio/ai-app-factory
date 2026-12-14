@@ -187,3 +187,24 @@ assert.equal(row('baseline','expert','classic').reach200,1);
 assert.equal(row('tolerance6','expert','classic').reach200,85);
 assert.equal(row('slower','expert','time').p50,54);
 console.log('PASS: S05 seeded 3,600-run model, production contracts and report anchors.');
+
+// S06a: all six distinct materials and bounded detail budget.
+const {blockMaterial,materialDetail}=new Function(js.slice(js.indexOf('const BLOCK_MATERIALS='),js.indexOf('function materialFace('))+';return {blockMaterial,materialDetail}')();
+assert.deepEqual(Array.from({length:6},(_,i)=>blockMaterial(i).kind),['satin','crystal','metal','jelly','marble','neon']);
+assert.equal(blockMaterial(-1),blockMaterial(0));assert.equal(blockMaterial(6),blockMaterial(0));
+for(let i=0;i<6;i++){
+ const m=blockMaterial(i);
+ assert.equal(blockMaterial(i),m);
+ for(const surface of ['top','front','side'])assert(m[surface].length===3&&m[surface].every(x=>x>0&&x<2));
+ assert(m.radius>=2&&m.radius<=6);
+}
+assert.equal(materialDetail(134,134,196,200,'stack'),true);
+assert.equal(materialDetail(134,134,194,200,'stack'),false);
+assert.equal(materialDetail(18,18,195,200,'stack'),true);
+assert.equal(materialDetail(17,134,200,200,'moving'),false);
+assert.equal(materialDetail(134,134,0,200,'moving'),true);
+assert.match(js,/ctx\.clip\(\)/);
+assert.match(js,/block\(moving,l, -8,'moving'\)/);
+assert.match(js,/c\.level,c\.fall,'cut'\)/);
+assert.match(js,/Math\.max\(0,stack\.length-23\)/);
+console.log('PASS: S06a material profiles, clipped detail budget and unchanged visible floor bound.');
