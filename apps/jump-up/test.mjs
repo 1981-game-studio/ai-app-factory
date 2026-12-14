@@ -158,6 +158,22 @@ assert.match(html,/class="homePoster"/);assert.match(html,/home-ensemble-v190\.p
 const room=readFileSync(new URL('./app/src/main/assets/home-room-v081.png',import.meta.url));assert.equal(room.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(room.readUInt32BE(16),941);assert.equal(room.readUInt32BE(20),1672);
 console.log('PASS: separate room/flight scenes, Dave protagonist, default migration, preserved selected teams, high-resolution room asset');
 
+
+{
+ const source=ui.slice(ui.indexOf('let lastIntroTeam=null'),ui.indexOf('function start(){'));
+ const qa=new Function(game+selectGagSource+source+';return {beginTeamIntro,teamIntroPose,setIntro:v=>{teamIntro=v},teamFor,READY_SECONDS}')();
+ assert(qa.beginTeamIntro(0,null));assert(!qa.beginTeamIntro(0,0));assert(qa.beginTeamIntro(1,0));
+ qa.setIntro(true);
+ for(let i=0;i<132;i++)for(const v of qa.teamFor(i)){
+  for(const ready of [.8,.7,.55,.4,.25]){const frame=qa.teamIntroPose(v,ready);assert(Number.isInteger(frame)&&frame>=0&&frame<48)}
+  assert.equal(qa.teamIntroPose(v,.1),null);assert.equal(qa.teamIntroPose(v,0),null);assert.equal(qa.teamIntroPose(v,.8,true),null);
+ }
+ qa.setIntro(false);assert.equal(qa.teamIntroPose(0,.8),null);
+ assert.match(ui,/teamIntro=false;state='play';gate=startGate/);
+ assert.match(ui,/teamIntro=beginTeamIntro\(data.team,lastIntroTeam\)/);
+ assert.match(html,/id="teamIntro" class="hidden"/);
+}
+
 const v82=new Function(game+';return {startGate,stepGate,boardHalf,homeArtLayout,makeGame,advance}')();
 for(const dt of [.01,.016,.033,.05,.2,.8,1.2]){
  let gate=v82.startGate(),g=v82.makeGame(),sum=0,starts=0;
