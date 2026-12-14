@@ -94,3 +94,6 @@ assert.match(activity,/setContentView\(rewardAds\.contentView\(\)\)/);
 assert.match(activity,/rewardAds\.pause\(\)/);
 assert.match(activity,/rewardAds\.resume\(\)/);
 console.log('PASS: isolated adaptive banner footer, menu screen bridge, consent gate, lifecycle, backoff and standard build isolation.');
+
+// Deterministic state-machine regression suite; separate from browser/device QA.
+await import('./gameplay-baseline.test.mjs');
