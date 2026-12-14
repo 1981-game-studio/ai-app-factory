@@ -1173,6 +1173,24 @@ assert.match(ui,/openWardrobeFromCollection/);
 assert.match(html,/\.unifiedShopTabs\{display:grid/);
 console.log('PASS U03 unified storefront, scroll and collection return wiring');
 
+{
+ const source=ui.slice(ui.indexOf('let costumeCelebration=null;'),ui.indexOf('function wardrobeCards('));
+ // Use initialized bindings before returning the API from the extracted production code.
+ const setup='let state="menuPage",shopSection="costume",wardrobeTier=1,elems={},cues=0,draws=0;const audio={cue(){cues++}},$=id=>elems[id]??=( {dataset:{},classList:{add(){},remove(){}},getContext(){return {clearRect(){},drawImage(){draws++}}},width:300,height:240} ),reducedMotion=()=>false,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),clipFrame=()=>0;';
+ const d={hidden:false},api=new Function('document',setup+source+';return {costumeFeedback,openCostumeCelebration,closeCostumeCelebration,stepCostumeCelebration,inspect:()=>({open:!!costumeCelebration,age:costumeCelebration?.age,cues,draws,locked:$("pageBody").inert})}')(d);
+ const item={tier:1,character:4,name:'휴가'},im={};
+ api.costumeFeedback('poor',item,im);assert.equal(api.inspect().open,false);
+ api.costumeFeedback('bought',item,im);assert.equal(api.inspect().open,true);assert.equal(api.inspect().locked,true);assert.equal(api.inspect().cues,1);
+ api.costumeFeedback('bought',item,im);assert.equal(api.inspect().cues,1);
+ api.stepCostumeCelebration(.5);d.hidden=true;api.stepCostumeCelebration(50);assert.equal(api.inspect().age,500);d.hidden=false;
+ api.stepCostumeCelebration(1);const held=api.inspect();api.stepCostumeCelebration(60);assert.deepEqual(api.inspect(),held);
+ assert.equal(api.closeCostumeCelebration(),true);assert.equal(api.closeCostumeCelebration(),false);assert.equal(api.inspect().locked,false);
+ api.costumeFeedback('equipped',item,im);assert.equal(api.inspect().open,false);
+ assert.match(ui,/if\(!persist\(\)\)\{[\s\S]*?costumeFeedback\(result,item,previewImage\)/);
+ assert.match(html,/id="costumeCelebration" class="hidden" role="dialog"/);
+}
+
+
 // Wardrobe uses the same approved atlas art, not native platform dropdowns.
 assert.doesNotMatch(ui,/<select id="wardrobeCharacter"/);
 assert.match(ui,/class="wardrobeRoster"/);
