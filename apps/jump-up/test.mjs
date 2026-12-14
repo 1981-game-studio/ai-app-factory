@@ -1158,3 +1158,13 @@ console.log('PASS U01 full-page result, responsive action area and summary wirin
  assert.match(ui,/observer\.observe\(\$\('hudHeader'\)\)/);
 }
 console.log('PASS U02 HUD compact layout, boss/assisted states and measured scene contract');
+
+// U03 shared storefront: stable category links and existing guarded purchase APIs.
+assert.match(ui,/SHOP_SECTIONS=\['costume','trail','aura','super'\]/);
+assert.match(ui,/function showShopPage\(section,body,kind\)/);
+assert.match(ui,/showShopPage\('costume',shopWallet\(/);
+assert.match(ui,/showShopPage\(shopKind,shopWallet\(/);
+assert.match(ui,/shopScroll\[section\]/);
+assert.match(ui,/openWardrobeFromCollection/);
+assert.match(html,/\.unifiedShopTabs\{display:grid/);
+console.log('PASS U03 unified storefront, scroll and collection return wiring');
