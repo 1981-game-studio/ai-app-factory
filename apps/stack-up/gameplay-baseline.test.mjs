@@ -321,7 +321,9 @@ console.log('PASS: S03 immediate settlement, ending delay, lifecycle, back, resu
   value(g,'landings.length<=8&&particles.length<=160',true);
   if(i===5){
    value(g,'landings.at(-1).recovery',10);
-   assert.equal(g.node('flash').textContent,'5 CHAIN · 폭 +10');
+   assert.equal(g.node('perfectHeadline').textContent,'PERFECT!');
+   assert.equal(g.node('perfectChain').textContent,'× 5 COMBO');
+   assert.equal(g.node('perfectRecovery').textContent,'폭 +10 회복');
   }
  }
  value(g,'score',22);value(g,'perfects',20);value(g,'maxCombo',20);
@@ -337,14 +339,17 @@ console.log('PASS: S03 immediate settlement, ending delay, lifecycle, back, resu
  value(g,'activeWorld',1);value(g,'landings.at(-1).kind','world');
  value(g,'landings.at(-1).visual.tier','aurora');
  value(g,'landings.at(-1).recovery',0);
- assert.equal(g.node('flash').textContent,'50 CHAIN');
+ assert.equal(g.node('perfectChain').textContent,'× 50 COMBO');
+ assert.equal(g.node('perfectRecovery').classList.contains('hidden'),true);
 }
 {
  const g=boot({},false,true);
  g.node('playBtn').click();
  for(let i=0;i<5;i++)place(g);
  value(g,'landings.length',0);value(g,'particles.length',0);
- assert.equal(g.node('flash').textContent,'5 CHAIN');
+ assert.equal(g.node('perfectHeadline').textContent,'PERFECT!');
+ assert.equal(g.node('perfectChain').textContent,'× 5 COMBO');
+ assert.equal(g.node('perfectRecovery').classList.contains('hidden'),true);
  assert.equal(g.node('comboNow').classList.contains('fx-gold'),true);
 }
 console.log('PASS: S05a real placement feedback, geometry recovery, world coincidence, caps and reduced motion.');
@@ -604,3 +609,24 @@ console.log('PASS: S04 standalone menu back stack, mode/skin/world selection, he
  assert.equal(saved.coins,900);
 }
 console.log('PASS: S08b production sale gate, atomic free equip, storage failure, reload and future skin fallback.');
+
+// S05c: real placements drive a large independent announcement every perfect.
+{
+ const g=boot({},false,false);
+ g.node('playBtn').click();
+ for(let i=1;i<=25;i++){
+  place(g);
+  assert.equal(g.node('perfectHeadline').textContent,'PERFECT!');
+  assert.equal(g.node('perfectChain').textContent,i===1?'':'× '+i+' COMBO');
+  assert.equal(g.node('perfectChain').classList.contains('hidden'),i===1);
+  assert.equal(g.node('flash').classList.contains('milestone'),i%5===0);
+  assert.equal(g.node('flash').classList.contains('pop'),true);
+  assert.equal(g.node('perfectRecovery').classList.contains('hidden'),true);
+  value(g,'landings.length<=8&&particles.length<=160',true);
+ }
+ place(g,8);assert.equal(g.node('flash').classList.contains('pop'),false);
+ place(g);assert.equal(g.node('perfectChain').classList.contains('hidden'),true);
+ g.run('finish();window.stackUpSuspend()');value(g,'state','result');value(g,'data.coins',79);
+ g.node('retry').click();assert.equal(g.node('flash').classList.contains('pop'),false);
+}
+console.log('PASS: S05c actual perfect banner, escalating combos, reset/retry and visual caps.');
