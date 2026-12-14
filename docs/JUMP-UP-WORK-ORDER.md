@@ -61,3 +61,6 @@
 - 선택적 APK/AAB는 필요 시에만 Actions 수동 실행: Build test ads APKs 또는 Build Android apps, app=jump-up. 필수 gate 내부 빌드·검증은 유지.
 - 보고는 변경·PR/head·검증·병합·미검증·다음 작업만 간결하게. 소스 전문 미출력.
 - 재개 시 이 문서와 현재 PR/main만 확인; 상세 이력은 관련 항목만 참조.
+
+## 캐릭터 및 의상 고도화
+[상세 지시서와 비교 시안](JUMP-UP-CHARACTER-WORK-ORDER.md) 기준 A01 평가 완료, A02 시장 상인·콘서트·체육복과 용팔이 기본복 개별 승인 대기. 36벌 중 #157 한 벌만 판매 유지. R01 반복 실패 및 신기록 반응부터 진행.

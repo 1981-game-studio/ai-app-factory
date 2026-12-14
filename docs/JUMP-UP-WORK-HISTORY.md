@@ -232,3 +232,6 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 - 추가 승인 없이 계속 진행하라는 사용자 지시에 따라 기존 48셀 PNG를 변경 없이 게임 자산으로 이동. boss-vacation 800코인, 나머지 미등록 35벌 구매 차단 유지. 게임 내 코인 전용이며 스토어 배포 없음.
 - 로드된 의상에 맞춰 선택 소개·슈퍼 로켓·물방울 및 오리 소품·게임오버와 여고생 조합 분기. 실패 시 기본복과 가발 복원. 리뷰에서 확인한 비동기 로딩 뒤 소개·조합 갱신 문제 수정. 재검토·보안 차단 없음.
 - atlas-qa --require-detail 및 node scripts/test-app.mjs jump-up 통과. Chromium에서 800코인 구매·저장 실패 롤백·재시작 장착·로딩 뒤 선택 소개·슈퍼 39번·튜브 게임오버 대사 및 PNG 요청 차단 시 기본복과 구매 차단 확인. Android 실기기 검수 별도.
+
+### 캐릭터 A01~03
+fd82717 기준 docs/JUMP-UP-CHARACTER-{PLAN,AUDIT,WORK-ORDER}.md, JUMP-UP-COSTUME-CATALOG.md, JUMP-UP-YOGURT-MARKET-DESIGN.md, 통합 지시서 및 jump-up-concepts/ 갱신. 기본 11종과 휴가복 정밀 통과, 용팔이 중복 보류. 비교 시안 4건은 앱 미포함.
