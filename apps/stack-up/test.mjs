@@ -88,7 +88,8 @@ assert.match(adsTest,/consentSettled && granted && consent\.canRequestAds\(\)/);
 assert.match(adsTest,/old\.destroy\(\)/);
 assert.match(adsTest,/banner\.resume\(\); else banner\.pause\(\)/);
 assert.match(adsTest,/retryBannerAt = SystemClock\.elapsedRealtime\(\)\+60000/);
-assert.match(adsOff,/View contentView\(\) \{ return web; \}/);
+assert.match(adsOff,/View contentView\(\) \{ return root; \}/);
+assert.match(adsOff,/root\.addView\(web, new FrameLayout\.LayoutParams\(-1, -1\)\)/);
 assert.doesNotMatch(adsOff,/AdView|TEST_BANNER/);
 assert.match(activity,/setContentView\(rewardAds\.contentView\(\)\)/);
 assert.match(activity,/rewardAds\.pause\(\)/);
@@ -97,3 +98,20 @@ console.log('PASS: isolated adaptive banner footer, menu screen bridge, consent 
 
 // Deterministic state-machine regression suite; separate from browser/device QA.
 await import('./gameplay-baseline.test.mjs');
+
+// S01: native safe-area ownership is shared; the ad footer remains separate.
+assert.doesNotMatch(html, /#app\{[^}]*max-width:480px/);
+assert.match(html, /--safe-top:max\(env\(safe-area-inset-top,0px\),var\(--native-top\)\)/);
+assert.match(html, /padding-top:calc\(var\(--safe-top\) \+ 12px\)/);
+assert.match(html, /<div class="hud-meta"><div id="worldStatus"/);
+assert.match(html, /id="comboNow"/);
+assert.match(html, /@media\(max-height:500px\) and \(min-width:540px\)/);
+assert.match(js, /window\.stackUpSafeTop=px=>/);
+assert.match(activity, /setDecorFitsSystemWindows\(false\)/);
+assert.match(activity, /v\.setPadding\(safe\.left, 0, safe\.right, safe\.bottom\)/);
+assert.match(activity, /WindowInsets\.Type\.displayCutout\(\)/);
+assert.match(activity, /window\.stackUpSafeTop&&window\.stackUpSafeTop/);
+assert.match(adsTest, /root\.getHeight\(\)-topInset-root\.getPaddingBottom\(\)>=dp\(620\)/);
+assert.doesNotMatch(adsTest, /setOnApplyWindowInsetsListener/);
+assert.doesNotMatch(manifest, /NoActionBar\.Fullscreen/);
+console.log('PASS: S01 shared inset ownership, full-width canvas, adaptive HUD and ad footer contract (static checks).');
