@@ -110,3 +110,10 @@
 
 ## #200 A07 수리 기사 원화
 [48셀·GIF](JUMP-UP-CHARACTER-WORK-ORDER.md#a07-원화-검수) 검토 단계. 승인 후 전용 클립과 게임 연동 검수. 추가 의상 등록 6/36 유지.
+
+## I01 앱 아이콘 리뉴얼 — 김부장 + 체육복 여고생 (2026-12-14 사용자 최종 승인)
+- 최초 생성된 1차 시안 4번 원본 그대로 확정. 캐릭터·표정·구도·배경 수정 및 재생성, 추가 후보 제작 금지. 이후 생성된 리파인 시안은 사용하지 않는다.
+- 원본 1254×1254 PNG SHA-256 `4b72dc4477a88efa57093a008f8bb693c463e0c5a2f879646f64e4baf35686b1`. 원본 바이트 보존, 1024 및 Play 512 PNG 축소본 제작. 원본의 흰 모서리 유지. Play 제출 전 표시 검수.
+- Android 기존 manifest의 @drawable/ic_launcher를 @mipmap/ic_launcher_duo로 변경하고 roundIcon도 동일 참조. 기존 벡터 삭제하지 않는다. mdpi~xxxhdpi 일반 아이콘 48~192px 및 adaptive foreground 108dp 캔버스에 원본 78dp 중앙 배치, 흰 background 사용. 원본 그림 변경 금지. 앱 이름·패키지·저장 데이터·인게임 캐릭터 불변.
+- 로컬 ZIP(원본, 스토어 PNG, 런처 리소스, manifest 패치, README) 제작 및 PNG/XML/ZIP 무결성 확인. 48/96/192px 및 원형 마스크 모의 미리보기 완료. 사용자 업로드 ZIP에서 원본·스토어 PNG·런처 리소스 14개를 추출하여 등록하고 manifest 적용. ZIP CRC 및 PNG 규격 검증 완료. 실제 Android/Fold와 스토어 표시, 앱 테스트 및 Factory required checks 미검증. 필수 CI 성공 및 리뷰 전 병합하지 않는다. APK 수동 빌드는 별도 요청 시만 수행.
+- 스플래시 및 스토어 배너 확장은 별도 보류.
