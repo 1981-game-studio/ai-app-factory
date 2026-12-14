@@ -106,9 +106,12 @@ public final class MainActivity extends Activity {
         }
     }
 
+    // API 33+ dispatches through the registered OnBackInvokedCallback.
+    // This override exists only for API 24–32, where that API is unavailable.
+    @SuppressLint("GestureBackNavigation")
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        handleGameBack();
+        if (Build.VERSION.SDK_INT < 33) handleGameBack();
     }
 
     private void handleGameBack() {
