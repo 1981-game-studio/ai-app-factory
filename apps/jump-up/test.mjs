@@ -1166,6 +1166,20 @@ console.log('PASS costume savings goal, registered assets, mastery, balance, own
 }
 console.log('PASS U01 full-page result, responsive action area and summary wiring');
 
+{
+ const source=ui.slice(ui.indexOf('const RECORD_CELEBRATION_MS'),ui.indexOf('function renderResultGoals('));
+ const api=new Function('formatScore','formatHeight',source+';return {recordResultLines,recordCelebrationActive}')(String,n=>n+' m');
+ assert.deepEqual(api.recordResultLines(false,0,0,0,0),[]);
+ assert.deepEqual(api.recordResultLines(false,100,50,100,50),[]);
+ assert.deepEqual(api.recordResultLines(false,101,60,100,50),['최고 점수 +1','최고 높이 +10 m']);
+ assert.deepEqual(api.recordResultLines(false,100,60,0,0),['첫 최고 점수 · 100','첫 최고 높이 · 60 m']);
+ assert.deepEqual(api.recordResultLines(true,101,60,100,50),[]);
+ const r={crossed:true,at:100};assert(api.recordCelebrationActive(r,100,false,false));assert(api.recordCelebrationActive(r,949,false,false));assert(!api.recordCelebrationActive(r,950,false,false));assert(!api.recordCelebrationActive(r,99,false,false));assert(!api.recordCelebrationActive(r,100,true,false));assert(!api.recordCelebrationActive(r,100,false,true));assert(!api.recordCelebrationActive({crossed:false,at:100},100,false,false));
+ assert.match(html,/id="achievementCard" class="hidden"/);
+ assert.match(ui,/if\(!settled\)\$\('recordResult'\)\.textContent=''/);
+}
+
+
 // U02: compact grid preserves all live values, conditional meters and measured HUD bounds.
 {
  const hud=html.slice(html.indexOf('id="hud"'),html.indexOf('</section>',html.indexOf('id="hud"')));

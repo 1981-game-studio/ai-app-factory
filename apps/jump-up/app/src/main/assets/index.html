@@ -88,7 +88,9 @@
 @media(prefers-reduced-motion:reduce){#startCue{animation:none!important}}
 @media(max-height:420px){#home .logo{font-size:35px}}
 /* v0.8.5: record cue occupies the existing world badge, not an extra HUD row. */
-.worldBadge.record-crossed{color:#432d19;background:#ffda75;border-color:#fff1b4;text-shadow:none;box-shadow:0 0 10px #ffc55399}
+.worldBadge.record-crossed{color:#432d19;background:#ffda75;border-color:#fff1b4;text-shadow:none;box-shadow:0 0 10px #ffc55399;animation:recordShine .85s ease-out both}
+@keyframes recordShine{0%{box-shadow:0 0 0 0 #ffe39d99}30%{box-shadow:0 0 16px 3px #ffc553aa}100%{box-shadow:0 0 8px #ffc55355}}
+@media(prefers-reduced-motion:reduce){.worldBadge.record-crossed{animation:none}}
 /* v0.9.0: live discovery atlas and one-time challenge rewards. */
 #home .row{gap:5px}#home .row .btn{font-size:clamp(11px,3.4vw,14px);padding:7px 2px;min-width:0}
 #modal .panel:has(.collectionGrid),#modal .panel:has(.challengeList){max-width:460px}
@@ -172,6 +174,8 @@
 #result #reward{color:#ffda75}
 #resultHighlights{margin-top:7px;padding:7px 9px;border:1px solid #5c7193;border-radius:8px;background:#203451;text-align:left;font-size:12px;line-height:1.3;color:#fff0b3;overflow-wrap:anywhere}
 #resultHighlights p{margin:3px 0;font-weight:800}#resultHighlights p:empty{display:none}
+#achievementCard{padding:6px 8px;margin-bottom:7px;background:linear-gradient(135deg,#493b42,#2a3552);border:1px solid #e3b96a;border-radius:7px}#achievementCard.hidden{display:none}#achievementCard h3{font-size:12px;color:#ffdc88;margin:0 0 4px;letter-spacing:.3px}#recordResult{color:#ffe19a}#masteryResult{color:#c4e1ff}#resultDiscovery{color:#b6f1d4}#dailyResult,#eventResult{color:#ffda83}
+@media(max-height:540px){#achievementCard{padding:4px 6px;margin-bottom:4px}}
 #nextMasteryGoal{color:#bfe8ff;font-size:11px}#resultChangeTeam{min-height:32px;font-size:12px;padding:5px 8px}#selectMastery{flex-shrink:0;font-size:clamp(10px,3vw,12px);color:#ffe0a2;font-weight:800;text-align:center;line-height:1.2}#select .pick[data-mastery-rank='1']::before,#select .pick[data-mastery-rank='2']::before,#select .pick[data-mastery-rank='3']::before{position:absolute;top:2px;left:3px;color:#ffe18b;font-size:9px;font-weight:900;pointer-events:none}#select .pick[data-mastery-rank='1']::before{content:'★'}#select .pick[data-mastery-rank='2']::before{content:'★★'}#select .pick[data-mastery-rank='3']::before{content:'★★★'}
 #nextCostumeGoal{color:#ffdd93;font-size:11px}#nextDailyGoal{color:#e8eaff}#nextDailyGoal strong{display:block;font-size:13px;color:#fff1c1}#nextDailyGoal p{font-size:11px;font-weight:600;color:#ceddf0}
 #nextDailyBar{height:6px;border-radius:5px;overflow:hidden;background:#151d33;margin:5px 0}#nextDailyFill{display:block;height:100%;width:0;background:#f9c76f}
@@ -536,7 +540,7 @@
   <div class="resultScoreLabel">SCORE</div><div class="big" id="resultScore"></div>
   <div class="resultBestLine">BEST <span id="resultBestScore">0</span></div>
   <div class="resultSummary"><div><span class="label">최고 높이</span><strong id="resultHeight"></strong></div><div><span class="label" id="rewardLabel">획득 코인</span><strong id="reward"></strong></div><div><span class="label">PERFECT 정확도</span><strong id="resultPerfectRate">0%</strong></div><div><span class="label">최고 콤보</span><strong id="resultMaxCombo">0</strong></div></div>
-  <div id="resultHighlights" class="hidden"><p id="resultDiscovery"></p><p id="eventResult"></p><p id="dailyResult"></p><p id="masteryResult"></p><div id="nextMasteryGoal" class="hidden"><p id="nextMasteryText"></p></div><p id="nextCostumeGoal"></p><div id="nextDailyGoal" class="hidden"><strong id="nextDailyTitle"></strong><p id="nextDailyDesc"></p><div id="nextDailyBar" role="progressbar" aria-label="다음 일일 미션 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="nextDailyFill"></i></div><small id="nextDailyProgress"></small></div></div>
+  <div id="resultHighlights" class="hidden"><section id="achievementCard" class="hidden" aria-labelledby="achievementTitle"><h3 id="achievementTitle">✦ 이번 도전의 성과</h3><p id="recordResult"></p><p id="resultDiscovery"></p><p id="masteryResult"></p><p id="eventResult"></p><p id="dailyResult"></p></section><div id="nextMasteryGoal" class="hidden"><p id="nextMasteryText"></p></div><p id="nextCostumeGoal"></p><div id="nextDailyGoal" class="hidden"><strong id="nextDailyTitle"></strong><p id="nextDailyDesc"></p><div id="nextDailyBar" role="progressbar" aria-label="다음 일일 미션 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="nextDailyFill"></i></div><small id="nextDailyProgress"></small></div></div>
   <details id="resultDetails"><summary>상세 기록</summary><div class="resultDetail"><p id="stats"></p><p id="accuracy"></p><p id="timingSummary"></p><p id="retryTiming" class="hidden"></p><p id="gateSummary"></p><p id="resultCombo"></p><p id="spaceBonus"></p><p id="clearStats" class="hidden"></p></div></details>
  </div>
  <div class="resultActions" id="resultActions" role="region" aria-label="다음 행동">
