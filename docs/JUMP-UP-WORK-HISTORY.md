@@ -264,3 +264,6 @@ docs/jump-up-concepts/student-sports-{atlas.png,preview.gif}, 캐릭터 지시�
 
 ### #188 체육복
 apps/jump-up/app/src/main/assets/costume-student-sports.png는 #187과 바이트 일치. game.js·ui.js·effects.js에 0~9번 접지 보정, 선택·계주·결과 반응 추가. test.mjs·verify-continue.mjs, 캐릭터 기획·지시서·의상 대장·통합 지시 갱신. 정밀 검사와 node scripts/test-app.mjs jump-up 통과. 799/800, 김부장 기본·휴가 양방향, 6개 공중 분기 및 기본복 복원 검증. Chromium 360×760에서 갤러리 구매, 저장 실패 원복, 재실행, 선택, 슈퍼 39·41셀, 종료 대사, 누락 시 구매 차단 확인. 독립 검토 완료. Android 및 Fold 실기기 별도.
+
+### #190 축제 덕후 시안
+docs/jump-up-concepts/red-festival.png, red-festival-reference.png, 캐릭터 작업 지시서·의상 대장·통합 지시 갱신. 독립 검토에서 참조본과 원본 0번 셀 픽셀 일치, 안경·머리띠·체형과 부채 실패 확인. 104px 검수는 제작 후 진행. 앱 변경 없음.
