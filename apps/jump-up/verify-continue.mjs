@@ -232,3 +232,15 @@ run(`home();start();g.done=true;finalizeRun()`);
 assert.equal(elem('resultPerfectRate').textContent,'0%');assert.equal(elem('resultMaxCombo').textContent,'0');
 run(`home()`);
 console.log('PASS U01 provisional/settled metrics, reset scroll and zero-impact run');
+
+// U02: assisted HUD grid state follows the run, not previous screen or previous run.
+run(`home();start();gate.ready=0;refresh()`);
+assert(!elem('hud').classList.contains('assistedRun'));assert(elem('assistedHUD').classList.contains('hidden'));
+run(`g.continued=true;refresh()`);
+assert(elem('hud').classList.contains('assistedRun'));assert(!elem('assistedHUD').classList.contains('hidden'));
+run(`g.height=gateCeiling(BREAKTHROUGHS[0]);refresh()`);
+assert(elem('hud').classList.contains('bossActive'));assert(!elem('bossBand').classList.contains('hidden'));assert(elem('normalSuperBand').classList.contains('hidden'));
+run(`home();start();gate.ready=0;refresh()`);
+assert(!elem('hud').classList.contains('assistedRun'));assert(!elem('hud').classList.contains('bossActive'));assert(!elem('normalSuperBand').classList.contains('hidden'));
+run(`home()`);
+console.log('PASS U02 assisted/normal and boss HUD state reset');

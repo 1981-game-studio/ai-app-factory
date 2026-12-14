@@ -1145,3 +1145,16 @@ console.log('PASS costume savings goal, registered assets, mastery, balance, own
  assert.match(ui,/\$\('resultActions'\)\.scrollTop=0/);
 }
 console.log('PASS U01 full-page result, responsive action area and summary wiring');
+
+// U02: compact grid preserves all live values, conditional meters and measured HUD bounds.
+{
+ const hud=html.slice(html.indexOf('id="hud"'),html.indexOf('</section>',html.indexOf('id="hud"')));
+ for(const id of ['hudHeader','pauseBtn','world','lives','runScore','scoreMultiplier','altitude','height','routeGoal','routePercent','normalSuperBand','bossBand','timingGauge','timingTrack','jump'])assert.equal(hud.split('id="'+id+'"').length,2);
+ assert.match(html,/grid-template-areas:"top top" "stats stats" "route meter" "timing timing"/);
+ assert.match(html,/\.hud\.bossActive \.hudHeader\{grid-template-areas:"top top" "stats stats" "route route" "meter meter" "timing timing"/);
+ assert.match(html,/grid-template-areas:"assisted assisted" "top stats" "timing route" "timing meter"/);
+ assert.match(html,/\.hud \.compactStats #scoreMultiplier\{position:static/);
+ assert.match(ui,/classList\.toggle\('assistedRun',Boolean\(g\.continued\)\)/);
+ assert.match(ui,/observer\.observe\(\$\('hudHeader'\)\)/);
+}
+console.log('PASS U02 HUD compact layout, boss/assisted states and measured scene contract');
