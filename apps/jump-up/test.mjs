@@ -1244,7 +1244,9 @@ console.log('PASS U04 direct slot editing and single team confirmation');
 
 // U05 cosmetic-only entry feedback. No gameplay transform, JS delay or animation lock.
 {
- const css=html.slice(html.indexOf('/* U05: cosmetic-only'),html.indexOf('</style>'));
+ const start=html.indexOf('/* U05: cosmetic-only'),end=html.indexOf('/* U06:',start);
+ assert(start>=0&&end>start,'U05 CSS section must have explicit boundaries');
+ const css=html.slice(start,end);
  assert.match(css,/@keyframes menuScreenEnter\{from\{opacity:\.78\}to\{opacity:1\}\}/);
  assert.match(css,/#result:not\(\.hidden\):not\(\.endSceneActive\)\{animation:menuScreenEnter 150ms ease-out\}/);
  assert.match(css,/:not\(:disabled\):active\{filter:brightness\(\.86\)\}/);
