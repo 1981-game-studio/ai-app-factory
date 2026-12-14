@@ -7,7 +7,7 @@ import { createContext, runInContext } from 'node:vm';
 const html = readFileSync(new URL('./app/src/main/assets/index.html', import.meta.url), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-function boot(saved = {}, ads = false) {
+function boot(saved = {}, ads = false, reduceMotion = true) {
   const nodes = new Map(), listeners = new Map(), storage = new Map();
   const screens = [], requests = [], cancelled = [];
   let now = 1000, captured = null;
@@ -47,7 +47,7 @@ function boot(saved = {}, ads = false) {
   const sandbox = {
     document, navigator: {}, devicePixelRatio: 1,
     performance: { now: () => now },
-    matchMedia: () => ({ matches: true }),
+    matchMedia: () => ({ matches: reduceMotion }),
     Image: class {},
     requestAnimationFrame: () => 1, addEventListener: (type, fn) => listeners.set('window:' + type, fn),
     localStorage: {
@@ -230,3 +230,67 @@ console.log('PASS: production state machine — 3 modes, pause, 200 placements, 
   assert.equal(g.node('timer').textContent, '60.0 s');
 }
 console.log('PASS: S02 pointer cancellation, keyboard routing, active time and expired-input protection (VM).');
+
+// S03 — actual ending state, immediate one-time settlement, delayed result and lifecycle.
+{
+  const g = boot({ coins: 10 }, true, false);
+  g.node('playBtn').click(); place(g);
+  g.setNow(2000); place(g, 1000);
+  value(g, 'state', 'ending'); value(g, 'endKind', 'miss'); value(g, 'moving', null);
+  value(g, 'data.coins', 13); value(g, 'data.bests.classic', 1);
+  assert.equal(JSON.parse(g.storage.get('perfect-stack-v1')).coins, 13);
+  assert.equal(g.screens.at(-1), 'hud');
+  assert.equal(g.node('result').classList.contains('hidden'), true);
+  assert.equal(g.node('endNotice').classList.contains('hidden'), false);
+  value(g, 'cuts.length', 1); value(g, 'cuts[0].side', 1);
+  const settled = g.run('elapsed');
+  g.run('finish(); place(); start(); home(); modal("x","");');
+  value(g, 'window.stackUpBack()', true); value(g, 'state', 'ending');
+  g.node('rewardAd').click(); assert.equal(g.requests.length, 0);
+  g.setNow(2000); g.run('tick(2000)');
+  g.setNow(2749); g.run('tick(2749)'); value(g, 'state', 'ending');
+  value(g, 'cuts[0].fall > 0', true);
+  g.setNow(2750); g.run('tick(2750)'); value(g, 'state', 'result');
+  value(g, 'elapsed', settled); value(g, 'data.coins', 13);
+  assert.equal(g.screens.at(-1), 'result');
+  assert.equal(g.node('endNotice').classList.contains('hidden'), true);
+  assert.equal(g.node('result').classList.contains('hidden'), false);
+  assert.equal(g.node('endReason').textContent, '블록을 놓쳤어요!');
+  g.setNow(65000); g.run('tick(65000); revealResult(); finish()');
+  value(g, 'state', 'result'); value(g, 'data.coins', 13);
+  g.node('resultDetails').click(); value(g, 'state', 'modal');
+  value(g, 'window.stackUpBack()', true); value(g, 'state', 'result');
+  g.node('retry').click(); value(g, 'state', 'play'); value(g, 'score', 0);
+  value(g, 'endAt', 0); value(g, 'data.coins', 13);
+  assert.equal(g.node('hud').classList.contains('ending'), false);
+}
+{
+  const g = boot({ mode: 'combo' }, false, false);
+  g.node('playBtn').click(); place(g); place(g, 5);
+  value(g, 'state', 'ending'); value(g, 'endKind', 'combo'); value(g, 'data.coins', 4);
+  g.run('resize()'); value(g, 'state', 'ending');
+  g.document.hidden = true; g.listeners.get('document:visibilitychange')();
+  value(g, 'state', 'result'); value(g, 'data.coins', 4);
+  g.document.hidden = false; g.run('window.stackUpSuspend(); revealResult()');
+  value(g, 'data.coins', 4);
+  value(g, 'window.stackUpBack()', true); value(g, 'state', 'home');
+  value(g, 'window.stackUpBack()', false);
+}
+{
+  const g = boot({ mode: 'time' }, false, false);
+  g.node('playBtn').click(); place(g);
+  g.setNow(61000); g.run('tick(61000)');
+  value(g, 'state', 'ending'); value(g, 'endKind', 'time'); value(g, 'elapsed', 60);
+  value(g, 'data.coins', 3);
+  g.listeners.get('window:blur')(); value(g, 'state', 'result');
+  value(g, 'data.coins', 3); assert.equal(g.node('endReason').textContent, 'TIME UP!');
+}
+{
+  const g = boot(); // reduced motion must not force a 750ms delay.
+  g.node('playBtn').click(); place(g, 1000);
+  value(g, 'state', 'result'); value(g, 'endAt', 0);
+  value(g, 'window.stackUpBack()', true); value(g, 'state', 'home');
+  g.node('playBtn').click(); value(g, 'window.stackUpBack()', true); value(g, 'state', 'modal');
+  value(g, 'window.stackUpBack()', true); value(g, 'state', 'play');
+}
+console.log('PASS: S03 immediate settlement, ending delay, lifecycle, back, result detail and reduced motion (VM).');

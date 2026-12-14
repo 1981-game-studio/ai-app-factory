@@ -61,8 +61,8 @@ assert.equal(rewardAttempt({...run,amount:0},7,true),0);
 assert.equal(rewardAttempt({...run,amount:-1},7,true),0);
 assert.equal(rewardAttempt({...run,pending:0},0,true),0);
 assert.equal(rewardAttempt(null,7,true),0);
-assert.match(js,/function start\(\)\{clearPointer\(\);clearRewardRun\(\)/);
-assert.match(js,/function home\(\)\{clearPointer\(\);clockAt=null;clearRewardRun\(\)/);
+assert.match(js,/function start\(\)\{if\(state==='ending'\)return;clearPointer\(\);clearRewardRun\(\)/);
+assert.match(js,/function home\(\)\{if\(state==='ending'\)return;clearPointer\(\);clockAt=null;clearRewardRun\(\)/);
 assert.match(js,/rewardRun\.pending!==id/);
 assert.match(js,/rewardRun\.claimed=true;data\.coins\+=extra;persist\(\)/);
 const adsOff=readFileSync(new URL('./app/src/adfree/java/com/perfectstack/game/RewardAds.java',import.meta.url),'utf8');
@@ -121,3 +121,16 @@ assert.match(activity, /if \(!focused\) suspendGame\(\)/);
 assert.match(js, /state==='play'&&syncPlayClock\(t\)/);
 assert.doesNotMatch(js, /elapsed\+=dt/);
 console.log('PASS: native suspension and independent clock contract.');
+
+assert.match(js, /const ENDING_MS=750/);
+assert.match(js, /state==='ending'&&\(t>=endAt\|\|reducedMotion\(\)\)/);
+assert.match(html, /id="endNotice"/);
+assert.match(html, /class="result-layout"/);
+assert.match(html, /id="resultDetails"/);
+assert.match(activity, /registerOnBackInvokedCallback/);
+assert.match(activity, /window\.stackUpBack\?window\.stackUpBack\(\):false/);
+assert.match(manifest, /android:enableOnBackInvokedCallback="true"/);
+console.log('PASS: S03 ending/result layout and native back contracts (static checks).');
+
+assert.match(activity, /if \(Build\.VERSION\.SDK_INT >= 33\) \{\s*getOnBackInvokedDispatcher\(\)\.registerOnBackInvokedCallback/);
+assert.match(activity, /@SuppressLint\("GestureBackNavigation"\)\s*@SuppressWarnings\("deprecation"\)\s*@Override public void onBackPressed\(\) \{\s*if \(Build\.VERSION\.SDK_INT < 33\) handleGameBack\(\);/);

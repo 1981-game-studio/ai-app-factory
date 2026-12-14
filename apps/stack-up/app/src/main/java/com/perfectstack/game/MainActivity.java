@@ -9,6 +9,7 @@ import android.graphics.Insets;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -18,7 +19,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private RewardAds rewardAds;
     private int safeTopPx;
-    private boolean pageReady;
+    private boolean pageReady, backPending;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override public void onCreate(Bundle state) {
@@ -46,6 +47,10 @@ public final class MainActivity extends Activity {
         setContentView(rewardAds.contentView());
         configureInsets(rewardAds.contentView());
         web.loadUrl("file:///android_asset/index.html");
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleGameBack);
+        }
     }
 
     // Draw the game behind the status bar. Keep side cutouts and the navigation
@@ -99,6 +104,24 @@ public final class MainActivity extends Activity {
         if (web != null && pageReady) {
             web.evaluateJavascript("window.stackUpSuspend&&window.stackUpSuspend()", null);
         }
+    }
+
+    // API 33+ dispatches through the registered OnBackInvokedCallback.
+    // This override exists only for API 24–32, where that API is unavailable.
+    @SuppressLint("GestureBackNavigation")
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() {
+        if (Build.VERSION.SDK_INT < 33) handleGameBack();
+    }
+
+    private void handleGameBack() {
+        if (backPending || isFinishing() || isDestroyed()) return;
+        if (web == null || !pageReady) { finish(); return; }
+        backPending = true;
+        web.evaluateJavascript("window.stackUpBack?window.stackUpBack():false", value -> {
+            backPending = false;
+            if ("false".equals(value) && !isFinishing() && !isDestroyed()) finish();
+        });
     }
 
     @Override protected void onDestroy() {
