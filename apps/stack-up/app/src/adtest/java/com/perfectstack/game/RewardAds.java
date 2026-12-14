@@ -3,14 +3,11 @@ package com.perfectstack.game;
 import android.app.Activity;
 import android.annotation.SuppressLint;
 import android.graphics.Color;
-import android.graphics.Insets;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.LinearLayout;
@@ -42,7 +39,7 @@ final class RewardAds {
     private AdView banner;
     private String screen = "";
     private int active;
-    private int bannerWidth;
+    private int bannerWidth, topInset;
     private long retryBannerAt;
     private boolean showing, earned, disposed, initialized, initializing, privacyOpen;
     private boolean resumed, keyboard, infoReady, consentBusy, consentSettled, granted, rewardLoading, bannerLoaded;
@@ -74,17 +71,6 @@ final class RewardAds {
         footer.addView(slot,new LinearLayout.LayoutParams(-1,dp(100)));
         root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
         footer.setVisibility(View.GONE);
-        if (Build.VERSION.SDK_INT >= 30) {
-            activity.getWindow().setDecorFitsSystemWindows(false);
-            root.setOnApplyWindowInsetsListener((v,insets) -> {
-                Insets s = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(s.left,s.top,s.right,s.bottom);
-                keyboard = insets.isVisible(WindowInsets.Type.ime());
-                updateBanner();
-                return WindowInsets.CONSUMED;
-            });
-            root.requestApplyInsets();
-        }
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
             if (r-l != or-ol || b-t != ob-ot) pump();
         });
@@ -92,6 +78,11 @@ final class RewardAds {
         web.addJavascriptInterface(new Bridge(), "StackUpRewardAds");
     }
     View contentView() { return root; }
+    void onInsets(boolean keyboardVisible, int top) {
+        keyboard = keyboardVisible;
+        topInset = top;
+        updateBanner();
+    }
     private int dp(int n) { return Math.round(n*activity.getResources().getDisplayMetrics().density); }
     public final class Bridge {
         @JavascriptInterface public void show(int id) { main.post(() -> begin(id)); }
@@ -114,7 +105,7 @@ final class RewardAds {
         return px>0 ? (int)(px/activity.getResources().getDisplayMetrics().density) : 0;
     }
     private boolean room() {
-        return availableWidthDp()>=320 && root.getHeight()-root.getPaddingTop()-root.getPaddingBottom()>=dp(620);
+        return availableWidthDp()>=320 && root.getHeight()-topInset-root.getPaddingBottom()>=dp(620);
     }
     private void updateBanner() {
         if (!alive()) return;
