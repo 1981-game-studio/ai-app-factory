@@ -7,10 +7,11 @@ import { createContext, runInContext } from 'node:vm';
 const html = readFileSync(new URL('./app/src/main/assets/index.html', import.meta.url), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-function boot(saved = {}, ads = false, reduceMotion = true) {
+function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
   const nodes = new Map(), listeners = new Map(), storage = new Map();
   const screens = [], requests = [], cancelled = [];
   let now = 1000, captured = null;
+  const audioLog = [];
   storage.set('perfect-stack-v1', JSON.stringify(saved));
   function node(id) {
     if (!nodes.has(id)) {
@@ -55,6 +56,17 @@ function boot(saved = {}, ads = false, reduceMotion = true) {
       setItem: (key, value) => storage.set(key, value)
     }
   };
+  if (mockAudio) sandbox.AudioContext = class {
+    state = 'running'; currentTime = 1; destination = {};
+    createOscillator() {
+      const voice = { frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+        connect() {}, disconnect() { this.disconnected = true; },
+        start(t) { this.started = t; }, stop(t) { if(t === undefined) this.cancelled = true; else this.scheduledEnd = t; } };
+      audioLog.push(voice); return voice;
+    }
+    createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
+    resume() { this.state = 'running'; return Promise.resolve(); }
+  };
   sandbox.window = sandbox;
   if (ads) sandbox.StackUpRewardAds = {
     screen: value => screens.push(value),
@@ -64,7 +76,7 @@ function boot(saved = {}, ads = false, reduceMotion = true) {
   const run = code => runInContext(code, context, { timeout: 2000 });
   run(script);
   run('draw = () => {}'); // Rendering is outside this suite.
-  return { run, node, document, listeners, storage, screens, requests, cancelled, setNow: t => { now = t; } };
+  return { run, node, document, listeners, storage, screens, requests, cancelled, audioLog, setNow: t => { now = t; } };
 }
 const place = (game, offset = 0) => game.run(
   'moving[axis] = stack.at(-1)[axis] + ' + offset + '; place()'
@@ -336,3 +348,38 @@ console.log('PASS: S03 immediate settlement, ending delay, lifecycle, back, resu
  assert.equal(g.node('comboNow').classList.contains('fx-gold'),true);
 }
 console.log('PASS: S05a real placement feedback, geometry recovery, world coincidence, caps and reduced motion.');
+
+// S05b: mock Web Audio nodes, exercise real cue scheduling and cancellation.
+{
+ const g=boot({},true,false,true);
+ g.node('playBtn').click();
+ for(let i=0;i<20;i++){
+  place(g);
+  value(g,'audioGroups.length<=2&&audioGroups.reduce((n,v)=>n+v.size,0)<=12',true);
+ }
+ assert(g.audioLog.some(v=>v.type==='triangle'));
+ assert(g.audioLog.some(v=>v.type==='sine'));
+ assert(g.audioLog.some(v=>v.cancelled&&v.disconnected));
+ const active=g.audioLog.filter(v=>!v.disconnected);
+ assert(active.length<=12);
+ active.forEach(v=>v.onended?.());
+ value(g,'audioGroups.length',0);
+ place(g);value(g,'audioGroups.length>0',true);
+ g.node('pauseBtn').click();value(g,'audioGroups.length',0);
+ g.node('closeModal').click();place(g);
+ g.run('window.stackUpSuspend()');value(g,'audioGroups.length',0);
+ g.node('closeModal').click();place(g);g.run('finish("miss"); revealResult()');
+ g.node('rewardAd').click();value(g,'audioGroups.length',0);
+ g.node('toHome').click();g.node('settingsBtn').click();
+ g.node('snd').onchange({target:{checked:false}});
+ g.node('closeModal').click();g.node('playBtn').click();
+ const count=g.audioLog.length;place(g);value(g,'audioGroups.length',0);
+ assert.equal(g.audioLog.length,count);
+}
+{
+ const g=boot({mode:'time'},false,true,true);
+ g.node('playBtn').click();g.setNow(61000);g.run('tick(61000)');
+ value(g,'state','result');value(g,'audioGroups.length',1);
+ g.run('home()');value(g,'audioGroups.length',0);
+}
+console.log('PASS: S05b Web Audio mock scheduling, voice recycling, pause/mute/ad cancellation.');

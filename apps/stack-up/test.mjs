@@ -28,7 +28,7 @@ for(const kind of ['normal','perfect','world','miss']){
  assert(p.duration>0&&p.rings>0);
  for(const [from,to,delay,length,gain] of p.tones){assert(from>0&&to>0&&delay>=0&&length>.012&&gain>0&&gain<=.07);}
 }
-for(const n of [5,10,15]){assert.equal(feedbackPlan('perfect',n).rings,3);assert.equal(feedbackPlan('perfect',n).tones.length,3);}
+for(const n of [5,10,15]){assert.equal(feedbackPlan('perfect',n).rings,3);assert(feedbackPlan('perfect',n).tones.length>=5);}
 assert.equal(feedbackPlan('perfect',4).rings,1);
 assert.equal(feedbackPlan('perfect',0).rings,1);
 assert.equal(feedbackFrame(-1,.5).alpha,1);
@@ -149,3 +149,30 @@ assert.match(html, /\.flash\.pop:after\{display:none\}/);
 assert.match(js, /impact\(worldCelebration\?'world':r\.perfect\?'perfect':'normal',r\.placed,stack\.length-1,r\.perfect,recovery\)/);
 assert.match(js, /e\.visual\?\.duration\?\?e\.plan\.duration/);
 console.log('PASS: combo visual tiers, real recovery label and bounded effect contracts.');
+
+// S05b: pure sound plans, bounded peak gain and duration.
+const audioCue=new Function(js.slice(js.indexOf('function audioCue'),js.indexOf('function feedbackPlan'))+';return audioCue')();
+for(const kind of ['normal','perfect','miss','world','time','comboEnd'])for(const streak of [0,1,4,5,9,10,15,19,20,100]){
+ for(const recovery of [0,10]){
+  const tones=audioCue(kind,streak,recovery);
+  assert(tones.length>=2&&tones.length<=6);
+  assert(tones.reduce((sum,t)=>sum+t[4],0)<=.23);
+  for(const [from,to,delay,duration,gain,wave] of tones){
+   assert(Number.isFinite(from)&&Number.isFinite(to)&&from>0&&to>0&&from<=4000&&to<=4000);
+   assert(delay>=0&&duration>=.03&&delay+duration<=.4&&gain>0&&gain<=.07);
+   assert(['sine','triangle'].includes(wave));
+  }
+ }
+}
+assert.notDeepEqual(audioCue('perfect',1),audioCue('normal'));
+assert.notDeepEqual(audioCue('perfect',5),audioCue('perfect',10));
+assert.notDeepEqual(audioCue('perfect',10),audioCue('perfect',20));
+assert.notDeepEqual(audioCue('perfect',5,0),audioCue('perfect',5,10));
+assert.equal(audioCue('perfect',5,10).length,audioCue('perfect',5,0).length+1);
+assert.notDeepEqual(audioCue('world'),audioCue('perfect',20));
+assert.notDeepEqual(audioCue('miss'),audioCue('time'));
+assert.match(js,/MAX_AUDIO_GROUPS=2,MAX_AUDIO_VOICES=12/);
+assert.match(js,/if\(!data.sound\|\|document.hidden\)return/);
+assert.match(js,/if\(!data.sound\)stopGameAudio\(\)/);
+assert.match(js,/audio.state!=='running'/);
+console.log('PASS: S05b original sound profiles, bounded tone budget, lifecycle guards.');
