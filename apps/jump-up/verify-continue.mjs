@@ -256,6 +256,8 @@ run(`home();data.coins=799;const unifiedBefore=JSON.stringify(data);$('shopBtn')
 assert.equal(elem('pageTitle').textContent,'코인 상점');assert.match(elem('pageBody').innerHTML,/id="tab-costume"/);
 run(`$('fx-pick-confetti').onclick();$('pageBody').scrollTop=120;$('tab-costume').onclick()`);
 assert.match(elem('pageBody').innerHTML,/id="wardrobePreview"/);assert.match(elem('pageBody').innerHTML,/id="tab-trail"/);
+const wardrobeSnapshot=run('JSON.stringify(data)');run(`$('pageBody').scrollTop=32;$('wardrobeTier1').onclick()`);ok("wardrobePreviewOpen&&state==='menuPage'");assert(elem('wardrobeCatalog').classList.contains('hidden'));assert(!elem('wardrobeDetailPanel').classList.contains('hidden'));run(`window.jumpUpBack()`);ok("!wardrobePreviewOpen&&state==='menuPage'");assert.equal(elem('pageBody').scrollTop,32);assert.equal(run('JSON.stringify(data)'),wardrobeSnapshot);run(`$('wardrobeTier2').onclick();$('wardrobeDetailDone').onclick()`);ok("!wardrobePreviewOpen&&state==='menuPage'");assert.equal(run('JSON.stringify(data)'),wardrobeSnapshot);
+
 run(`$('tab-trail').onclick()`);ok("shopItem==='confetti'&&shopOpen&&JSON.stringify(data)===unifiedBefore");assert.equal(elem('pageBody').scrollTop,120);
 run(`$('tab-costume').onclick();$('pageBack').onclick()`);ok("state==='home'");
 run(`collection();$('pageBody').scrollTop=72;$('costumeCollectionTab').onclick();$('tab-aura').onclick();$('pageBack').onclick()`);
