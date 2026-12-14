@@ -32,3 +32,10 @@
 ![원본](jump-up-concepts/fan-concert-reference.png) | [fan-concert](jump-up-concepts/fan-concert.png) | 포카가 응원봉과 겹치는 순간 분리
 ![원본](jump-up-concepts/student-sports-reference.png) | [student-sports](jump-up-concepts/student-sports.png) | 원본의 졸린 눈과 짧은 다리 비율 복원
 ![원본](jump-up-concepts/vendor-default-reference.png) | [vendor-default](jump-up-concepts/vendor-default.png) | 기본복 표정 연구. 양팔 너비와 케이블을 셀 안에 수용
+
+## A03 콘서트 패션
+시안 진행 승인. 안경·하트 머리띠·곱슬머리·체형을 유지하고 보라색 점퍼와 별 가방으로 구분한다. 0·1·5 대기와 눈 깜박임, 6~9 준비, 10~15 상승, 16·17·19·20·21·23 공중 응원, 24~29 하강, 30~37 착지, 38~40 포카 받기, 44~47 티켓 엉킴을 제작한다. 미호출 2·3·4·18·22·41~43도 별도 포즈로 보존한다. GIF는 FANGIRL_FRAMES를 따라 생성한다. 원화 검수 전 앱 미포함.
+
+[콘서트 패션 48셀](jump-up-concepts/fan-concert-atlas.png) · [클립 미리보기](jump-up-concepts/fan-concert-preview.gif)
+
+Pillow·atlas-qa --require-detail 통과. 1536×1152 RGBA, 고유 48개, 빈 셀·경계 접촉·3배 최근접 확대 없음. 모든 셀 하단 y=186. 대기 0번 높이는 기본복 174px, 후보 176px. SHA-256 `10eb5921ab2cfdafc6a1ed55630171daf4d723f90d1444ee245ffdedebf1294a`. GIF는 실제 인덱스를 사용하되 검토용 속도로 성공과 실패를 이어 보여준다. 승인 후 3번 캐릭터의 기존 클립 인덱스와 가격 800·숙련도 0을 유지하고 실제 로드 시에만 전용 연출을 연결한다.
