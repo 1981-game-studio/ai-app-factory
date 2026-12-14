@@ -218,10 +218,31 @@ function superLaunchFX(q,w,h,x,y,age,hudSafe=0,reduced=false){
  for(let i=0;i<12;i++){const a=i*Math.PI/6,dx=Math.cos(a)*r,dy=Math.sin(a)*r*.32;pixel(q,x+dx,y+dy,3,3,i%2?'#ffe17a':'#fff3ab')}
  q.restore();
 }
-function impactFX(q,x,y,age,quality,seed,combo=0,superJump=false,reduced=false){
+// Presentation-only tiers: every fifth successful landing, with SUPER taking priority.
+function impactFeedbackTier(quality,combo,superJump=false){
+ if(quality!=='perfect'&&quality!=='good')return 'normal';
+ if(quality==='perfect'&&superJump)return 'super';
+ if(!Number.isInteger(combo)||combo<5||combo%5!==0)return 'normal';
+ return combo>=15?'combo-15':combo>=10?'combo-10':'combo-5';
+}
+function impactHaptic(quality,combo,superJump=false,reduced=false){
+ const tier=impactFeedbackTier(quality,combo,superJump);
+ if(!reduced){
+  if(tier==='super')return [32,25,45];
+  if(tier==='combo-15')return [22,18,28];
+  if(tier==='combo-10')return [18,16,24];
+  if(tier==='combo-5')return [14,14,18];
+ }
+ return quality==='perfect'?24:quality==='good'?9:35;
+}
+function impactFX(q,x,y,age,quality,seed,combo=0,superJump=false,reduced=false,w=0,h=0,hudSafe=0){
  const perfect=quality==='perfect',bad=quality==='miss',duration=perfect?(superJump?680:520):360;if(age<0||age>duration||!quality)return;const p=age/duration,k=1-p,color=bad?'#ff7893':perfect?'#fff6ab':'#c6ffdd',strength=perfect?1+Math.min(.45,combo*.016)+(superJump?.65:0):.72;
- q.save();q.globalAlpha=k*k;q.strokeStyle=color;q.lineWidth=perfect?2.5:1.5;q.beginPath();q.ellipse(x,y,10+p*58*strength,3+p*15*strength,0,0,Math.PI*2);q.stroke();if(perfect&&!reduced){q.globalAlpha=k*.42;q.beginPath();q.ellipse(x,y,7+p*37*strength,2+p*10*strength,0,0,Math.PI*2);q.stroke();q.globalAlpha=k*k}
- for(let i=0;i<(reduced?0:perfect?(superJump?48:32):12);i++){const a=(i*2.39996+seed*.37),speed=(20+(i*17%33))*strength,px=x+Math.cos(a)*speed*p,py=y+Math.sin(a)*speed*p*.6-18*p+26*p*p,s=2+(i%3);pixel(q,px,py,s,s,color);if(perfect&&i%4===0){pixel(q,px-s,py+1,s*3,1,'#fff');pixel(q,px+1,py-s,1,s*3,'#fff')}}
+ const tier=impactFeedbackTier(quality,combo,superJump),celebrate=tier.startsWith('combo-'),accentColor=tier==='combo-15'?'#ffb65c':tier==='combo-10'?'#b8edff':'#ffe5a0';
+ const bounded=w>0&&h>0;
+ if(!Number.isFinite(age)||!Number.isFinite(x)||!Number.isFinite(y)||(bounded&&(hudSafe>=h||y<hudSafe-30||y>h+30)))return;
+ q.save();if(bounded){q.beginPath();q.rect(0,Math.max(0,hudSafe),w,h-Math.max(0,hudSafe));q.clip()}
+ q.globalAlpha=k*k;q.strokeStyle=color;q.lineWidth=perfect?2.5:1.5;q.beginPath();q.ellipse(x,y,10+p*58*strength,3+p*15*strength,0,0,Math.PI*2);q.stroke();if(perfect&&!reduced){q.globalAlpha=k*.42;q.beginPath();q.ellipse(x,y,7+p*37*strength,2+p*10*strength,0,0,Math.PI*2);q.stroke();q.globalAlpha=k*k}
+ for(let i=0;i<(reduced?0:perfect?(superJump?36:celebrate?24:18):bad?6:10);i++){const a=(i*2.39996+seed*.37),speed=(20+(i*17%33))*strength,px=x+Math.cos(a)*speed*p,py=y+Math.sin(a)*speed*p*.6-18*p+26*p*p,s=2+(i%3);pixel(q,px,py,s,s,color);if(perfect&&i%4===0){pixel(q,px-s,py+1,s*3,1,'#fff');pixel(q,px+1,py-s,1,s*3,'#fff')}}
  // Local impact accent: a bright contact core, expanding gold arcs and a distinct super tier.
  if(perfect&&!reduced){
   const boosted=superJump||combo>=15,accent=superJump?'#ffb34f':'#ffe29a';
@@ -236,6 +257,15 @@ function impactFX(q,x,y,age,quality,seed,combo=0,superJump=false,reduced=false){
   if(age<95){q.globalAlpha=(1-age/95)*.7;q.fillStyle='#fff9df';q.beginPath();q.ellipse(x,y,12+age*.035,3,0,0,Math.PI*2);q.fill()}
  }
  if(!reduced&&perfect&&age<150){q.globalAlpha=(1-age/150)*.9;for(let i=0;i<8;i++){const a=i*Math.PI/4,r=8+age*.16;pixel(q,x+Math.cos(a)*r,y+Math.sin(a)*r*.45,3,3,i%2?'#fff':'#ffcf56')}}
+ if(celebrate&&!reduced&&age<260){
+  // Short paired side streaks, not a full-screen flash.
+  const n=tier==='combo-15'?3:tier==='combo-10'?2:1;
+  q.globalAlpha=(1-age/260)*.75;q.fillStyle=accentColor;
+  for(let i=0;i<n;i++)for(const dir of [-1,1]){
+   const d=18+age*.12+i*9;
+   q.fillRect(x+dir*d-(dir<0?8:0),y-9-i*4,8,2);
+  }
+ }
  if(!reduced&&age<180){q.globalAlpha=(1-age/180)*.6;for(let i=0;i<6;i++){const dir=i%2?1:-1,d=4+age*.11+(i%3)*5;pixel(q,x+dir*d,y-3-i%3*3,5,3,'#f2d8d6')}}q.restore();
 }
 
