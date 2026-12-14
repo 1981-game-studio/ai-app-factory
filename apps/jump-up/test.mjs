@@ -1198,7 +1198,7 @@ console.log('PASS U06 home team/goal, grouped daily missions and settings wiring
 
 {
  const qa=new Function(ui.slice(ui.indexOf('const END_SCENE_MS'),ui.indexOf('let endScene=null'))+';return {nextEnding,endingClip,END_SCENE_MS}')();
- assert.equal(qa.END_SCENE_MS,1500);
+ assert.equal(qa.END_SCENE_MS,3500);
  const lines=new Set();
  for(const side of [0,1])for(let v=0;v<12;v++){
   const a=qa.nextEnding(v,side),b=qa.nextEnding(v,side);
@@ -1219,6 +1219,28 @@ console.log('PASS U06 home team/goal, grouped daily missions and settings wiring
  assert.match(qa.nextEnding(4,0,'boss-vacation').line,/푸슈/);
  assert.match(qa.nextEnding(4,1).line,/출근/);
  assert.match(qa.nextEnding(4,1,'boss-vacation').line,/바람/);
+}
+{
+ const lifecycle=new Function(`
+ let endScene={age:0,cue:'finish'},state='result',draws=0,reveals=0,cues=0;
+ const document={hidden:false},drawEndScene=()=>{draws++},show=()=>{reveals++},audio={cue(){cues++}};
+ ${ui.slice(ui.indexOf('const END_SCENE_MS'),ui.indexOf('const END_GAGS'))}
+ ${ui.slice(ui.indexOf('function revealEndScene()'),ui.indexOf('let scenePointer=null'))}
+ return {stepEndScene,revealEndScene,document,reset:()=>{endScene={age:0,cue:'finish'}},inspect:()=>({age:endScene?.age,reveals,cues,draws})};
+ `)();
+ lifecycle.stepEndScene(1.5);
+ assert.equal(lifecycle.inspect().age,1500);
+ lifecycle.document.hidden=true;lifecycle.stepEndScene(5);
+ assert.equal(lifecycle.inspect().age,1500);
+ lifecycle.document.hidden=false;lifecycle.stepEndScene(1.999);
+ assert.equal(lifecycle.inspect().age,3499);
+ lifecycle.stepEndScene(.001);lifecycle.stepEndScene(1);
+ assert.equal(lifecycle.inspect().age,undefined);
+ assert.equal(lifecycle.inspect().reveals,1);
+ assert.equal(lifecycle.inspect().cues,1);
+ lifecycle.reset();lifecycle.revealEndScene();lifecycle.stepEndScene(5);
+ assert.equal(lifecycle.inspect().reveals,2);
+ assert.equal(lifecycle.inspect().cues,2);
 }
 {
  const finishQA=new Function('g','runPeak',`
