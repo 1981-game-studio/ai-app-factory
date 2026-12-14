@@ -176,3 +176,14 @@ assert.match(js,/if\(!data.sound\|\|document.hidden\)return/);
 assert.match(js,/if\(!data.sound\)stopGameAudio\(\)/);
 assert.match(js,/audio.state!=='running'/);
 console.log('PASS: S05b original sound profiles, bounded tone budget, lifecycle guards.');
+
+// S05: reproduce the analysis and pin representative report values.
+const {verifyDifficulty}=await import('./difficulty-analysis.mjs');
+const difficulty=verifyDifficulty();
+const row=(scenario,profile,mode)=>difficulty.find(x=>x.scenario===scenario&&x.profile===profile&&x.mode===mode);
+assert.equal(row('baseline','regular','classic').p50,33);
+assert.equal(row('baseline','regular','combo').early,97);
+assert.equal(row('baseline','expert','classic').reach200,1);
+assert.equal(row('tolerance6','expert','classic').reach200,85);
+assert.equal(row('slower','expert','time').p50,54);
+console.log('PASS: S05 seeded 3,600-run model, production contracts and report anchors.');
