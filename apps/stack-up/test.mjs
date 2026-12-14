@@ -115,3 +115,9 @@ assert.match(adsTest, /root\.getHeight\(\)-topInset-root\.getPaddingBottom\(\)>=
 assert.doesNotMatch(adsTest, /setOnApplyWindowInsetsListener/);
 assert.doesNotMatch(manifest, /NoActionBar\.Fullscreen/);
 console.log('PASS: S01 shared inset ownership, full-width canvas, adaptive HUD and ad footer contract (static checks).');
+
+assert.match(activity, /window\.stackUpSuspend&&window\.stackUpSuspend\(\)/);
+assert.match(activity, /if \(!focused\) suspendGame\(\)/);
+assert.match(js, /state==='play'&&syncPlayClock\(t\)/);
+assert.doesNotMatch(js, /elapsed\+=dt/);
+console.log('PASS: native suspension and independent clock contract.');
