@@ -49,7 +49,7 @@ ok("state==='menuPage' && JSON.stringify(data)===beforeShop");
 assert.match(elem('pageBody').innerHTML,/점프 궤적/);
 assert.doesNotMatch(elem('pageBody').innerHTML,/기존 의상|fxCostumes/);
 run(`closeMenuPage();$('skinBtn').onclick()`);assert.equal(screens.at(-1),'select');
-run(`home();$('play').onclick()`);ok("state==='select' && selectStep===0");run(`$('selectNext').onclick()`);ok("state==='select' && selectStep===1");run(`$('selectNext').onclick()`);ok("state==='play' && g.practiceGate===null && g.gateIndex===0 && g.height===3");
+run(`home();$('play').onclick()`);ok("state==='select' && selectStep===0");run(`$('selectSlot1').onclick()`);ok("state==='select' && selectStep===1");run(`$('selectNext').onclick()`);ok("state==='play' && g.practiceGate===null && g.gateIndex===0 && g.height===3");
 console.log('PASS streamlined UI: no retired menus, effect shop and character select remain, normal start');
 
 // Goals use the historic score for comparison and the actual result for the next target.
@@ -258,3 +258,15 @@ run(`masteryCollection();$('pageBody').scrollTop=34;$('costumeCollectionTab').on
 assert.equal(elem('pageTitle').textContent,'캐릭터 숙련도');assert.equal(elem('pageBody').scrollTop,34);
 run(`home()`);
 console.log('PASS U03 tab/item/scroll restoration, no wallet mutation and collection return');
+
+// U04 direct slot edit, duplicate protection, cancel and one-tap confirmation.
+run(`home();data.team=teamIndex([0,1]);const u04before=data.team;skins(true);$('selectSlot1').onclick();selectPick(0)`);
+ok("selectStep===1&&selectDraft[0]===0&&selectDraft[1]===1&&data.team===u04before");
+run(`selectPick(2);$('selectSlot0').onclick();selectPick(2)`);
+ok("selectDraft[0]===2&&selectDraft[1]===0&&data.team===u04before");
+run(`$('selectSlot1').onclick();window.jumpUpBack()`);ok("state==='home'&&data.team===u04before&&selectDraft===null");
+run(`skins(true);$('selectSlot1').onclick();selectPick(3);$('selectNext').onclick()`);
+ok("state==='play'&&data.team===teamIndex([0,3])&&selectDraft===null");
+run(`home();skins(false);$('selectSlot0').onclick();selectPick(4);$('selectNext').onclick()`);
+ok("state==='home'&&data.team===teamIndex([4,3])");
+console.log('PASS U04 both slots, swap/duplicate protection, cancel and single commit');
