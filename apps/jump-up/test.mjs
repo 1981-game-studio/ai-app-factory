@@ -1449,7 +1449,7 @@ function stepEndScene(dt){
 {
  const finishQA=new Function('g','runPeak',`
  const data={bestScore:50,actualBest:20},state='play',CHAR_NAMES=['A','B'],audio={cue(){}};
- const teamFor=()=>[0,1],activeCostumeArt=new Map(),teamComedy=()=>null,drawEndScene=()=>{},$=()=>({});
+ const teamFor=()=>[0,1],activeCostumeArt=new Map(),teamComedy=()=>null,drawEndScene=()=>{},renderEndSummary=()=>{},$=()=>({});
  let offered=false;
  const canContinue=()=>!g.continued,showContinueOffer=()=>{offered=true},finalizeRun=()=>{};
  ${ui.slice(ui.indexOf('const END_SCENE_MOTION_MS'),ui.indexOf('function drawEndScene'))}

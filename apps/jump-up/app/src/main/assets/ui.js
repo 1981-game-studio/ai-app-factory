@@ -65,6 +65,15 @@ function revealEndScene(){
  const cue=endScene.cue;endScene=null;
  if(state==='result'){show('result');audio.cue(cue)}
 }
+function renderEndSummary(){
+ if(!endScene)return;
+ $('gameOverRecord').classList.toggle('hidden',!endScene.record);
+ $('gameOverScore').textContent=formatScore(g.score);
+ $('gameOverHeight').textContent=formatHeight(runPeak);
+ $('gameOverCombo').textContent=formatScore(g.maxCombo);
+ const t=g.lastTiming?.kind;
+ $('gameOverHint').textContent=t==='early'?'다음 도전 · 금색 구간까지 조금 더 기다려 보세요.':t==='late'||t==='timeout'?'다음 도전 · 금색 구간에 들어올 때 바로 터치하세요.':'다음 도전 · 금색 구간 중앙을 노려 보세요.';
+}
 function renderEndChoice(){
  const eligible=!!endScene&&continueOffer;
  $('gameOverContinueChoice').classList.toggle('hidden',!eligible);
@@ -72,6 +81,8 @@ function renderEndChoice(){
  const seconds=String(Math.ceil(endScene.remaining/1000));
  const counter=$('gameOverCountdown');
  if(counter.textContent!==seconds)counter.textContent=seconds;
+ const bar=$('gameOverTimeBar');bar.value=endScene.remaining;
+ $('gameOverContinueTimer').dataset.urgent=String(endScene.remaining<=3000);
 }
 function finishEndScene(){
  if(!endScene)return;
@@ -286,7 +297,7 @@ function finish(){
  if(canContinue(g)){showContinueOffer();if(!endScene)audio.cue('finish')}else finalizeRun();
  if(endScene){
   const v=teamFor(data.team)[endScene.side],chemistry=teamComedy(teamFor(data.team));$('gameOverGag').textContent=CHAR_NAMES[v]+' · '+(endScene.record?endScene.recordLine:endScene.line)+(chemistry?' / '+chemistry.end:'');
-  drawEndScene();audio.cue('fail'+teamFor(data.team)[endScene.side]);}
+  renderEndSummary();drawEndScene();audio.cue('fail'+teamFor(data.team)[endScene.side]);}
 }
 function finalizeRun(){const priorBest=g.continued?data.assistedBestScore:data.bestScore,scoreRecord=!g.continued&&g.score>priorBest,record=!g.continued&&runPeak>data.actualBest;if(!settleRun(g,data,runPeak))return;const dailyBonus=dailyRecord(data,g,runPeak,teamFor(data.team),dailyKey(),priorBest);const newTitles=recordMastery(data,g,teamFor(data.team));persist();rewardRun={amount:g.coins,pending:0,claimed:false};state='result';show('result');$('continuePanel').classList.add('hidden');for(const id of ['retry','toHome'])$(id).classList.remove('hidden');const resultCue=g.cleared?'clear':record||scoreRecord?'record':'finish';if(endScene)endScene.cue=resultCue;else audio.cue(resultCue);$('resultTitle').textContent=g.cleared?'GAME CLEAR!':scoreRecord?'NEW BEST SCORE!':record?'NEW RECORD!':'도전 종료';setResultDetails(false);$('resultDetails').classList.remove('hidden');$('resultMode').textContent=g.continued?'이어하기 · 별도 기록':'';$('clearStats').classList.toggle('hidden',!g.cleared);$('clearStats').textContent=g.cleared?'블랙홀 도달! · '+formatClearTime(g.playTime)+' / 최단 '+formatClearTime(g.continued?data.assistedBestClearTime:data.bestClearTime):'';$('spaceBonus').textContent='우주 도달 보너스 +'+formatScore(g.spaceBonus);$('resultScore').textContent=formatScore(g.score);$('resultBestScore').textContent=formatScore(g.continued?data.assistedBestScore:data.bestScore);$('resultHeight').textContent=formatHeight(runPeak);$('stats').textContent='PERFECT '+g.perfectCount+' · GOOD '+g.goodCount+' · MISS '+g.missCount;$('accuracy').textContent='PERFECT 정확도 '+(g.impacts?Math.round(g.perfectCount/g.impacts*100):0)+'%';$('timingSummary').textContent=timingSummary(g);$('gateSummary').textContent=gateSummary(g);$('resultCombo').textContent='최고 콤보 '+g.maxCombo;$('resultDiscovery').textContent=skyRun.newMask?'새 발견: '+SKY_OBJECTS.filter(o=>skyRun.newMask&o.bit).map(o=>o.name).join(', '):'';$('masteryResult').textContent=newTitles.length?'칭호 해금: '+newTitles.map(t=>t.title).join(' · '):'';$('dailyResult').textContent=dailyBonus?'오늘의 도전 보상 +'+formatScore(dailyBonus)+' 코인 (별도 지급)':'';$('eventResult').textContent=g.eventBonus?'돌발 미션 보너스 +'+formatScore(g.eventBonus)+' 코인':'';$('rewardLabel').textContent='획득 코인';$('reward').textContent='+'+formatScore(g.coins);renderResultTiming(true);renderResultGoals(true);renderResultSummary();renderAd()}
 function renderAd(note=''){const e=$('rewardAd');e.classList.toggle('hidden',!bridge()||!rewardRun?.amount);e.disabled=!!(rewardRun?.pending||rewardRun?.claimed);e.textContent=rewardRun?.claimed?'2배 보상 완료':rewardRun?.pending?'광고 준비 중…':'광고 보고 코인 × 2';$('rewardNote').textContent=note}
