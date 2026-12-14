@@ -11,7 +11,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
   const nodes = new Map(), listeners = new Map(), storage = new Map();
   const screens = [], requests = [], cancelled = [];
   let now = 1000, captured = null;
-  const audioLog = [];
+  const audioLog = [], hapticLog = [];
   storage.set('perfect-stack-v1', JSON.stringify(saved));
   function node(id) {
     if (!nodes.has(id)) {
@@ -46,7 +46,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
     addEventListener: (type, fn) => listeners.set('document:' + type, fn)
   };
   const sandbox = {
-    document, navigator: {}, devicePixelRatio: 1,
+    document, navigator: { vibrate: p => { hapticLog.push(p); return true; } }, devicePixelRatio: 1,
     performance: { now: () => now },
     matchMedia: () => ({ matches: reduceMotion }),
     Image: class {},
@@ -57,7 +57,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
     }
   };
   if (mockAudio) sandbox.AudioContext = class {
-    state = 'running'; currentTime = 1; destination = {};
+    state = 'running'; get currentTime() { return now/1000; } destination = {};
     createOscillator() {
       const voice = { frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
         connect() {}, disconnect() { this.disconnected = true; },
@@ -76,7 +76,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
   const run = code => runInContext(code, context, { timeout: 2000 });
   run(script);
   run('draw = () => {}'); // Rendering is outside this suite.
-  return { run, node, document, listeners, storage, screens, requests, cancelled, audioLog, setNow: t => { now = t; } };
+  return { run, node, document, listeners, storage, screens, requests, cancelled, audioLog, hapticLog, setNow: t => { now = t; } };
 }
 const place = (game, offset = 0) => game.run(
   'moving[axis] = stack.at(-1)[axis] + ' + offset + '; place()'
@@ -351,7 +351,7 @@ console.log('PASS: S05a real placement feedback, geometry recovery, world coinci
 
 // S05b: mock Web Audio nodes, exercise real cue scheduling and cancellation.
 {
- const g=boot({},true,false,true);
+ const g=boot({music:false},true,false,true);
  g.node('playBtn').click();
  for(let i=0;i<20;i++){
   place(g);
@@ -377,7 +377,7 @@ console.log('PASS: S05a real placement feedback, geometry recovery, world coinci
  assert.equal(g.audioLog.length,count);
 }
 {
- const g=boot({mode:'time'},false,true,true);
+ const g=boot({mode:'time',music:false},false,true,true);
  g.node('playBtn').click();g.setNow(61000);g.run('tick(61000)');
  value(g,'state','result');value(g,'audioGroups.length',1);
  g.run('home()');value(g,'audioGroups.length',0);
@@ -459,3 +459,55 @@ console.log('PASS: S06a production material paths, six skins, tiny cut and 200-f
  value(g,'camX===cameraGoal(stack.at(-1),stack.length,W,H).x',true);
 }
 console.log('PASS: S06b world crossfade/pause, resize projection, 200 floors and reduced-motion backdrop (canvas stub).');
+
+// S07: mock Web Audio scheduling against a monotonic clock; no device sound assertion.
+{
+ const g=boot({sound:false,music:true},true,false,true);
+ g.node('playBtn').click();g.run('tick(1000)');
+ value(g,'musicWorld',0);value(g,'musicVoices.size',2);value(g,'audioGroups.length',0);
+ const first=g.audioLog.slice();
+ for(let t=1050;t<=4000;t+=50){
+  g.setNow(t);g.run('tick('+t+')');
+  value(g,'musicVoices.size<=8',true);
+ }
+ const count=g.audioLog.length;g.setNow(25000);g.run('tick(25000)');
+ assert(g.audioLog.length-count<=2); // no catch-up burst
+ g.run('moving[axis]=stack.at(-1)[axis];place()');
+ value(g,'audioGroups.length',0);
+ g.node('pauseBtn').click();value(g,'musicVoices.size',0);value(g,'musicNext',null);
+ assert.equal(g.hapticLog.at(-1),0);
+ g.node('closeModal').click();g.run('tick(25000)');value(g,'musicVoices.size>0',true);
+ for(let i=1;i<50;i++)place(g);
+ value(g,'activeWorld',1);value(g,'musicVoices.size',0);
+ g.run('tick(25000)');value(g,'musicWorld',1);value(g,'musicStep',1);
+ assert(first.every(v=>v.disconnected));
+ for(let i=50;i<200;i++)place(g);
+ value(g,'activeWorld',3);g.run('tick(25000)');value(g,'musicWorld',3);
+ g.run('finish("miss")');value(g,'musicVoices.size',0);g.run('window.stackUpSuspend()');
+ value(g,'state','result');value(g,'data.coins',600);
+ g.node('rewardAd').click();value(g,'musicVoices.size',0);
+ g.node('toHome').click();g.node('settingsBtn').click();
+ g.node('music').onchange({target:{checked:false}});
+ g.node('musicVolume').oninput({target:{value:'25'}});
+ g.node('sndVolume').oninput({target:{value:'40'}});
+ g.node('hap').onchange({target:{checked:false}});
+ const saved=JSON.parse(g.storage.get('perfect-stack-v1'));
+ assert.equal(saved.music,false);assert.equal(saved.musicVolume,.25);assert.equal(saved.soundVolume,.4);assert.equal(saved.haptic,false);
+ g.node('closeModal').click();g.node('playBtn').click();g.run('tick(25000)');
+ const after=g.hapticLog.length;place(g);assert.equal(g.hapticLog.length,after);
+ value(g,'musicVoices.size',0);
+}
+{
+ const g=boot({sound:false},false,true,true);
+ value(g,'data.music',false);g.node('playBtn').click();g.run('tick(1000)');
+ assert.equal(g.audioLog.length,0);
+}
+{
+ const g=boot({sound:true,music:true},false,true,true);
+ g.node('playBtn').click();g.run('tick(1000)');
+ place(g);value(g,'audioGroups.length>0&&musicVoices.size>0',true);
+ g.document.hidden=true;g.listeners.get('document:visibilitychange')();
+ value(g,'audioGroups.length',0);value(g,'musicVoices.size',0);
+ assert.equal(g.hapticLog.at(-1),0);
+}
+console.log('PASS: S07 independent music/SFX, bounded scheduling, world switch, pause, hide and saved settings (mocks).');
