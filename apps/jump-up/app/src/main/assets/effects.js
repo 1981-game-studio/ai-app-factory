@@ -119,6 +119,11 @@ function drawCityHorizon(q,w,h,frame){
   q.restore();
  }
 }
+// Ease the entire panorama at both viewport boundaries, including its formerly hard top edge.
+function panoramaVisibility(y,height,h){
+ if(!Number.isFinite(y)||height<=0||h<=0)return 0;
+ return ease(0,h*.32,y+height)*(1-ease(-h*.22,h,y));
+}
 function atmosphere(q,w,h,t,frame,node=null,top=0,theme='day'){
  // Sample the sky at its world position: the same colors and objects return on descent.
  const gradient=q.createLinearGradient(0,0,0,h);
@@ -128,7 +133,10 @@ function atmosphere(q,w,h,t,frame,node=null,top=0,theme='day'){
  const tex=worldTextures(),off=frame.offset;
  // A single world-anchored space panorama. Its lower edge is around the upper atmosphere.
  const cosmicTop=layerY(150000,frame,h)-h*.67,cosmicH=h*2.15;
- if(tex&&visibleBand(cosmicTop,cosmicH,h)){q.imageSmoothingEnabled=false;worldCover(q,tex.stars,w,cosmicH,cosmicTop)}
+ if(tex&&visibleBand(cosmicTop,cosmicH,h)){
+  const alpha=panoramaVisibility(cosmicTop,cosmicH,h);
+  if(alpha>0){q.save();q.globalAlpha=alpha;q.imageSmoothingEnabled=false;worldCover(q,tex.stars,w,cosmicH,cosmicTop);q.restore()}
+ }
  drawFarScenery(q,w,h,frame);
  drawCityHorizon(q,w,h,frame);
  // Distant fixed stars, not a repeating viewport pattern.
@@ -633,11 +641,32 @@ function drawSpaceLandmark(q,o,p){
 }
 function drawHole(q,x,y,r,t=0){q.save();q.translate(x,y);q.rotate(-.28);for(let i=8;i>=1;i--){q.strokeStyle=i%2?'#b34279':'#e66e41';q.globalAlpha=.035+(8-i)*.017;q.lineWidth=Math.max(1,r*.15);q.beginPath();q.ellipse(0,0,r*(1.05+i*.115),r*(.23+i*.047),0,0,Math.PI*2);q.stroke()}q.globalAlpha=1;for(let i=5;i>=1;i--){q.strokeStyle=['#ffdf9a','#ffb55c','#c45c42','#723650','#39213e'][i-1];q.lineWidth=Math.max(1,r*.065);q.beginPath();q.ellipse(0,0,r*(1+i*.13),r*(.24+i*.045),0,0,Math.PI*2);q.stroke()}q.fillStyle='#030207';q.beginPath();q.arc(0,0,r*.57,0,Math.PI*2);q.fill();q.strokeStyle='#f4bc80';q.lineWidth=Math.max(1,r*.035);q.stroke();q.restore()}
 function drawDeepSpace(q,w,h,f,top){
- if(h<=top||w<=0||f.meters<25000)return;
+ if(h<=top||w<=0)return;
+ const starlight=ease(15000,50000,f.meters);
+ if(starlight<=0&&f.meters<15000)return;
  q.save();q.beginPath();q.rect(0,top,w,h-top);q.clip();
- for(const s of DEEP_STARS){const p=spaceStarPose(s,f,w,h);if(p.y<top||p.y>=h)continue;q.globalAlpha=.46;pixel(q,p.x,p.y,p.size,p.size,p.color)}
+ for(const s of DEEP_STARS){const p=spaceStarPose(s,f,w,h);if(p.y<top||p.y>=h)continue;q.globalAlpha=.46*starlight;pixel(q,p.x,p.y,p.size,p.size,p.color)}
  q.globalAlpha=1;
  for(const o of SPACE_LANDMARKS){const p=spaceLandmarkPose(o,f,w,h);if(p.y+p.r*1.5<top||p.y-p.r*1.5>h)continue;drawSpaceLandmark(q,o,p)}
+ q.restore();
+}
+// One short success accent per real gate notice; no changes to progression or reward.
+function gatePassPose(g,age){
+ if(!Number.isFinite(age)||age<0||age>=850||g.last!=='perfect'||g.practiceGate!==null)return null;
+ const index=g.gateIndex-1,b=BREAKTHROUGHS[index];
+ if(!b||!g.gateNotice?.startsWith(b.name+' 성공!'))return null;
+ return {index,progress:age/850,color:['#d8f6ff','#82dcff','#e1e5ff','#ffd4a0','#e0b0ff'][index]};
+}
+function drawGatePassFX(q,g,w,h,age,top=0,quiet=false){
+ const p=gatePassPose(g,age);
+ if(!p||quiet||w<=0||h<=top)return;
+ const k=1-p.progress,span=h-top,cy=top+span*(.25+.48*p.progress);
+ q.save();q.beginPath();q.rect(0,top,w,span);q.clip();
+ q.globalAlpha=k*.7;q.strokeStyle=p.color;q.lineWidth=2;
+ for(let i=0;i<2;i++){const rx=w*(.16+.36*p.progress)+i*9;
+  q.beginPath();q.ellipse(w/2,cy,rx,Math.max(3,rx*.17),0,0,Math.PI*2);q.stroke()}
+ q.globalAlpha=k*.55;q.fillStyle=p.color;
+ for(let i=0;i<8;i++){const x=w*(.08+.12*(i%4))+(i>=4?w*.48:0);q.fillRect(x,cy-8-(i%3)*7,2,8+12*p.progress)}
  q.restore();
 }
 function drawBlackHoleEnding(q,w,h,g,team,colors,quiet=false){const p=clamp(g.endingTime/BLACK_HOLE_SECONDS,0,1),cx=w*.5,cy=h*.43,r=Math.min(w,h)*(.16+.12*p);q.fillStyle='#090511';q.fillRect(0,0,w,h);if(art.scenery?.nebula){q.save();q.globalAlpha=.48*(1-p*.4);q.imageSmoothingEnabled=true;worldCover(q,art.scenery.nebula,w,h,0);q.restore()}q.save();for(let i=0;i<60;i++){const a=i*2.39996+(quiet?0:p*3),d=(.15+(i*17%59)/59)*Math.hypot(w,h)*.55*(1-p*.72),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;q.globalAlpha=.7*(1-p*.45);pixel(q,x,y,i%7===0?3:1,i%7===0?3:1,i%3?'#c5c6ee':'#ffc17a')}q.restore();drawHole(q,cx,cy,r);for(let i=0;i<2;i++){const angle=(i?1:-1)*(quiet?0:p*6)+i*Math.PI,d=(1-p)*Math.min(w*.32,h*.28),scale=Math.min(1.2,w/260,h/320)*(1-p);if(scale<=0)continue;q.save();q.translate(cx+Math.cos(angle)*d,cy+Math.sin(angle)*d);if(!quiet)q.rotate(angle*p);q.globalAlpha=1-p*.65;sprite(q,0,20*scale,scale,colors[team[i]],'fall',i===1,team[i],team[i]===STUDENT_CHARACTER?studentAbsorptionFrame(p,quiet):26,false);q.restore()}if(p>.72){q.fillStyle='rgba(0,0,0,'+clamp((p-.72)/.28,0,1)+')';q.fillRect(0,0,w,h)}}
