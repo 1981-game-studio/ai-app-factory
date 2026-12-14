@@ -243,3 +243,6 @@ fd82717 기준 docs/JUMP-UP-CHARACTER-{PLAN,AUDIT,WORK-ORDER}.md, JUMP-UP-COSTUM
 
 ### #180 슈퍼 점프 소품
 #179 9899249 병합, PR 6건 및 main 5건 성공. #180 apps/jump-up/app/src/main/assets/effects.js, apps/jump-up/test.mjs 변경. 슈퍼 소품 연출 구간의 12% 뒤 보조 소품을 출발시키고 최소 3px 분리. 일반 소품 경로 11종에 상승 강조, 수능 여고생 전용 시퀀스 유지. 두 소품 기본복 9종 × 좌우 × 3배율 × 5시점과 검토 중 발견한 HUD 경계(360×640, y=112, safe=100) 회귀 통과. node scripts/test-app.mjs jump-up 성공. 판정·원화·랜덤 이벤트 변경 없음.
+
+### #181 A02 시장 상인 원화 검토본
+docs/jump-up-concepts/yogurt-market-{atlas.png,preview.gif}, 전용 설계·캐릭터 지시서·목록·통합 지시서 갱신. PNG 정밀 검사 및 GIF 48장 디코딩 성공. 독립 104px 대조에서 모자·곱슬머리·얼굴 유지, 상대적으로 작은 머리와 긴 다리 검토 필요. 채소가 뜨는 장면은 성공 41~42번이며 공중 20~24번에는 없다. 슈퍼 전용 회전은 연동 단계에서 별도 구현 필요. 앱 및 판매 미반영.
