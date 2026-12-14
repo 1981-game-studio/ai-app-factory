@@ -468,14 +468,14 @@ function bootSplash(){
  let finished=false,timeout=null;
  splash.classList.remove('hidden');splash.dataset.error='false';splash.setAttribute('aria-busy','true');
  retry.classList.add('hidden');$('splashStatus').textContent='LOADING…';
- for(const id of ['play','skinBtn','shopBtn','coins'])$(id).disabled=true;
+ for(const id of ['play','skinBtn','shopBtn','coins','homeTeamBtn','homeDailyBtn'])$(id).disabled=true;
  $('play').textContent='그래픽 로딩…';
  function finish(ok){
   if(finished)return;finished=true;
   if(timeout!==null&&typeof clearTimeout==='function')clearTimeout(timeout);
   const reveal=()=>{
    splash.setAttribute('aria-busy','false');
-   if(ok){for(const id of ['play','skinBtn','shopBtn','coins'])$(id).disabled=false;$('play').textContent='GAME START!';splash.classList.add('hidden')}
+   if(ok){for(const id of ['play','skinBtn','shopBtn','coins','homeTeamBtn','homeDailyBtn'])$(id).disabled=false;$('play').textContent='GAME START!';splash.classList.add('hidden')}
    else{splash.dataset.error='true';$('splashStatus').textContent='그래픽을 불러오지 못했어요.';retry.classList.remove('hidden');$('play').textContent='그래픽 로딩 실패'}
   };
   const delay=ok?Math.max(0,600-(performance.now()-started)):0;
