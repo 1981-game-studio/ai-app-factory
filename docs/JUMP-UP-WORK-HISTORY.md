@@ -258,3 +258,6 @@ docs/jump-up-concepts/fan-concert-{atlas.png,preview.gif}, 캐릭터 지시서·
 ### #184 콘서트 패션
 - apps/jump-up/app/src/main/assets/costume-fan-concert.png는 #183과 바이트 일치. game.js·effects.js·ui.js에 실제 장착 시 선택·슈퍼 회전·티켓 실패·신기록·파란 오타쿠 조합 적용. 기존 공중·성공 인덱스, 음향·진동 유지. 캐릭터 기획·지시서·의상 대장·통합 지시 갱신.
 - test.mjs·verify-continue.mjs 갱신. atlas-qa 정밀 및 node scripts/test-app.mjs jump-up 통과. 799/800, 장착 양방향·시장 의상 동시 사용·모션 감소·저축 목표·기본복 복원 확인. Chromium 360×760에서 저장 실패 원복, 구매·재실행, 선택, 슈퍼 19·21셀 및 종료 대사, 원화 누락 시 구매 차단 확인. 독립 검토 통과. 실기기 검수 별도.
+
+### #187 체육복 검토본
+docs/jump-up-concepts/student-sports-{atlas.png,preview.gif}, 캐릭터 지시서·의상 대장·통합 지시서 갱신. 정밀 검사 통과, GIF 50장 디코딩 및 104px 단발·머리핀·교재·시험지 식별 확인. 원화 하단 y=183으로 기본복과 같지만 stanceOffset은 의상 제외이므로 실제 화면에서 뜰 가능성 확인 필요. #186 반영 기준, #185 별도 작업 유지. 앱 변경 없음.
