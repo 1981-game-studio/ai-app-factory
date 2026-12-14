@@ -186,7 +186,15 @@ function renderEncounterWarning(){
  el.classList.toggle('hidden',!visible);
  gauge.classList.toggle('encounterShake',visible&&w.shake&&!reducedMotion());
 }
-function feedback(q){if(g.gateNotice.includes('성공!'))audio.cue('gate');else if(g.eventNotice.includes('성공!'))audio.cue('claim');if(data.haptic&&audioForeground&&!document.hidden&&navigator.vibrate)navigator.vibrate(impactHaptic(q,g.combo,g.superJump,reducedMotion()));audio.cue(q==='perfect'?(g.superJump?'super':superVisualState(g)==='charged'?'charge':'perfect'):q);if(q==='miss'&&!g.done)audio.cue('fail'+teamFor(data.team)[1-g.turn]);else if(g.superJump&&q==='perfect')audio.cue('voice'+teamFor(data.team)[g.turn])}
+function feedback(q){
+ if(data.haptic&&audioForeground&&!document.hidden&&navigator.vibrate)navigator.vibrate(impactHaptic(q,g.combo,g.superJump,reducedMotion()));
+ // A successful gate/event owns the landing accent; do not play two fanfares together.
+ if(g.gateNotice.includes('성공!'))audio.cue('gate');
+ else if(g.eventNotice.includes('성공!'))audio.cue('claim');
+ else audio.cue(landingSound(q,g.combo,g.superJump,superVisualState(g)==='charged'));
+ if(q==='miss'&&!g.done)audio.cue('fail'+teamFor(data.team)[1-g.turn]);
+ else if(g.superJump&&q==='perfect'&&!g.eventNotice.includes('성공!'))audio.cue('voice'+teamFor(data.team)[g.turn])
+}
 function refresh(dt=0){const f=cameraFrame(g.height,g.elapsed,H,W,false,playLayout,flightFor(g));if(state==='play'&&gate.ready===0){runPeak=Math.max(runPeak,f.meters);if(g.missCount===0)g.flawlessPeak=Math.max(g.flawlessPeak,f.meters);scheduleSkyEncounter(skyRun,g,clock);const fresh=trackSkyEncounter(skyRun,f,W,H,clock,dt,playLayout?.hudSafe??0,data.skySeen);if(fresh){data.skySeen|=fresh;persist();audio.cue('discovery')}}$('height').textContent=formatHeight(runPeak);$('runScore').textContent=formatScore(g.score);$('scoreMultiplier').textContent='×'+scoreMultiplier(g.perfectStreak);$('altitude').textContent=formatHeight(f.meters);renderRoute();$('lives').textContent='♥'.repeat(Math.max(0,g.lives))+'♡'.repeat(3-Math.max(0,g.lives));if(!g.continued&&state==='play'&&gate.ready===0&&trackRecord(recordRun,f.meters,clock))audio.cue('record');const recordFlash=!g.continued&&recordRun.crossed&&clock-recordRun.at<1300;$('world').textContent=g.ending?'블랙홀 · 흡수 중':recordFlash?'NEW RECORD!':WORLDS[f.zone];$('world').classList.toggle('record-crossed',recordFlash);recordMilestones(f.meters);renderGauge();renderJudgment();renderEncounterWarning();$('hud').classList.toggle('blackHoleEnding',g.ending);$('hud').classList.toggle('assistedRun',Boolean(g.continued));$('assistedHUD').classList.toggle('hidden',!g.continued);$('assistedHUD').textContent='이어하기 · 별도 기록';$('endingCue').classList.toggle('hidden',!g.ending)}
 function renderRoute(){
  const goal=nextRouteGoal(runPeak),pct=Math.floor(routeProgress(runPeak)*100),charge=superCharge(g);
