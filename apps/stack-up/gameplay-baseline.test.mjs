@@ -36,6 +36,7 @@ function boot(saved = {}, ads = false) {
   }
   const document = {
     hidden: false,
+    documentElement: { style: { setProperty: (key, value) => { node('root').style[key] = value; } } },
     getElementById: node, querySelector: node, querySelectorAll: () => [],
     addEventListener: (type, fn) => listeners.set('document:' + type, fn)
   };
@@ -77,8 +78,12 @@ const value = (game, expr, expected) => assert.equal(game.run(expr), expected, e
     place(g);
   }
   value(g, 'score', 5); value(g, 'maxCombo', 5);
+  assert.equal(g.node('comboNow').textContent, 'COMBO 5');
+  g.run('window.stackUpSafeTop(32)');
+  assert.equal(g.node('root').style['--native-top'], '32px');
   place(g, 20);
   value(g, 'score', 6); value(g, 'combo', 0);
+  assert.equal(g.node('comboNow').textContent, 'COMBO 0');
   place(g, 1000);
   // Advance a generous number of frames to support a future game-over animation.
   for (let t = 1000; t <= 3500; t += 20) g.run('tick(' + t + ')');
