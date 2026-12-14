@@ -616,7 +616,9 @@ assert.match(html,/@media\(min-aspect-ratio:4\/5\)/);
 assert.match(html,/\.homePoster\{background-image:url\('jump-up-wide\.webp'\);background-size:cover;background-position:center center\}/);
 assert.doesNotMatch(html,/#homeBackdrop::before\{|\.homePoster\{[^}]*mask-image/);
 // Home CSS, splash CSS and picture must switch together, including portrait unfolded Fold.
-const wideQueries=[...html.matchAll(/min-aspect-ratio:(\d+)\/(\d+)/g)];
+// Result-page media queries are independent of the three artwork switches.
+const artworkHtml=html.replace(/\/\* U01: full-page result,[\s\S]*?(?=<\/style>)/,'');
+const wideQueries=[...artworkHtml.matchAll(/min-aspect-ratio:(\d+)\/(\d+)/g)];
 assert.equal(wideQueries.length,3);
 for(const [,w,h] of wideQueries){
  for(const [vw,vh,wide] of [[360,800,false],[412,915,false],[690,800,true],[800,800,true],[1024,768,true],[400,500,true],[399,500,false]]){
@@ -1129,3 +1131,17 @@ console.log('PASS shared top edge, all screen safe controls, page reload and unc
  assert.match(html,/id="nextCostumeGoal"/);assert.match(ui,/id="wardrobeSavingsBar"/);
 }
 console.log('PASS costume savings goal, registered assets, mastery, balance, ownership and purchase protections');
+
+// U01 full-page results: no hidden stats or changed reward semantics.
+{
+ const section=html.slice(html.indexOf('id="result"'),html.indexOf('</section>',html.indexOf('id="result"')));
+ for(const id of ['resultPerfectRate','resultMaxCombo','resultContent','resultActions'])assert.equal(section.split('id="'+id+'"').length,2);
+ assert.match(html,/#result:not\(\.endSceneActive\) \.compactResult\{[^}]*height:100%[^}]*max-width:960px/);
+ assert.match(html,/@media\(min-width:540px\) and \(min-aspect-ratio:4\/5\)/);
+ assert.match(html,/#result:not\(\.endSceneActive\) \.resultActions\{[^}]*overflow-y:auto/);
+ assert(section.indexOf('id="retry"')<section.indexOf('id="rewardAd"'));
+ assert(section.indexOf('id="rewardAd"')<section.indexOf('id="resultChangeTeam"'));
+ assert.match(ui,/\$\('resultContent'\)\.scrollTop=0/);
+ assert.match(ui,/\$\('resultActions'\)\.scrollTop=0/);
+}
+console.log('PASS U01 full-page result, responsive action area and summary wiring');

@@ -218,3 +218,17 @@ assert(!elem('nextMasteryGoal').classList.contains('hidden'));assert.match(elem(
 run(`$('resultChangeTeam').onclick()`);ok("state==='select'&&selectStartsGame");assert.match(elem('selectMastery').textContent,/100회/);
 run(`home();start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);assert(elem('resultChangeTeam').classList.contains('hidden'));run(`revealEndScene();endContinue();home()`);
 console.log('PASS mastery goals, team change from final results, selection preview and continue guard');
+
+// U01 display values and fresh scroll position for both provisional and settled results.
+run(`home();start();gate.ready=0;g.impacts=10;g.perfectCount=7;g.maxCombo=6;g.done=true;g.lives=0;data.coins=300;$('resultContent').scrollTop=200;$('resultActions').scrollTop=150;showContinueOffer()`);
+assert.equal(elem('resultPerfectRate').textContent,'70%');assert.equal(elem('resultMaxCombo').textContent,'6');
+assert.equal(elem('resultContent').scrollTop,0);assert.equal(elem('resultActions').scrollTop,0);
+assert.equal(elem('rewardLabel').textContent,'획득 예정 코인');
+elem('resultContent').scrollTop=180;run(`endContinue()`);
+assert.equal(elem('resultContent').scrollTop,0);assert.equal(elem('rewardLabel').textContent,'획득 코인');
+assert.equal(elem('resultPerfectRate').textContent,'70%');assert.equal(elem('resultMaxCombo').textContent,'6');
+assert(!elem('retry').classList.contains('hidden'));assert(!elem('toHome').classList.contains('hidden'));
+run(`home();start();g.done=true;finalizeRun()`);
+assert.equal(elem('resultPerfectRate').textContent,'0%');assert.equal(elem('resultMaxCombo').textContent,'0');
+run(`home()`);
+console.log('PASS U01 provisional/settled metrics, reset scroll and zero-impact run');
