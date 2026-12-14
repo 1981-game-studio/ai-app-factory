@@ -10,7 +10,7 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
   const nodes = new Map(), listeners = new Map(), storage = new Map(), selections = new Map();
   const screens = [], requests = [], cancelled = [];
-  let now = 1000, captured = null;
+  let now = 1000, captured = null, writeFailure = false, writeCount = 0;
   const audioLog = [], hapticLog = [];
   storage.set('perfect-stack-v1', JSON.stringify(saved));
   function node(id) {
@@ -53,7 +53,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
     requestAnimationFrame: () => 1, addEventListener: (type, fn) => listeners.set('window:' + type, fn),
     localStorage: {
       getItem: key => storage.get(key) ?? null,
-      setItem: (key, value) => storage.set(key, value)
+      setItem: (key, value) => { if(writeFailure)throw Error('quota');storage.set(key,value);writeCount++; }
     }
   };
   if (mockAudio) sandbox.AudioContext = class {
@@ -76,7 +76,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
   const run = code => runInContext(code, context, { timeout: 2000 });
   run(script);
   run('draw = () => {}'); // Rendering is outside this suite.
-  return { run, node, document, listeners, storage, screens, requests, cancelled, audioLog, hapticLog, selections, setNow: t => { now = t; } };
+  return { run, node, document, listeners, storage, screens, requests, cancelled, audioLog, hapticLog, selections, setWriteFailure: v => {writeFailure=v;}, writeCount:()=>writeCount, setNow: t => { now = t; } };
 }
 const place = (game, offset = 0) => game.run(
   'moving[axis] = stack.at(-1)[axis] + ' + offset + '; place()'
@@ -558,3 +558,49 @@ console.log('PASS: S07 independent music/SFX, bounded scheduling, world switch, 
  g.node('retry').click();value(g,'state','play');value(g,'score',0);
 }
 console.log('PASS: S04 standalone menu back stack, mode/skin/world selection, help persistence, result reward isolation.');
+
+// S08b production integration: real menu, one-key persistence, failure and reload.
+{
+ const g=boot({coins:3170,skin:2,bests:{classic:50},ownedSkinIds:['future-skin'],skinCatalogVersion:1});
+ const buttons=Array.from({length:6},(_,i)=>{const n=g.node('s08skin'+i);n.dataset={choice:String(i)};return n});
+ g.selections.set('[data-choice]',buttons);
+ g.node('skinBtn').click();value(g,'state','menu');
+ const before=g.storage.get('perfect-stack-v1'),count=g.writeCount();
+ assert(!g.node('menuBody').innerHTML.includes('목재'));
+ assert.equal((g.node('menuBody').innerHTML.match(/data-choice=/g)||[]).length,6);
+ value(g,'applySkinAction("purchase","wood").code','disabled');
+ value(g,'applySkinAction("equip","wood").code','unavailable');
+ assert.equal(g.writeCount(),count);
+ g.setWriteFailure(true);buttons[4].click();
+ value(g,'data.skin',2);value(g,'data.coins',3170);
+ assert.equal(g.storage.get('perfect-stack-v1'),before);
+ assert.equal(buttons[4].classList.contains('selected'),false);
+ assert.match(g.node('skinNotice').textContent,/저장하지 못했/);
+ g.setWriteFailure(false);buttons[4].click();
+ value(g,'data.skin',4);value(g,'data.equippedSkinId','marble');
+ value(g,'data.coins',3170);value(g,'skinEngine.effectiveIndex(data)',4);
+ assert.equal(g.writeCount(),count+1);
+ assert.equal(buttons[4].classList.contains('selected'),true);
+ buttons[4].click();assert.equal(g.writeCount(),count+1);
+ const saved=JSON.parse(g.storage.get('perfect-stack-v1'));
+ assert.deepEqual(saved.ownedSkinIds,['future-skin']);
+ assert.equal(saved.bests.classic,50);
+ const again=boot(saved);
+ value(again,'skinEngine.effectiveIndex(data)',4);
+ value(again,'data.coins',3170);
+ g.node('menuBack').click();g.node('playBtn').click();
+ value(g,'applySkinAction("equip","neon").code','invalid_state');
+ place(g);g.run('finish();revealResult()');value(g,'data.coins',3173);
+}
+{
+ const g=boot({coins:900,skin:8,equippedSkinId:'future-skin',ownedSkinIds:['future-skin']});
+ value(g,'skinEngine.effectiveIndex(data)',0);
+ g.node('skinBtn').click();
+ assert.match(g.node('menuBody').innerHTML,/data-choice="0" aria-pressed="true"/);
+ const saved=JSON.parse(g.storage.get('perfect-stack-v1'));
+ assert.equal(saved.equippedSkinId,'future-skin');
+ assert.equal(saved.skin,8);
+ assert.deepEqual(saved.ownedSkinIds,['future-skin']);
+ assert.equal(saved.coins,900);
+}
+console.log('PASS: S08b production sale gate, atomic free equip, storage failure, reload and future skin fallback.');
