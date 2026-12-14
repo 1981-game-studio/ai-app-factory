@@ -346,3 +346,13 @@ assert.match(js,/const SKIN_SALES_ENABLED=false/);
 assert.doesNotMatch(js,/applySkinAction\('purchase'/);
 assert.match(js,/localStorage\.setItem\('perfect-stack-v1',JSON.stringify\(next\)\);return true/);
 console.log('PASS: S08b disabled production catalog, atomic purchase/equip, duplicate/invalid/legacy/future data and save failure.');
+
+// S09a: reproducible daily goal and reward candidate model.
+const {verifyMissions}=await import('./mission-analysis.mjs');
+const missions=verifyMissions();
+const mission=(profile,mode,plays)=>missions.find(r=>r.profile===profile&&r.mode===mode&&r.plays===plays);
+assert.equal(mission('beginner','classic',3).allPct,49);
+assert.equal(mission('beginner','classic',5).allPct,97);
+assert.equal(mission('regular','classic',3).meanBonus,29.8);
+assert.equal(mission('expert','combo',5).allPct,84);
+console.log('PASS: S09a deterministic 2,400-day daily mission reward model.');
