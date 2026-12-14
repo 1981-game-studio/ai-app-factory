@@ -290,3 +290,11 @@ assert.match(elem('pageBody').innerHTML,/사운드/);assert.match(elem('pageBody
 run(`$('music').onchange({target:{checked:false}})`);ok('data.music===false');
 run(`home()`);
 console.log('PASS U06 team/goal, grouped mission, date lock and settings persistence');
+
+// P03: actual UI settlement, first record, stale result reset, assisted exclusion.
+run(`home();data.bestScore=100;data.actualBest=50;start();g.score=150;runPeak=70;g.done=true;finalizeRun()`);
+assert.match(elem('recordResult').textContent,/최고 점수 \+50/);assert.match(elem('recordResult').textContent,/최고 높이/);assert(!elem('achievementCard').classList.contains('hidden'));
+run(`const p03Balance=data.coins;finalizeRun()`);ok('data.coins===p03Balance');
+run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);assert(elem('achievementCard').classList.contains('hidden'));assert.equal(elem('recordResult').textContent,'');
+run(`home();start();g.continued=true;g.score=1000;runPeak=900;g.done=true;finalizeRun()`);assert.equal(elem('recordResult').textContent,'');assert.match(elem('resultMode').textContent,/이어하기/);
+run(`home()`);console.log('PASS P03 record deltas, duplicate settlement, provisional reset and assisted exclusion');
