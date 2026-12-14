@@ -568,6 +568,29 @@
  #result:not(.endSceneActive) .compactResult{gap:14px}
  #result .resultSummary{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* U02b: high-contrast timing target and cursor; presentation only, no timing changes. */
+.hud .timingGauge{background:#171b32f5;border-color:#aebde1}
+.hud .timingHead{gap:6px}
+.hud .timingLabel{letter-spacing:0;line-height:1.2;color:#e0e6fa}
+.hud .timingGauge .prompt{min-width:0;flex:0 1 auto;white-space:normal;text-align:right;height:auto;line-height:1.2;padding:2px 5px;border-radius:5px;background:#303b56;color:#f4f6ff;font-variant-numeric:tabular-nums}
+.hud .timingGauge[data-phase=good] .prompt{background:#20583f;color:#d0ffe0}
+.hud .timingGauge[data-phase=perfect] .prompt{background:#ffe071;color:#33240d;text-shadow:none}
+.hud .timingGauge[data-phase=late] .prompt{background:#663343;color:#ffdde4}
+.hud .timingTrack{height:23px;border-color:#dfe7ff;background:linear-gradient(to right,#42445e 0 var(--good-start),#42ae78 var(--good-start) var(--perfect-start),#ffe071 var(--perfect-start) var(--perfect-end),#42ae78 var(--perfect-end) var(--good-end),#42445e var(--good-end) 100%)}
+.hud .timingTrack:before{left:var(--landing);top:0;bottom:0;width:0;border-left:2px dashed #412d1e;background:none;transform:translateX(-50%)}
+.hud .timingCursor{z-index:1;width:4px;top:-3px;bottom:-3px;background:#fff;box-shadow:0 0 0 1.5px #11182c,0 0 5px #ffffffb3}
+.hud .timingCursor:before{top:-4px;filter:drop-shadow(0 -1px 1px #11182c)}
+.hud .timingGauge[data-phase=perfect] .timingTrack{border-color:#ffe071;box-shadow:0 0 0 1px #ffe071,inset 0 2px #ffffff26}
+.hud .timingGauge[data-phase=good] .timingTrack{border-color:#a8f3be}
+@media(max-height:620px){
+ .hud .timingGauge .prompt{padding:1px 4px;font-size:11px}
+ .hud .timingTrack{height:17px}
+}
+@media(max-height:420px){
+ .hud .timingGauge .prompt{padding:0 3px;font-size:10px}
+ .hud .timingTrack{height:14px;min-height:14px}
+ .hud .timingCursor{top:-2px;bottom:-2px}
+}
 </style></head><body><main id="app"><section id="splash" aria-label="점프업 시작 화면" aria-busy="true"><picture class="splashArtwork" aria-hidden="true"><source media="(min-aspect-ratio:4/5)" srcset="jump-up-wide.webp"><img src="jump-up-splash.webp" alt="" decoding="async"></picture><h1 class="splashHeading">JUMP <span>UP!</span></h1><div class="splashLoading"><p id="splashStatus" role="status">LOADING…</p><div class="splashTrack" aria-hidden="true"></div><button id="splashRetry" class="btn hidden">다시 시도</button></div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
 <section class="screen" id="home">
  <div class="top"><button id="coins" class="chip coinShop" aria-label="코인 상점" disabled>코인 0</button><div class="homeUtilities"><button id="helpBtn" class="btn secondary tiny" aria-label="게임 방법">?</button><button id="settingsBtn" class="btn secondary tiny" aria-label="설정">⚙</button></div></div>
