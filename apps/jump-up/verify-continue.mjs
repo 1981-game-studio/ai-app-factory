@@ -185,6 +185,14 @@ ok("state==='home'&&endScene===null");assert.equal(run('END_GAGS.length'),12);co
 }
 run(`home();start();data.daily=dailyState(null,dailyKey());g.done=true;finalizeRun()`);
 assert(!elem('resultHighlights').classList.contains('hidden'));assert(!elem('nextDailyGoal').classList.contains('hidden'));assert.match(elem('nextDailyTitle').textContent,/다음 도전 · 오늘도 한 걸음/);
+assert(elem('resultGoalBody').classList.contains('hidden'));assert(!elem('resultGoalToggle').classList.contains('hidden'));assert.match(elem('resultGoalToggle').textContent,/오늘도 한 걸음/);
+const compactGoalSave=run('JSON.stringify(data)'),compactGoalReward=elem('reward').textContent;
+run("$('resultGoalToggle').onclick()");assert(!elem('resultGoalBody').classList.contains('hidden'));
+run("renderResultGoals(true)");assert(!elem('resultGoalBody').classList.contains('hidden'));
+run("$('resultGoalToggle').onclick()");assert(elem('resultGoalBody').classList.contains('hidden'));
+run("$('resultGoalToggle').onclick();renderResultSummary()");assert(elem('resultGoalBody').classList.contains('hidden'));
+assert.equal(run('JSON.stringify(data)'),compactGoalSave);assert.equal(elem('reward').textContent,compactGoalReward);
+console.log('PASS U01c compact result goals disclosure, reset and reward/save preservation');
 run(`start();gate.ready=0;for(let i=0;i<3;i++){g.elapsed=0;action()}`);
 assert(elem('resultHighlights').classList.contains('hidden'));run(`revealEndScene();endContinue();home()`);
 console.log('PASS read-only next daily goal, result highlights, continue visibility and date lock');
