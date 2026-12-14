@@ -1,0 +1,62 @@
+name: Jump Up icon import (one time)
+on:
+  push:
+    branches: [docs/jump-up-duo-app-icon]
+    paths: ['.github/workflows/jump-up-icon-import-once.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: docs/jump-up-duo-app-icon
+      - name: Verify exact archive and install allowlisted resources
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile, struct, xml.etree.ElementTree as ET
+          archive = pathlib.Path('jumpup_icon_final_v4.zip')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == 'fc8c00d1be9e4fa29ef6415641a966c038c9ef1c322565289f056e05aa0d0716', 'Archive SHA mismatch'
+          res = 'apps/jump-up/app/src/main/res/'
+          docs = 'docs/jump-up-concepts/'
+          dims = {}
+          for density, scale in [('mdpi',1),('hdpi',1.5),('xhdpi',2),('xxhdpi',3),('xxxhdpi',4)]:
+              dims[res+'mipmap-'+density+'/ic_launcher_duo.png'] = int(48*scale)
+              dims[res+'mipmap-'+density+'/ic_launcher_duo_foreground.png'] = int(108*scale)
+          dims.update({docs+'app-icon-duo-original.png':1254, docs+'app-icon-duo-1024.png':1024, docs+'app-icon-duo-play-512.png':512})
+          xml = res+'mipmap-anydpi-v26/ic_launcher_duo.xml'
+          expected = set(dims) | {xml}
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.namelist()) == len(set(z.namelist()))
+              assert set(z.namelist()) == expected | {'README.md','manifest-icon.patch'}
+              assert z.testzip() is None
+              data = {n:z.read(n) for n in expected}
+          assert hashlib.sha256(data[docs+'app-icon-duo-original.png']).hexdigest() == '4b72dc4477a88efa57093a008f8bb693c463e0c5a2f879646f64e4baf35686b1'
+          for n, size in dims.items():
+              b = data[n]
+              assert b[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',b[16:24]) == (size,size), n
+          root = ET.fromstring(data[xml])
+          assert root.tag == 'adaptive-icon'
+          manifest = pathlib.Path('apps/jump-up/app/src/main/AndroidManifest.xml')
+          old = manifest.read_text()
+          assert old.count('android:icon="@drawable/ic_launcher"') == 1
+          assert 'android:roundIcon=' not in old
+          new = old.replace('android:icon="@drawable/ic_launcher"', 'android:icon="@mipmap/ic_launcher_duo" android:roundIcon="@mipmap/ic_launcher_duo"')
+          ET.fromstring(new)
+          for n,b in data.items():
+              p = pathlib.Path(n)
+              assert not p.exists(), n
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(b)
+          manifest.write_text(new)
+          print('Verified original SHA, archive CRC, 13 PNG dimensions, XML, and manifest.')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add apps/jump-up/app/src/main/AndroidManifest.xml apps/jump-up/app/src/main/res/mipmap-*/ic_launcher_duo* docs/jump-up-concepts/app-icon-duo-*.png
+          git rm jumpup_icon_final_v4.zip
+          git diff --cached --stat
+          git commit -m 'feat(jump-up): install approved original concept 4 launcher icon'
+          git push origin HEAD:refs/heads/docs/jump-up-duo-app-icon
