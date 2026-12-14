@@ -25,6 +25,20 @@ function renderStudentResultPose(){
 // The run is settled by the existing result path; only its presentation is deferred.
 const END_SCENE_MS=1500;
 const END_GAGS=Object.freeze(['최애 굿즈가 먼저 착지!','응원봉도 힘이 빠졌다!','기합만큼은 우주급!','앵콜은 다음 판에!','가발만 먼저 퇴근!','오늘 오답 노트에 추가!','요구르트 배달은 내일!','치킨이 날아갈 뻔!','배송 실패, 재배송 예정!','오늘 하체 운동 끝!','재접속이 필요합니다!','훈련은 다음 판에 계속!']);
+const RETRY_GAGS=Object.freeze(['굿즈는 무사합니다!','응원봉 충전 중!','케이블은 별매예요!','포카부터 구해!','가발아, 출근해!','이 문제 또 나왔어…','빈 병은 돌려주세요!','치킨만 바삭하게 착지!','반송 주소가 여기네!','한 세트만 더!','남은 시간 1초!','군화 끈부터 다시!']);
+const RECORD_GAGS=Object.freeze(['한정판 기록 획득!','응원봉 최고 출력!','최고 사양 인증!','차트 1위 등극!','실적 최고치 달성!','전교 1등 각!','오늘 물량 완판!','신기록 한 마리 추가!','최단 배송 기록!','개인 최고 중량!','서버 최고 기록!','특급 전사 인증!']);
+const lastEnding=new Map();
+function nextEnding(v,vacation,side){
+ const key=vacation?'boss-vacation':v,alternate=lastEnding.get(key)===false;
+ lastEnding.set(key,alternate);
+ return {age:0,side,cue:'finish',alternate,
+  line:vacation?(alternate?'오리야, 바람 넣자!':'오리 튜브가 푸슈우욱!'):alternate?RETRY_GAGS[v]:END_GAGS[v],
+  recordLine:vacation?'오리 튜브 신기록!':RECORD_GAGS[v]};
+}
+function endingClip(scene,side){
+ if(side===scene.side)return 'fail';
+ return scene.record?'success':scene.alternate?'land':'fail';
+}
 let endScene=null;
 function drawEndScene(){
  if(!endScene)return;
@@ -32,7 +46,7 @@ function drawEndScene(){
  q.clearRect(0,0,cv.width,cv.height);
  for(let i=0;i<2;i++){
   const v=pair[i],failed=i===endScene.side,progress=quiet?1:clamp((endScene.age-(failed?0:220))/520,0,1),x=cv.width*(i===0?.28:.72),foot=cv.height-12;
-  const frame=failed||progress>0?clipFrame('fail',progress,false,v):clipFrame('idle',0,false,v);
+  const frame=failed||progress>0?clipFrame(endingClip(endScene,i),progress,false,v):clipFrame('idle',0,false,v);
   sprite(q,x,foot,1.35,SKINS[data.skin].c[v],'stand',i===1,v,frame,true);
  }
  drawEndProps(q,pair[endScene.side],endScene.side,endScene.age,cv.width,cv.height,quiet);
@@ -91,7 +105,7 @@ function renderEncounterWarning(){
  el.classList.toggle('hidden',!visible);
  gauge.classList.toggle('encounterShake',visible&&w.shake&&!reducedMotion());
 }
-function feedback(q){if(g.gateNotice.includes('성공!'))audio.cue('gate');else if(g.eventNotice.includes('성공!'))audio.cue('claim');if(data.haptic&&navigator.vibrate)navigator.vibrate(q==='perfect'?(g.superJump?(reducedMotion()?24:[32,25,45]):24):q==='good'?9:35);audio.cue(q==='perfect'?(g.superJump?'super':superVisualState(g)==='charged'?'charge':'perfect'):q);if(q==='miss'&&!g.done)audio.cue('fail'+teamFor(data.team)[1-g.turn]);else if(g.superJump&&q==='perfect')audio.cue('voice'+teamFor(data.team)[g.turn])}
+function feedback(q){if(g.gateNotice.includes('성공!'))audio.cue('gate');else if(g.eventNotice.includes('성공!'))audio.cue('claim');if(data.haptic&&audioForeground&&!document.hidden&&navigator.vibrate)navigator.vibrate(q==='perfect'?(g.superJump?(reducedMotion()?24:[32,25,45]):24):q==='good'?9:35);audio.cue(q==='perfect'?(g.superJump?'super':superVisualState(g)==='charged'?'charge':'perfect'):q);if(q==='miss'&&!g.done)audio.cue('fail'+teamFor(data.team)[1-g.turn]);else if(g.superJump&&q==='perfect')audio.cue('voice'+teamFor(data.team)[g.turn])}
 function refresh(dt=0){const f=cameraFrame(g.height,g.elapsed,H,W,false,playLayout,flightFor(g));if(state==='play'&&gate.ready===0){runPeak=Math.max(runPeak,f.meters);if(g.missCount===0)g.flawlessPeak=Math.max(g.flawlessPeak,f.meters);scheduleSkyEncounter(skyRun,g,clock);const fresh=trackSkyEncounter(skyRun,f,W,H,clock,dt,playLayout?.hudSafe??0,data.skySeen);if(fresh){data.skySeen|=fresh;persist();audio.cue('discovery')}}$('height').textContent=formatHeight(runPeak);$('runScore').textContent=formatScore(g.score);$('scoreMultiplier').textContent='×'+scoreMultiplier(g.perfectStreak);$('altitude').textContent=formatHeight(f.meters);renderRoute();$('lives').textContent='♥'.repeat(Math.max(0,g.lives))+'♡'.repeat(3-Math.max(0,g.lives));if(!g.continued&&state==='play'&&gate.ready===0&&trackRecord(recordRun,f.meters,clock))audio.cue('record');const recordFlash=!g.continued&&recordRun.crossed&&clock-recordRun.at<1300;$('world').textContent=g.ending?'블랙홀 · 흡수 중':recordFlash?'NEW RECORD!':WORLDS[f.zone];$('world').classList.toggle('record-crossed',recordFlash);recordMilestones(f.meters);renderGauge();renderJudgment();renderEncounterWarning();$('hud').classList.toggle('blackHoleEnding',g.ending);$('hud').classList.toggle('assistedRun',Boolean(g.continued));$('assistedHUD').classList.toggle('hidden',!g.continued);$('assistedHUD').textContent='이어하기 · 별도 기록';$('endingCue').classList.toggle('hidden',!g.ending)}
 function renderRoute(){
  const goal=nextRouteGoal(runPeak),pct=Math.floor(routeProgress(runPeak)*100),charge=superCharge(g);
@@ -176,11 +190,13 @@ function endContinue(){if(!continueOffer||continueAdId)return;continueOffer=fals
 function finish(){
  if(state!=='play')return;
  if(g.done&&!g.cleared&&g.last==='miss'){
-  const side=g.turn,v=teamFor(data.team)[side];endScene={age:0,side,cue:'finish'};
-  const chemistry=teamComedy(teamFor(data.team));$('gameOverGag').textContent=CHAR_NAMES[v]+' · '+(vacationBoss(v)?'오리 튜브가 푸슈우욱!':END_GAGS[v])+(chemistry?' / '+chemistry.end:'');
+  const side=g.turn,v=teamFor(data.team)[side];endScene=nextEnding(v,vacationBoss(v),side);
+  endScene.record=!g.continued&&g.practiceGate===null&&(g.score>data.bestScore||runPeak>data.actualBest);
  }
  if(canContinue(g)){showContinueOffer();if(!endScene)audio.cue('finish')}else finalizeRun();
- if(endScene){drawEndScene();audio.cue('fail'+teamFor(data.team)[endScene.side]);}
+ if(endScene){
+  const v=teamFor(data.team)[endScene.side],chemistry=teamComedy(teamFor(data.team));$('gameOverGag').textContent=CHAR_NAMES[v]+' · '+(endScene.record?endScene.recordLine:endScene.line)+(chemistry?' / '+chemistry.end:'');
+  drawEndScene();audio.cue('fail'+teamFor(data.team)[endScene.side]);}
 }
 function finalizeRun(){const priorBest=g.continued?data.assistedBestScore:data.bestScore,scoreRecord=!g.continued&&g.score>priorBest,record=!g.continued&&runPeak>data.actualBest;if(!settleRun(g,data,runPeak))return;const dailyBonus=dailyRecord(data,g,runPeak,teamFor(data.team),dailyKey(),priorBest);const newTitles=recordMastery(data,g,teamFor(data.team));persist();rewardRun={amount:g.coins,pending:0,claimed:false};state='result';show('result');$('continuePanel').classList.add('hidden');for(const id of ['retry','toHome'])$(id).classList.remove('hidden');const resultCue=g.cleared?'clear':record||scoreRecord?'record':'finish';if(endScene)endScene.cue=resultCue;else audio.cue(resultCue);$('resultTitle').textContent=g.cleared?'GAME CLEAR!':scoreRecord?'NEW BEST SCORE!':record?'NEW RECORD!':'도전 종료';$('resultDetails').open=false;$('resultDetails').classList.remove('hidden');$('resultMode').textContent=g.continued?'이어하기 · 별도 기록':'';$('clearStats').classList.toggle('hidden',!g.cleared);$('clearStats').textContent=g.cleared?'블랙홀 도달! · '+formatClearTime(g.playTime)+' / 최단 '+formatClearTime(g.continued?data.assistedBestClearTime:data.bestClearTime):'';$('spaceBonus').textContent='우주 도달 보너스 +'+formatScore(g.spaceBonus);$('resultScore').textContent=formatScore(g.score);$('resultBestScore').textContent=formatScore(g.continued?data.assistedBestScore:data.bestScore);$('resultHeight').textContent=formatHeight(runPeak);$('stats').textContent='PERFECT '+g.perfectCount+' · GOOD '+g.goodCount+' · MISS '+g.missCount;$('accuracy').textContent='PERFECT 정확도 '+(g.impacts?Math.round(g.perfectCount/g.impacts*100):0)+'%';$('timingSummary').textContent=timingSummary(g);$('gateSummary').textContent=gateSummary(g);$('resultCombo').textContent='최고 콤보 '+g.maxCombo;$('resultDiscovery').textContent=skyRun.newMask?'새 발견: '+SKY_OBJECTS.filter(o=>skyRun.newMask&o.bit).map(o=>o.name).join(', '):'';$('masteryResult').textContent=newTitles.length?'칭호 해금: '+newTitles.map(t=>t.title).join(' · '):'';$('dailyResult').textContent=dailyBonus?'오늘의 도전 보상 +'+formatScore(dailyBonus)+' 코인 (별도 지급)':'';$('eventResult').textContent=g.eventBonus?'돌발 미션 보너스 +'+formatScore(g.eventBonus)+' 코인':'';$('rewardLabel').textContent='획득 코인';$('reward').textContent='+'+formatScore(g.coins);renderResultTiming(true);renderResultGoals(true);renderResultSummary();renderAd()}
 function renderAd(note=''){const e=$('rewardAd');e.classList.toggle('hidden',!bridge()||!rewardRun?.amount);e.disabled=!!(rewardRun?.pending||rewardRun?.claimed);e.textContent=rewardRun?.claimed?'2배 보상 완료':rewardRun?.pending?'광고 준비 중…':'광고 보고 코인 × 2';$('rewardNote').textContent=note}
@@ -461,7 +477,7 @@ if(f||g.last==='miss'||studentCue==='super'||g.last==='perfect'&&g.combo%5===0)d
 if(state==='play'&&f&&gate.ready===0)drawBonusComic(ctx,g,frame,x,foot-cheer,sc,variant,i===1,layout?.hudSafe??0,quiet);
 if(!demo&&f&&Math.abs(timing(g))<=windowFor(g).good&&base<H){pixel(ctx,x-19,y+2,38,2,'#fff07a');pixel(ctx,x-21,y,2,5,'#fff07a');pixel(ctx,x+19,y,2,5,'#fff07a')}}
 if(!demo&&base<H+30)impactFX(ctx,cx+(g.turn===0?1:-1)*Math.min(half-12,W/2-52*sc-3)+motion.shake,base-7+deckY(motion,(g.turn===0?1:-1)*Math.min(half-12,W/2-52*sc-3),half),age,g.last,g.impacts,g.combo,g.superJump,quiet)}
-function stepPlay(dt){if(state==='play'){gate=stepGate(gate,dt);if(gate.started)startTone();if(gate.playDt>0){clock+=gate.playDt*1000;const before=g.impacts,wasEnding=g.ending;advance(g,gate.playDt);if(!wasEnding&&g.ending){audio.cue('milestone');if(data.haptic&&navigator.vibrate&&!reducedMotion())navigator.vibrate([30,60,40])}if(g.impacts!==before){impactAt=clock;feedback(g.last)}}refresh(gate.playDt);renderStartCue();if(g.done)finish()}}
+function stepPlay(dt){if(state==='play'){gate=stepGate(gate,dt);if(gate.started)startTone();if(gate.playDt>0){clock+=gate.playDt*1000;const before=g.impacts,wasEnding=g.ending;advance(g,gate.playDt);if(!wasEnding&&g.ending){audio.cue('milestone');if(data.haptic&&audioForeground&&!document.hidden&&navigator.vibrate&&!reducedMotion())navigator.vibrate([30,60,40])}if(g.impacts!==before){impactAt=clock;feedback(g.last)}}refresh(gate.playDt);renderStartCue();if(g.done)finish()}}
 function tick(t){const dt=last?clamp((t-last)/1000,0,.05):0;last=Math.max(last,t);if(state==='home')clock+=dt*1000;stepPlay(dt);stepEndScene(dt);syncAudio();audio.pump();if(state==='select')drawSelection(t);else if(state==='menuPage'&&shopOpen)drawShopPreview(t);else draw();requestAnimationFrame(tick)}home();$('splashRetry').onclick=bootSplash;bootSplash();requestAnimationFrame(tick);
 function bootSplash(){
  const splash=$('splash'),retry=$('splashRetry'),started=performance.now();
