@@ -10,6 +10,7 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function boot(saved = {}, ads = false) {
   const nodes = new Map(), listeners = new Map(), storage = new Map();
   const screens = [], requests = [], cancelled = [];
+  let now = 1000, captured = null;
   storage.set('perfect-stack-v1', JSON.stringify(saved));
   function node(id) {
     if (!nodes.has(id)) {
@@ -27,7 +28,10 @@ function boot(saved = {}, ads = false) {
           }
         },
         getContext: () => ({}),
-        getBoundingClientRect: () => ({ width: 360, height: 780 }),
+        getBoundingClientRect: () => ({ left: 0, top: 0, right: 360, bottom: 780, width: 360, height: 780 }),
+        setPointerCapture(id) { captured = id; },
+        hasPointerCapture(id) { return captured === id; },
+        releasePointerCapture(id) { if (captured === id) captured = null; },
         addEventListener: (type, fn) => listeners.set(id + ':' + type, fn),
         click() { this.onclick?.(); }
       });
@@ -42,10 +46,10 @@ function boot(saved = {}, ads = false) {
   };
   const sandbox = {
     document, navigator: {}, devicePixelRatio: 1,
-    performance: { now: () => 1000 },
+    performance: { now: () => now },
     matchMedia: () => ({ matches: true }),
     Image: class {},
-    requestAnimationFrame: () => 1, addEventListener: () => {},
+    requestAnimationFrame: () => 1, addEventListener: (type, fn) => listeners.set('window:' + type, fn),
     localStorage: {
       getItem: key => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value)
@@ -60,7 +64,7 @@ function boot(saved = {}, ads = false) {
   const run = code => runInContext(code, context, { timeout: 2000 });
   run(script);
   run('draw = () => {}'); // Rendering is outside this suite.
-  return { run, node, document, listeners, storage, screens, requests, cancelled };
+  return { run, node, document, listeners, storage, screens, requests, cancelled, setNow: t => { now = t; } };
 }
 const place = (game, offset = 0) => game.run(
   'moving[axis] = stack.at(-1)[axis] + ' + offset + '; place()'
@@ -175,3 +179,54 @@ const value = (game, expr, expected) => assert.equal(game.run(expr), expected, e
   value(g, 'data.coins', 9);
 }
 console.log('PASS: production state machine — 3 modes, pause, 200 placements, unlocks, persistence and reward lifecycle (VM stubs; not browser QA).');
+
+// S02 — exercise actual registered pointer handlers, not synthetic click placement.
+{
+  const g = boot();
+  const fire = (type, id = 1, extra = {}) => g.listeners.get('scene:' + type)(
+    { pointerId: id, isPrimary: true, button: 0, clientX: 180, clientY: 390, preventDefault() {}, ...extra }
+  );
+  const align = () => g.run('moving[axis] = stack.at(-1)[axis]');
+  g.node('playBtn').click();
+  align(); fire('pointerup'); value(g, 'score', 0);
+  fire('pointerdown', 2, { isPrimary: false }); fire('pointerup', 2); value(g, 'score', 0);
+  fire('pointerdown'); fire('pointerdown', 2, { isPrimary: false }); fire('pointerup', 2);
+  value(g, 'score', 0); fire('pointerup'); value(g, 'score', 1);
+  fire('pointerup'); value(g, 'score', 1);
+  align(); fire('pointerdown'); fire('pointercancel'); fire('pointerup'); value(g, 'score', 1);
+  fire('pointerdown'); fire('lostpointercapture'); fire('pointerup'); value(g, 'score', 1);
+  fire('pointerdown'); fire('pointerup', 1, { clientX: 361 }); value(g, 'score', 1);
+  fire('pointerdown'); g.run('resize()'); fire('pointerup'); value(g, 'score', 1);
+  fire('pointerdown'); g.node('pauseBtn').click(); g.node('closeModal').click(); fire('pointerup');
+  value(g, 'score', 1);
+  fire('pointerdown'); g.listeners.get('window:blur')(); value(g, 'state', 'modal');
+  g.node('closeModal').click(); fire('pointerup'); value(g, 'score', 1);
+  fire('pointerdown'); g.document.hidden = true; g.listeners.get('document:visibilitychange')();
+  g.document.hidden = false; g.node('closeModal').click(); fire('pointerup'); value(g, 'score', 1);
+  const key = (extra = {}) => g.listeners.get('document:keydown')(
+    { code: 'Space', repeat: false, preventDefault() {}, ...extra }
+  );
+  key({ target: { closest: () => ({}) } }); key({ repeat: true }); value(g, 'score', 1);
+  align(); fire('pointerdown'); key(); fire('pointerup'); value(g, 'score', 2);
+  align(); fire('pointerdown'); fire('pointerup'); value(g, 'score', 3);
+  assert.equal(g.listeners.has('scene:click'), false);
+}
+
+// Real active time is independent of capped movement/effect frame delta.
+{
+  const g = boot({ mode: 'time' });
+  g.node('playBtn').click();
+  assert.equal(g.node('timer').textContent, '60.0 s');
+  g.setNow(11000); g.run('tick(11000)'); value(g, 'elapsed', 10);
+  g.setNow(16000); g.node('pauseBtn').click(); value(g, 'elapsed', 15);
+  g.setNow(46000); g.run('tick(46000)'); value(g, 'elapsed', 15);
+  g.node('closeModal').click();
+  g.setNow(66000); g.run('tick(66000)'); value(g, 'elapsed', 35);
+  g.setNow(90999); g.run('tick(90999)'); value(g, 'state', 'play');
+  g.setNow(91001); g.run('moving[axis] = stack.at(-1)[axis]; place()');
+  value(g, 'state', 'result'); value(g, 'score', 0); value(g, 'elapsed', 60);
+  g.run('finish(); place()'); value(g, 'data.coins', 0);
+  g.node('retry').click(); value(g, 'elapsed', 0);
+  assert.equal(g.node('timer').textContent, '60.0 s');
+}
+console.log('PASS: S02 pointer cancellation, keyboard routing, active time and expired-input protection (VM).');
