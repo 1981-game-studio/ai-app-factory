@@ -28,12 +28,12 @@ const END_GAGS=Object.freeze(['최애 굿즈가 먼저 착지!','응원봉도 �
 const RETRY_GAGS=Object.freeze(['굿즈는 무사합니다!','응원봉 충전 중!','케이블은 별매예요!','포카부터 구해!','가발아, 출근해!','이 문제 또 나왔어…','빈 병은 돌려주세요!','치킨만 바삭하게 착지!','반송 주소가 여기네!','한 세트만 더!','남은 시간 1초!','군화 끈부터 다시!']);
 const RECORD_GAGS=Object.freeze(['한정판 기록 획득!','응원봉 최고 출력!','최고 사양 인증!','차트 1위 등극!','실적 최고치 달성!','전교 1등 각!','오늘 물량 완판!','신기록 한 마리 추가!','최단 배송 기록!','개인 최고 중량!','서버 최고 기록!','특급 전사 인증!']);
 const lastEnding=new Map();
-function nextEnding(v,vacation,side){
- const key=vacation?'boss-vacation':v,alternate=lastEnding.get(key)===false;
+function nextEnding(v,vacation,side,market=false){
+ const key=market?'yogurt-market':vacation?'boss-vacation':v,alternate=lastEnding.get(key)===false;
  lastEnding.set(key,alternate);
  return {age:0,side,cue:'finish',alternate,
-  line:vacation?(alternate?'오리야, 바람 넣자!':'오리 튜브가 푸슈우욱!'):alternate?RETRY_GAGS[v]:END_GAGS[v],
-  recordLine:vacation?'오리 튜브 신기록!':RECORD_GAGS[v]};
+  line:market?(alternate?'배추야, 돌아와!':'대파가 먼저 퇴근!'):vacation?(alternate?'오리야, 바람 넣자!':'오리 튜브가 푸슈우욱!'):alternate?RETRY_GAGS[v]:END_GAGS[v],
+  recordLine:market?'신기록 특가 완판!':vacation?'오리 튜브 신기록!':RECORD_GAGS[v]};
 }
 function endingClip(scene,side){
  if(side===scene.side)return 'fail';
@@ -190,7 +190,7 @@ function endContinue(){if(!continueOffer||continueAdId)return;continueOffer=fals
 function finish(){
  if(state!=='play')return;
  if(g.done&&!g.cleared&&g.last==='miss'){
-  const side=g.turn,v=teamFor(data.team)[side];endScene=nextEnding(v,vacationBoss(v),side);
+  const side=g.turn,v=teamFor(data.team)[side];endScene=nextEnding(v,vacationBoss(v),side,marketVendor(v));
   endScene.record=!g.continued&&g.practiceGate===null&&(g.score>data.bestScore||runPeak>data.actualBest);
  }
  if(canContinue(g)){showContinueOffer();if(!endScene)audio.cue('finish')}else finalizeRun();
@@ -336,7 +336,8 @@ const SELECT_GAGS=Object.freeze([
  ['예비군 점프','훈련 끝! 집에 보내주세요!','land','success','!','#d7e5a2']
 ].map(Object.freeze));
 const VACATION_GAG=Object.freeze(['오리 튜브 로켓','바람 빠지기 전에 출발!','prep','success','✧','#ffe881']);
-function selectionGag(id){return vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
+const MARKET_GAG=Object.freeze(['장바구니 묘기','대파 한 단 더요!','prep','success','✦','#97ee91']);
+function selectionGag(id){return marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
 const SELECT_REACTION_MS=1100;
 function selectionFrame(variant,t,age,quiet=false){
  const gag=selectionGag(variant),reacting=age>=0&&age<SELECT_REACTION_MS;

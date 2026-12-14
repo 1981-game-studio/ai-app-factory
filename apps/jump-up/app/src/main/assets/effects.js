@@ -295,6 +295,8 @@ const COMIC_PROPS=Object.freeze([
 // Each character has a distinct visual joke, not a shared floating-prop animation.
 // Small pixel panels remain optional, visual-only and bounded away from HUD.
 const COMIC_EXTRAS=Object.freeze({
+ cabbage:{colors:['#205831','#8ed14c','#fff5be'],rows:['..1111..','.122221.','12232221','12132211','12333221','.123321.','..1331..','...11...']},
+ leek:{colors:['#256637','#77c63c','#fff8d7'],rows:['.1..1.1.','.12.121.','..1212..','..1221..','...13...','...13...','...13...','...11...']},
  spark:{colors:['#9b4a35','#ffb951','#fff5be'],rows:['...3....','...3....','..232...','3333333.','..232...','...3....','...3....','........']},
  button:{colors:['#26345a','#75c9f2','#fff7ac'],rows:['..1111..','.122221.','12322321','12233221','12222221','12322321','.122221.','..1111..']},
  sleep:{colors:['#54466d','#8bc9f2','#eaf9ff'],rows:['.11111..','1112221.','12233321','12333321','12333221','.122221.','..1111..','....11..']},
@@ -328,8 +330,12 @@ const VACATION_STORY=Object.freeze({
  miss:['drops','scatter'],super:['duck','burst','drops'],
  cheer:['duck','wave'],fall:['drops','drop']
 });
+const MARKET_STORY=Object.freeze({
+ miss:['cabbage','drop','leek'],super:['leek','orbit','cabbage'],
+ cheer:['cabbage','juggle'],fall:['leek','swing']
+});
 function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
- const story=vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
+ const story=marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
  const t=mode==='miss'?clamp(age/420,0,1):mode==='cheer'?clamp((age-480)/460,0,1):mode==='super'?clamp((frame.u-.10)/.38,0,1):clamp((frame.u-.72)/.16,0,1);
  const dir=flip?-1:1, k=p.k, size=8*k,w=q.canvas.width,h=q.canvas.height;
  const wave=Math.sin(t*Math.PI),beat=Math.sin(t*4*Math.PI),curve=Math.sin(t*2*Math.PI);
@@ -390,6 +396,12 @@ function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced,st
  const p=comicPropPose(q,x,foot,scale,hudSafe,flip,age,frame,mode);if(!p||p.alpha<=0)return;
  for(const part of comicStorySprites(q,p,frame,age,mode,variant,flip,hudSafe)){
   const {prop,x:px,y:py,k,alpha}=part;q.save();q.globalAlpha=alpha;
+  if(mode==='super'&&marketVendor(variant)){
+   const cx=px+4*k,cy=py+4*k,r=6*k;
+   if(cy-r>=hudSafe&&cy+r<=q.canvas.height&&cx-r>=0&&cx+r<=q.canvas.width){
+    q.translate(cx,cy);q.rotate((flip?-1:1)*2*Math.PI*(frame.u-.10)/.38);q.translate(-cx,-cy);
+   }
+  }
   for(let row=0;row<8;row++)for(let col=0;col<8;col++){const digit=Number(prop.rows[row][col]);if(digit)pixel(q,px+col*k,py+row*k,k,k,prop.colors[digit-1])}
   q.restore();
  }
@@ -407,7 +419,7 @@ const END_PROP_STORIES=Object.freeze([
  ['prop','duck'],['prop','muscle'],['prop','button','ramen'],['prop','boot','whistle']
 ].map(Object.freeze));
 function endPropPoses(variant,side,age,w,h,quiet=false){
- const spec=vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
+ const spec=marketVendor(variant)?['cabbage','leek','cabbage']:vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
  const dir=side===0?-1:1,x=w*(side===0?.28:.72),k=Math.max(1,Math.min(3,Math.floor(w/120),Math.floor(h/54))),size=k*8;
  const out=[];
  for(let i=0;i<spec.length;i++){
@@ -491,7 +503,7 @@ function drawBonusEventFX(q,g,w,h,clock,top=0,reduced=false){
 const BONUS_STUDENT_PAPER=Object.freeze({rows:['.22222..','.23332..','.23232..','.23332..','.23232..','.23332..','.22222..','........'],colors:['#8495b4','#f5eedc','#9cb1ca']});
 function drawBonusComic(q,g,frame,x,foot,scale,variant,flip,top=0,reduced=false){
  const id=bonusEventVisual(g);if(reduced||id<0||g.superJump||!Number.isFinite(frame.u)||frame.u<.33||frame.u>.65||!Number.isFinite(scale)||scale<=0)return;
- const prop=vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
+ const prop=marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
  const t=(frame.u-.33)/.32,w=q.canvas.width,h=q.canvas.height,k=scale>=1?2:1;
  // Pick one side for the entire arc so the prop never jumps across the face.
  const outward=flip?1:-1,room=flip?w-x:x;
