@@ -806,6 +806,28 @@ assert.match(ui,/audio\.cue\('fail'\+teamFor/);assert.match(ui,/renderSelect\(\)
 let canceled=0;const ramps=[];const duckParam=()=>({value:0,cancelScheduledValues(t){canceled++;ramps.push(['cancel',t])},setValueAtTime(v,t){ramps.push(['set',v,t])},linearRampToValueAtTime(v,t){ramps.push(['ramp',v,t])},exponentialRampToValueAtTime(){}});
 const duckCtx={...waveCtx,currentTime:2,createGain(){return {gain:duckParam(),connect(){},disconnect(){}}}};const duckAudio=new scoreQA.JumpAudio(()=>duckCtx);duckAudio.unlock();duckAudio.cue('super');assert(duckAudio.duckUntil>2);assert(ramps.some(x=>x[0]==='ramp'&&x[1]===.065));assert(ramps.some(x=>x[0]==='ramp'&&x[1]===.13));const duckEnd=duckAudio.duckUntil;duckAudio.cue('voice4');assert(duckAudio.duckUntil>=duckEnd);duckAudio.setPreferences(false,true);assert.equal(duckAudio.musicBus.gain.value,0);assert.equal(duckAudio.duckUntil,0);duckAudio.setActive(false);assert(canceled>0);assert.equal(duckAudio.voices.size,0);
 console.log('PASS audio ducking restores volume and honors mute/lifecycle');
+// U02g: distinct combo accents, single cue priority, duplicate guard and OGG fallback.
+{
+ const qa=new Function(sound+';return {JumpAudio,landingSound,effectMix,EFFECT_PATTERNS}')();
+ for(const q of ['perfect','good','miss'])for(const c of [0,4,5,6,10,15,20,21,35])for(const boosted of [false,true])for(const charged of [false,true]){
+  const expected=q==='perfect'&&boosted?'super':q==='perfect'&&charged?'charge':q!=='miss'&&c>=5&&c%5===0?'combo'+Math.min(15,c)+q:q;
+  const name=qa.landingSound(q,c,boosted,charged);assert.equal(name,expected);assert(qa.EFFECT_PATTERNS[name].length>0);
+  const mix=qa.effectMix(name);assert(mix.level>0&&mix.level<=1&&mix.file>0&&mix.file<=.65);
+ }
+ let starts=0;
+ const ctx={...fake95,currentTime:0,createOscillator(){return {...fake95.createOscillator(),start(){starts++}}}};
+ const a=new qa.JumpAudio(()=>ctx);a.unlock();a.cue('combo5perfect');assert.equal(starts,4);
+ a.cue('combo5perfect');ctx.currentTime=.05;a.cue('combo5perfect');assert.equal(starts,4);
+ ctx.currentTime=.1;a.cue('combo5perfect');assert.equal(starts,8);
+ a.cue('combo5perfect',true);assert.equal(starts,12);
+ a.setPreferences(true,false);assert.equal(a.voices.size,0);assert.equal(a.lastCue.size,0);
+ a.setPreferences(true,true);a.cue('combo5perfect');assert.equal(starts,16);a.stopAll();assert.equal(a.lastCue.size,0);
+ const src=ui.slice(ui.indexOf('function feedback(q)'),ui.indexOf('function refresh('));
+ const cues=new Function('landingSound','const g={gateNotice:"",eventNotice:"",superJump:false,combo:5,done:false,turn:0},data={haptic:false,team:0},audioForeground=true,document={hidden:false},navigator={},audio={cue:n=>calls.push(n)},calls=[],teamFor=()=>[0,1],superVisualState=()=>"",reducedMotion=()=>false;'+src+';return (patch,q)=>{Object.assign(g,{gateNotice:"",eventNotice:"",superJump:false},patch);calls.length=0;feedback(q);return calls.slice()}')(qa.landingSound);
+ for(const [patch,q,expected] of [[{},'perfect',['combo5perfect']],[{gateNotice:'성공!'},'perfect',['gate']],[{eventNotice:'성공!',superJump:true},'perfect',['claim']],[{superJump:true},'perfect',['super','voice0']],[{},'miss',['miss','fail1']]])assert.deepEqual(cues(patch,q),expected);
+}
+console.log('PASS U02g combo accents, cue priority, duplicate guard, fallback and mute lifecycle');
+
 
 // Packaged OGG playback: explicit manifest, offline-only paths, bounded voices, fallback and lifecycle.
 const packQA=new Function(sound+';return {JumpAudio}')();
