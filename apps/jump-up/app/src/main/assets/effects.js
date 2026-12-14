@@ -349,10 +349,17 @@ function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
   out.push({prop,x,y,k:unit,alpha});
  }
  // Never move a boss prop across the face: the original wig-loss atlas remains the gag.
- add(spec[0],p.x+dx,p.y+dy,p.alpha,k);
+ const lift=mode==='super'?wave*k*2:0;
+ add(spec[0],p.x+dx,mode==='super'?Math.max(hudSafe+4,p.y+dy-lift):p.y+dy,p.alpha,k);
  if(spec[2]){
   const unit=Math.max(1,k-1),n=8*unit,otherX=p.x+dir*(size+3+5*wave),otherY=p.y-5-8*wave+6*curve;
-  add(spec[2],otherX+(dir<0?size-n:0),otherY,p.alpha*.86,unit);
+  if(mode==='super'){
+   // Let the smaller prop follow the launch, outside the lead sprite on either side.
+   const follow=clamp((t-.12)/.88,0,1),arc=Math.sin(follow*Math.PI);
+   const gap=3+arc*2*k;
+   const trailX=p.x+dx+(flip?-n-gap:size+gap);
+   if(follow>0)add(spec[2],trailX,p.y+4-arc*5*k,p.alpha*.86*Math.min(1,follow*6),unit);
+  }else add(spec[2],otherX+(dir<0?size-n:0),otherY,p.alpha*.86,unit);
  }
  return out;
 }

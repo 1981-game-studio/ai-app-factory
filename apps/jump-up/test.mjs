@@ -1228,3 +1228,21 @@ console.log('PASS U06 home team/goal, grouped daily missions and settings wiring
   assert.deepEqual(finishQA({score,continued,turn:0,done:true,last:'miss',practiceGate:null},peak),[!continued,clip,'finish']);
  }
 }
+
+{
+ const story=new Function(game+effects+';return comicStorySprites')();
+ const q={canvas:{width:360,height:640}};
+ const edge=story(q,{x:160,y:112,k:3,alpha:1},{u:.195},0,'super',0,false,100);
+ assert.equal(edge[0].k,3);
+ assert.equal(edge[0].y,104);
+ for(const flip of [true,false])for(const k of [1,2,3])for(const id of [0,1,3,6,7,8,9,10,11]){
+  for(const t of [.05,.25,.5,.75,.95]){
+   const parts=story(q,{x:160,y:300,k,alpha:1},{u:.1+.38*t},0,'super',id,flip,100);
+   assert.equal(parts.length,t<.12?1:2);
+   if(parts.length===2){
+    const [left,right]=flip?parts.reverse():parts;
+    assert(left.x+8*left.k+3<=right.x);
+   }
+  }
+ }
+}
