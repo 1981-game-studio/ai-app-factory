@@ -276,3 +276,6 @@ apps/jump-up/app/src/main/assets/costume-red-festival.png는 #191과 동일. gam
 
 ### #193 프로게이머 시안
 docs/jump-up-concepts/blue-pro.png, blue-pro-reference.png, 캐릭터 작업 지시서·의상 대장·통합 지시 갱신. 독립 검토에서 참조본과 기본복 0번 셀 픽셀 일치, 눈·안경·체형 및 헤드셋 실패 식별 확인. 104px 검수는 제작 후 진행. 앱 변경 없음. #192 PR 검사 6건 성공. 후속 #185 병합본 main 5건 및 #189 포함 로컬 회귀 성공.
+
+### #197 프로게이머 원화
+docs/jump-up-concepts/blue-pro-{atlas.png,preview.gif}, 캐릭터 지시서·의상 대장·통합 지시 갱신. 도약 재배치 후 정밀 검사 통과. 독립 검토에서 GIF 48장 순서와 104px 안경·헤드셋 구분, 패드 이탈 확인. 16~22번 자세 변화가 작아 긴 비행 시 단조로울 가능성은 연동 때 확인한다. 앱 미포함.
