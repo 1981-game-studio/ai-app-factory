@@ -273,3 +273,6 @@ docs/jump-up-concepts/red-festival-{atlas.png,preview.gif}, 캐릭터 작업 지
 
 ### #192 축제 덕후
 apps/jump-up/app/src/main/assets/costume-red-festival.png는 #191과 동일. game.js·effects.js·ui.js에 꽃부채 선택, 슈퍼·실패·결과와 PC방 알바 조합 연동. test.mjs·verify-continue.mjs 및 캐릭터 기획·지시서·의상 대장·통합 지시 갱신. ID 0은 긴 비행에서도 16~23 순방향이며 기존 왕복 가정을 정정했다. 정밀 검사와 node scripts/test-app.mjs jump-up 통과. 799/800, 양방향, 접지와 스킨 복원 확인. Chromium 360×760에서 갤러리 구매, 저장 실패 원복, 재실행, 선택, 슈퍼 18·20셀 및 종료 대사, 누락 시 구매 차단 확인. 독립 검토 완료. Android·Fold 별도.
+
+### #193 프로게이머 시안
+docs/jump-up-concepts/blue-pro.png, blue-pro-reference.png, 캐릭터 작업 지시서·의상 대장·통합 지시 갱신. 독립 검토에서 참조본과 기본복 0번 셀 픽셀 일치, 눈·안경·체형 및 헤드셋 실패 식별 확인. 104px 검수는 제작 후 진행. 앱 변경 없음. #192 PR 검사 6건 성공. 후속 #185 병합본 main 5건 및 #189 포함 로컬 회귀 성공.
