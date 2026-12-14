@@ -50,7 +50,7 @@ function stepEndScene(dt){
 let scenePointer=null;
 function show(s){scenePointer=null;for(const n of ['home','hud','result','modal','select','menuPage'])$(n).classList.toggle('hidden',n!==s);if(s!=='result')endScene=null;const cinematic=s==='result'&&!!endScene;$('resultPanel').classList.toggle('hidden',cinematic);$('gameOverScene').classList.toggle('hidden',!cinematic);$('result').classList.toggle('endSceneActive',cinematic);if(s==='result'&&!cinematic)renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(cinematic?'hud':s)}catch{}if(state==='modal'||state==='menuPage'||state==='result')audio.stopAll();syncAudio()}
 function clearReward(){if(continueAdId){try{bridge()?.cancel(continueAdId)}catch{}continueAdId=0}continueOffer=false;if(rewardRun?.pending)try{bridge()?.cancel(rewardRun.pending)}catch{}rewardRun=null}
-function home(){shopOrigin=null;shopSection='';syncCostumeArt(data,teamFor(data.team));if(syncDaily(data,dailyKey()))persist();shopOpen=false;selectDraft=null;selectStartsGame=false;clearReward();state='home';gate={ready:0,go:0};show('home');$('coins').textContent='코인 '+data.coins;$('homeBestScore').textContent=formatScore(data.bestScore);updateCollectionNav()}
+function home(){shopOrigin=null;shopSection='';syncCostumeArt(data,teamFor(data.team));if(syncDaily(data,dailyKey()))persist();shopOpen=false;selectDraft=null;selectStartsGame=false;clearReward();state='home';gate={ready:0,go:0};show('home');$('coins').textContent='코인 '+data.coins;$('homeBestScore').textContent=formatScore(data.bestScore);updateCollectionNav();renderHomeQuick()}
 function syncAudio(){const active=audioForeground&&!document.hidden;audio.setActive(active);audio.setMode(audioScene(state,gate.ready>0,g.height,active,data.music,!!activeBreakthrough(g)));}
 function primeAudio(){
  // Reapplying preferences on every input cancels the current music duck.
@@ -205,6 +205,17 @@ function closeMenuPage(){
  rememberShopScroll();shopOpen=false;$('pageBody').innerHTML='';last=0;home();
 }
 function modal(title,body){shopOpen=false;if(state!=='modal')previous=state;state='modal';show('modal');$('panel').innerHTML='<h2>'+title+'</h2>'+body+'<button id="close" class="btn">뒤로 / 닫기</button>';$('close').onclick=closeModal}
+function renderHomeQuick(){
+ const team=teamFor(data.team),key=dailyKey(),d=data.daily,goal=nextDailyGoal(d,key,team);
+ $('homeTeamNames').textContent=team.map(i=>CHAR_NAMES[i]).join(' + ');
+ $('homeTeamBtn').disabled=!art.ready;
+ $('homeDailyBtn').disabled=!art.ready;
+ const locked=d.day!==key,missions=dailyMissions(d.day),complete=missions.every((m,i)=>Boolean(d.paid&(1<<i)));
+ $('homeDailyLabel').textContent=locked?'날짜 확인 필요':complete?'오늘의 미션 완료':'오늘의 목표';
+ const unit=v=>goal&&['height','flawless'].includes(goal.id)?formatHeight(v):formatScore(v);
+ $('homeDailyText').textContent=locked?'일일 보상 잠김':goal?goal.name+' · '+unit(goal.progress)+' / '+unit(goal.target):complete?'모든 보상 지급 완료':'남은 도전 확인하기';
+ $('homeDailyProgress').value=goal?Math.floor(100*goal.progress/goal.target):complete&&!locked?100:0;
+}
 function updateCollectionNav(){
  $('collectionBtn').textContent='도감 '+seenCount(data.skySeen)+'/'+SKY_OBJECTS.length;
  const count=claimableCount(data);$('challengeBtn').textContent='도전'+(count?' · '+count:'');
@@ -279,7 +290,12 @@ function wireDailyTabs(){$('dailyTab').onclick=dailyChallenges;$('lifetimeTab').
 function dailyChallenges(){
  const key=dailyKey();if(syncDaily(data,key))persist();const d=data.daily,missions=dailyMissions(d.day),done=[0,1,2].filter(i=>d.paid&(1<<i)).length;
  const lock=key!==d.day?'<p class="fxHint">기기 날짜를 확인해 주세요. 기록된 날짜까지 일일 보상이 잠깁니다.</p>':'';
- menuPage('도전 과제',dailyTabs('daily')+'<div class="collectionProgress">'+d.day+' · 매일 자정 갱신 · 코인 '+formatScore(data.coins)+'</div>'+lock+'<div class="challengeList">'+missions.map((m,i)=>({m,i})).sort((a,b)=>Number(!!b.m.starter)-Number(!!a.m.starter)||a.i-b.i).map(({m,i})=>{const paid=Boolean(d.paid&(1<<i)),n=d.progress[i],unit=v=>['height','flawless'].includes(m.id)?formatHeight(v):String(v);return '<div class="challengeCard"><div class="challengeHead"><strong>'+ (m.starter?'입문 미션 · ':m.bonus?'추가 도전 · ':'')+m.name+'</strong><small>+'+m.reward+' 코인</small></div><p class="dailyDesc">'+m.desc+'</p><progress class="collectBar" max="'+m.target+'" value="'+n+'"></progress><div class="challengeFoot"><span>'+unit(n)+' / '+unit(m.target)+'</span><span class="dailyPaid">'+(paid?'보상 지급 완료':'진행 중')+'</span></div></div>'}).join('')+'<div class="challengeCard"><div class="challengeHead"><strong>오늘의 기본 미션 올클리어</strong><small>+50 코인</small></div><p class="dailyDesc">'+done+' / 3 · '+(d.allPaid?'보상 지급 완료':'진행 중')+'</p></div></div><p class="fxHint">판 종료 시 자동 집계 및 지급 · 광고 2배 보상 제외</p>');wireDailyTabs();
+ const rows=missions.map((m,i)=>({m,i}));
+ const card=({m,i})=>{const paid=Boolean(d.paid&(1<<i)),n=d.progress[i],unit=v=>['height','flawless'].includes(m.id)?formatHeight(v):formatScore(v);return '<div class="challengeCard" data-paid="'+paid+'"><div class="challengeHead"><strong>'+m.name+'</strong><small>+'+m.reward+' 코인</small></div><p class="dailyDesc">'+m.desc+'</p><progress class="collectBar" aria-label="'+m.name+' 진행률" max="'+m.target+'" value="'+n+'"></progress><div class="challengeFoot"><span>'+unit(n)+' / '+unit(m.target)+'</span><span class="dailyPaid">'+(paid?'✓ 보상 지급 완료':'진행 중')+'</span></div></div>'};
+ const group=(title,list,extra='')=>'<h3 class="dailyGroupTitle">'+title+'</h3><div class="challengeList">'+list.map(card).join('')+extra+'</div>';
+ const paidCount=rows.filter(({i})=>Boolean(d.paid&(1<<i))).length;
+ const all='<div class="challengeCard" data-paid="'+d.allPaid+'"><div class="challengeHead"><strong>오늘의 기본 미션 올클리어</strong><small>+50 코인</small></div><p class="dailyDesc">'+done+' / 3 · '+(d.allPaid?'✓ 보상 지급 완료':'진행 중')+'</p></div>';
+ menuPage('도전 과제',dailyTabs('daily')+'<div class="collectionProgress">'+d.day+' · 매일 자정 갱신 · 코인 '+formatScore(data.coins)+'</div>'+lock+'<div class="dailyOverview"><strong>오늘의 미션</strong><span>'+paidCount+' / '+missions.length+' 완료</span></div>'+group('입문 미션',rows.filter(({m})=>m.starter))+group('기본 미션',rows.filter(({i})=>i<3),all)+group('추가 도전',rows.filter(({m,i})=>i>=3&&!m.starter))+'<p class="fxHint">판 종료 시 자동 집계 및 지급 · 광고 2배 보상 제외</p>');wireDailyTabs();
 }
 function challenges(){
  const units=(c,v)=>c.kind==='height'?formatHeight(v):formatScore(Math.floor(v))+(c.kind==='seen'?'종':c.kind==='score'?'점':c.kind==='combo'?'콤보':'회');
@@ -367,7 +383,16 @@ function homeRecords(){menuPage('최고 기록','<div class="homeRecordDetail">'
  ['최고 점수',formatScore(data.bestScore)],['실제 최고 높이',formatHeight(data.actualBest)],['최고 콤보',String(data.bestCombo)],['선택 팀',teamFor(data.team).map(i=>CHAR_NAMES[i]).join(' + ')],['이어하기 최고 점수',formatScore(data.assistedBestScore)]
  ].map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div>')}
 $('recordBtn').onclick=homeRecords;
-$('coins').onclick=$('shopBtn').onclick=()=>{shopOrigin=null;shopSection='';effectShop('trail')}; $('settingsBtn').onclick=()=>{menuPage('설정','<label class="setting">배경 음악<input id="music" type="checkbox" '+(data.music?'checked':'')+'></label><label class="setting">효과음<input id="sound" type="checkbox" '+(data.sound?'checked':'')+'></label><label class="setting">진동<input id="haptic" type="checkbox" '+(data.haptic?'checked':'')+'></label>'+(bridge()?'<button id="privacy" class="btn secondary">광고 개인정보 설정</button><p id="privacyNote"></p>':''));for(const k of ['music','sound','haptic'])$(k).onchange=e=>{data[k]=e.target.checked;persist();primeAudio()};if(bridge())$('privacy').onclick=()=>{try{bridge().privacy()}catch{window.jumpUpAdPrivacy(false)}}};
+$('coins').onclick=$('shopBtn').onclick=()=>{shopOrigin=null;shopSection='';effectShop('trail')};
+$('homeTeamBtn').onclick=()=>{if(state==='home'&&art.ready)skins(false)};
+$('homeDailyBtn').onclick=()=>{if(state==='home'&&art.ready)dailyChallenges()};
+function settingsPage(){
+ const setting=(key,label,desc)=>'<label class="setting"><span>'+label+'<small>'+desc+'</small></span><input id="'+key+'" type="checkbox" '+(data[key]?'checked':'')+'></label>';
+ menuPage('설정','<section class="settingsGroup"><h3>사운드</h3>'+setting('music','배경 음악','게임 분위기에 맞춰 재생')+setting('sound','효과음','착지 판정과 캐릭터 개그 효과')+'</section><section class="settingsGroup"><h3>조작 피드백</h3>'+setting('haptic','진동','착지 및 경고 시 진동')+'<p class="fxHint">화면 모션 감소는 기기의 접근성 설정을 따릅니다.</p></section>'+(bridge()?'<section class="settingsGroup"><h3>개인정보</h3><button id="privacy" class="btn secondary">광고 개인정보 설정</button><p id="privacyNote" role="status"></p></section>':''));
+ for(const k of ['music','sound','haptic'])$(k).onchange=e=>{data[k]=e.target.checked;persist();primeAudio()};
+ if(bridge())$('privacy').onclick=()=>{try{bridge().privacy()}catch{window.jumpUpAdPrivacy(false)}};
+}
+$('settingsBtn').onclick=settingsPage;
 function gameGuide(){
  const gateRows=BREAKTHROUGHS.map((b,i)=>'<div class="guideGate"><span class="guideGateNo">'+(i+1)+'</span><strong>'+b.name+'</strong><span class="guideGateRule">'+(gateKeepsGood({gateIndex:i})?'누적':'연속')+' '+b.required+'회</span></div>').join('');
  menuPage('게임 방법','<div class="guide"><section class="guideHero"><small>JUMP UP! · QUICK GUIDE</small><h3>착지 순간, 딱 한 번!</h3><p>금색 구간에 커서가 들어오면 화면을 터치하세요.</p><p class="guideNote">착지 게이지 예시</p><div class="guideGauge" role="img" aria-label="회색 MISS, 초록색 GOOD, 금색 PERFECT 구간과 금색 구간에 위치한 흰색 커서"><div class="timingTrack" ><span class="timingCursor"></span></div><div class="guideGaugeLabels" aria-hidden="true"><span>MISS</span><span>GOOD</span><span>PERFECT</span><span>GOOD</span><span>MISS</span></div></div><div class="guideJudgments"><div data-quality="perfect"><strong>PERFECT</strong><span>정확한 착지 · 더 높이!</span></div><div data-quality="good"><strong>GOOD</strong><span>착지 성공 · 상승</span></div><div data-quality="miss"><strong>MISS</strong><span>생명 1개 감소</span></div></div><p class="guideNote">반대편 친구가 다음 점프를 합니다. 너무 빠르거나 늦으면 MISS!</p></section><div class="guideCards"><section class="guideCard"><h3><span class="guideIcon" aria-hidden="true">⚡</span> 슈퍼 점프</h3><div class="guideSeven" aria-label="연속 PERFECT 7회">'+Array.from({length:SUPER_EVERY},()=>'<i>P</i>').join('')+'</div><p>연속 PERFECT '+SUPER_EVERY+'회마다 슈퍼 점프! GOOD이나 MISS는 연속 PERFECT를 끊습니다. 높이 올라갈수록 판정 범위가 좁아지고 리듬이 달라집니다.</p></section><section class="guideCard"><h3><span class="guideIcon guideLife" aria-hidden="true">♥</span> 생명과 보상</h3><div class="guideLives" aria-label="생명 3개">♥ ♥ ♥</div><p>실수 3회면 도전 종료. 관문을 통과하면 '+GATE_REWARD+'코인!</p></section><section class="guideCard guideWide"><h3><span class="guideIcon" aria-hidden="true">★</span> 돌파 미션</h3><div class="guideGates">'+gateRows+'</div><p>초반 두 관문은 GOOD에서 진행도 초기화. 달 이후 관문은 PERFECT를 누적하며 GOOD은 진행도를 유지합니다. 모든 관문에서 MISS는 진행도 초기화.</p><p class="guideNote">달 이후에는 점프마다 금색 목표와 리듬이 달라집니다. 한 번의 점프 도중에는 목표가 움직이지 않아요.</p></section><section class="guideCard guideWide"><h3><span class="guideIcon" aria-hidden="true">!</span> 돌발 미션</h3><div class="guideEvents"><div><strong>누적 P</strong><span>PERFECT 횟수 누적</span></div><div><strong>연속 P</strong><span>GOOD에서 연속 기록 초기화</span></div><div><strong>안정 착지</strong><span>PERFECT 또는 GOOD으로 성공</span></div></div><p>매 판 고도별로 달라지는 미션! MISS는 미션을 종료하며 별도 벌점은 없습니다.</p></section></div><p class="guideFooter">게이지는 실제 착지 시간과 일치합니다.</p></div>','guide');

@@ -270,3 +270,19 @@ ok("state==='play'&&data.team===teamIndex([0,3])&&selectDraft===null");
 run(`home();skins(false);$('selectSlot0').onclick();selectPick(4);$('selectNext').onclick()`);
 ok("state==='home'&&data.team===teamIndex([4,3])");
 console.log('PASS U04 both slots, swap/duplicate protection, cancel and single commit');
+
+// U06 read-only home and grouped missions, date lock, and settings persistence.
+run(`home();data.team=teamIndex([4,6]);data.daily=dailyState(null,dailyKey());renderHomeQuick();const u06Before=JSON.stringify(data)`);
+assert.match(elem('homeTeamNames').textContent,/김부장.*요구르트 아줌마/);
+assert.match(elem('homeDailyText').textContent,/오늘도 한 걸음/);assert.equal(elem('homeDailyProgress').value,0);
+run(`$('homeTeamBtn').onclick()`);ok("state==='select'&&!selectStartsGame&&JSON.stringify(data)===u06Before");
+run(`selectBack();$('homeDailyBtn').onclick()`);ok("state==='menuPage'&&JSON.stringify(data)===u06Before");
+for(const title of ['입문 미션','기본 미션','추가 도전','오늘의 기본 미션 올클리어'])assert(elem('pageBody').innerHTML.includes(title));
+run(`home();data.daily.paid=(1<<dailyMissions(data.daily.day).length)-1;renderHomeQuick()`);
+assert.equal(elem('homeDailyProgress').value,100);assert.equal(elem('homeDailyLabel').textContent,'오늘의 미션 완료');
+run(`data.daily=dailyState(null,'2099-01-01');renderHomeQuick()`);assert.equal(elem('homeDailyText').textContent,'일일 보상 잠김');
+run(`data.daily=dailyState(null,dailyKey());home();settingsPage()`);
+assert.match(elem('pageBody').innerHTML,/사운드/);assert.match(elem('pageBody').innerHTML,/조작 피드백/);assert.match(elem('pageBody').innerHTML,/광고 개인정보 설정/);
+run(`$('music').onchange({target:{checked:false}})`);ok('data.music===false');
+run(`home()`);
+console.log('PASS U06 team/goal, grouped mission, date lock and settings persistence');

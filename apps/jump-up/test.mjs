@@ -1186,3 +1186,10 @@ console.log('PASS U04 direct slot editing and single team confirmation');
  assert.doesNotMatch(css,/#hud|#jump|pointer-events|animation-delay|transition:all|translate/);
 }
 console.log('PASS U05 lightweight screen entry, pressed/focus feedback and reduced motion');
+
+// U06 read-only home shortcuts, mission groups and existing settings contract.
+for(const id of ['homeTeamBtn','homeTeamNames','homeDailyBtn','homeDailyLabel','homeDailyText','homeDailyProgress'])assert.equal(html.split('id="'+id+'"').length,2);
+assert.match(ui,/function renderHomeQuick\(\)/);assert.match(ui,/nextDailyGoal\(d,key,team\)/);
+assert.match(ui,/group\('입문 미션'/);assert.match(ui,/group\('기본 미션'/);assert.match(ui,/group\('추가 도전'/);
+assert.match(ui,/function settingsPage\(\)/);assert.match(ui,/\['music','sound','haptic'\]/);
+console.log('PASS U06 home team/goal, grouped daily missions and settings wiring');
