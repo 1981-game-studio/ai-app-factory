@@ -282,3 +282,6 @@ docs/jump-up-concepts/blue-pro-{atlas.png,preview.gif}, 캐릭터 지시서·의
 
 ### #198 프로게이머
 apps/jump-up/app/src/main/assets/costume-blue-pro.png는 #197과 동일. game.js·effects.js·ui.js에 1번 접지, 슈퍼 추진, 실패와 신기록, 아이돌 덕후 조합 연동. test.mjs·verify-continue.mjs와 캐릭터 기획·지시·의상 대장·통합 지시 갱신. atlas-qa 정밀 검사 및 node scripts/test-app.mjs jump-up 통과. 799/800, 스킨 복원, 5.6초 비행, 양방향·모션 감소 검증. Chromium 360×760에서 구매·저장 실패 원복, #194 획득, 재실행, 선택과 #195 소개, 슈퍼 18·20셀과 결과 대사, 누락 시 구매 차단 확인. 독립 검토 통과. 실기기 별도.
+
+### #199 수리 기사 시안
+docs/jump-up-concepts/vendor-repair.png, 캐릭터 지시서·의상 대장·통합 지시 갱신. 기존 참조본은 기본복 0번 셀과 픽셀 일치. 독립 검토에서 머리·안경·체형과 공구 주머니 개그 확인. 작은 나사와 케이블은 104px 재검수 필요. 앱 변경 없음.
