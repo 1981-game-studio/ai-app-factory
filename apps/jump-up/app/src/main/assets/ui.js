@@ -298,7 +298,7 @@ function updateCollectionNav(){
 let shopOrigin=null,shopSection='';
 const SHOP_SECTIONS=['costume','trail','aura','super'],SHOP_LABELS={costume:'코스튬',trail:'점프 궤적',aura:'오라',super:'슈퍼 점프'},shopScroll={},shopPicks={};
 function rememberShopScroll(){
- if(state==='menuPage'&&shopSection&&['shop','costume'].includes($('menuPage').dataset.kind))shopScroll[shopSection]=$('pageBody').scrollTop||0;
+ if(state==='menuPage'&&shopSection&&['shop','costume'].includes($('menuPage').dataset.kind))shopScroll[shopSection]=shopSection==='costume'&&wardrobePreviewOpen?wardrobeListScroll:($('pageBody').scrollTop||0);
 }
 function shopWallet(label){return '<div class="shopWallet"><div><small>보유 코인</small><strong>'+formatScore(data.coins)+'</strong></div><span>'+label+'</span></div>'}
 function unifiedShopTabs(active){return '<div class="fxTabs shopTabs unifiedShopTabs" role="group" aria-label="상점 분류">'+SHOP_SECTIONS.map(k=>'<button class="btn secondary" id="tab-'+k+'" aria-pressed="'+(active===k)+'">'+SHOP_LABELS[k]+'</button>').join('')+'</div>'}
@@ -311,12 +311,12 @@ function openWardrobeFromCollection(tab){
 }
 function collectionTabs(tab){return '<div class="fxTabs dailyTabs"><button id="skyCollectionTab" class="btn secondary" aria-pressed="'+(tab==='sky')+'">하늘 발견</button><button id="masteryCollectionTab" class="btn secondary" aria-pressed="'+(tab==='mastery')+'">캐릭터 숙련도</button><button id="costumeCollectionTab" class="btn secondary" aria-pressed="'+(tab==='costume')+'">옷장 바로가기 ›</button></div>'}
 function wireCollectionTabs(){$('skyCollectionTab').onclick=collection;$('masteryCollectionTab').onclick=masteryCollection;$('costumeCollectionTab').onclick=()=>openWardrobeFromCollection($('pageTitle').textContent==='캐릭터 숙련도'?'mastery':'sky')}
-let wardrobeCharacter=4,wardrobeTier=0,wardrobeEpoch=0,wardrobePreviewOpen=false,wardrobeListScroll=0;
+let wardrobeCharacter=4,wardrobeTier=0,wardrobeEpoch=0,wardrobePreviewOpen=false,wardrobeListScroll=0,wardrobeRosterScroll=null;
 function closeWardrobePreview(restore=true){
  if(!wardrobePreviewOpen)return false;
  wardrobePreviewOpen=false;
  $('wardrobeDetailPanel')?.classList.add('hidden');$('wardrobeCatalog')?.classList.remove('hidden');
- if(restore){$('pageBody').scrollTop=wardrobeListScroll;$('wardrobeTier'+wardrobeTier)?.focus?.({preventScroll:true})}
+ if(restore){$('pageBody').scrollTop=wardrobeListScroll;if(wardrobeRosterScroll!==null)$('wardrobeRoster').scrollLeft=wardrobeRosterScroll;$('wardrobeTier'+wardrobeTier)?.focus?.({preventScroll:true})}
  return true;
 }
 let costumeCelebration=null;
@@ -365,7 +365,7 @@ function wardrobeCards(items,tiers){
 function costumeCollection(openPreview=false){
  if(!art.ready)return;
  if(openPreview&&!wardrobePreviewOpen)wardrobeListScroll=$('pageBody').scrollTop||0;
- const oldStrip=$('wardrobeRoster'),oldScroll=oldStrip?.scrollLeft;
+ const oldStrip=$('wardrobeRoster');if(oldStrip&&!wardrobePreviewOpen)wardrobeRosterScroll=oldStrip.scrollLeft;const oldScroll=wardrobeRosterScroll;
  const epoch=++wardrobeEpoch,items=COSTUMES.filter(c=>c.character===wardrobeCharacter),item=items[wardrobeTier],m=masteryEntry(data,wardrobeCharacter),tiers=['기본','희귀','영웅','전설'];
  const labels={planned:'제작 예정',unavailable:'원화 확인 중',locked:'숙련도 부족',poor:'코인 부족',buy:'구매 및 장착',equip:'장착',equipped:'장착 중'};
  const roster='<div class="wardrobeHeading"><strong>캐릭터 선택</strong><small>'+CHAR_NAMES[wardrobeCharacter]+' · '+(wardrobeCharacter+1)+' / '+CHAR_NAMES.length+'</small></div><div class="wardrobeRoster" id="wardrobeRoster" role="group" aria-label="캐릭터 선택">'+CHAR_NAMES.map((name,id)=>'<button class="wardrobeAvatar" id="wardrobeChar'+id+'" aria-pressed="'+(id===wardrobeCharacter)+'"><canvas id="wardrobeFace'+id+'" width="192" height="192" aria-hidden="true"></canvas><span>'+name+'</span></button>').join('')+'</div>';
@@ -376,7 +376,7 @@ function costumeCollection(openPreview=false){
   $('wardrobeChar'+id).onclick=e=>{wardrobeCharacter=id;wardrobeTier=0;costumeCollection();if(e?.detail===0)$('wardrobeChar'+id).focus({preventScroll:true})};
  }
  const selected=$('wardrobeChar'+wardrobeCharacter);
- strip.scrollLeft=oldScroll??Math.max(0,selected.offsetLeft-strip.offsetLeft-(strip.clientWidth-selected.offsetWidth)/2);
+ strip.scrollLeft=oldScroll??Math.max(0,selected.offsetLeft-strip.offsetLeft-(strip.clientWidth-selected.offsetWidth)/2);wardrobeRosterScroll=strip.scrollLeft;
  for(const c of items)$('wardrobeTier'+c.tier).onclick=()=>{wardrobeTier=c.tier;costumeCollection(true)};
  $('wardrobeDetailClose').onclick=$('wardrobeDetailDone').onclick=()=>closeWardrobePreview();
  if(openPreview){wardrobePreviewOpen=true;$('wardrobeCatalog').classList.add('hidden');$('wardrobeDetailPanel').classList.remove('hidden');$('pageBody').scrollTop=0;$('wardrobeDetailClose').focus?.({preventScroll:true})}
