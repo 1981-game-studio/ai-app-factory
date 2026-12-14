@@ -238,3 +238,32 @@ assert.match(js,/Math\.min\(frameDt,\.05\)/);
 assert.match(js,/if\(stack\.length\)updateCamera\(0,true\)/);
 assert.match(js,/worldBlendAge=Math\.min\(\.9,worldBlendAge\+Math\.min\(\.25,frameDt\)\)/);
 console.log('PASS: S06b camera tracking, viewport math, cover bounds, reduced motion and time-based interpolation.');
+
+// S07: original loop profiles, bounded note budgets and differentiated haptics.
+const {worldMusic,audioLevel,hapticCue}=new Function(js.slice(js.indexOf('function worldMusic'),js.indexOf('function feedbackPlan'))+';return {worldMusic,audioLevel,hapticCue}')();
+const phrases=[];
+for(let w=0;w<4;w++){
+ const sequence=Array.from({length:16},(_,i)=>worldMusic(w,i));
+ phrases.push(JSON.stringify(sequence));
+ assert.deepEqual(worldMusic(w,16),sequence[0]);
+ for(const {beat,notes} of sequence){
+  assert(beat>=.25&&beat<=.4&&notes.length<=2);
+  for(const n of notes){assert(n.midi>=40&&n.midi<=84&&n.gain>0&&n.gain<=.035&&n.length>.018&&n.length<.7);assert(['sine','triangle'].includes(n.wave));}
+ }
+}
+assert.equal(new Set(phrases).size,4);
+assert.deepEqual(worldMusic(99,0),worldMusic(0,0));
+for(const [v,f,e] of [[-1,.65,0],[2,.65,1],[.5,.65,.5],[null,.65,.65],[NaN,1,1]])assert.equal(audioLevel(v,f),e);
+for(const k of ['normal','perfect','world','miss','time','comboEnd'])for(const streak of [0,1,5,10,20,25])for(const recovery of [0,10]){
+ const p=hapticCue(k,streak,recovery),arr=Array.isArray(p)?p:[p];
+ assert(arr.length<=5&&arr.every(n=>Number.isInteger(n)&&n>=0&&n<=48)&&arr.reduce((a,b)=>a+b,0)<=150);
+}
+assert.notDeepEqual(hapticCue('perfect',5),hapticCue('perfect',10));
+assert.notDeepEqual(hapticCue('perfect',10),hapticCue('perfect',20));
+assert.notDeepEqual(hapticCue('perfect',5,10),hapticCue('perfect',5,0));
+assert.match(js,/MAX_MUSIC_VOICES=8/);
+assert.match(js,/musicNext<now-\.15/);
+assert.match(js,/if\(!data.music\)stopMusic\(\)/);
+assert.match(js,/if\(!data.haptic\)cancelHaptic\(\)/);
+assert.match(js,/saved.sound!==false/);
+console.log('PASS: S07 distinct original world motifs, volume migration, haptic limits and music lifecycle.');
