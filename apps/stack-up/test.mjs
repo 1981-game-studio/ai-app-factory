@@ -134,3 +134,18 @@ console.log('PASS: S03 ending/result layout and native back contracts (static ch
 
 assert.match(activity, /if \(Build\.VERSION\.SDK_INT >= 33\) \{\s*getOnBackInvokedDispatcher\(\)\.registerOnBackInvokedCallback/);
 assert.match(activity, /@SuppressLint\("GestureBackNavigation"\)\s*@SuppressWarnings\("deprecation"\)\s*@Override public void onBackPressed\(\) \{\s*if \(Build\.VERSION\.SDK_INT < 33\) handleGameBack\(\);/);
+
+// S05a: visual-only tier selection, recovery display and bounded effect budgets.
+const comboVisual=new Function(js.slice(js.indexOf('function comboVisual'),js.indexOf('function feedbackFrame'))+';return comboVisual')();
+for(const [streak,tier] of [[1,'aqua'],[4,'aqua'],[5,'gold'],[9,'gold'],[10,'violet'],[19,'violet'],[20,'aurora'],[100,'aurora']]){
+ const v=comboVisual(streak);assert.equal(v.tier,tier);assert(v.shards<=30&&v.duration<=.66);
+ assert.equal(v.milestone,streak%5===0);assert.equal(v.label.includes('폭 +'),false);
+}
+assert.equal(comboVisual(5,10).label,'5 CHAIN · 폭 +10');
+assert.equal(comboVisual(10,0).label,'10 CHAIN');
+assert.equal(comboVisual(4,10).label,'PERFECT');
+assert.match(html, /class="combo-strip"/);
+assert.match(html, /\.flash\.pop:after\{display:none\}/);
+assert.match(js, /impact\(worldCelebration\?'world':r\.perfect\?'perfect':'normal',r\.placed,stack\.length-1,r\.perfect,recovery\)/);
+assert.match(js, /e\.visual\?\.duration\?\?e\.plan\.duration/);
+console.log('PASS: combo visual tiers, real recovery label and bounded effect contracts.');
