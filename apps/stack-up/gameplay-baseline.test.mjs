@@ -294,3 +294,45 @@ console.log('PASS: S02 pointer cancellation, keyboard routing, active time and e
   value(g, 'window.stackUpBack()', true); value(g, 'state', 'play');
 }
 console.log('PASS: S03 immediate settlement, ending delay, lifecycle, back, result detail and reduced motion (VM).');
+
+// S05a: exercise combo feedback via actual placements, including a coincident world unlock.
+{
+ const g=boot({},false,false);
+ g.node('playBtn').click();
+ // Two cuts reduce both axes, then a 5-chain restores the actual current axis.
+ place(g,20);place(g,20);
+ for(let i=1;i<=20;i++){
+  place(g);
+  const tier=i>=20?'aurora':i>=10?'violet':i>=5?'gold':'aqua';
+  assert.equal(g.node('comboNow').classList.contains('fx-'+tier),true);
+  value(g,'landings.at(-1).visual.tier',tier);
+  value(g,'landings.length<=8&&particles.length<=160',true);
+  if(i===5){
+   value(g,'landings.at(-1).recovery',10);
+   assert.equal(g.node('flash').textContent,'5 CHAIN · 폭 +10');
+  }
+ }
+ value(g,'score',22);value(g,'perfects',20);value(g,'maxCombo',20);
+ place(g,5);value(g,'combo',0);
+ assert.equal(g.node('flash').classList.contains('pop'),false);
+ for(const tier of ['aqua','gold','violet','aurora'])assert.equal(g.node('comboNow').classList.contains('fx-'+tier),false);
+ g.run('finish(); window.stackUpSuspend()');value(g,'data.coins',63);
+}
+{
+ const g=boot({},false,false);
+ g.node('playBtn').click();
+ for(let i=0;i<50;i++)place(g);
+ value(g,'activeWorld',1);value(g,'landings.at(-1).kind','world');
+ value(g,'landings.at(-1).visual.tier','aurora');
+ value(g,'landings.at(-1).recovery',0);
+ assert.equal(g.node('flash').textContent,'50 CHAIN');
+}
+{
+ const g=boot({},false,true);
+ g.node('playBtn').click();
+ for(let i=0;i<5;i++)place(g);
+ value(g,'landings.length',0);value(g,'particles.length',0);
+ assert.equal(g.node('flash').textContent,'5 CHAIN');
+ assert.equal(g.node('comboNow').classList.contains('fx-gold'),true);
+}
+console.log('PASS: S05a real placement feedback, geometry recovery, world coincidence, caps and reduced motion.');
