@@ -23,7 +23,8 @@ function renderStudentResultPose(){
  sprite(q,canvas.width/2,canvas.height-4,1.04,undefined,'stand',side===1,STUDENT_CHARACTER,frame,false);
 }
 // The run is settled by the existing result path; only its presentation is deferred.
-const END_SCENE_MS=1500;
+const END_SCENE_MOTION_MS=1200;
+const END_CONTINUE_MS=10000;
 const END_GAGS=Object.freeze(['최애 굿즈가 먼저 착지!','응원봉도 힘이 빠졌다!','기합만큼은 우주급!','앵콜은 다음 판에!','가발만 먼저 퇴근!','오늘 오답 노트에 추가!','요구르트 배달은 내일!','치킨이 날아갈 뻔!','배송 실패, 재배송 예정!','오늘 하체 운동 끝!','재접속이 필요합니다!','훈련은 다음 판에 계속!']);
 const RETRY_GAGS=Object.freeze(['굿즈는 무사합니다!','응원봉 충전 중!','케이블은 별매예요!','포카부터 구해!','가발아, 출근해!','이 문제 또 나왔어…','빈 병은 돌려주세요!','치킨만 바삭하게 착지!','반송 주소가 여기네!','한 세트만 더!','남은 시간 1초!','군화 끈부터 다시!']);
 const RECORD_GAGS=Object.freeze(['한정판 기록 획득!','응원봉 최고 출력!','최고 사양 인증!','차트 1위 등극!','실적 최고치 달성!','전교 1등 각!','오늘 물량 완판!','신기록 한 마리 추가!','최단 배송 기록!','개인 최고 중량!','서버 최고 기록!','특급 전사 인증!']);
@@ -38,7 +39,7 @@ const COSTUME_ENDINGS=Object.freeze({
 function nextEnding(v,side,costume){
  const key=costume??v,alternate=lastEnding.get(key)===false,lines=COSTUME_ENDINGS[costume];
  lastEnding.set(key,alternate);
- return {age:0,side,cue:'finish',alternate,
+ return {age:0,remaining:END_CONTINUE_MS,side,cue:'finish',alternate,
   line:lines?lines[Number(alternate)]:alternate?RETRY_GAGS[v]:END_GAGS[v],
   recordLine:lines?lines[2]:RECORD_GAGS[v]};
 }
@@ -49,10 +50,10 @@ function endingClip(scene,side){
 let endScene=null;
 function drawEndScene(){
  if(!endScene)return;
- const cv=$('gameOverArt'),q=cv.getContext('2d'),pair=teamFor(data.team),quiet=reducedMotion(),u=clamp(endScene.age/END_SCENE_MS,0,1);
+ const cv=$('gameOverArt'),q=cv.getContext('2d'),pair=teamFor(data.team),quiet=reducedMotion();
  q.clearRect(0,0,cv.width,cv.height);
  for(let i=0;i<2;i++){
-  const v=pair[i],failed=i===endScene.side,progress=quiet?1:clamp((endScene.age-(failed?0:220))/520,0,1),x=cv.width*(i===0?.28:.72),foot=cv.height-12;
+  const v=pair[i],failed=i===endScene.side,progress=quiet?1:clamp((endScene.age-(failed?0:300))/850,0,1),x=cv.width*(i===0?.28:.72),foot=cv.height-12;
   const frame=failed||progress>0?clipFrame(endingClip(endScene,i),progress,false,v):clipFrame('idle',0,false,v);
   sprite(q,x,foot,1.35,SKINS[data.skin].c[v],'stand',i===1,v,frame,true);
  }
@@ -63,13 +64,36 @@ function revealEndScene(){
  const cue=endScene.cue;endScene=null;
  if(state==='result'){show('result');audio.cue(cue)}
 }
+function renderEndChoice(){
+ const eligible=!!endScene&&continueOffer;
+ $('gameOverContinueChoice').classList.toggle('hidden',!eligible);
+ if(!eligible)return;
+ const seconds=String(Math.ceil(endScene.remaining/1000));
+ const counter=$('gameOverCountdown');
+ if(counter.textContent!==seconds)counter.textContent=seconds;
+}
+function finishEndScene(){
+ if(!endScene)return;
+ if(continueOffer)endContinue();
+ revealEndScene();
+}
+function chooseEndContinue(){
+ if(!endScene||!continueOffer)return;
+ revealEndScene();
+}
 function stepEndScene(dt){
  if(!endScene||state!=='result'||document.hidden)return;
- endScene.age+=Math.max(0,dt)*1000;
- if(endScene.age>=END_SCENE_MS)revealEndScene();else drawEndScene();
+ const elapsed=Math.max(0,dt)*1000;
+ const motion=Math.min(elapsed,Math.max(0,END_SCENE_MOTION_MS-endScene.age));
+ if(motion>0){endScene.age+=motion;drawEndScene()}
+ if(!continueOffer||endScene.age<END_SCENE_MOTION_MS)return;
+ // Only the free decision is timed; the existing coin/ad selection is not.
+ endScene.remaining=Math.max(0,endScene.remaining-(elapsed-motion));
+ renderEndChoice();
+ if(endScene.remaining===0)finishEndScene();
 }
 let scenePointer=null;
-function show(s){scenePointer=null;for(const n of ['home','hud','result','modal','select','menuPage'])$(n).classList.toggle('hidden',n!==s);if(s!=='result')endScene=null;const cinematic=s==='result'&&!!endScene;$('resultPanel').classList.toggle('hidden',cinematic);$('gameOverScene').classList.toggle('hidden',!cinematic);$('result').classList.toggle('endSceneActive',cinematic);if(s==='result'&&!cinematic)renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(cinematic?'hud':s)}catch{}if(state==='modal'||state==='menuPage'||state==='result')audio.stopAll();syncAudio()}
+function show(s){scenePointer=null;for(const n of ['home','hud','result','modal','select','menuPage'])$(n).classList.toggle('hidden',n!==s);if(s!=='result')endScene=null;const cinematic=s==='result'&&!!endScene;$('resultPanel').classList.toggle('hidden',cinematic);$('gameOverScene').classList.toggle('hidden',!cinematic);$('result').classList.toggle('endSceneActive',cinematic);if(cinematic)renderEndChoice();if(s==='result'&&!cinematic)renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(cinematic?'hud':s)}catch{}if(state==='modal'||state==='menuPage'||state==='result')audio.stopAll();syncAudio()}
 function clearReward(){if(continueAdId){try{bridge()?.cancel(continueAdId)}catch{}continueAdId=0}continueOffer=false;if(rewardRun?.pending)try{bridge()?.cancel(rewardRun.pending)}catch{}rewardRun=null}
 function home(){shopOrigin=null;shopSection='';syncCostumeArt(data,teamFor(data.team));if(syncDaily(data,dailyKey()))persist();shopOpen=false;selectDraft=null;selectStartsGame=false;clearReward();state='home';gate={ready:0,go:0};show('home');$('coins').textContent='코인 '+data.coins;$('homeBestScore').textContent=formatScore(data.bestScore);updateCollectionNav();renderHomeQuick()}
 function syncAudio(){const active=audioForeground&&!document.hidden;audio.setActive(active);audio.setMode(audioScene(state,gate.ready>0,g.height,active,data.music,!!activeBreakthrough(g)));}
@@ -434,7 +458,7 @@ function effectShop(kind=shopKind,note='',selected=shopPicks[kind]||''){
 
 for(let i=0;i<CHAR_NAMES.length;i++)$('pick'+i).onclick=()=>selectPick(i);
 $('selectNext').onclick=selectNext;$('selectBack').onclick=selectBack;$('selectClose').onclick=selectBack;for(let i=0;i<2;i++)$('selectSlot'+i).onclick=()=>selectSlot(i);
-window.jumpUpBack=()=>{if(state==='select'){selectBack();return true}if(state==='menuPage'){closeMenuPage();return true}if(state==='modal'){closeModal();return true}if(state==='play'){$('pauseBtn').click();return true}if(state==='result'){if(endScene){revealEndScene();return true}if(continueOffer){endContinue();return true}home();return true}return false};
+window.jumpUpBack=()=>{if(state==='select'){selectBack();return true}if(state==='menuPage'){closeMenuPage();return true}if(state==='modal'){closeModal();return true}if(state==='play'){$('pauseBtn').click();return true}if(state==='result'){if(endScene)return true;if(continueOffer){endContinue();return true}home();return true}return false};
 function homeRecords(){menuPage('최고 기록','<div class="homeRecordDetail">'+[
  ['최고 점수',formatScore(data.bestScore)],['실제 최고 높이',formatHeight(data.actualBest)],['최고 콤보',String(data.bestCombo)],['선택 팀',teamFor(data.team).map(i=>CHAR_NAMES[i]).join(' + ')],['이어하기 최고 점수',formatScore(data.assistedBestScore)]
  ].map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div>')}
@@ -454,7 +478,7 @@ function gameGuide(){
  menuPage('게임 방법','<div class="guide"><section class="guideHero"><small>JUMP UP! · QUICK GUIDE</small><h3>착지 순간, 딱 한 번!</h3><p>금색 구간에 커서가 들어오면 화면을 터치하세요.</p><p class="guideNote">착지 게이지 예시</p><div class="guideGauge" role="img" aria-label="회색 MISS, 초록색 GOOD, 금색 PERFECT 구간과 금색 구간에 위치한 흰색 커서"><div class="timingTrack" ><span class="timingCursor"></span></div><div class="guideGaugeLabels" aria-hidden="true"><span>MISS</span><span>GOOD</span><span>PERFECT</span><span>GOOD</span><span>MISS</span></div></div><div class="guideJudgments"><div data-quality="perfect"><strong>PERFECT</strong><span>정확한 착지 · 더 높이!</span></div><div data-quality="good"><strong>GOOD</strong><span>착지 성공 · 상승</span></div><div data-quality="miss"><strong>MISS</strong><span>생명 1개 감소</span></div></div><p class="guideNote">반대편 친구가 다음 점프를 합니다. 너무 빠르거나 늦으면 MISS!</p></section><div class="guideCards"><section class="guideCard"><h3><span class="guideIcon" aria-hidden="true">⚡</span> 슈퍼 점프</h3><div class="guideSeven" aria-label="연속 PERFECT 7회">'+Array.from({length:SUPER_EVERY},()=>'<i>P</i>').join('')+'</div><p>연속 PERFECT '+SUPER_EVERY+'회마다 슈퍼 점프! GOOD이나 MISS는 연속 PERFECT를 끊습니다. 높이 올라갈수록 판정 범위가 좁아지고 리듬이 달라집니다.</p></section><section class="guideCard"><h3><span class="guideIcon guideLife" aria-hidden="true">♥</span> 생명과 보상</h3><div class="guideLives" aria-label="생명 3개">♥ ♥ ♥</div><p>실수 3회면 도전 종료. 관문을 통과하면 '+GATE_REWARD+'코인!</p></section><section class="guideCard guideWide"><h3><span class="guideIcon" aria-hidden="true">★</span> 돌파 미션</h3><div class="guideGates">'+gateRows+'</div><p>초반 두 관문은 GOOD에서 진행도 초기화. 달 이후 관문은 PERFECT를 누적하며 GOOD은 진행도를 유지합니다. 모든 관문에서 MISS는 진행도 초기화.</p><p class="guideNote">달 이후에는 점프마다 금색 목표와 리듬이 달라집니다. 한 번의 점프 도중에는 목표가 움직이지 않아요.</p></section><section class="guideCard guideWide"><h3><span class="guideIcon" aria-hidden="true">!</span> 돌발 미션</h3><div class="guideEvents"><div><strong>누적 P</strong><span>PERFECT 횟수 누적</span></div><div><strong>연속 P</strong><span>GOOD에서 연속 기록 초기화</span></div><div><strong>안정 착지</strong><span>PERFECT 또는 GOOD으로 성공</span></div></div><p>매 판 고도별로 달라지는 미션! MISS는 미션을 종료하며 별도 벌점은 없습니다.</p></section></div><p class="guideFooter">게이지는 실제 착지 시간과 일치합니다.</p></div>','guide');
 }
 $('helpBtn').onclick=gameGuide;$('skinBtn').onclick=skins;$('collectionBtn').onclick=collection;$('challengeBtn').onclick=dailyChallenges;
-$('gameOverSkip').onclick=revealEndScene;$('pauseBtn').onclick=()=>{if(state==='play'){modal('일시정지','<button id="quit" class="btn secondary">홈으로</button>');$('quit').onclick=home}};$('play').onclick=()=>skins(true);$('retry').onclick=()=>start();$('resultChangeTeam').onclick=()=>{if(state==='result'&&!continueOffer&&!endScene&&!rewardRun?.pending){clearReward();skins(true)}};$('toHome').onclick=home;$('rewardAd').onclick=requestAd;$('continueCoin').onclick=()=>{if(!continueAdId)resumeContinue('coin')};$('continueAd').onclick=requestContinueAd;$('continueEnd').onclick=endContinue;
+$('gameOverSkip').onclick=finishEndScene;$('gameOverContinue').onclick=chooseEndContinue;$('pauseBtn').onclick=()=>{if(state==='play'){modal('일시정지','<button id="quit" class="btn secondary">홈으로</button>');$('quit').onclick=home}};$('play').onclick=()=>skins(true);$('retry').onclick=()=>start();$('resultChangeTeam').onclick=()=>{if(state==='result'&&!continueOffer&&!endScene&&!rewardRun?.pending){clearReward();skins(true)}};$('toHome').onclick=home;$('rewardAd').onclick=requestAd;$('continueCoin').onclick=()=>{if(!continueAdId)resumeContinue('coin')};$('continueAd').onclick=requestContinueAd;$('continueEnd').onclick=endContinue;
 // Keep the button's native click timing and keyboard/assistive activation.
 const jumpButton=$('jump');
 jumpButton.onclick=e=>{

@@ -1215,8 +1215,8 @@ assert.match(ui,/function settingsPage\(\)/);assert.match(ui,/\['music','sound',
 console.log('PASS U06 home team/goal, grouped daily missions and settings wiring');
 
 {
- const qa=new Function(ui.slice(ui.indexOf('const END_SCENE_MS'),ui.indexOf('let endScene=null'))+';return {nextEnding,endingClip,END_SCENE_MS}')();
- assert.equal(qa.END_SCENE_MS,1500);
+ const qa=new Function(ui.slice(ui.indexOf('const END_SCENE_MOTION_MS'),ui.indexOf('let endScene=null'))+';return {nextEnding,endingClip,END_SCENE_MOTION_MS}')();
+ assert.equal(qa.END_SCENE_MOTION_MS,1200);
  const lines=new Set();
  for(const side of [0,1])for(let v=0;v<12;v++){
   const a=qa.nextEnding(v,side),b=qa.nextEnding(v,side);
@@ -1243,12 +1243,86 @@ console.log('PASS U06 home team/goal, grouped daily missions and settings wiring
  assert.match(qa.nextEnding(4,1,'boss-vacation').line,/바람/);
 }
 {
+ const lifecycle=new Function(
+ `
+ let endScene={age:0,remaining:10000,cue:'finish'},state='result',draws=0,reveals=0,cues=0,settles=0,continueOffer=false;
+ const document={hidden:false},drawEndScene=()=>{draws++},show=()=>{reveals++},audio={cue(){cues++}};
+ const endContinue=()=>{continueOffer=false;settles++};
+ const elements=new Map(),$=id=>{if(!elements.has(id))elements.set(id,{textContent:'',classList:{toggle(){}}});return elements.get(id)};
+ const END_SCENE_MOTION_MS=1200;
+const END_CONTINUE_MS=10000;
+
+ function revealEndScene(){
+ if(!endScene)return;
+ const cue=endScene.cue;endScene=null;
+ if(state==='result'){show('result');audio.cue(cue)}
+}
+function renderEndChoice(){
+ const eligible=!!endScene&&continueOffer;
+ $('gameOverContinueChoice').classList.toggle('hidden',!eligible);
+ if(!eligible)return;
+ const seconds=String(Math.ceil(endScene.remaining/1000));
+ const counter=$('gameOverCountdown');
+ if(counter.textContent!==seconds)counter.textContent=seconds;
+}
+function finishEndScene(){
+ if(!endScene)return;
+ if(continueOffer)endContinue();
+ revealEndScene();
+}
+function chooseEndContinue(){
+ if(!endScene||!continueOffer)return;
+ revealEndScene();
+}
+function stepEndScene(dt){
+ if(!endScene||state!=='result'||document.hidden)return;
+ const elapsed=Math.max(0,dt)*1000;
+ const motion=Math.min(elapsed,Math.max(0,END_SCENE_MOTION_MS-endScene.age));
+ if(motion>0){endScene.age+=motion;drawEndScene()}
+ if(!continueOffer||endScene.age<END_SCENE_MOTION_MS)return;
+ // Only the free decision is timed; the existing coin/ad selection is not.
+ endScene.remaining=Math.max(0,endScene.remaining-(elapsed-motion));
+ renderEndChoice();
+ if(endScene.remaining===0)finishEndScene();
+}
+
+ return {stepEndScene,finishEndScene,chooseEndContinue,document,reset:(offer=false)=>{endScene={age:0,remaining:END_CONTINUE_MS,cue:'finish'};continueOffer=offer},inspect:()=>({age:endScene?.age,remaining:endScene?.remaining,reveals,cues,draws,settles,continueOffer}),counter:()=>$('gameOverCountdown').textContent};
+ `)();
+ lifecycle.stepEndScene(.5);
+ assert.equal(lifecycle.inspect().age,500);
+ lifecycle.document.hidden=true;lifecycle.stepEndScene(5);
+ assert.equal(lifecycle.inspect().age,500);
+ lifecycle.document.hidden=false;lifecycle.stepEndScene(1);
+ assert.equal(lifecycle.inspect().age,1200);
+ const held=lifecycle.inspect();lifecycle.stepEndScene(60);assert.deepEqual(lifecycle.inspect(),held);
+ lifecycle.finishEndScene();lifecycle.finishEndScene();
+ assert.equal(lifecycle.inspect().reveals,1);assert.equal(lifecycle.inspect().settles,0);
+ lifecycle.reset(true);lifecycle.stepEndScene(1.2);
+ assert.equal(lifecycle.inspect().remaining,10000);assert.equal(lifecycle.counter(),'10');
+ lifecycle.stepEndScene(1);assert.equal(lifecycle.counter(),'9');
+ lifecycle.document.hidden=true;lifecycle.stepEndScene(60);assert.equal(lifecycle.inspect().remaining,9000);
+ lifecycle.document.hidden=false;lifecycle.stepEndScene(8.999);
+ assert.equal(lifecycle.inspect().remaining,1);assert.equal(lifecycle.counter(),'1');
+ lifecycle.stepEndScene(.001);lifecycle.stepEndScene(60);
+ assert.equal(lifecycle.inspect().age,undefined);assert.equal(lifecycle.inspect().settles,1);assert.equal(lifecycle.inspect().reveals,2);
+ lifecycle.reset(true);lifecycle.chooseEndContinue();lifecycle.stepEndScene(60);
+ assert.equal(lifecycle.inspect().continueOffer,true);assert.equal(lifecycle.inspect().settles,1);assert.equal(lifecycle.inspect().reveals,3);
+ lifecycle.reset(true);lifecycle.finishEndScene();lifecycle.finishEndScene();
+ assert.equal(lifecycle.inspect().settles,2);assert.equal(lifecycle.inspect().reveals,4);assert.equal(lifecycle.inspect().cues,4);
+ assert.match(ui,/\$\('gameOverSkip'\)\.onclick=finishEndScene/);
+ assert.match(ui,/\$\('gameOverContinue'\)\.onclick=chooseEndContinue/);
+ assert.match(html,/id="gameOverCountdown" role="timer"/);
+ const backSource=ui.split('\n').find(line=>line.startsWith('window.jumpUpBack='));
+ const backQA=new Function('let state="result",endScene={age:0},window={},reveals=0;const revealEndScene=()=>{reveals++};'+backSource+';return [window.jumpUpBack(),reveals]')();
+ assert.deepEqual(backQA,[true,0]);
+}
+{
  const finishQA=new Function('g','runPeak',`
  const data={bestScore:50,actualBest:20},state='play',CHAR_NAMES=['A','B'],audio={cue(){}};
  const teamFor=()=>[0,1],activeCostumeArt=new Map(),teamComedy=()=>null,drawEndScene=()=>{},$=()=>({});
  let offered=false;
  const canContinue=()=>!g.continued,showContinueOffer=()=>{offered=true},finalizeRun=()=>{};
- ${ui.slice(ui.indexOf('const END_SCENE_MS'),ui.indexOf('function drawEndScene'))}
+ ${ui.slice(ui.indexOf('const END_SCENE_MOTION_MS'),ui.indexOf('function drawEndScene'))}
  ${ui.slice(ui.indexOf('function finish()'),ui.indexOf('function finalizeRun()'))}
  finish();return [offered,endingClip(endScene,1),endScene.cue];`);
  for(const [score,peak,continued,clip] of [[51,20,false,'success'],[50,21,false,'success'],[50,20,false,'fail'],[51,21,true,'fail']]){
