@@ -240,3 +240,6 @@ fd82717 기준 docs/JUMP-UP-CHARACTER-{PLAN,AUDIT,WORK-ORDER}.md, JUMP-UP-COSTUM
 - #178 1301214 병합, Factory merge gate 성공. A01~03 문서와 네 시안은 검토용. 용팔이 46·47 중복 수정은 승인 뒤 진행.
 - #179 apps/jump-up/app/src/main/assets/ui.js 및 apps/jump-up/test.mjs. 기본복별·휴가복별 실패 대사 교대, 동료 착지 및 점수·고도 신기록 축하, 비활성 진동 방지. 독립 검토에서 이어하기 제안 전 신기록 분기 누락 발견 후 수정·재검토. 정산·사운드 큐는 기존 시점 유지.
 - node scripts/test-app.mjs jump-up 통과. 로컬 Chromium 360×760에서 132팀 × 실패자 양쪽 × 모션 일반/감소 528회, 1490ms 유지 및 1510ms 종료 또는 즉시 스킵, 별도 일반판 점수 신기록·이어하기 제안·정산 확인. 실기기 진동 및 청취 미검수. 필수 CI 성공 시에만 병합.
+
+### #180 슈퍼 점프 소품
+#179 9899249 병합, PR 6건 및 main 5건 성공. #180 apps/jump-up/app/src/main/assets/effects.js, apps/jump-up/test.mjs 변경. 슈퍼 소품 연출 구간의 12% 뒤 보조 소품을 출발시키고 최소 3px 분리. 일반 소품 경로 11종에 상승 강조, 수능 여고생 전용 시퀀스 유지. 두 소품 기본복 9종 × 좌우 × 3배율 × 5시점과 검토 중 발견한 HUD 경계(360×640, y=112, safe=100) 회귀 통과. node scripts/test-app.mjs jump-up 성공. 판정·원화·랜덤 이벤트 변경 없음.
