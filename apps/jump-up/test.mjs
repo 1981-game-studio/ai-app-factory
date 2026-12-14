@@ -1193,3 +1193,38 @@ assert.match(ui,/function renderHomeQuick\(\)/);assert.match(ui,/nextDailyGoal\(
 assert.match(ui,/group\('입문 미션'/);assert.match(ui,/group\('기본 미션'/);assert.match(ui,/group\('추가 도전'/);
 assert.match(ui,/function settingsPage\(\)/);assert.match(ui,/\['music','sound','haptic'\]/);
 console.log('PASS U06 home team/goal, grouped daily missions and settings wiring');
+
+{
+ const qa=new Function(ui.slice(ui.indexOf('const END_SCENE_MS'),ui.indexOf('let endScene=null'))+';return {nextEnding,endingClip,END_SCENE_MS}')();
+ assert.equal(qa.END_SCENE_MS,1500);
+ const lines=new Set();
+ for(const side of [0,1])for(let v=0;v<12;v++){
+  const a=qa.nextEnding(v,false,side),b=qa.nextEnding(v,false,side);
+  assert.equal(qa.endingClip(a,1-side),'fail');
+  assert.equal(qa.endingClip(b,1-side),'land');
+  for(const scene of [a,b]){
+   scene.record=true;
+   assert.equal(qa.endingClip(scene,side),'fail');
+   assert.equal(qa.endingClip(scene,1-side),'success');
+   lines.add(scene.line);lines.add(scene.recordLine);
+  }
+ }
+ assert.equal(lines.size,36);
+ assert.match(qa.nextEnding(4,false,0).line,/가발/);
+ assert.match(qa.nextEnding(4,true,0).line,/푸슈/);
+ assert.match(qa.nextEnding(4,false,1).line,/출근/);
+ assert.match(qa.nextEnding(4,true,1).line,/바람/);
+}
+{
+ const finishQA=new Function('g','runPeak',`
+ const data={bestScore:50,actualBest:20},state='play',CHAR_NAMES=['A','B'],audio={cue(){}};
+ const teamFor=()=>[0,1],vacationBoss=()=>false,teamComedy=()=>null,drawEndScene=()=>{},$=()=>({});
+ let offered=false;
+ const canContinue=()=>!g.continued,showContinueOffer=()=>{offered=true},finalizeRun=()=>{};
+ ${ui.slice(ui.indexOf('const END_SCENE_MS'),ui.indexOf('function drawEndScene'))}
+ ${ui.slice(ui.indexOf('function finish()'),ui.indexOf('function finalizeRun()'))}
+ finish();return [offered,endingClip(endScene,1),endScene.cue];`);
+ for(const [score,peak,continued,clip] of [[51,20,false,'success'],[50,21,false,'success'],[50,20,false,'fail'],[51,21,true,'fail']]){
+  assert.deepEqual(finishQA({score,continued,turn:0,done:true,last:'miss',practiceGate:null},peak),[!continued,clip,'finish']);
+ }
+}

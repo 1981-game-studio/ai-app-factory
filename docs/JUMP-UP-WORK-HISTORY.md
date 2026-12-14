@@ -235,3 +235,8 @@ main 기준 커밋 `e58202e3308282acbc390e61cbcbadc9793dcb37`의 나머지 6개 
 
 ### 캐릭터 A01~03
 fd82717 기준 docs/JUMP-UP-CHARACTER-{PLAN,AUDIT,WORK-ORDER}.md, JUMP-UP-COSTUME-CATALOG.md, JUMP-UP-YOGURT-MARKET-DESIGN.md, 통합 지시서 및 jump-up-concepts/ 갱신. 기본 11종과 휴가복 정밀 통과, 용팔이 중복 보류. 비교 시안 4건은 앱 미포함.
+
+### #178 · #179 캐릭터 심사 및 R01
+- #178 1301214 병합, Factory merge gate 성공. A01~03 문서와 네 시안은 검토용. 용팔이 46·47 중복 수정은 승인 뒤 진행.
+- #179 apps/jump-up/app/src/main/assets/ui.js 및 apps/jump-up/test.mjs. 기본복별·휴가복별 실패 대사 교대, 동료 착지 및 점수·고도 신기록 축하, 비활성 진동 방지. 독립 검토에서 이어하기 제안 전 신기록 분기 누락 발견 후 수정·재검토. 정산·사운드 큐는 기존 시점 유지.
+- node scripts/test-app.mjs jump-up 통과. 로컬 Chromium 360×760에서 132팀 × 실패자 양쪽 × 모션 일반/감소 528회, 1490ms 유지 및 1510ms 종료 또는 즉시 스킵, 별도 일반판 점수 신기록·이어하기 제안·정산 확인. 실기기 진동 및 청취 미검수. 필수 CI 성공 시에만 병합.
