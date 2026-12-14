@@ -26,3 +26,9 @@
 - 원격 preview.html의 configs를 원본 JSON 형식으로 복원한 10개 스테이지 파일을 등록. 각 Git blob SHA가 bundle 기준과 모두 일치한다. 게임 규칙과 원화는 변경하지 않는다.
 - 복구 ZIP 기준 웹 테스트: UI 4종 뷰포트 별도 통과. art/campaign/difficulty/economy/environment_art/lobby_art/missions/modes/preview/settings 10개 스위트 재실행 종료코드 0. 나머지 special_enemies 및 병렬 UI 재실행은 시간 제한으로 결과 미확정. Godot 실행기 부재.
 - GitHub 직접 접속 DNS 오류 지속. GDScript/scene/project, 나머지 원화, 테스트 및 전체 문서 미반영. 다음 작업 LK-IMPORT-002 유지; 모든 원본 등록 및 검증까지 Draft 유지, 병합 및 APK 빌드 금지.
+
+## LK-IMPORT-002A — Godot 설정 및 검증 도구 복원 (2026-12-15 KST)
+- 기준 bundle 710cc26을 다시 checkout. Godot 프로젝트 설정/scene/.gitignore, smoke 2개, 웹 회귀 테스트 2개, 에셋 생성 도구 3개 및 Godot 검증 스크립트 1개 등 원본 11개 파일의 blob SHA 일치 확인 후 등록(누계 31/139).
+- 로컬 원본에서 test_special_enemies.py 및 test_ui.py 재실행 성공. 이전 미확정 2개 웹 스위트 보완 완료. 현재 head에서 CI나 Godot 실행 검증을 수행했다는 뜻은 아님.
+- main.gd와 미전송 에셋/테스트/전체 문서는 아직 남아 있다. project.godot과 scene은 원본이지만 main.gd 미등록 상태이므로 현재 원격 프로젝트는 실행 불가. Godot 실행기 부재 및 GitHub DNS 오류 지속.
+- 다음: LK-IMPORT-002B main.gd 우선 등록, 나머지 원본 등록 및 SHA 대조. 완전한 import와 required checks 성공 전 Draft 유지. 기존 앱/CI/registry 변경 금지.

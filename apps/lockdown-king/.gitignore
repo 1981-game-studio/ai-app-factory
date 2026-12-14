@@ -1,0 +1,6 @@
+.godot/
+__pycache__/
+*.pyc
+*.apk
+*.aab
+export_credentials.cfg
