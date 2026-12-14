@@ -1167,6 +1167,20 @@ console.log('PASS costume savings goal, registered assets, mastery, balance, own
  assert.match(ui,/\$\('resultActions'\)\.scrollTop=0/);
 }
 console.log('PASS U01 full-page result, responsive action area and summary wiring');
+ // U01b: later result rules eliminate nested scrolling while preserving all actions.
+ {
+  const fit=html.slice(html.indexOf('/* U01b:'),html.indexOf('/* U02: compact live HUD.'));
+  assert.match(fit,/\.compactResult\{[^}]*overflow-y:auto/);
+  assert.match(fit,/\.resultContent\{[^}]*flex:1 0 auto[^}]*overflow:visible/);
+  assert.match(fit,/\.resultActions\{[^}]*max-height:none[^}]*overflow:visible/);
+  assert.match(fit,/min-width:400px/);
+  assert.match(fit,/min-width:460px/);
+  assert.match(fit,/repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(fit,/#result #toHome\{min-height:44px\}/);
+  assert.match(ui,/\$\('resultPanel'\)\.scrollTop=0/);
+  assert.doesNotMatch(fit,/text-overflow:ellipsis|line-clamp|overflow-y:hidden/);
+ }
+ console.log('PASS U01b single result scroll fallback and compact responsive rules');
 
 // U02: compact grid preserves all live values, conditional meters and measured HUD bounds.
 {
