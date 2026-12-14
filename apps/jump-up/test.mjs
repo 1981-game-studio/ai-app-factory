@@ -1171,6 +1171,22 @@ assert.match(ui,/openWardrobeFromCollection/);
 assert.match(html,/\.unifiedShopTabs\{display:grid/);
 console.log('PASS U03 unified storefront, scroll and collection return wiring');
 
+// Wardrobe uses the same approved atlas art, not native platform dropdowns.
+assert.doesNotMatch(ui,/<select id="wardrobeCharacter"/);
+assert.match(ui,/class="wardrobeRoster"/);
+assert.match(ui,/id="wardrobeChar'\+id/);
+assert.match(ui,/epoch!==wardrobeEpoch/);
+assert.match(html,/\.wardrobeGrid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+assert.match(html,/\.wardrobeRoster\{display:flex;[^}]*overflow-x:auto/);
+{
+ const cards=new Function('data','wardrobeTier','formatScore',ui.slice(ui.indexOf('function wardrobeCards('),ui.indexOf('function costumeCollection()'))+';return wardrobeCards')({costumeOwned:[],costumeEquipped:{}},0,String);
+ const rendered=cards([{id:'a',tier:0,character:4,name:'기본복',cost:0},{id:'b',tier:1,character:4,name:'휴가',cost:800,asset:'costume-boss-vacation.png'},{id:'c',tier:2,character:4,name:'영웅',cost:2000}],['기본','희귀','영웅','전설']);
+ assert.match(rendered,/id="wardrobeThumb0"/);assert.match(rendered,/id="wardrobeThumb1"/);
+ assert.doesNotMatch(rendered,/id="wardrobeThumb2"/);assert.match(rendered,/제작 예정/);
+ assert.match(rendered,/장착 중/);assert.match(rendered,/800 코인/);
+}
+
+
 // U04 slot selection is independent of committing the ordered team.
 for(const id of ['selectSlot0','selectSlot1','selectNext','selectBack'])assert.equal(html.split('id="'+id+'"').length,2);
 assert.match(html,/\.selectSlots\{display:grid/);assert.match(html,/#select \.selectActions\{position:sticky/);
