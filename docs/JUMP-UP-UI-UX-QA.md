@@ -5,6 +5,7 @@
 ## 자동 검사
 - 기존 게임 엔진, 저장/정산/이어하기/광고 DOM 하네스, 팀 132종, 미션 날짜/보상, 상점 구매 및 UI 회귀: #174 CI 통과.
 - 이번 PR: `node apps/jump-up/verify-ui-browser.mjs`. GitHub Test apps의 Jump Up matrix에서 설치된 Chrome을 사용. 브라우저 실제 HTML/CSS·JS·패키지 원화 로딩, 320×480, 390×844, 690×800, 876×555, 720×320 CSS px 및 모의 top inset, 홈/선택/상점/설정/HUD/이어하기/결과 액션 접근성, 결과 반응형 분기, reduced-motion. 현재 새 CI 실행 전이므로 통과 기록 아님. 실제 광고 대신 mock bridge. 네트워크 결제/OS 시스템바/터치 기기 검증 아님.
+- #177 최초 Chromium 실행: 320×480, 상단 inset 24px에서 pick11 중심에 selectNext가 겹치는 실제 hit-test 실패. 높이 620px 이하에서 하단 액션 sticky 제거, 자연 스크롤로 목록과 액션에 접근하도록 수정. 동일 hit-test 유지; 재검증 전 통과 아님.
 - 로컬 Chromium은 설치됐지만 GitHub 직접 DNS 접근 불가로 원본 체크아웃을 못 함. CI 실행 결과를 확인한다. 신규 수동 APK 생성 없음.
 
 ## 실기기 체크리스트 (모두 미검수)
