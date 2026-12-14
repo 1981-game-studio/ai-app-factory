@@ -246,9 +246,9 @@ const wardrobeQA=new Function(game+';return {COSTUMES,costumeState,costumeAction
 assert.equal(wardrobeQA.COSTUMES.length,48);assert.equal(new Set(wardrobeQA.COSTUMES.map(c=>c.id)).size,48);
 assert.equal(wardrobeQA.COSTUMES.reduce((n,c)=>n+c.cost,0),111600);
 for(const c of wardrobeQA.COSTUMES){const d={...wardrobeQA.costumeState({}),mastery:Array(12).fill(1500),coins:10000},before=JSON.stringify(d);
- if(['boss-vacation','yogurt-market','fan-concert'].includes(c.id)){
+ if(['boss-vacation','yogurt-market','fan-concert','student-sports'].includes(c.id)){
   assert.equal(c.asset,'costume-'+c.id+'.png');
-  assert.equal(c.character,{'boss-vacation':4,'yogurt-market':6,'fan-concert':3}[c.id]);assert.equal(c.cost,800);
+  assert.equal(c.character,{'boss-vacation':4,'yogurt-market':6,'fan-concert':3,'student-sports':5}[c.id]);assert.equal(c.cost,800);
   assert.equal(wardrobeQA.costumeAction(d,c.id,false),'unavailable');
   assert.equal(JSON.stringify(d),before);
   d.coins=799;assert.equal(wardrobeQA.costumeAction(d,c.id,true),'poor');
@@ -439,7 +439,7 @@ runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),
 console.log('PASS: renewed idol fan atlas detail gate');
 runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(new URL('./app/src/main/assets/anim-student-renewal.png',import.meta.url))],{stdio:'pipe'});
 console.log('PASS: renewed student atlas detail gate');
-for(const [file,digest] of [['costume-fan-concert.png','10eb5921ab2cfdafc6a1ed55630171daf4d723f90d1444ee245ffdedebf1294a'],['costume-yogurt-market.png','7927d6c41ad211f851eb889e469a39532d05612432f710c76afeabe59e448c41'],['costume-boss-vacation.png','5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a'],['anim-blue-renewal.png','4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109'],['anim-red-renewal.png','879eaed4d5fd918f8dcca8250fb068076da4fd29122e0fdfc4221e0c8ea7c4c2'],['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf'],['anim-reserve-renewal.png','49dbbdf2d7edc9566e77bdd56a04949fbbaf8379f98cabc6da116d0d1ffa2e7a']]){
+for(const [file,digest] of [['costume-student-sports.png','c39c87aa3ea2528e03e7d1561cfe218c5bfd0c9d970c1a5cd7a6c1732572d62e'],['costume-fan-concert.png','10eb5921ab2cfdafc6a1ed55630171daf4d723f90d1444ee245ffdedebf1294a'],['costume-yogurt-market.png','7927d6c41ad211f851eb889e469a39532d05612432f710c76afeabe59e448c41'],['costume-boss-vacation.png','5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a'],['anim-blue-renewal.png','4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109'],['anim-red-renewal.png','879eaed4d5fd918f8dcca8250fb068076da4fd29122e0fdfc4221e0c8ea7c4c2'],['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf'],['anim-reserve-renewal.png','49dbbdf2d7edc9566e77bdd56a04949fbbaf8379f98cabc6da116d0d1ffa2e7a']]){
  const url=new URL('./app/src/main/assets/'+file,import.meta.url);
  assert.equal(createHash('sha256').update(readFileSync(url)).digest('hex'),digest,'Renewed atlas must match uploaded original: '+file);
  runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(url)],{stdio:'pipe'});
@@ -1125,7 +1125,8 @@ console.log('PASS shared top edge, all screen safe controls, page reload and unc
  d.coins=800;assert.equal(qa.nextCostumeGoal(d).remaining,0);assert.equal(qa.nextCostumeGoal(d).percent,100);
  assert.equal(qa.costumeAction(d,'boss-vacation',false),'unavailable');assert.equal(d.coins,800);
  assert.equal(qa.costumeAction(d,'boss-vacation',true),'bought');assert.equal(d.coins,0);assert.equal(qa.nextCostumeGoal(d).id,'fan-concert');
- d.coins=800;assert.equal(qa.costumeAction(d,'fan-concert',true),'bought');assert.equal(qa.nextCostumeGoal(d).id,'yogurt-market');
+ d.coins=800;assert.equal(qa.costumeAction(d,'fan-concert',true),'bought');assert.equal(qa.nextCostumeGoal(d).id,'student-sports');
+ d.coins=800;assert.equal(qa.costumeAction(d,'student-sports',true),'bought');assert.equal(qa.nextCostumeGoal(d).id,'yogurt-market');
  d.coins=800;assert.equal(qa.costumeAction(d,'yogurt-market',true),'bought');assert.equal(qa.nextCostumeGoal(d),null);
  const custom=[{id:'test-hero',character:4,tier:2,asset:'approved.png',name:'test',cost:2500,required:100}];
  assert.equal(qa.nextCostumeGoal(d,custom),null);d.mastery[4]=100;d.coins=2600;assert.equal(qa.nextCostumeGoal(d,custom).saved,2500);
@@ -1228,6 +1229,8 @@ console.log('PASS U06 home team/goal, grouped daily missions and settings wiring
   }
  }
  assert.equal(lines.size,36);
+ assert.match(qa.nextEnding(5,0,'student-sports').line,/배번호/);
+ assert.match(qa.nextEnding(5,1,'student-sports').line,/미터/);
  assert.match(qa.nextEnding(3,0,'fan-concert').line,/티켓/);
  assert.match(qa.nextEnding(3,0).line,/앵콜/);
  assert.match(qa.nextEnding(3,1,'fan-concert').line,/포카/);
@@ -1310,5 +1313,25 @@ console.log('PASS U06 home team/goal, grouped daily missions and settings wiring
   assert(angles.every(a=>pair[1]===3?a<0:a>0));
   await qa.syncCostumeArt({},pair);
   assert(!qa.concertFan(3));assert.doesNotMatch(qa.selectionGag(3)[0],/포카/);
+ }
+}
+
+{
+ const qa=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,sportsStudent,stanceOffset,selectionGag,teamComedy,animationFrame,endPropPoses,COMIC_EXTRAS}')(CostumeTestImage);
+ for(const pair of [[5,4],[4,5]])for(const vacation of [false,true]){
+  const saved={costumeEquipped:{5:'student-sports',4:vacation?'boss-vacation':undefined}};
+  await qa.syncCostumeArt(saved,pair);
+  assert(qa.sportsStudent(5));
+  for(const scale of [.75,1,1.5])for(let f=0;f<48;f++)assert.equal(qa.stanceOffset(5,f,scale),f<10?2*104*scale/192:0);
+  assert.match(qa.selectionGag(5)[0],/허들/);
+  assert.deepEqual(qa.teamComedy(pair).props,[vacation?'duck':'wig','bib']);
+  for(const [studentCue,id] of [['normal',24],['cloud',18],['stratosphere',18],['study',19],['paper',22],['super',41]]){
+   assert.equal(qa.animationFrame({variant:5,flying:true,u:.5,studentCue}),id);
+  }
+  const props=qa.endPropPoses(5,pair.indexOf(5),750,360,160);
+  assert.equal(props[0].prop,qa.COMIC_EXTRAS.bib);
+  assert.equal(props[1].prop,qa.COMIC_EXTRAS.hurdle);
+  await qa.syncCostumeArt({},pair);
+  assert(!qa.sportsStudent(5));assert.equal(qa.teamComedy(pair).props[1],'paper');
  }
 }
