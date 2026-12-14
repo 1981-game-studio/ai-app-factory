@@ -18,6 +18,13 @@ The lead follows [orchestrator](agents/orchestrator.md) and owns integration and
 
 Use actual host-provided subagents when the current task and host permit delegation. Give each agent the app ID, acceptance criteria, read/write scope and evidence to return. The lead integrates their work and resolves findings. If subagents are unavailable, conduct and report explicit sequential passes with the same outputs. Markdown role files guide the current session. Scheduled or unattended execution requires a separately configured host capability.
 
+## Mandatory product plan and work order (owner instruction, 2026-12-14)
+
+- Before any new app, feature, bug fix, UI/art, monetization or other implementation task, create or update BOTH the app's product/design plan and detailed master work order under `docs/<APP>-PLAN.md` and `docs/<APP>-WORK-ORDER.md` (reuse existing GDD/design and work-order filenames instead of duplicating them). For shared tasks use the relevant shared project plan and work order. Documentation-only administration may update the existing policy and work-order record directly.
+- Planning must record user goal, current baseline, scope/non-goals, feature IDs, user flow, UI/UX, localization/accessibility, data/privacy, monetization and release constraints as applicable. Work order must record ordered task IDs, dependencies, affected files, concrete implementation steps, measurable acceptance criteria, tests, status and execution order. Scope and test updates may be concise for a small fix.
+- Read the current plan and work order when resuming; verify against actual Git source, PR/CI and artifacts. Preserve existing decisions, paused projects and outstanding blockers. Do not restart an ON HOLD project without explicit owner direction. Record plan/work-order changes before implementation, then update status, evidence, exact commits, failures and next task after implementation. Distinguish source-complete, verified, blocked and released; never mark untested behavior complete.
+- No repeated owner approval for ordinary in-scope work; preserve existing separate approvals for signing, live ads, billing, paid services and deployment. Honor app-specific APK/AAB restrictions; never trigger an automatic build contrary to the owner's request or weaken required CI. If a PR would trigger a prohibited APK build, keep the scoped source branch and report the blocked verification/merge until authorized.
+
 ## Repository workflow
 
 - Use the existing cloud checkout and a dedicated branch based on the requested baseline. Create a worktree only if the user asks for one.
