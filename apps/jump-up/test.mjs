@@ -293,7 +293,7 @@ audioTest95.setPreferences(false,true);assert.equal(audioTest95.mode,null);asser
 audioTest95.cue('super');assert.equal(audioTest95.voices.size,9);audioTest95.setPreferences(false,false);assert.equal(audioTest95.voices.size,0);const muted95=started95;audioTest95.cue('go');assert.equal(started95,muted95);
 audioTest95.setPreferences(true,true);audioTest95.setMode('play');audioTest95.pump();audioTest95.setActive(false);assert.equal(audioTest95.voices.size,0);assert.equal(audioTest95.mode,null);const hidden95=started95;audioTest95.cue('record');audioTest95.setMode('home');audioTest95.pump();assert.equal(started95,hidden95);
 audioTest95.setActive(true);audioTest95.setMode('space');audioTest95.pump();assert(started95>hidden95);assert(stopped95>0);
-assert.match(html,/src="sound.js"/);assert.match(ui,/audio\.cue\('discovery'\)/);assert.match(ui,/audio\.cue\('milestone'\)/);assert.match(ui,/audio\.cue\('record'\)/);assert.match(ui,/syncAudio\(\);audio\.pump\(\)/);assert.match(ui,/id="music"/);assert.match(sound,/voices.size>=48/);
+assert.match(html,/src="sound.js"/);assert.match(ui,/audio\.cue\('discovery'\)/);assert.match(ui,/audio\.cue\('milestone'\)/);assert.match(ui,/audio\.cue\('record'\)/);assert.match(ui,/syncAudio\(\);audio\.pump\(\)/);assert.match(ui,/setting\('music','배경 음악'/);assert.match(sound,/voices.size>=48/);
 console.log('PASS: original offline audio patterns, scene transitions, separate mute controls, scheduler bound and background cleanup');
 
 const v96=new Function(game+';return {TEAMS,teamFor,teamIndex,initialTeam,CHAR_NAMES,clipFrame,CLIPS,FANGIRL_FRAMES,idleDuration,animationFrame,art,sprite}')();
