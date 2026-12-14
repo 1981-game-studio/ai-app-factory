@@ -295,6 +295,8 @@ const COMIC_PROPS=Object.freeze([
 // Each character has a distinct visual joke, not a shared floating-prop animation.
 // Small pixel panels remain optional, visual-only and bounded away from HUD.
 const COMIC_EXTRAS=Object.freeze({
+ fan:{colors:['#912738','#ffedc4','#ff7190'],rows:['..1111..','.123321.','12322321','12233221','.123321.','..1111..','...11...','...11...']},
+ blossom:{colors:['#e53562','#ffa5c6','#ffec82'],rows:['...11...','..1221..','11222211','12233221','.123321.','.122221.','.121121.','..1..1..']},
  bib:{colors:['#155343','#fff2da','#ed6c81'],rows:['.1....1.','11111111','12222221','12323321','12222221','12322321','12222221','11111111']},
  hurdle:{colors:['#6c3744','#fff4db','#fa97a9'],rows:['........','........','111..111','12211221','12311321','12211221','11111111','...11...']},
  photocard:{colors:['#652471','#ff93ce','#fff9dd'],rows:['.111111.','.133331.','.132231.','.132231.','.123321.','.122221.','.133331.','.111111.']},
@@ -334,6 +336,10 @@ const VACATION_STORY=Object.freeze({
  miss:['drops','scatter'],super:['duck','burst','drops'],
  cheer:['duck','wave'],fall:['drops','drop']
 });
+const FESTIVAL_STORY=Object.freeze({
+ miss:['fan','shake','blossom'],super:['fan','swing','blossom'],
+ cheer:['blossom','juggle','fan'],fall:['fan','float']
+});
 const CONCERT_STORY=Object.freeze({
  miss:['ticket','swing'],super:['photocard','orbit','photocard'],
  cheer:['heart','burst','photocard'],fall:['ticket','float']
@@ -343,7 +349,7 @@ const MARKET_STORY=Object.freeze({
  cheer:['cabbage','juggle'],fall:['leek','swing']
 });
 function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
- const story=concertFan(id)?CONCERT_STORY:marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
+ const story=festivalRed(id)?FESTIVAL_STORY:concertFan(id)?CONCERT_STORY:marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
  const t=mode==='miss'?clamp(age/420,0,1):mode==='cheer'?clamp((age-480)/460,0,1):mode==='super'?clamp((frame.u-.10)/.38,0,1):clamp((frame.u-.72)/.16,0,1);
  const dir=flip?-1:1, k=p.k, size=8*k,w=q.canvas.width,h=q.canvas.height;
  const wave=Math.sin(t*Math.PI),beat=Math.sin(t*4*Math.PI),curve=Math.sin(t*2*Math.PI);
@@ -427,7 +433,7 @@ const END_PROP_STORIES=Object.freeze([
  ['prop','duck'],['prop','muscle'],['prop','button','ramen'],['prop','boot','whistle']
 ].map(Object.freeze));
 function endPropPoses(variant,side,age,w,h,quiet=false){
- const spec=sportsStudent(variant)?['bib','hurdle','paper']:concertFan(variant)?['ticket','photocard','heart']:marketVendor(variant)?['cabbage','leek','cabbage']:vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
+ const spec=festivalRed(variant)?['blossom','fan','blossom']:sportsStudent(variant)?['bib','hurdle','paper']:concertFan(variant)?['ticket','photocard','heart']:marketVendor(variant)?['cabbage','leek','cabbage']:vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
  const dir=side===0?-1:1,x=w*(side===0?.28:.72),k=Math.max(1,Math.min(3,Math.floor(w/120),Math.floor(h/54))),size=k*8;
  const out=[];
  for(let i=0;i<spec.length;i++){
@@ -511,7 +517,7 @@ function drawBonusEventFX(q,g,w,h,clock,top=0,reduced=false){
 const BONUS_STUDENT_PAPER=Object.freeze({rows:['.22222..','.23332..','.23232..','.23332..','.23232..','.23332..','.22222..','........'],colors:['#8495b4','#f5eedc','#9cb1ca']});
 function drawBonusComic(q,g,frame,x,foot,scale,variant,flip,top=0,reduced=false){
  const id=bonusEventVisual(g);if(reduced||id<0||g.superJump||!Number.isFinite(frame.u)||frame.u<.33||frame.u>.65||!Number.isFinite(scale)||scale<=0)return;
- const prop=sportsStudent(variant)?COMIC_EXTRAS.bib:concertFan(variant)?COMIC_EXTRAS.photocard:marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
+ const prop=festivalRed(variant)?COMIC_EXTRAS.blossom:sportsStudent(variant)?COMIC_EXTRAS.bib:concertFan(variant)?COMIC_EXTRAS.photocard:marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
  const t=(frame.u-.33)/.32,w=q.canvas.width,h=q.canvas.height,k=scale>=1?2:1;
  // Pick one side for the entire arc so the prop never jumps across the face.
  const outward=flip?1:-1,room=flip?w-x:x;
