@@ -11,7 +11,7 @@
 
 ## 2. 기준 상태 / 다음 작업
 v0.8.0 소스 기준 3모드, 4월드, 6무료 스킨, 착지/콤보/월드 효과, 코인/기록, 테스트 보상/배너 구현 확인. 현재 open PR 목록에 스택업 없음(조회 시점). #206 문서 PR 필수 CI 성공 및 병합. S00 1차 정적 감사와 Node VM 상태머신 회귀 추가. #207 PR CI 6/6 성공 및 main 병합(ea06f9b). Chromium/기기 화면 QA 미완료로 병행 추적.
-**NEXT: S03 실패·결과 연출 → S05 난이도 및 손맛 → S06/S07.** S00/S01 실화면·기기 QA는 병행 추적. 기획/작업 지시서 PR의 필수 CI/병합 확인 후 최신 main에서 별도 작업 브랜치 시작. 사용자 2026-12-14 인게임 우선 요청: S04 홈/메뉴 구조 개선은 S07 이후로 이동. 인게임 상세 계약은 아래 문서 참조. 각 작업은 독립 PR 원칙; 상태는 TODO / IN PROGRESS / VERIFIED / MERGED / BLOCKED / HOLD로 관리. S00 자동 검증 MERGED / 실제 화면 QA OPEN ([이력](STACK-UP-WORK-HISTORY.md)); S01 #208 PR CI 6/6 성공·main 병합(33cf6df), 실화면 QA OPEN; S02 #209 PR CI 6/6 성공·main 병합(d96e21e), 기기 QA OPEN; S03 IN PROGRESS, S05 이후 TODO, S13 HOLD.
+**NEXT: S03 PR 필수 CI/병합 확인 → S05 난이도 및 손맛 → S06/S07.** S00/S01 실화면·기기 QA는 병행 추적. 기획/작업 지시서 PR의 필수 CI/병합 확인 후 최신 main에서 별도 작업 브랜치 시작. 사용자 2026-12-14 인게임 우선 요청: S04 홈/메뉴 구조 개선은 S07 이후로 이동. 인게임 상세 계약은 아래 문서 참조. 각 작업은 독립 PR 원칙; 상태는 TODO / IN PROGRESS / VERIFIED / MERGED / BLOCKED / HOLD로 관리. S00 자동 검증 MERGED / 실제 화면 QA OPEN ([이력](STACK-UP-WORK-HISTORY.md)); S01 #208 PR CI 6/6 성공·main 병합(33cf6df), 실화면 QA OPEN; S02 #209 PR CI 6/6 성공·main 병합(d96e21e), 기기 QA OPEN; S03 구현 및 정적 검토 완료 / PR CI·기기 QA 대기, S05 이후 TODO, S13 HOLD.
 
 ## 3. 실행 순서 및 수용 기준
 S03 구현 계약: MISS/콤보 종료/시간 만료 모두 종료 즉시 입력·시간을 잠그고 기록/기본 코인을 1회 저장. 750ms 종료 연출 동안 HUD와 낙하 블록 유지, 이후 결과 표시. 모션 감소·숨김·포커스 이탈은 결과 즉시 표시. 뒤로가기 연출 중 소비, 결과에서 홈 이동. 재도전은 명시 선택만. 짧은 창 결과 2열·상세 기록 별도 패널, 광고는 결과 진입 후 기존 정책. 수치·보상·이어하기 변경 금지.
