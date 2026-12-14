@@ -226,6 +226,7 @@ function renderResultGoals(settled){
 function renderResultSummary(){
  $('resultPerfectRate').textContent=(g.impacts?Math.round(g.perfectCount/g.impacts*100):0)+'%';
  $('resultMaxCombo').textContent=formatScore(g.maxCombo);
+ $('resultPanel').scrollTop=0;
  $('resultContent').scrollTop=0;
  $('resultActions').scrollTop=0;
 }
