@@ -285,6 +285,9 @@ const TEAM_COMEDY=Object.freeze([
 ].map(x=>Object.freeze({...x,pair:Object.freeze(x.pair),props:Object.freeze(x.props)})));
 function teamComedy(pair){
  if(teamIndex(pair)<0)return null;
+ if(pair.includes(3)&&pair.includes(1)&&concertFan(3)){
+  return {pair:[3,1],name:'포카 교환회',line:'같은 카드 두 장! 교환할래?',end:'내 것도 중복이야!',props:['photocard','prop']};
+ }
  if(pair.includes(6)&&pair.includes(11)&&marketVendor(6)){
   return {pair:[6,11],name:'시장 보급대',line:'배추 보급 완료!',end:'대파도 챙겨!',props:['cabbage','whistle']};
  }
@@ -518,7 +521,10 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png'});
+const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png'});
+function concertFan(variant){
+ return variant===3&&activeCostumeArt.get(3)?.id==='fan-concert';
+}
 function marketVendor(variant){
  return variant===6&&activeCostumeArt.get(6)?.id==='yogurt-market';
 }
