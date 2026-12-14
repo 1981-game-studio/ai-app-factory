@@ -208,3 +208,33 @@ assert.match(js,/block\(moving,l, -8,'moving'\)/);
 assert.match(js,/c\.level,c\.fall,'cut'\)/);
 assert.match(js,/Math\.max\(0,stack\.length-23\)/);
 console.log('PASS: S06a material profiles, clipped detail budget and unchanged visible floor bound.');
+
+// S06b: pure camera and backdrop geometry (production helper source).
+const {sceneScale,cameraGoal,cameraFollow,backdropRect}=new Function(js.slice(js.indexOf('function sceneScale'),js.indexOf('const $='))+';return {sceneScale,cameraGoal,cameraFollow,backdropRect}')();
+for(const [w,h] of [[360,640],[390,844],[432,932],[600,700],[720,540],[740,360]]){
+ const s=sceneScale(w,h);assert(s>0);
+ for(const levels of [1,50,100,200,501]){
+  const top={x:-90,z:130,w:40,d:60},goal=cameraGoal(top,levels,w,h);
+  assert(Number.isFinite(goal.x)&&Number.isFinite(goal.y)&&goal.y>=0);
+  const cx=top.x+top.w/2,cz=top.z+top.d/2;
+  const screenX=w/2+((cx-cz)*.75-goal.x)*s;
+  const screenY=h*.79+goal.y*s+(cx+cz)*.36*s-(levels+1)*29*s;
+  assert(Math.abs(screenX-w/2)<1e-6);
+  if(goal.y>0)assert(Math.abs(screenY-h*(h<500?.52:.48))<1e-6);
+ }
+ for(const [iw,ih] of [[720,1280],[1280,720],[1024,1536]])for(const motion of [false,true])for(const altitude of [0,29,1500,5800,30000])for(const lateral of [-1000,0,1000]){
+  const r=backdropRect(iw,ih,w,h,altitude,lateral,motion);
+  assert(Object.values(r).every(Number.isFinite));
+  assert(r.x<=1e-6&&r.y<=1e-6&&r.x+r.w>=w-1e-6&&r.y+r.h>=h-1e-6);
+  assert(Math.abs(r.w/r.h-iw/ih)<1e-6);
+  if(!motion)assert.deepEqual(r,backdropRect(iw,ih,w,h,0,0,false));
+ }
+}
+assert.equal(cameraFollow(0,100,0,44),56);
+assert.equal(cameraFollow(0,100,.016,44,true),100);
+assert(cameraFollow(80,100,.016,44)>80&&cameraFollow(80,100,.016,44)<100);
+assert(Math.abs(cameraFollow(cameraFollow(80,100,.016,44),100,.016,44)-cameraFollow(80,100,.032,44))<1e-9);
+assert.match(js,/Math\.min\(frameDt,\.05\)/);
+assert.match(js,/if\(stack\.length\)updateCamera\(0,true\)/);
+assert.match(js,/worldBlendAge=Math\.min\(\.9,worldBlendAge\+Math\.min\(\.25,frameDt\)\)/);
+console.log('PASS: S06b camera tracking, viewport math, cover bounds, reduced motion and time-based interpolation.');
