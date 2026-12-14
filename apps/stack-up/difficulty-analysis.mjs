@@ -38,6 +38,8 @@ function summarize(values){
 }
 function analyze(resolve){const rows=[];for(const scenario of scenarios)for(const profile of profiles)for(const mode of modes){const values=Array.from({length:runs},(_,i)=>simulate(resolve,mode,profile.sigma,12345+i*7919,scenario));rows.push({scenario:scenario.name,profile:profile.name,sigma:profile.sigma,mode,n:runs,...summarize(values)});}return rows;}
 export function difficultyRows(){return analyze(resolve);}
+// S08 consumes the same 1,200 baseline runs; no gameplay changes.
+export function baselineSamples(){return profiles.flatMap(profile=>modes.map(mode=>({profile:profile.name,mode,values:Array.from({length:runs},(_,i)=>simulate(resolve,mode,profile.sigma,12345+i*7919,scenarios[0]))})));}
 export function verifyDifficulty(){const rows=difficultyRows();assert.equal(rows.length,36);assert.deepEqual(rows,difficultyRows());for(const row of rows){assert.equal(row.n,100);assert(row.p10<=row.p50&&row.p50<=row.p90);assert(row.reach20>=row.reach50&&row.reach50>=row.reach100&&row.reach100>=row.reach200);assert(row.capped===0);if(row.mode==='time')assert(row.seconds50<=60);}
 for(const mode of modes){const perfect=simulate(resolve,mode,0,42,scenarios[0]);assert.equal(perfect.perfects,perfect.score);assert.equal(perfect.reward,perfect.score*3);if(mode==='time')assert.equal(perfect.seconds,60);else assert.equal(perfect.score,500);}
 return rows;}
