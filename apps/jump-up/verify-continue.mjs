@@ -76,6 +76,17 @@ run(`data.bestScore=0; data.assistedBestScore=800; start(); gate.ready=0;
     for (let i=0;i<3;i++){g.elapsed=0;action()}`);
 assert(elem('retryTiming').classList.contains('hidden'));
 assert(elem('resultDetails').classList.contains('hidden'));elem('resultDetails').open=true;run(`endContinue()`);assert.equal(elem('resultDetails').open,false);assert(!elem('resultDetails').classList.contains('hidden'));assert.equal(elem('rewardLabel').textContent,'획득 코인');
+run('revealEndScene()');
+const detailSave=run('JSON.stringify(data)');const detailReward=elem('reward').textContent;
+run("$('resultDetailsToggle').onclick({preventDefault(){}})");
+assert.equal(elem('resultDetails').open,true);assert.equal(elem('resultActions').inert,true);assert.equal(elem('resultContent').tabIndex,-1);
+elem('resultDetailBody').scrollTop=120;
+run("window.jumpUpBack()");ok("state==='result'");assert.equal(elem('resultDetails').open,false);assert.equal(elem('resultActions').inert,false);
+run("$('resultDetailsToggle').onclick({preventDefault(){}})");assert.equal(elem('resultDetailBody').scrollTop,0);
+run("$('resultDetailsClose').onclick()");assert.equal(elem('resultDetails').open,false);
+run("$('resultDetailsToggle').onclick({preventDefault(){}});$('resultDetailOverlay').onclick({target:$('resultDetailOverlay')})");assert.equal(elem('resultDetails').open,false);assert.equal(run('JSON.stringify(data)'),detailSave);assert.equal(elem('reward').textContent,detailReward);
+console.log('PASS U01b isolated detail panel, reset, back/close/backdrop and unchanged settlement');
+
 assert.match(elem('retryTiming').textContent,/빠른 터치/);
 assert(!elem('retryTiming').classList.contains('hidden'));
 
