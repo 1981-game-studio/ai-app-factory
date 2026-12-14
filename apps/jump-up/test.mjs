@@ -1197,8 +1197,8 @@ assert.match(ui,/function settingsPage\(\)/);assert.match(ui,/\['music','sound',
 console.log('PASS U06 home team/goal, grouped daily missions and settings wiring');
 
 {
- const qa=new Function(ui.slice(ui.indexOf('const END_SCENE_MS'),ui.indexOf('let endScene=null'))+';return {nextEnding,endingClip,END_SCENE_MS}')();
- assert.equal(qa.END_SCENE_MS,3500);
+ const qa=new Function(ui.slice(ui.indexOf('const END_SCENE_MOTION_MS'),ui.indexOf('let endScene=null'))+';return {nextEnding,endingClip,END_SCENE_MOTION_MS}')();
+ assert.equal(qa.END_SCENE_MOTION_MS,1200);
  const lines=new Set();
  for(const side of [0,1])for(let v=0;v<12;v++){
   const a=qa.nextEnding(v,side),b=qa.nextEnding(v,side);
@@ -1224,23 +1224,29 @@ console.log('PASS U06 home team/goal, grouped daily missions and settings wiring
  const lifecycle=new Function(`
  let endScene={age:0,cue:'finish'},state='result',draws=0,reveals=0,cues=0;
  const document={hidden:false},drawEndScene=()=>{draws++},show=()=>{reveals++},audio={cue(){cues++}};
- ${ui.slice(ui.indexOf('const END_SCENE_MS'),ui.indexOf('const END_GAGS'))}
+ ${ui.slice(ui.indexOf('const END_SCENE_MOTION_MS'),ui.indexOf('const END_GAGS'))}
  ${ui.slice(ui.indexOf('function revealEndScene()'),ui.indexOf('let scenePointer=null'))}
  return {stepEndScene,revealEndScene,document,reset:()=>{endScene={age:0,cue:'finish'}},inspect:()=>({age:endScene?.age,reveals,cues,draws})};
  `)();
- lifecycle.stepEndScene(1.5);
- assert.equal(lifecycle.inspect().age,1500);
+ lifecycle.stepEndScene(.5);
+ assert.equal(lifecycle.inspect().age,500);
  lifecycle.document.hidden=true;lifecycle.stepEndScene(5);
- assert.equal(lifecycle.inspect().age,1500);
- lifecycle.document.hidden=false;lifecycle.stepEndScene(1.999);
- assert.equal(lifecycle.inspect().age,3499);
- lifecycle.stepEndScene(.001);lifecycle.stepEndScene(1);
+ assert.equal(lifecycle.inspect().age,500);
+ lifecycle.document.hidden=false;lifecycle.stepEndScene(1);
+ assert.equal(lifecycle.inspect().age,1200);
+ const held=lifecycle.inspect();
+ lifecycle.stepEndScene(60);
+ assert.deepEqual(lifecycle.inspect(),held);
+ assert.equal(held.reveals,0);assert.equal(held.cues,0);
+ lifecycle.revealEndScene();lifecycle.revealEndScene();lifecycle.stepEndScene(5);
  assert.equal(lifecycle.inspect().age,undefined);
- assert.equal(lifecycle.inspect().reveals,1);
- assert.equal(lifecycle.inspect().cues,1);
+ assert.equal(lifecycle.inspect().reveals,1);assert.equal(lifecycle.inspect().cues,1);
  lifecycle.reset();lifecycle.revealEndScene();lifecycle.stepEndScene(5);
- assert.equal(lifecycle.inspect().reveals,2);
- assert.equal(lifecycle.inspect().cues,2);
+ assert.equal(lifecycle.inspect().reveals,2);assert.equal(lifecycle.inspect().cues,2);
+ assert.match(ui,/\$\('gameOverSkip'\)\.onclick=revealEndScene/);
+ const backSource=ui.split('\n').find(line=>line.startsWith('window.jumpUpBack='));
+ const backQA=new Function('let state="result",endScene={age:0},window={},reveals=0;const revealEndScene=()=>{reveals++};'+backSource+';return [window.jumpUpBack(),reveals]')();
+ assert.deepEqual(backQA,[true,0]);
 }
 {
  const finishQA=new Function('g','runPeak',`
@@ -1248,7 +1254,7 @@ console.log('PASS U06 home team/goal, grouped daily missions and settings wiring
  const teamFor=()=>[0,1],activeCostumeArt=new Map(),teamComedy=()=>null,drawEndScene=()=>{},$=()=>({});
  let offered=false;
  const canContinue=()=>!g.continued,showContinueOffer=()=>{offered=true},finalizeRun=()=>{};
- ${ui.slice(ui.indexOf('const END_SCENE_MS'),ui.indexOf('function drawEndScene'))}
+ ${ui.slice(ui.indexOf('const END_SCENE_MOTION_MS'),ui.indexOf('function drawEndScene'))}
  ${ui.slice(ui.indexOf('function finish()'),ui.indexOf('function finalizeRun()'))}
  finish();return [offered,endingClip(endScene,1),endScene.cue];`);
  for(const [score,peak,continued,clip] of [[51,20,false,'success'],[50,21,false,'success'],[50,20,false,'fail'],[51,21,true,'fail']]){

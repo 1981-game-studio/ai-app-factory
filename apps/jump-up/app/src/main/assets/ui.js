@@ -23,7 +23,7 @@ function renderStudentResultPose(){
  sprite(q,canvas.width/2,canvas.height-4,1.04,undefined,'stand',side===1,STUDENT_CHARACTER,frame,false);
 }
 // The run is settled by the existing result path; only its presentation is deferred.
-const END_SCENE_MS=3500;
+const END_SCENE_MOTION_MS=1200;
 const END_GAGS=Object.freeze(['최애 굿즈가 먼저 착지!','응원봉도 힘이 빠졌다!','기합만큼은 우주급!','앵콜은 다음 판에!','가발만 먼저 퇴근!','오늘 오답 노트에 추가!','요구르트 배달은 내일!','치킨이 날아갈 뻔!','배송 실패, 재배송 예정!','오늘 하체 운동 끝!','재접속이 필요합니다!','훈련은 다음 판에 계속!']);
 const RETRY_GAGS=Object.freeze(['굿즈는 무사합니다!','응원봉 충전 중!','케이블은 별매예요!','포카부터 구해!','가발아, 출근해!','이 문제 또 나왔어…','빈 병은 돌려주세요!','치킨만 바삭하게 착지!','반송 주소가 여기네!','한 세트만 더!','남은 시간 1초!','군화 끈부터 다시!']);
 const RECORD_GAGS=Object.freeze(['한정판 기록 획득!','응원봉 최고 출력!','최고 사양 인증!','차트 1위 등극!','실적 최고치 달성!','전교 1등 각!','오늘 물량 완판!','신기록 한 마리 추가!','최단 배송 기록!','개인 최고 중량!','서버 최고 기록!','특급 전사 인증!']);
@@ -47,7 +47,7 @@ function endingClip(scene,side){
 let endScene=null;
 function drawEndScene(){
  if(!endScene)return;
- const cv=$('gameOverArt'),q=cv.getContext('2d'),pair=teamFor(data.team),quiet=reducedMotion(),u=clamp(endScene.age/END_SCENE_MS,0,1);
+ const cv=$('gameOverArt'),q=cv.getContext('2d'),pair=teamFor(data.team),quiet=reducedMotion();
  q.clearRect(0,0,cv.width,cv.height);
  for(let i=0;i<2;i++){
   const v=pair[i],failed=i===endScene.side,progress=quiet?1:clamp((endScene.age-(failed?0:300))/850,0,1),x=cv.width*(i===0?.28:.72),foot=cv.height-12;
@@ -62,9 +62,10 @@ function revealEndScene(){
  if(state==='result'){show('result');audio.cue(cue)}
 }
 function stepEndScene(dt){
- if(!endScene||state!=='result'||document.hidden)return;
- endScene.age+=Math.max(0,dt)*1000;
- if(endScene.age>=END_SCENE_MS)revealEndScene();else drawEndScene();
+ if(!endScene||state!=='result'||document.hidden||endScene.age>=END_SCENE_MOTION_MS)return;
+ // Hold the final comedy pose until the player explicitly opens the result.
+ endScene.age=Math.min(END_SCENE_MOTION_MS,endScene.age+Math.max(0,dt)*1000);
+ drawEndScene();
 }
 let scenePointer=null;
 function show(s){scenePointer=null;for(const n of ['home','hud','result','modal','select','menuPage'])$(n).classList.toggle('hidden',n!==s);if(s!=='result')endScene=null;const cinematic=s==='result'&&!!endScene;$('resultPanel').classList.toggle('hidden',cinematic);$('gameOverScene').classList.toggle('hidden',!cinematic);$('result').classList.toggle('endSceneActive',cinematic);if(s==='result'&&!cinematic)renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(cinematic?'hud':s)}catch{}if(state==='modal'||state==='menuPage'||state==='result')audio.stopAll();syncAudio()}
@@ -401,7 +402,7 @@ function effectShop(kind=shopKind,note='',selected=shopPicks[kind]||''){
 
 for(let i=0;i<CHAR_NAMES.length;i++)$('pick'+i).onclick=()=>selectPick(i);
 $('selectNext').onclick=selectNext;$('selectBack').onclick=selectBack;$('selectClose').onclick=selectBack;for(let i=0;i<2;i++)$('selectSlot'+i).onclick=()=>selectSlot(i);
-window.jumpUpBack=()=>{if(state==='select'){selectBack();return true}if(state==='menuPage'){closeMenuPage();return true}if(state==='modal'){closeModal();return true}if(state==='play'){$('pauseBtn').click();return true}if(state==='result'){if(endScene){revealEndScene();return true}if(continueOffer){endContinue();return true}home();return true}return false};
+window.jumpUpBack=()=>{if(state==='select'){selectBack();return true}if(state==='menuPage'){closeMenuPage();return true}if(state==='modal'){closeModal();return true}if(state==='play'){$('pauseBtn').click();return true}if(state==='result'){if(endScene)return true;if(continueOffer){endContinue();return true}home();return true}return false};
 function homeRecords(){menuPage('최고 기록','<div class="homeRecordDetail">'+[
  ['최고 점수',formatScore(data.bestScore)],['실제 최고 높이',formatHeight(data.actualBest)],['최고 콤보',String(data.bestCombo)],['선택 팀',teamFor(data.team).map(i=>CHAR_NAMES[i]).join(' + ')],['이어하기 최고 점수',formatScore(data.assistedBestScore)]
  ].map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div>')}
