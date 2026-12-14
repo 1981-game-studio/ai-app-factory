@@ -246,9 +246,9 @@ const wardrobeQA=new Function(game+';return {COSTUMES,costumeState,costumeAction
 assert.equal(wardrobeQA.COSTUMES.length,48);assert.equal(new Set(wardrobeQA.COSTUMES.map(c=>c.id)).size,48);
 assert.equal(wardrobeQA.COSTUMES.reduce((n,c)=>n+c.cost,0),111600);
 for(const c of wardrobeQA.COSTUMES){const d={...wardrobeQA.costumeState({}),mastery:Array(12).fill(1500),coins:10000},before=JSON.stringify(d);
- if(['boss-vacation','yogurt-market','fan-concert','student-sports'].includes(c.id)){
+ if(['boss-vacation','yogurt-market','fan-concert','student-sports','red-festival'].includes(c.id)){
   assert.equal(c.asset,'costume-'+c.id+'.png');
-  assert.equal(c.character,{'boss-vacation':4,'yogurt-market':6,'fan-concert':3,'student-sports':5}[c.id]);assert.equal(c.cost,800);
+  assert.equal(c.character,{'boss-vacation':4,'yogurt-market':6,'fan-concert':3,'student-sports':5,'red-festival':0}[c.id]);assert.equal(c.cost,800);
   assert.equal(wardrobeQA.costumeAction(d,c.id,false),'unavailable');
   assert.equal(JSON.stringify(d),before);
   d.coins=799;assert.equal(wardrobeQA.costumeAction(d,c.id,true),'poor');
@@ -439,7 +439,7 @@ runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),
 console.log('PASS: renewed idol fan atlas detail gate');
 runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(new URL('./app/src/main/assets/anim-student-renewal.png',import.meta.url))],{stdio:'pipe'});
 console.log('PASS: renewed student atlas detail gate');
-for(const [file,digest] of [['costume-student-sports.png','c39c87aa3ea2528e03e7d1561cfe218c5bfd0c9d970c1a5cd7a6c1732572d62e'],['costume-fan-concert.png','10eb5921ab2cfdafc6a1ed55630171daf4d723f90d1444ee245ffdedebf1294a'],['costume-yogurt-market.png','7927d6c41ad211f851eb889e469a39532d05612432f710c76afeabe59e448c41'],['costume-boss-vacation.png','5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a'],['anim-blue-renewal.png','4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109'],['anim-red-renewal.png','879eaed4d5fd918f8dcca8250fb068076da4fd29122e0fdfc4221e0c8ea7c4c2'],['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf'],['anim-reserve-renewal.png','49dbbdf2d7edc9566e77bdd56a04949fbbaf8379f98cabc6da116d0d1ffa2e7a']]){
+for(const [file,digest] of [['costume-red-festival.png','bb744ffed711c1828713e15db530999fbb55763098124a68031452731d0895f3'],['costume-student-sports.png','c39c87aa3ea2528e03e7d1561cfe218c5bfd0c9d970c1a5cd7a6c1732572d62e'],['costume-fan-concert.png','10eb5921ab2cfdafc6a1ed55630171daf4d723f90d1444ee245ffdedebf1294a'],['costume-yogurt-market.png','7927d6c41ad211f851eb889e469a39532d05612432f710c76afeabe59e448c41'],['costume-boss-vacation.png','5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a'],['anim-blue-renewal.png','4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109'],['anim-red-renewal.png','879eaed4d5fd918f8dcca8250fb068076da4fd29122e0fdfc4221e0c8ea7c4c2'],['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf'],['anim-reserve-renewal.png','49dbbdf2d7edc9566e77bdd56a04949fbbaf8379f98cabc6da116d0d1ffa2e7a']]){
  const url=new URL('./app/src/main/assets/'+file,import.meta.url);
  assert.equal(createHash('sha256').update(readFileSync(url)).digest('hex'),digest,'Renewed atlas must match uploaded original: '+file);
  runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(url)],{stdio:'pipe'});
@@ -1125,7 +1125,8 @@ console.log('PASS shared top edge, all screen safe controls, page reload and unc
  d.coins=800;assert.equal(qa.nextCostumeGoal(d).remaining,0);assert.equal(qa.nextCostumeGoal(d).percent,100);
  assert.equal(qa.costumeAction(d,'boss-vacation',false),'unavailable');assert.equal(d.coins,800);
  assert.equal(qa.costumeAction(d,'boss-vacation',true),'bought');assert.equal(d.coins,0);assert.equal(qa.nextCostumeGoal(d).id,'fan-concert');
- d.coins=800;assert.equal(qa.costumeAction(d,'fan-concert',true),'bought');assert.equal(qa.nextCostumeGoal(d).id,'student-sports');
+ d.coins=800;assert.equal(qa.costumeAction(d,'fan-concert',true),'bought');assert.equal(qa.nextCostumeGoal(d).id,'red-festival');
+ d.coins=800;assert.equal(qa.costumeAction(d,'red-festival',true),'bought');assert.equal(qa.nextCostumeGoal(d).id,'student-sports');
  d.coins=800;assert.equal(qa.costumeAction(d,'student-sports',true),'bought');assert.equal(qa.nextCostumeGoal(d).id,'yogurt-market');
  d.coins=800;assert.equal(qa.costumeAction(d,'yogurt-market',true),'bought');assert.equal(qa.nextCostumeGoal(d),null);
  const custom=[{id:'test-hero',character:4,tier:2,asset:'approved.png',name:'test',cost:2500,required:100}];
@@ -1229,6 +1230,8 @@ console.log('PASS U06 home team/goal, grouped daily missions and settings wiring
   }
  }
  assert.equal(lines.size,36);
+ assert.match(qa.nextEnding(0,0,'red-festival').line,/부채/);
+ assert.match(qa.nextEnding(0,1,'red-festival').line,/머리띠/);
  assert.match(qa.nextEnding(5,0,'student-sports').line,/배번호/);
  assert.match(qa.nextEnding(5,1,'student-sports').line,/미터/);
  assert.match(qa.nextEnding(3,0,'fan-concert').line,/티켓/);
@@ -1334,4 +1337,43 @@ console.log('PASS U06 home team/goal, grouped daily missions and settings wiring
   await qa.syncCostumeArt({},pair);
   assert(!qa.sportsStudent(5));assert.equal(qa.teamComedy(pair).props[1],'paper');
  }
+}
+
+{
+ const qa=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,festivalRed,stanceOffset,selectionGag,teamComedy,animationFrame,endPropPoses,COMIC_EXTRAS,comicStorySprites}')(CostumeTestImage);
+ const saved={costumeEquipped:{0:'red-festival'}};
+ const flight=()=>Array.from({length:101},(_,i)=>qa.animationFrame({variant:0,flying:true,u:.31+.369*i/100,duration:4,superJump:true}));
+ const base=flight(),stance=Array.from({length:48},(_,i)=>qa.stanceOffset(0,i,1));
+ assert.equal(new Set(base).size,8);
+ assert.deepEqual([...new Set(base)],[16,17,18,19,20,21,22,23]);
+ assert(base.every((v,i)=>!i||v>=base[i-1]));
+ for(const pair of [[0,10],[10,0]]){
+  await qa.syncCostumeArt(saved,pair);
+  assert(qa.festivalRed(0));assert.deepEqual(flight(),base);
+  assert.deepEqual(stance.map((_,i)=>qa.stanceOffset(0,i,1)),stance);
+  assert.match(qa.selectionGag(0)[0],/축제/);
+  assert.deepEqual(qa.teamComedy(pair).props,['fan','ramen']);
+  const {fan,blossom}=qa.COMIC_EXTRAS;
+  const parts=qa.comicStorySprites({canvas:{width:360,height:640}},{x:160,y:300,k:2,alpha:1},{u:.3},200,'super',0,pair[1]===0,100);
+  assert.deepEqual(parts.map(p=>p.prop),[fan,blossom]);
+  assert.deepEqual(qa.endPropPoses(0,pair.indexOf(0),750,360,160).map(p=>p.prop),[blossom,fan,blossom]);
+  await qa.syncCostumeArt({},pair);
+  assert(!qa.festivalRed(0));assert.equal(qa.teamComedy(pair).props[0],'prop');
+ }
+}
+
+{
+ const qa=new Function('Image',game+';return {art,sprite,SKINS,syncCostumeArt}')(CostumeTestImage);
+ qa.art.ready=true;qa.art.atlas[0]={};
+ const render=()=>{
+  const q={save(){},restore(){},translate(){},drawImage(im){this.image=im}};
+  qa.sprite(q,80,120,1,qa.SKINS[1].c[0]);
+  return [q.filter,q.image===qa.art.atlas[0]];
+ };
+ const original=render();
+ assert.deepEqual(original,['hue-rotate(45deg)',true]);
+ await qa.syncCostumeArt({costumeEquipped:{0:'red-festival'}},[0,1]);
+ assert.deepEqual(render(),[undefined,false]);
+ await qa.syncCostumeArt({},[0,1]);
+ assert.deepEqual(render(),original);
 }

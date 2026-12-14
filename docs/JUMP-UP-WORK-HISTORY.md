@@ -270,3 +270,6 @@ docs/jump-up-concepts/red-festival.png, red-festival-reference.png, 캐릭터 �
 
 ### #191 축제 덕후 원화
 docs/jump-up-concepts/red-festival-{atlas.png,preview.gif}, 캐릭터 작업 지시·의상 대장·통합 지시서 변경. 대기 배경 잔상 제거와 준비·도약 재배치 후 정밀 검사 통과. 독립 검토에서 GIF 48장 순서와 104px 안경·머리띠·체형, 꽃잎·부채 실패 식별 확인. 게임 실재생은 승인 후 별도 확인한다.
+
+### #192 축제 덕후
+apps/jump-up/app/src/main/assets/costume-red-festival.png는 #191과 동일. game.js·effects.js·ui.js에 꽃부채 선택, 슈퍼·실패·결과와 PC방 알바 조합 연동. test.mjs·verify-continue.mjs 및 캐릭터 기획·지시서·의상 대장·통합 지시 갱신. ID 0은 긴 비행에서도 16~23 순방향이며 기존 왕복 가정을 정정했다. 정밀 검사와 node scripts/test-app.mjs jump-up 통과. 799/800, 양방향, 접지와 스킨 복원 확인. Chromium 360×760에서 갤러리 구매, 저장 실패 원복, 재실행, 선택, 슈퍼 18·20셀 및 종료 대사, 누락 시 구매 차단 확인. 독립 검토 완료. Android·Fold 별도.
