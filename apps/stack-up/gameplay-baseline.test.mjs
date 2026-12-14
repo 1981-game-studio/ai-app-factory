@@ -413,3 +413,49 @@ console.log('PASS: S05b Web Audio mock scheduling, voice recycling, pause/mute/a
  g.run("finish();window.stackUpSuspend()");value(g,'data.coins',600);
 }
 console.log('PASS: S06a production material paths, six skins, tiny cut and 200-floor bounded renderer (canvas stub).');
+
+// S06b: actual state transitions and projected tower center, with canvas call tracing.
+{
+ const g=boot({},false,false);
+ g.node('playBtn').click();
+ for(let i=0;i<50;i++)place(g);
+ value(g,'activeWorld',1);value(g,'oldWorld',0);value(g,'worldBlendAge',0);
+ g.run(`
+  let backdropCalls=[];
+  worldSource=i=>({world:i,naturalWidth:720,naturalHeight:1280});
+  Object.assign(ctx,{globalAlpha:1,save(){this.savedAlpha=this.globalAlpha},restore(){this.globalAlpha=this.savedAlpha},
+    drawImage(a,x,y,w,h){if(x>1e-6||y>1e-6||x+w<W-1e-6||y+h<H-1e-6)throw Error('uncovered backdrop');backdropCalls.push([a.world,this.globalAlpha])}});
+  background(1000);
+ `);
+ value(g,'backdropCalls.length',2);value(g,'backdropCalls[0][0]',0);value(g,'backdropCalls[1][0]',1);value(g,'backdropCalls[1][1]',0);
+ g.setNow(1000);g.run('tick(1000)');g.setNow(1100);g.run('tick(1100)');
+ value(g,'worldBlendAge',.1);
+ g.node('pauseBtn').click();g.setNow(4100);g.run('tick(4100)');
+ value(g,'worldBlendAge',.1);
+ g.node('closeModal').click();
+ for(let t=4200;t<=5300;t+=100){g.setNow(t);g.run('tick('+t+')')}
+ value(g,'worldBlendAge',.9);g.run('backdropCalls=[];background(5300)');
+ value(g,'backdropCalls.length',1);value(g,'backdropCalls[0][0]',1);
+ for(let i=50;i<200;i++)place(g);
+ value(g,'activeWorld',3);value(g,'oldWorld',2);value(g,'score',200);
+ g.node('app').getBoundingClientRect=()=>({width:740,height:360});
+ g.run('resize();scale=sceneScale(W,H);anchor=H*.79+cam*scale');
+ value(g,'Math.abs(project(stack.at(-1).x+stack.at(-1).w/2,stack.at(-1).z+stack.at(-1).d/2,(stack.length+1)*BH)[0]-W/2)<1e-6',true);
+ value(g,'Math.abs(project(stack.at(-1).x+stack.at(-1).w/2,stack.at(-1).z+stack.at(-1).d/2,(stack.length+1)*BH)[1]-H*.52)<1e-6',true);
+ g.run('backdropCalls=[];background(5300)');value(g,'backdropCalls.length',2);
+ g.run('finish();window.stackUpSuspend()');value(g,'data.coins',600);
+}
+{
+ const g=boot({},false,true);
+ g.node('playBtn').click();for(let i=0;i<50;i++)place(g);
+ g.run(`
+  let backdropCount=0;
+  worldSource=i=>({naturalWidth:720,naturalHeight:1280});
+  ctx.drawImage=()=>backdropCount++;
+  background(1000);updateCamera(.016);
+ `);
+ value(g,'backdropCount',1);
+ value(g,'cam===cameraGoal(stack.at(-1),stack.length,W,H).y',true);
+ value(g,'camX===cameraGoal(stack.at(-1),stack.length,W,H).x',true);
+}
+console.log('PASS: S06b world crossfade/pause, resize projection, 200 floors and reduced-motion backdrop (canvas stub).');
