@@ -285,3 +285,6 @@ apps/jump-up/app/src/main/assets/costume-blue-pro.png는 #197과 동일. game.js
 
 ### #199 수리 기사 시안
 docs/jump-up-concepts/vendor-repair.png, 캐릭터 지시서·의상 대장·통합 지시 갱신. 기존 참조본은 기본복 0번 셀과 픽셀 일치. 독립 검토에서 머리·안경·체형과 공구 주머니 개그 확인. 작은 나사와 케이블은 104px 재검수 필요. 앱 변경 없음.
+
+### #200 수리 기사 원화
+docs/jump-up-concepts/vendor-repair-{atlas.png,preview.gif}, 캐릭터 지시서·의상 대장·통합 지시 갱신. 48셀 정밀 검사 및 독립 검토 통과. GIF 48장 순서 일치, 104px에서 손을 뻗는 46번과 케이블에 감긴 47번 구분 확인. 기존 기본복 중복은 유지. 게임 및 상점 변경 없음.

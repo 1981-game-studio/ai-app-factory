@@ -107,3 +107,6 @@
 
 ## #199 A07 용팔이 아저씨 수리 기사
 [비교 시안](jump-up-concepts/vendor-repair.png) 승인 대기. #198 PR 6건과 main 5건 통과. 추가복 6/36 유지.
+
+## #200 A07 수리 기사 원화
+[48셀·GIF](JUMP-UP-CHARACTER-WORK-ORDER.md#a07-원화-검수) 검토 단계. 승인 후 전용 클립과 게임 연동 검수. 추가 의상 등록 6/36 유지.
