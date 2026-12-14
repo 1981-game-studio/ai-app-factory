@@ -463,6 +463,17 @@
 #select .roster{flex-shrink:0;min-height:100px;max-height:38%}
 @media(max-height:620px){#select .selectSlots .btn{min-height:40px}#select #selectStage{font-size:10px;padding:2px 7px}#select .selectArena{min-height:105px}#select .roster{min-height:90px}#select .selectActions{padding:3px}}
 @media(max-height:460px){#select .selectTitle{font-size:18px}#select .selectArena{min-height:100px}#select .selectSlots .btn{min-height:36px}}
+/* U05: cosmetic-only transitions; never animate HUD geometry or defer input. */
+@keyframes menuScreenEnter{from{opacity:.78}to{opacity:1}}
+#home:not(.hidden),#select:not(.hidden),#menuPage:not(.hidden),#result:not(.hidden):not(.endSceneActive){animation:menuScreenEnter 150ms ease-out}
+:is(#home,#select,#menuPage,#result,#modal) :is(.btn,.pick,.shopTile,.selectClose,button.chip,#recordBtn):not(:disabled){transition:filter 90ms ease-out}
+:is(#home,#select,#menuPage,#result,#modal) :is(.btn,.pick,.shopTile,.selectClose,button.chip,#recordBtn):not(:disabled):active{filter:brightness(.86)}
+:is(#home,#select,#menuPage,#result,#modal) :is(.btn,.pick,.shopTile,.selectClose,button.chip,#recordBtn):focus-visible{outline:2px solid #fff0b6;outline-offset:2px}
+:is(#home,#select,#menuPage,#result,#modal) :is(.btn,.pick,.shopTile,.selectClose,button.chip,#recordBtn):disabled{cursor:default}
+@media(prefers-reduced-motion:reduce){
+ #home:not(.hidden),#select:not(.hidden),#menuPage:not(.hidden),#result:not(.hidden):not(.endSceneActive){animation:none}
+ :is(#home,#select,#menuPage,#result,#modal) :is(.btn,.pick,.shopTile,.selectClose,button.chip,#recordBtn){transition:none;transform:none!important}
+}
 </style></head><body><main id="app"><section id="splash" aria-label="점프업 시작 화면" aria-busy="true"><picture class="splashArtwork" aria-hidden="true"><source media="(min-aspect-ratio:4/5)" srcset="jump-up-wide.webp"><img src="jump-up-splash.webp" alt="" decoding="async"></picture><h1 class="splashHeading">JUMP <span>UP!</span></h1><div class="splashLoading"><p id="splashStatus" role="status">LOADING…</p><div class="splashTrack" aria-hidden="true"></div><button id="splashRetry" class="btn hidden">다시 시도</button></div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
 <section class="screen" id="home">
  <div class="top"><button id="coins" class="chip coinShop" aria-label="코인 상점" disabled>코인 0</button><div class="homeUtilities"><button id="helpBtn" class="btn secondary tiny" aria-label="게임 방법">?</button><button id="settingsBtn" class="btn secondary tiny" aria-label="설정">⚙</button></div></div>

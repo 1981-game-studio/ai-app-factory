@@ -1174,3 +1174,15 @@ for(const id of ['selectSlot0','selectSlot1','selectNext','selectBack'])assert.e
 assert.match(html,/\.selectSlots\{display:grid/);assert.match(html,/#select \.selectActions\{position:sticky/);
 assert.match(ui,/function selectSlot\(slot\)/);assert.match(ui,/selectStartsGame\?'게임 시작':'팀 선택 완료'/);
 console.log('PASS U04 direct slot editing and single team confirmation');
+
+// U05 cosmetic-only entry feedback. No gameplay transform, JS delay or animation lock.
+{
+ const css=html.slice(html.indexOf('/* U05: cosmetic-only'),html.indexOf('</style>'));
+ assert.match(css,/@keyframes menuScreenEnter\{from\{opacity:\.78\}to\{opacity:1\}\}/);
+ assert.match(css,/#result:not\(\.hidden\):not\(\.endSceneActive\)\{animation:menuScreenEnter 150ms ease-out\}/);
+ assert.match(css,/:not\(:disabled\):active\{filter:brightness\(\.86\)\}/);
+ assert.match(css,/:focus-visible\{outline:2px solid/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*animation:none[\s\S]*transition:none/);
+ assert.doesNotMatch(css,/#hud|#jump|pointer-events|animation-delay|transition:all|translate/);
+}
+console.log('PASS U05 lightweight screen entry, pressed/focus feedback and reduced motion');
