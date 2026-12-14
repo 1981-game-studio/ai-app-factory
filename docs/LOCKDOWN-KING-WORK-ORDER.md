@@ -32,3 +32,9 @@
 - 로컬 원본에서 test_special_enemies.py 및 test_ui.py 재실행 성공. 이전 미확정 2개 웹 스위트 보완 완료. 현재 head에서 CI나 Godot 실행 검증을 수행했다는 뜻은 아님.
 - main.gd와 미전송 에셋/테스트/전체 문서는 아직 남아 있다. project.godot과 scene은 원본이지만 main.gd 미등록 상태이므로 현재 원격 프로젝트는 실행 불가. Godot 실행기 부재 및 GitHub DNS 오류 지속.
 - 다음: LK-IMPORT-002B main.gd 우선 등록, 나머지 원본 등록 및 SHA 대조. 완전한 import와 required checks 성공 전 Draft 유지. 기존 앱/CI/registry 변경 금지.
+
+## LK-IMPORT-002B — 핵심 게임 로직과 런타임 음원 복구 (2026-12-15 KST)
+- 원본 bundle 710cc26의 scripts/main.gd (51,441 bytes, 1,304 lines)를 무손실 압축 전송·복원하고 원본 blob SHA fbf9c05224e556a7c3bbb7df26591dcbc81c420d 일치 확인.
+- door.wav 및 alert.wav를 원본 생성 규칙대로 복원하여 두 파일 모두 원본 blob SHA 일치 확인. main.gd의 명시적인 res:// preload 에셋 및 10개 stage JSON이 원격에 존재하도록 복원한다.
+- 누계 34/139 원본 파일. 게임 로직 변경 없음. Godot 엔진 실행 및 CI 검증은 아직 미실시. 원본 아트/전체 문서/추가 테스트 및 이력 파일 미등록.
+- 다음 LK-IMPORT-002C: 남은 원본 파일 등록 및 런타임 자원 검증, Godot import/smoke 실행. 전체 import 및 required checks 전 Draft 유지; APK 빌드·병합 보류.
