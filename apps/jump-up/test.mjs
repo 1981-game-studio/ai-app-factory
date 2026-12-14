@@ -1337,6 +1337,30 @@ assert.match(html,/\.wardrobeRoster\{display:flex;[^}]*overflow-x:auto/);
 }
 
 
+// U03c: product status, savings and storage failure rollback.
+{
+ const source=ui.slice(ui.indexOf('function shopItemState('),ui.indexOf('function effectShop('));
+ const make=new Function('data','formatScore','cosmeticAction','persist',source+';return {shopItemState,commitCosmeticPurchase}');
+ for(const coins of [0,249,450,1000])for(const owned of [false,true])for(const equipped of [false,true]){
+  if(equipped&&!owned)continue;
+  const d={coins,cosmeticOwned:owned?['x']:[],cosmeticEquip:{trail:equipped?'x':''}};
+  const st=make(d,String,()=>{},()=>true).shopItemState({id:'x',kind:'trail',cost:450});
+  assert.equal(st.short,owned?0:Math.max(0,450-coins));
+  assert.equal(st.state,equipped?'equipped':owned?'owned':coins<450?'poor':'available');
+  assert(st.percent>=0&&st.percent<=100);
+ }
+ for(const saved of [false,true]){
+  const d={coins:800,cosmeticOwned:[],cosmeticEquip:{trail:''}},before=JSON.stringify(d);
+  const qa=make(d,String,(d,id)=>{d.coins-=450;d.cosmeticOwned.push(id);d.cosmeticEquip.trail=id;return 'bought'},()=>saved);
+  assert.equal(qa.commitCosmeticPurchase('x'),saved?'bought':'save-failed');
+  if(saved){assert.equal(d.coins,350);assert.equal(d.cosmeticEquip.trail,'x')}else assert.equal(JSON.stringify(d),before);
+ }
+ const cards=new Function('data','wardrobeTier','formatScore',ui.slice(ui.indexOf('function wardrobeCards('),ui.indexOf('function costumeCollection()'))+';return wardrobeCards')({coins:100,mastery:{4:0},costumeOwned:[],costumeEquipped:{}},0,String);
+ const rendered=cards([{id:'a',tier:0,character:4,name:'기본복',cost:0},{id:'b',tier:1,character:4,name:'휴가',cost:800,asset:'a.png'},{id:'c',tier:2,character:4,name:'영웅',cost:2500,required:100,asset:'b.png'},{id:'d',tier:3,character:4,name:'전설',cost:6000}],['기본','희귀','영웅','전설']);
+ for(const token of ['data-state="equipped"','data-state="poor"','700 코인 부족','data-state="locked"','숙련도 100회 필요','data-state="planned"'])assert(rendered.includes(token));
+}
+console.log('PASS U03c shop ownership, affordability, planned outfits and storage rollback');
+
 // U04 slot selection is independent of committing the ordered team.
 for(const id of ['selectSlot0','selectSlot1','selectNext','selectBack'])assert.equal(html.split('id="'+id+'"').length,2);
 assert.match(html,/\.selectSlots\{display:grid/);assert.match(html,/#select \.selectActions\{position:sticky/);
