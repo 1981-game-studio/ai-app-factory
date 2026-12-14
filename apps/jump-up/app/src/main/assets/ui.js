@@ -94,7 +94,7 @@ function stepEndScene(dt){
  if(endScene.remaining===0)finishEndScene();
 }
 let scenePointer=null;
-function show(s){if(s!=='menuPage')closeCostumeCelebration(false);scenePointer=null;for(const n of ['home','hud','result','modal','select','menuPage'])$(n).classList.toggle('hidden',n!==s);if(s!=='result')endScene=null;const cinematic=s==='result'&&!!endScene;$('resultPanel').classList.toggle('hidden',cinematic);$('gameOverScene').classList.toggle('hidden',!cinematic);$('result').classList.toggle('endSceneActive',cinematic);if(cinematic)renderEndChoice();if(s==='result'&&!cinematic)renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(cinematic?'hud':s)}catch{}if(state==='modal'||state==='menuPage'||state==='result')audio.stopAll();syncAudio()}
+function show(s){if(s!=='menuPage'){closeCostumeCelebration(false);closeWardrobePreview(false);}scenePointer=null;for(const n of ['home','hud','result','modal','select','menuPage'])$(n).classList.toggle('hidden',n!==s);if(s!=='result')endScene=null;const cinematic=s==='result'&&!!endScene;$('resultPanel').classList.toggle('hidden',cinematic);$('gameOverScene').classList.toggle('hidden',!cinematic);$('result').classList.toggle('endSceneActive',cinematic);if(cinematic)renderEndChoice();if(s==='result'&&!cinematic)renderStudentResultPose();c.classList.toggle('hidden',!gameSceneVisible(s,previous));$('homeBackdrop').classList.toggle('hidden',!homeBackdropVisible(s,previous));try{bridge()?.screen(cinematic?'hud':s)}catch{}if(state==='modal'||state==='menuPage'||state==='result')audio.stopAll();syncAudio()}
 function clearReward(){if(continueAdId){try{bridge()?.cancel(continueAdId)}catch{}continueAdId=0}continueOffer=false;if(rewardRun?.pending)try{bridge()?.cancel(rewardRun.pending)}catch{}rewardRun=null}
 function home(){shopOrigin=null;shopSection='';syncCostumeArt(data,teamFor(data.team));if(syncDaily(data,dailyKey()))persist();shopOpen=false;selectDraft=null;selectStartsGame=false;clearReward();state='home';gate={ready:0,go:0};show('home');$('coins').textContent='코인 '+data.coins;$('homeBestScore').textContent=formatScore(data.bestScore);updateCollectionNav();renderHomeQuick()}
 function syncAudio(){const active=audioForeground&&!document.hidden;audio.setActive(active);audio.setMode(audioScene(state,gate.ready>0,g.height,active,data.music,!!activeBreakthrough(g)));}
@@ -262,7 +262,7 @@ window.jumpUpAdPrivacy=ok=>{const e=$('privacyNote');if(e)e.textContent=ok?'개�
 function closeModal(){shopOpen=false;state=previous;last=0;show(state==='play'?'hud':state);if(state==='home')home();if(state==='select')renderSelect();if(state==='play'){gate=startGate();measurePlayScene();refresh();renderStartCue();primeAudio()}}
 // Dedicated home destinations; only pause uses the overlay.
 function menuPage(title,body,kind=''){
- closeCostumeCelebration(false);
+ closeCostumeCelebration(false);closeWardrobePreview(false);
  if(state!=='menuPage')previous=state;
  shopOpen=false;state='menuPage';$('panel').innerHTML='';$('pageTitle').textContent=title;$('menuPage').dataset.kind=kind;
  $('pageBody').innerHTML=body;$('pageBody').scrollTop=0;show('menuPage');$('pageBack').onclick=closeMenuPage;
@@ -270,6 +270,7 @@ function menuPage(title,body,kind=''){
 function closeMenuPage(){
  if(state!=='menuPage')return;
  if(closeCostumeCelebration())return;
+ if(closeWardrobePreview())return;
  const origin=shopOrigin;
  if(origin&&['shop','costume'].includes($('menuPage').dataset.kind)){
   rememberShopScroll();shopOrigin=null;shopSection='';
@@ -310,7 +311,14 @@ function openWardrobeFromCollection(tab){
 }
 function collectionTabs(tab){return '<div class="fxTabs dailyTabs"><button id="skyCollectionTab" class="btn secondary" aria-pressed="'+(tab==='sky')+'">하늘 발견</button><button id="masteryCollectionTab" class="btn secondary" aria-pressed="'+(tab==='mastery')+'">캐릭터 숙련도</button><button id="costumeCollectionTab" class="btn secondary" aria-pressed="'+(tab==='costume')+'">옷장 바로가기 ›</button></div>'}
 function wireCollectionTabs(){$('skyCollectionTab').onclick=collection;$('masteryCollectionTab').onclick=masteryCollection;$('costumeCollectionTab').onclick=()=>openWardrobeFromCollection($('pageTitle').textContent==='캐릭터 숙련도'?'mastery':'sky')}
-let wardrobeCharacter=4,wardrobeTier=0,wardrobeEpoch=0;
+let wardrobeCharacter=4,wardrobeTier=0,wardrobeEpoch=0,wardrobePreviewOpen=false,wardrobeListScroll=0;
+function closeWardrobePreview(restore=true){
+ if(!wardrobePreviewOpen)return false;
+ wardrobePreviewOpen=false;
+ $('wardrobeDetailPanel')?.classList.add('hidden');$('wardrobeCatalog')?.classList.remove('hidden');
+ if(restore){$('pageBody').scrollTop=wardrobeListScroll;$('wardrobeTier'+wardrobeTier)?.focus?.({preventScroll:true})}
+ return true;
+}
 let costumeCelebration=null;
 const COSTUME_CELEBRATION_MS=1300;
 function costumeFeedback(result,item,image){
@@ -354,13 +362,14 @@ function wardrobeCards(items,tiers){
   return '<button class="wardrobeTile" id="wardrobeTier'+c.tier+'" data-tier="'+c.tier+'" data-planned="'+planned+'" aria-pressed="'+(c.tier===wardrobeTier)+'"><span class="wardrobeRarity">'+tiers[c.tier]+'</span>'+(planned?'<span class="wardrobePlaceholder" aria-hidden="true">?</span>':'<canvas id="wardrobeThumb'+c.tier+'" width="192" height="192" aria-hidden="true"></canvas>')+'<strong>'+c.name+'</strong><small id="wardrobeState'+c.tier+'">'+status+'</small></button>';
  }).join('')+'</div>';
 }
-function costumeCollection(){
+function costumeCollection(openPreview=false){
  if(!art.ready)return;
+ if(openPreview&&!wardrobePreviewOpen)wardrobeListScroll=$('pageBody').scrollTop||0;
  const oldStrip=$('wardrobeRoster'),oldScroll=oldStrip?.scrollLeft;
  const epoch=++wardrobeEpoch,items=COSTUMES.filter(c=>c.character===wardrobeCharacter),item=items[wardrobeTier],m=masteryEntry(data,wardrobeCharacter),tiers=['기본','희귀','영웅','전설'];
  const labels={planned:'제작 예정',unavailable:'원화 확인 중',locked:'숙련도 부족',poor:'코인 부족',buy:'구매 및 장착',equip:'장착',equipped:'장착 중'};
  const roster='<div class="wardrobeHeading"><strong>캐릭터 선택</strong><small>'+CHAR_NAMES[wardrobeCharacter]+' · '+(wardrobeCharacter+1)+' / '+CHAR_NAMES.length+'</small></div><div class="wardrobeRoster" id="wardrobeRoster" role="group" aria-label="캐릭터 선택">'+CHAR_NAMES.map((name,id)=>'<button class="wardrobeAvatar" id="wardrobeChar'+id+'" aria-pressed="'+(id===wardrobeCharacter)+'"><canvas id="wardrobeFace'+id+'" width="192" height="192" aria-hidden="true"></canvas><span>'+name+'</span></button>').join('')+'</div>';
- showShopPage('costume',shopWallet('추가 의상 '+data.costumeOwned.length+' / 36')+unifiedShopTabs('costume')+roster+'<div class="wardrobeHeading"><strong>코스튬</strong><small>의상을 선택해 미리보기</small></div>'+wardrobeCards(items,tiers)+'<div class="shopFocus wardrobeFocus"><div class="fxLive"><canvas id="wardrobePreview" width="280" height="240" aria-label="의상 미리보기"></canvas><span id="wardrobePlaceholder" class="wardrobePlaceholder hidden" aria-hidden="true">?</span></div><div class="shopDetail"><strong>'+item.name+'</strong><p>'+tiers[item.tier]+' · '+(item.cost?formatScore(item.cost)+' 코인':'무료')+'</p><small>'+(item.required?'숙련도 '+formatScore(m.n)+' / '+formatScore(item.required)+'회':'숙련도 조건 없음')+'</small><button id="wardrobeAction" class="btn" disabled>'+labels[costumeStatus(data,item)]+'</button><div id="wardrobeSavings" class="hidden"><progress id="wardrobeSavingsBar" class="collectBar" max="100" value="0" aria-label="의상 구매 코인 모으기"></progress><small id="wardrobeSavingsText"></small></div><small id="wardrobeNote" role="status">'+(item.tier?'원화 미등록 의상은 구매할 수 없습니다.':'기본 의상 · 능력치 변화 없음')+'</small></div></div><p class="shopHint">무료 미리보기 · 영구 소장 · 능력치 변화 없음</p>','costume');
+ showShopPage('costume',shopWallet('추가 의상 '+data.costumeOwned.length+' / 36') +unifiedShopTabs('costume')+'<div id="wardrobeCatalog">'+roster+'<div class="wardrobeHeading"><strong>코스튬</strong><small>카드를 눌러 상세 보기</small></div>'+wardrobeCards(items,tiers)+'</div><section id="wardrobeDetailPanel" class="hidden" aria-labelledby="wardrobeDetailTitle"><header class="wardrobeDetailHeader"><h3 id="wardrobeDetailTitle">의상 상세</h3><button id="wardrobeDetailClose" class="btn secondary" type="button" aria-label="의상 목록으로 돌아가기">×</button></header><div class="shopFocus wardrobeFocus"><div class="fxLive"><canvas id="wardrobePreview" width="280" height="240" aria-label="의상 미리보기"></canvas><span id="wardrobePlaceholder" class="wardrobePlaceholder hidden" aria-hidden="true">?</span></div><div class="shopDetail"><strong>'+item.name+'</strong><p>'+tiers[item.tier]+' · '+(item.cost?formatScore(item.cost)+' 코인':'무료')+'</p><small>'+(item.required?'숙련도 '+formatScore(m.n)+' / '+formatScore(item.required)+'회':'숙련도 조건 없음')+'</small><button id="wardrobeAction" class="btn" disabled>'+labels[costumeStatus(data,item)]+'</button><div id="wardrobeSavings" class="hidden"><progress id="wardrobeSavingsBar" class="collectBar" max="100" value="0" aria-label="의상 구매 코인 모으기"></progress><small id="wardrobeSavingsText"></small></div><small id="wardrobeNote" role="status">'+(item.tier?'원화 미등록 의상은 구매할 수 없습니다.':'기본 의상 · 능력치 변화 없음')+'</small></div></div><p class="shopHint">무료 미리보기 · 영구 소장 · 능력치 변화 없음</p><button id="wardrobeDetailDone" class="btn secondary" type="button">의상 목록으로</button></section>','costume');
  const strip=$('wardrobeRoster');
  for(let id=0;id<CHAR_NAMES.length;id++){
   const face=$('wardrobeFace'+id),q=face.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(art.atlas[id],0,0,192,192,0,0,192,192);
@@ -368,7 +377,9 @@ function costumeCollection(){
  }
  const selected=$('wardrobeChar'+wardrobeCharacter);
  strip.scrollLeft=oldScroll??Math.max(0,selected.offsetLeft-strip.offsetLeft-(strip.clientWidth-selected.offsetWidth)/2);
- for(const c of items)$('wardrobeTier'+c.tier).onclick=e=>{wardrobeTier=c.tier;costumeCollection();if(e?.detail===0)$('wardrobeTier'+c.tier).focus({preventScroll:true})};
+ for(const c of items)$('wardrobeTier'+c.tier).onclick=()=>{wardrobeTier=c.tier;costumeCollection(true)};
+ $('wardrobeDetailClose').onclick=$('wardrobeDetailDone').onclick=()=>closeWardrobePreview();
+ if(openPreview){wardrobePreviewOpen=true;$('wardrobeCatalog').classList.add('hidden');$('wardrobeDetailPanel').classList.remove('hidden');$('pageBody').scrollTop=0;$('wardrobeDetailClose').focus?.({preventScroll:true})}
  const cv=$('wardrobePreview'),q=cv.getContext('2d'),button=$('wardrobeAction'),note=$('wardrobeNote');
  function paint(im){q.clearRect(0,0,cv.width,cv.height);q.imageSmoothingEnabled=false;q.drawImage(im,0,0,192,192,40,20,200,200)}
  let previewImage=null;
@@ -380,7 +391,7 @@ function costumeCollection(){
   button.textContent=labels[status]||'사용 불가';
   button.disabled=status!=='buy'&&status!=='equip';
   button.onclick=()=>{
-   if(costumeCelebration||button.disabled||state!=='menuPage'||shopSection!=='costume'||epoch!==wardrobeEpoch||$('wardrobePreview')!==cv)return;
+   if(costumeCelebration||!wardrobePreviewOpen||button.disabled||state!=='menuPage'||shopSection!=='costume'||epoch!==wardrobeEpoch||$('wardrobePreview')!==cv)return;
    const before={coins:data.coins,...costumeState(data)};
    const result=costumeAction(data,item.id,ready);
    if(result!=='bought'&&result!=='equipped')return;
@@ -391,7 +402,7 @@ function costumeCollection(){
    }
    button.disabled=true;
    syncCostumeArt(data,teamFor(data.team));
-   costumeCollection();
+   costumeCollection(result==='equipped');
    costumeFeedback(result,item,previewImage);
   };
  }
