@@ -267,3 +267,16 @@ assert.match(js,/if\(!data.music\)stopMusic\(\)/);
 assert.match(js,/if\(!data.haptic\)cancelHaptic\(\)/);
 assert.match(js,/saved.sound!==false/);
 console.log('PASS: S07 distinct original world motifs, volume migration, haptic limits and music lifecycle.');
+
+// S04 standalone menu, fixed header and one scrollable content region.
+for(const id of ['menu','menuTitle','menuBack','menuBody','homeWorld','homeGoal','homeProgress','homeTip','homeTipHide','helpBtn']){
+ assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1);
+}
+assert.match(js,/\['home','hud','result','modal','menu'\]/);
+assert.match(js,/if\(state==='menu'\)\{closeMenu\(\);return true\}/);
+assert.match(js,/state=target;show\(target\);if\(target==='home'\)refreshHome\(\);else renderRewardAd\(\)/);
+assert.match(js,/if\(!Number.isInteger\(i\)\|\|i<0\|\|i>=WORLDS.length\|\|!worldAvailable\(i\)\)return/);
+assert.match(html,/\.menu-body\{[^}]*overflow-y:auto/);
+assert.match(html,/\.menu-header button\{width:48px;height:48px/);
+assert.match(html,/#menu\{[^}]*overflow:hidden/);
+console.log('PASS: S04 unique menu nodes, back routing, locked-world guard and scroll structure.');

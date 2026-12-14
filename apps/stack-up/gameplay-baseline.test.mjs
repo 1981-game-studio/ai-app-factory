@@ -8,7 +8,7 @@ const html = readFileSync(new URL('./app/src/main/assets/index.html', import.met
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
-  const nodes = new Map(), listeners = new Map(), storage = new Map();
+  const nodes = new Map(), listeners = new Map(), storage = new Map(), selections = new Map();
   const screens = [], requests = [], cancelled = [];
   let now = 1000, captured = null;
   const audioLog = [], hapticLog = [];
@@ -42,7 +42,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
   const document = {
     hidden: false,
     documentElement: { style: { setProperty: (key, value) => { node('root').style[key] = value; } } },
-    getElementById: node, querySelector: node, querySelectorAll: () => [],
+    getElementById: node, querySelector: node, querySelectorAll: selector => selections.get(selector) || [],
     addEventListener: (type, fn) => listeners.set('document:' + type, fn)
   };
   const sandbox = {
@@ -76,7 +76,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
   const run = code => runInContext(code, context, { timeout: 2000 });
   run(script);
   run('draw = () => {}'); // Rendering is outside this suite.
-  return { run, node, document, listeners, storage, screens, requests, cancelled, audioLog, hapticLog, setNow: t => { now = t; } };
+  return { run, node, document, listeners, storage, screens, requests, cancelled, audioLog, hapticLog, selections, setNow: t => { now = t; } };
 }
 const place = (game, offset = 0) => game.run(
   'moving[axis] = stack.at(-1)[axis] + ' + offset + '; place()'
@@ -372,7 +372,7 @@ console.log('PASS: S05a real placement feedback, geometry recovery, world coinci
  g.node('rewardAd').click();value(g,'audioGroups.length',0);
  g.node('toHome').click();g.node('settingsBtn').click();
  g.node('snd').onchange({target:{checked:false}});
- g.node('closeModal').click();g.node('playBtn').click();
+ g.node('menuBack').click();g.node('playBtn').click();
  const count=g.audioLog.length;place(g);value(g,'audioGroups.length',0);
  assert.equal(g.audioLog.length,count);
 }
@@ -493,7 +493,7 @@ console.log('PASS: S06b world crossfade/pause, resize projection, 200 floors and
  g.node('hap').onchange({target:{checked:false}});
  const saved=JSON.parse(g.storage.get('perfect-stack-v1'));
  assert.equal(saved.music,false);assert.equal(saved.musicVolume,.25);assert.equal(saved.soundVolume,.4);assert.equal(saved.haptic,false);
- g.node('closeModal').click();g.node('playBtn').click();g.run('tick(25000)');
+ g.node('menuBack').click();g.node('playBtn').click();g.run('tick(25000)');
  const after=g.hapticLog.length;place(g);assert.equal(g.hapticLog.length,after);
  value(g,'musicVoices.size',0);
 }
@@ -511,3 +511,50 @@ console.log('PASS: S06b world crossfade/pause, resize projection, 200 floors and
  assert.equal(g.hapticLog.at(-1),0);
 }
 console.log('PASS: S07 independent music/SFX, bounded scheduling, world switch, pause, hide and saved settings (mocks).');
+
+// S04: navigation, selection persistence, unlocked world guard and ad isolation.
+{
+ const g=boot({worldHigh:50,bests:{classic:12,time:8,combo:5},skin:0},true);
+ const choice=(key,value)=>{const b=g.node(key+value);b.dataset={[key]:String(value)};return b};
+ g.selections.set('[data-mode]',['classic','time','combo'].map(v=>choice('mode',v)));
+ g.selections.set('[data-choice]',Array.from({length:6},(_,i)=>choice('choice',i)));
+ g.selections.set('[data-world]',Array.from({length:4},(_,i)=>choice('world',i)));
+ assert.equal(g.node('homeBest').textContent,12);
+ assert.equal(g.node('homeWorld').textContent,'구름 왕국 · 50층');
+ assert.equal(g.node('homeGoal').textContent,'성층권까지 50층');
+ assert.equal(g.node('homeTip').classList.contains('hidden'),false);
+ g.node('homeTipHide').click();value(g,'data.hideHomeTip',true);
+ assert.equal(g.node('homeTip').classList.contains('hidden'),true);
+ g.node('helpBtn').click();value(g,'state','menu');assert.equal(g.screens.at(-1),'menu');
+ g.node('toggleHomeTip').click();value(g,'data.hideHomeTip',false);
+ value(g,'window.stackUpBack()',true);value(g,'state','home');
+ assert.equal(g.node('homeTip').classList.contains('hidden'),false);
+ g.node('recordBtn').click();value(g,'state','menu');
+ assert(g.node('menuBody').innerHTML.includes('최고 도달 50층'));
+ assert(g.node('menuBody').innerHTML.includes('12층'));
+ g.node('menuBack').click();value(g,'state','home');
+ g.node('modeBtn').click();g.node('modetime').click();value(g,'data.mode','time');value(g,'state','home');
+ assert.equal(g.node('homeBest').textContent,8);
+ g.node('skinBtn').click();g.node('choice4').click();value(g,'data.skin',4);value(g,'state','menu');
+ assert.equal(g.node('choice4').classList.contains('selected'),true);
+ g.node('menuBack').click();
+ g.node('themeBtn').click();g.node('world3').click();value(g,'data.worldPreview',-1);value(g,'state','menu');
+ g.node('world1').click();value(g,'data.worldPreview',1);value(g,'state','home');
+ g.node('themeBtn').click();g.node('autoWorld').click();value(g,'data.worldPreview',-1);
+ g.node('settingsBtn').click();value(g,'state','menu');assert(g.node('menuBody').innerHTML.includes('musicVolume'));
+ g.node('music').onchange({target:{checked:false}});g.node('menuBack').click();
+ const saved=JSON.parse(g.storage.get('perfect-stack-v1'));
+ assert.equal(saved.skin,4);assert.equal(saved.mode,'time');assert.equal(saved.worldPreview,-1);assert.equal(saved.music,false);
+ g.node('playBtn').click();value(g,'state','play');
+ value(g,'openMenu("x","y")',false);value(g,'state','play');
+ place(g);g.run('finish();revealResult()');value(g,'state','result');
+ const coins=g.run('data.coins');
+ g.node('rewardAd').click();value(g,'rewardRun.pending>0',true);
+ g.node('resultSkin').click();value(g,'state','menu');value(g,'menuOrigin','result');
+ value(g,'rewardRun.pending',0);assert.equal(g.cancelled.length,1);
+ g.node('choice2').click();value(g,'data.skin',2);
+ value(g,'window.stackUpBack()',true);value(g,'state','result');value(g,'data.coins',coins);
+ assert.equal(g.screens.at(-1),'result');value(g,'rewardRun.claimed',false);
+ g.node('retry').click();value(g,'state','play');value(g,'score',0);
+}
+console.log('PASS: S04 standalone menu back stack, mode/skin/world selection, help persistence, result reward isolation.');
