@@ -470,13 +470,13 @@ assert.match(ui,/saved\.owned/);assert.match(ui,/data\.owned\.includes\(saved\.s
 assert.match(ui,/cosmeticAction\(data,i\.id\)/);
 console.log('PASS: retired legacy shop, retained palette save compatibility and effect shop');
 
-assert.doesNotMatch(ui+html,/runBestScore/);assert.match(html,/class="hudScoreRow compactStats"/);assert.match(html,/<details id="resultDetails">/);assert.match(ui,/\$\('resultDetails'\)\.open=false/);
+assert.doesNotMatch(ui+html,/runBestScore/);assert.match(html,/class="hudScoreRow compactStats"/);assert.match(html,/id="resultDetails"[^>]*aria-haspopup="dialog"/);assert.match(ui,/function closeResultDetails\(/);
 
 // v0.18.1: minimal result default and non-scrolling action area.
 const compactResult=html.slice(html.indexOf('id="result"'),html.indexOf('</section>',html.indexOf('id="result"')));
-const details=compactResult.slice(compactResult.indexOf('<details id="resultDetails">'),compactResult.indexOf('</details>'));
+const details=compactResult.slice(compactResult.indexOf('id="resultDetailsPanel"'));
 for(const id of ['stats','accuracy','timingSummary','retryTiming','gateSummary','resultCombo','spaceBonus','clearStats'])assert(details.includes('id="'+id+'"'));
-const highlights=compactResult.slice(compactResult.indexOf('id="resultHighlights"'),compactResult.indexOf('<details id="resultDetails">'));
+const highlights=compactResult.slice(compactResult.indexOf('id="resultHighlights"'),compactResult.indexOf('id="resultDetails"'));
 for(const id of ['resultDiscovery','eventResult','dailyResult','masteryResult','nextDailyGoal','nextDailyBar'])assert(highlights.includes('id="'+id+'"'));
 assert.doesNotMatch(compactResult,/id="retryGoal"|일반 랭킹|이론상 최고/);
 assert(compactResult.indexOf('id="retry"')<compactResult.indexOf('id="rewardAd"'));
@@ -1181,6 +1181,10 @@ console.log('PASS U01 full-page result, responsive action area and summary wirin
   assert.doesNotMatch(fit,/text-overflow:ellipsis|line-clamp|overflow-y:hidden/);
  }
  console.log('PASS U01b single result scroll fallback and compact responsive rules');
+ assert.match(html,/id="resultDetailsPanel"[^>]*role="dialog"[^>]*aria-modal="true"/);
+ assert.match(ui,/\$\('resultPanel'\)\.inert=true/);
+ assert.match(ui,/\$\('resultDetailsBody'\)\.scrollTop=0/);
+ assert.doesNotMatch(html,/<details id="resultDetails">/);
 
 // U02: compact grid preserves all live values, conditional meters and measured HUD bounds.
 {
