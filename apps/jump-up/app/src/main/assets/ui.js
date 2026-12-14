@@ -159,7 +159,7 @@ function renderStartCue(){
  if(gate.ready>0)$('prompt').textContent='준비!';
 }
 function startTone(){audio.cue('go')}
-let warningRun=null,warningKey='',warningUntil=0;
+let warningRun=null,warningKey='',warningUntil=0,bossCueRun=null,bossCue=null;
 function renderEncounterWarning(){
  const el=$('encounterWarning'),gauge=$('timingGauge'),w=state==='play'&&gate.ready===0?encounterWarning(g):null;
  if(warningRun!==g){warningRun=g;warningKey='';warningUntil=0}
@@ -181,7 +181,15 @@ function renderRoute(){
  const goal=nextRouteGoal(runPeak),pct=Math.floor(routeProgress(runPeak)*100),charge=superCharge(g);
  $('routeFill').style.width=pct+'%';$('routeProgress').setAttribute('aria-valuenow',String(pct));$('routePercent').textContent=pct+'%';
  const b=activeBreakthrough(g),rhythm=rhythmFor(g);
- const eventText=b||g.ending?'':altitudeEventText(g);$('routeGoal').textContent=g.gateNotice|| (b?b.name+' · '+(gateKeepsGood(g)?'누적':'연속')+' PERFECT '+g.gateProgress+'/'+b.required:eventText|| (goal.done?'블랙홀 도달!':'다음 · '+goal.name));$('routeGoal').classList.toggle('eventActive',Boolean(eventText)&&!g.gateNotice);
+ if(bossCueRun!==g||gate.ready>0){bossCueRun=g;bossCue=null}
+ bossCue=bossProgressCue(g,bossCue);
+ const reset=bossCue.reset&&clock-impactAt>=0&&clock-impactAt<850;
+ const eventText=b||g.ending?'':altitudeEventText(g),event=altitudeEvent(g);
+ const route=$('routeGoal');
+ route.textContent=g.gateNotice||(reset?'돌파 기록 초기화 · 다시 도전!':b?b.name+' · '+(gateKeepsGood(g)?'누적':'연속')+' PERFECT '+bossCue.remaining+'회 남음':eventText||(goal.done?'블랙홀 도달!':'다음 · '+goal.name));
+ route.classList.toggle('eventActive',Boolean(eventText)&&!g.gateNotice);
+ route.dataset.pressure=reset?'reset':g.gateNotice.includes('성공!')||g.eventNotice.includes('성공!')?'success':b&&bossCue.remaining<=2?'final':!b&&event&&g.eventLeft<=2?'final':'normal';
+ $('bossBand').dataset.pressure=reset?'reset':b&&bossCue.remaining<=2?'final':'normal';
  $('routeGoal').classList.toggle('gateActive',Boolean(b)||Boolean(g.gateNotice));
  $('difficultyLabel').textContent=b?'착지 '+rhythm.label+(g.gateIndex>=2?' · 변동 목표':' · 정밀 타이밍'):rhythm.name+' · '+rhythm.label+' 리듬';
  $('hud').classList.toggle('bossActive',Boolean(b));$('bossBand').classList.toggle('hidden',!b);$('normalSuperBand').classList.toggle('hidden',Boolean(b));
@@ -618,7 +626,7 @@ if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(measur
 function draw(){if(state==='home')return;if(!gameSceneVisible(state==='play'?'hud':state,previous))return;if(g.ending){drawBlackHoleEnding(ctx,W,H,g,teamFor(data.team),SKINS[data.skin].c,reducedMotion());return}const demo=false,colors=SKINS[data.skin].c,layout=demo?null:playLayout,frame=cameraFrame(g.height,g.elapsed,H,W,demo,layout,flightFor(g)),base=frame.boardY,cx=Math.round(W/2),half=boardHalf(W),sc=layout?layout.scale:Math.min(1.23,Math.max(.54,(W-12)/220),Math.max(.54,H/420)),turn=demo?0:g.turn,age=clock-impactAt,motion=boardMotion(frame.u,age,g.last,turn,half,demo,g.superJump,reducedMotion());
 atmosphere(ctx,W,H,clock,frame,skyRun.node,layout?.hudSafe??0,dayTheme);
 if(activeBreakthrough(g)){ctx.save();const storm=ctx.createLinearGradient(0,0,W,0);storm.addColorStop(0,'rgba(190,44,70,.19)');storm.addColorStop(.24,'rgba(190,44,70,0)');storm.addColorStop(.76,'rgba(190,44,70,0)');storm.addColorStop(1,'rgba(190,44,70,.19)');ctx.fillStyle=storm;ctx.fillRect(0,0,W,H);ctx.restore()}
-const quiet=reducedMotion();if(state==='play'&&gate.ready===0)drawGatePassFX(ctx,g,W,H,age,layout?.hudSafe??0,quiet);if(state==='play'&&gate.ready===0)drawBonusEventFX(ctx,g,W,H,clock,layout?.hudSafe??0,quiet);drawRecordFlag(ctx,recordRun,frame,W,H,layout?.hudSafe??0,formatHeight(recordRun.target));
+const quiet=reducedMotion();if(state==='play'&&gate.ready===0)drawGatePassFX(ctx,g,W,H,age,layout?.hudSafe??0,quiet);if(state==='play'&&gate.ready===0)drawEncounterPressureFX(ctx,g,W,H,clock,layout?.hudSafe??0,quiet);if(state==='play'&&gate.ready===0)drawBonusEventFX(ctx,g,W,H,clock,layout?.hudSafe??0,quiet);drawRecordFlag(ctx,recordRun,frame,W,H,layout?.hudSafe??0,formatHeight(recordRun.target));
 if(!demo&&!quiet)comboWind(ctx,W,H,clock,frame,g.combo,g.superJump,layout?.hudSafe??0);
 if(state==='play'&&gate.ready===0)drawTeamComedy(ctx,g,teamFor(data.team),age,W,H,layout?.hudSafe??0,quiet);
 if(state==='play'&&g.superJump&&g.last==='perfect')superLaunchFX(ctx,W,H,cx,base-7,age,layout?.hudSafe??0,quiet);
