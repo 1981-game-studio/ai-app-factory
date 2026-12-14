@@ -293,7 +293,7 @@ audioTest95.setPreferences(false,true);assert.equal(audioTest95.mode,null);asser
 audioTest95.cue('super');assert.equal(audioTest95.voices.size,9);audioTest95.setPreferences(false,false);assert.equal(audioTest95.voices.size,0);const muted95=started95;audioTest95.cue('go');assert.equal(started95,muted95);
 audioTest95.setPreferences(true,true);audioTest95.setMode('play');audioTest95.pump();audioTest95.setActive(false);assert.equal(audioTest95.voices.size,0);assert.equal(audioTest95.mode,null);const hidden95=started95;audioTest95.cue('record');audioTest95.setMode('home');audioTest95.pump();assert.equal(started95,hidden95);
 audioTest95.setActive(true);audioTest95.setMode('space');audioTest95.pump();assert(started95>hidden95);assert(stopped95>0);
-assert.match(html,/src="sound.js"/);assert.match(ui,/audio\.cue\('discovery'\)/);assert.match(ui,/audio\.cue\('milestone'\)/);assert.match(ui,/audio\.cue\('record'\)/);assert.match(ui,/syncAudio\(\);audio\.pump\(\)/);assert.match(ui,/id="music"/);assert.match(sound,/voices.size>=48/);
+assert.match(html,/src="sound.js"/);assert.match(ui,/audio\.cue\('discovery'\)/);assert.match(ui,/audio\.cue\('milestone'\)/);assert.match(ui,/audio\.cue\('record'\)/);assert.match(ui,/syncAudio\(\);audio\.pump\(\)/);assert.match(ui,/setting\('music','배경 음악'/);assert.match(sound,/voices.size>=48/);
 console.log('PASS: original offline audio patterns, scene transitions, separate mute controls, scheduler bound and background cleanup');
 
 const v96=new Function(game+';return {TEAMS,teamFor,teamIndex,initialTeam,CHAR_NAMES,clipFrame,CLIPS,FANGIRL_FRAMES,idleDuration,animationFrame,art,sprite}')();
@@ -604,8 +604,8 @@ const splashHarness=new Function(ui.slice(ui.indexOf('function bootSplash(){'))+
  return {bootSplash,$,attempts,advance}
 `)();
 const sh=splashHarness;
-sh.bootSplash();assert(sh.$('play').disabled);assert(!sh.$('splash').classList.contains('hidden'));
-sh.attempts[0].resolve(true);sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
+sh.bootSplash();assert(sh.$('homeTeamBtn').disabled&&sh.$('homeDailyBtn').disabled);assert(sh.$('play').disabled);assert(!sh.$('splash').classList.contains('hidden'));
+sh.attempts[0].resolve(true);sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(!sh.$('homeTeamBtn').disabled&&!sh.$('homeDailyBtn').disabled);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
 sh.bootSplash();sh.attempts[1].resolve(false);assert.equal(sh.$('splash').dataset.error,'true');assert(!sh.$('splashRetry').classList.contains('hidden'));
 sh.bootSplash();sh.advance(12000);assert.equal(sh.$('splash').dataset.error,'true');sh.attempts[2].resolve(true);assert(sh.$('play').disabled);
 sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(600);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
@@ -717,7 +717,7 @@ for(let i=0;i<365;i++){
  else {assert.equal(award({cleared:true,continued:true}),0);assert.equal(award({cleared:true}),bonus.reward)}
  assert.equal(award({jumps:100,score:1000,cleared:true},100),0);assert.equal(d.coins,bonus.reward);assert.equal(d.daily.paid,(1<<tasks.length)-1);
 }
-assert.equal(dailyBonusNames.size,3);assert.match(ui,/추가 도전 · /);console.log('PASS daily bonus tasks: 365 days, legacy slots, three objectives, no duplicate rewards or assisted record claims');
+assert.equal(dailyBonusNames.size,3);assert.match(ui,/group\('추가 도전'/);console.log('PASS daily bonus tasks: 365 days, legacy slots, three objectives, no duplicate rewards or assisted record claims');
 
 // Full-screen menu CSS and native test-only banner allowlist.
 assert.match(html,/id="menuPage" aria-labelledby="pageTitle"/);assert.match(html,/#pageBody\{[^}]*overflow-y:auto/);assert.match(html,/#pageBack\{[^}]*min-height:44px/);assert.match(html,/\.shopList\{display:grid/);
@@ -1095,7 +1095,7 @@ console.log('PASS vacation rocket, end props, both team orders, stale loads and 
   assert.equal(qa.dailyRecord(data,run(100),0,[0,1],key),0);
   const next=new Date(Date.UTC(2027,0,i+2)).toISOString().slice(0,10);qa.syncDaily(data,next);assert(data.daily.progress.every(n=>n===0));assert.equal(data.daily.paid,0);
  }
- assert.match(ui,/입문 미션 · /);
+ assert.match(ui,/group\('입문 미션'/);
 }
 console.log('PASS daily starter: 365-day migration, cumulative landings, no duplicate/practice awards, rollover, result recommendation');
 
@@ -1186,3 +1186,10 @@ console.log('PASS U04 direct slot editing and single team confirmation');
  assert.doesNotMatch(css,/#hud|#jump|pointer-events|animation-delay|transition:all|translate/);
 }
 console.log('PASS U05 lightweight screen entry, pressed/focus feedback and reduced motion');
+
+// U06 read-only home shortcuts, mission groups and existing settings contract.
+for(const id of ['homeTeamBtn','homeTeamNames','homeDailyBtn','homeDailyLabel','homeDailyText','homeDailyProgress'])assert.equal(html.split('id="'+id+'"').length,2);
+assert.match(ui,/function renderHomeQuick\(\)/);assert.match(ui,/nextDailyGoal\(d,key,team\)/);
+assert.match(ui,/group\('입문 미션'/);assert.match(ui,/group\('기본 미션'/);assert.match(ui,/group\('추가 도전'/);
+assert.match(ui,/function settingsPage\(\)/);assert.match(ui,/\['music','sound','haptic'\]/);
+console.log('PASS U06 home team/goal, grouped daily missions and settings wiring');
