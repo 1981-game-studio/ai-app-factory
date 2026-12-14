@@ -34,6 +34,30 @@ assert.equal(standardHit.polygons,0);assert.equal(measureImpactPolish('perfect',
 const quietHit=measureImpactPolish('perfect',60,15,true,true);assert.equal(quietHit.polygons,0);assert(quietHit.ops<standardHit.ops);
 assert.equal(impactPolishQA.comicPropPose({canvas:{width:390,height:844}},195,430,1,180,false,210,{u:.5},'miss').k,3);
 console.log('PASS impact polish tiers, finite bounded drawing, reduced motion and readable prop size');
+// U02c: milestone-specific presentation, unchanged scoring and bounded rendering.
+{
+ const qa=new Function(game+effects+';return {impactFeedbackTier,impactHaptic,impactFX}')();
+ for(const quality of ['perfect','good','miss','milestone'])for(const combo of [0,4,5,6,10,15,20,21,35])for(const boosted of [false,true]){
+  const tier=quality==='perfect'&&boosted?'super':(quality==='perfect'||quality==='good')&&combo>=5&&combo%5===0?'combo-'+Math.min(combo,15):'normal';
+  assert.equal(qa.impactFeedbackTier(quality,combo,boosted),tier);
+  assert.equal(typeof qa.impactHaptic(quality,combo,boosted,true),'number');
+ }
+ assert.deepEqual(qa.impactHaptic('perfect',5),[14,14,18]);
+ assert.deepEqual(qa.impactHaptic('good',10),[18,16,24]);
+ assert.deepEqual(qa.impactHaptic('perfect',15),[22,18,28]);
+ assert.deepEqual(qa.impactHaptic('perfect',35,true),[32,25,45]);
+ for(const quiet of [false,true])for(const quality of ['perfect','good','miss'])for(const combo of [5,10,15,35])for(const age of [-1,0,60,180,260,520,680,900]){
+  let depth=0,ops=0,clips=0;
+  const ctx=new Proxy({},{get(o,k){return (...args)=>{if(k==='save')depth++;if(k==='restore')depth--;if(k==='clip')clips++;if(k==='rect')assert.deepEqual(args,[0,180,390,620]);assert(args.every(x=>typeof x!=='number'||Number.isFinite(x)));ops++}},set(o,k,x){if(k==='globalAlpha')assert(x>=0&&x<=1);o[k]=x;return true}});
+  qa.impactFX(ctx,195,430,age,quality,17,combo,combo===35,quiet,390,800,180);
+  assert.equal(depth,0);assert(ops<=400);if(ops)assert.equal(clips,1);
+ }
+ assert.match(ui,/navigator\.vibrate\(impactHaptic\(q,g\.combo,g\.superJump,reducedMotion\(\)\)\)/);
+ assert.match(ui,/flash\.dataset\.comboTier=impactFeedbackTier/);
+ assert.match(ui,/g\.superJump,quiet,W,H,layout\?\.hudSafe\?\?0\)/);
+}
+console.log('PASS U02c combo tiers, bounded impact clipping, super priority and reduced motion haptics');
+
 
 for(const H of [300,640,844])for(const height of [3,25,80,200,500,2500])for(let i=0;i<=100;i++){const u=i/100,f=a.cameraFrame(height,a.flight(height)*u,H,390),b=fx.skyBlend(f.meters),m=fx.boardMotion(u,1000*u,'perfect',0,140);assert(f.meters>=0&&f.offset>=0);assert(b.cloud>=0&&b.cloud<=1&&b.space>=0&&b.space<=1);assert(Number.isFinite(fx.deckY(m,-140,140)));assert(Math.abs(m.shake)<=3.01);if(i===0||i===100)assert(f.offset===0&&f.meters===0)}
 assert.match(html,/src="effects.js"/);assert.match(ui,/paintBoard\(/);assert.match(ui,/impactFX\(/);
