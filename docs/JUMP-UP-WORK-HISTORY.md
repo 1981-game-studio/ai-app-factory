@@ -251,3 +251,6 @@ docs/jump-up-concepts/yogurt-market-{atlas.png,preview.gif}, 전용 설계·캐�
 - #181 승인 PNG와 동일한 apps/jump-up/app/src/main/assets/costume-yogurt-market.png. game.js, effects.js, ui.js에 선택·슈퍼 성공 클립·채소 회전·실패·신기록·예비군 팀 연출 적용. 기존 음향 및 진동 경로 유지. 의상 목록·제품 기획·캐릭터 지시·시장 설계·통합 지시 갱신.
 - test.mjs, verify-continue.mjs 갱신. node scripts/test-app.mjs jump-up 통과. 799/800, 두 의상 동시 장착, 기본복 복원, 양방향 회전 및 모션 감소, 두 번째 저축 목표 검증.
 - 로컬 Chromium 360×760에서 저장 실패 원복, 구매·재실행, 선택 및 슈퍼 41·42셀, 종료 대사, 원화 누락 시 기본복 대체 및 구매 차단 확인. 독립 검토 통과. 실기기 음향·진동·Fold 별도.
+
+### #183 콘서트 패션 원화
+docs/jump-up-concepts/fan-concert-{atlas.png,preview.gif}, 캐릭터 지시서·의상 대장·통합 지시서 변경. 48셀 정밀 검사와 GIF 디코딩 통과. 독립 검토에서 104px 안경·곱슬머리·머리띠·포카·리본 확인. 성공 인덱스 재확인 결과 GIF 38~43번째(0 기준)는 원화 38→39→40→39→38→37이며 되감기 짝의 RGB 차이 0. 원화 41~43은 미호출. 앱 재생과 장착 검증은 승인 후 진행.
