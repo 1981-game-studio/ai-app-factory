@@ -1522,3 +1522,22 @@ function stepEndScene(dt){
   assert(!qa.proGamer(1));assert.deepEqual(render(),['hue-rotate(45deg)',true]);
  }
 }
+
+ // A04b: costume atlas faces left, base atlas faces right. Test actual shared sprite transform.
+ {
+  const api=new Function(game+';return {sprite,art,activeCostumeArt}')();
+  api.art.ready=true;api.art.atlas=Array.from({length:12},(_,id)=>({id}));
+  for(const equipped of [false,true]){
+   if(equipped)api.activeCostumeArt.set(5,{id:'student-sports',image:{id:'sports'}});
+   else api.activeCostumeArt.clear();
+   for(let v=0;v<12;v++)for(const flip of [false,true])for(let frame=0;frame<48;frame++){
+    let mirrored=false,atlas=null;
+    const q={save(){},restore(){},translate(){},scale(x,y){if(x===-1&&y===1)mirrored=!mirrored},drawImage(im){atlas=im}};
+    api.sprite(q,100,100,1,undefined,'stand',flip,v,frame,false);
+    assert.equal(mirrored,flip!==(equipped&&v===5));
+    assert.equal(atlas.id,equipped&&v===5?'sports':v);
+   }
+  }
+  api.activeCostumeArt.clear();
+ }
+ console.log('PASS A04b student sports atlas direction, both sides, all frames and default restoration');
