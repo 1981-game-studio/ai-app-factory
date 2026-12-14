@@ -279,3 +279,6 @@ docs/jump-up-concepts/blue-pro.png, blue-pro-reference.png, 캐릭터 작업 지
 
 ### #197 프로게이머 원화
 docs/jump-up-concepts/blue-pro-{atlas.png,preview.gif}, 캐릭터 지시서·의상 대장·통합 지시 갱신. 도약 재배치 후 정밀 검사 통과. 독립 검토에서 GIF 48장 순서와 104px 안경·헤드셋 구분, 패드 이탈 확인. 16~22번 자세 변화가 작아 긴 비행 시 단조로울 가능성은 연동 때 확인한다. 앱 미포함.
+
+### #198 프로게이머
+apps/jump-up/app/src/main/assets/costume-blue-pro.png는 #197과 동일. game.js·effects.js·ui.js에 1번 접지, 슈퍼 추진, 실패와 신기록, 아이돌 덕후 조합 연동. test.mjs·verify-continue.mjs와 캐릭터 기획·지시·의상 대장·통합 지시 갱신. atlas-qa 정밀 검사 및 node scripts/test-app.mjs jump-up 통과. 799/800, 스킨 복원, 5.6초 비행, 양방향·모션 감소 검증. Chromium 360×760에서 구매·저장 실패 원복, #194 획득, 재실행, 선택과 #195 소개, 슈퍼 18·20셀과 결과 대사, 누락 시 구매 차단 확인. 독립 검토 통과. 실기기 별도.
