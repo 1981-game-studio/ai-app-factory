@@ -107,15 +107,39 @@ window.jumpUpAudioActive=active=>{audioForeground=!!active;syncAudio()};
 document.addEventListener('pointerdown',primeAudio,{passive:true});
 document.addEventListener('keydown',primeAudio);
 
+// Intro is presentation only: the existing READY gate remains the sole input clock.
+let lastIntroTeam=null,teamIntro=false;
+function beginTeamIntro(team,prior){return team!==prior}
+function teamIntroPose(variant,ready,quiet=false){
+ if(!teamIntro||quiet||ready<=0)return null;
+ const p=clamp(1-ready/READY_SECONDS,0,1);
+ if(p>=.72)return null;
+ const gag=selectionGag(variant);
+ return p<.28?clipFrame(gag[2],p/.28,false,variant):clipFrame(gag[3],(p-.28)/.44,false,variant);
+}
+function renderTeamIntro(){
+ const panel=$('teamIntro'),visible=state==='play'&&teamIntro&&gate.ready>0;
+ panel.classList.toggle('hidden',!visible);
+ if(!visible)return;
+ const team=teamFor(data.team);
+ for(let i=0;i<2;i++){
+  const gag=selectionGag(team[i]);
+  $('teamIntroName'+i).textContent=CHAR_NAMES[team[i]];
+  $('teamIntroGag'+i).textContent=gag[0];
+ }
+}
+
 function start(){
  if(!art.ready)return;
  const next=makeGame(Math.floor(Math.random()*4294967296),true);
  if(!next)return;
  clearReward();g=next;
+ teamIntro=beginTeamIntro(data.team,lastIntroTeam);lastIntroTeam=data.team;
  runPeak=0;skyRun=makeSkyRun(Math.floor(Math.random()*4294967296));recordRun=makeRecordRun(data.actualBest);dayTheme=chooseDayTheme(Math.random());last=0;impactAt=-10000;judgmentSeq=-1;gaugeJumps=-1;milestoneAt=-10000;milestonePending='';milestoneId=0;state='play';gate=startGate();show('hud');measurePlayScene();refresh();renderStartCue();primeAudio()}
 function renderStartCue(){
  const cue=$('startCue'),phase=gate.ready>0?'ready':gate.go>0?'go':'';
  if(cue.dataset.phase!==phase){cue.dataset.phase=phase;cue.textContent=phase==='ready'?'READY':phase==='go'?'GO!':'';if(phase==='ready')audio.cue('ready')}
+ renderTeamIntro();
  $('jump').disabled=gate.ready>0||g.ending;
  if(gate.ready>0)$('prompt').textContent='준비!';
 }
@@ -215,7 +239,7 @@ function showContinueOffer(note=''){
  $('continuePanel').classList.remove('hidden');$('continueBalance').textContent='보유 코인 '+data.coins+' · 이어하기 기록은 별도 저장';$('continueCoin').disabled=!!continueAdId||data.coins<CONTINUE_COST;$('continueAd').classList.toggle('hidden',!bridge());$('continueAd').disabled=!!continueAdId;$('continueEnd').disabled=!!continueAdId;$('continueNote').textContent=note|| (data.coins<CONTINUE_COST?'코인이 부족합니다.':'');
  for(const id of ['rewardAd','retry','toHome'])$(id).classList.add('hidden');$('rewardNote').textContent='';
 }
-function resumeContinue(method){if(state!=='result'||!continueOffer||!continueRun(g,data,method))return false;continueOffer=false;continueAdId=0;persist();state='play';gate=startGate();last=0;impactAt=-10000;judgmentSeq=-1;gaugeJumps=-1;milestonePending='';$('continuePanel').classList.add('hidden');show('hud');measurePlayScene();refresh();renderStartCue();primeAudio();return true}
+function resumeContinue(method){if(state!=='result'||!continueOffer||!continueRun(g,data,method))return false;continueOffer=false;continueAdId=0;persist();teamIntro=false;state='play';gate=startGate();last=0;impactAt=-10000;judgmentSeq=-1;gaugeJumps=-1;milestonePending='';$('continuePanel').classList.add('hidden');show('hud');measurePlayScene();refresh();renderStartCue();primeAudio();return true}
 function requestContinueAd(){if(!continueOffer||continueAdId||!bridge()||!canContinue(g))return;const id=++seq;continueAdId=id;showContinueOffer('광고 준비 중…');try{bridge().show(id)}catch{window.jumpUpRewardComplete(id,false)}}
 function endContinue(){if(!continueOffer||continueAdId)return;continueOffer=false;finalizeRun()}
 function finish(){
@@ -575,7 +599,7 @@ for(let i=0;i<2;i++){const sign=i===0?-1:1,dx=sign*Math.min(half-12,W/2-52*sc-3)
 const studentGameOver=variant===STUDENT_CHARACTER&&g.done&&!g.cleared&&g.last==='miss'&&y>=0&&y<=H+8;
 const foot=y-(f&&!studentGameOver?frame.lift:0);
 if(foot>H+8||foot<-10)continue;
-const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,quiet):'',anim={flying:f,demo,u:frame.u,age,clock,last:g.last,combo:g.combo,variant,duration:flightFor(g),ready:gate.ready,quiet,studentCue,studentGameOver,superJump:g.superJump&&!activeBreakthrough(g)},id=gate.ready>0&&g.elapsed===0&&variant<4?clipFrame('prep',0,false,variant):animationFrame(anim),body=variant>=4&&!studentGameOver?neighborhoodMotion(anim):null;const cheer=cheerLift(anim);
+const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,quiet):'',anim={flying:f,demo,u:frame.u,age,clock,last:g.last,combo:g.combo,variant,duration:flightFor(g),ready:gate.ready,quiet,studentCue,studentGameOver,superJump:g.superJump&&!activeBreakthrough(g)},introFrame=state==='play'?teamIntroPose(variant,gate.ready,quiet):null,id=introFrame??(gate.ready>0&&g.elapsed===0&&variant<4?clipFrame('prep',0,false,variant):animationFrame(anim)),body=introFrame===null&&variant>=4&&!studentGameOver?neighborhoodMotion(anim):null;const cheer=cheerLift(anim);
 const stance=!f||gate.ready>0?stanceOffset(variant,id,sc):0;
 if(!demo&&f&&g.superJump&&!activeBreakthrough(g)){if(!quiet){if(state==='play'&&gate.ready===0)drawSuperBoost(ctx,W,H,x,foot-cheer,sc,frame.u,age,layout?.hudSafe??0,quiet);superAura(ctx,x,foot-cheer,sc,frame.u,clock,layout?.hudSafe??0);}drawFlightTrail(ctx,g,frame,x,foot-cheer,sc,variant,i===1,colors[variant],clock,layout?.hudSafe??0,quiet)}if(f&&!demo&&gate.ready===0)cosmeticDraw(ctx,data.cosmeticEquip,x,foot-cheer,sc,clock,frame.u,age,g.superJump&&!activeBreakthrough(g),layout?.hudSafe??0,quiet);sprite(ctx,x,foot-cheer+stance,sc,colors[variant],'stand',i===1,variant,id,true,body);
 if(f||g.last==='miss'||studentCue==='super'||g.last==='perfect'&&g.combo%5===0)drawComicReaction(ctx,x,foot-cheer,sc,g,age,frame,variant,layout?.hudSafe??0,quiet,studentCue,f,i===1);
