@@ -900,6 +900,31 @@ console.log('PASS far-field backdrop hashes, deterministic ascent/descent, altit
  assert.match(ui,/state==='play'&&gate.ready===0\)drawGatePassFX/);
 }
 console.log('PASS U02d panorama edge continuity, five gate accents, clipping, reduced motion and no mutation');
+// U02e: boss remaining/reset status and bounded decorative hazard streaks.
+{
+ const qa=new Function(game+effects+';return {bossProgressCue,drawEncounterPressureFX,makeGame,gateCeiling,BREAKTHROUGHS}')();
+ for(let i=0;i<5;i++){
+  const b=qa.BREAKTHROUGHS[i],g=qa.makeGame();g.gateIndex=i;g.height=qa.gateCeiling(b);g.gateProgress=b.required-1;
+  const p=qa.bossProgressCue(g);assert.equal(p.remaining,1);assert(p.active&&!p.reset);
+  g.impacts++;g.gateProgress=0;g.last='miss';
+  const next=qa.bossProgressCue(g,p);assert(next.reset);assert.equal(next.remaining,b.required);
+  assert(qa.bossProgressCue(g,next).reset);g.impacts++;assert(!qa.bossProgressCue(g,next).reset);
+  g.gateIndex++;g.gateNotice=b.name+' 성공!';assert(!qa.bossProgressCue(g,p).reset);
+ }
+ for(const kind of ['wind','meteor','normal'])for(const [w,h] of [[180,360],[390,844],[720,840],[876,555]])for(const clock of [0,100,780,1600])for(const quiet of [false,true]){
+  const g=qa.makeGame(1,true);
+  if(kind==='wind')g.height=qa.gateCeiling(qa.BREAKTHROUGHS[0]);
+  if(kind==='meteor'){g.gateIndex=3;g.height=1.5e9;g.eventIndex=2}
+  const snapshot=JSON.stringify(g);let ops=0,depth=0;
+  const q=new Proxy({},{get(o,k){return (...a)=>{ops++;if(k==='save')depth++;if(k==='restore')depth--;if(k==='rect')assert.deepEqual(a,[0,100,w,h-100]);assert(a.every(x=>typeof x!=='number'||Number.isFinite(x)))}},set(o,k,v){if(k==='globalAlpha')assert(v>=0&&v<=1);return true}});
+  qa.drawEncounterPressureFX(q,g,w,h,clock,100,quiet);
+  assert.equal(depth,0);assert(ops<=30);assert.equal(ops>0,!quiet&&kind!=='normal');assert.equal(JSON.stringify(g),snapshot);
+ }
+ assert.match(ui,/state==='play'&&gate.ready===0\)drawEncounterPressureFX/);
+ assert.match(ui,/bossCue\.remaining\+'회 남음'/);
+}
+console.log('PASS U02e encounter pressure, remaining hits, reset, clipping and reduced motion');
+
 
 
 // Audio pack must be complete and match its provenance ledger before enabling any file.

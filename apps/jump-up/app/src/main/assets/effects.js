@@ -552,6 +552,27 @@ function bonusPixelSprite(q,rows,colors,x,y,k,w,h,top){
  for(let row=0;row<8;row++)for(let col=0;col<8;col++){const n=Number(rows[row][col]);if(n)pixel(q,x+col*k,y+row*k,k,k,colors[n-1])}
  return true;
 }
+// U02e: presentation snapshots only. Never mutate the gate or event model.
+function bossProgressCue(g,previous=null){
+ const b=activeBreakthrough(g),index=g.gateIndex,hit=g.impacts,progress=b?g.gateProgress:0;
+ const same=previous&&previous.index===index;
+ const reset=!!(same&&!g.done&&!g.ending&&!g.gateNotice?.includes('성공!')&&progress===0&&
+  ((previous.hit!==hit&&previous.progress>0)||(previous.hit===hit&&previous.reset)));
+ return {index,hit,progress,reset,remaining:b?Math.max(0,b.required-progress):0,active:!!b};
+}
+function drawEncounterPressureFX(q,g,w,h,clock,top=0,quiet=false){
+ if(quiet||g.done||g.ending||!Number.isFinite(clock)||w<120||h-top<100)return;
+ const b=activeBreakthrough(g),wind=!!b&&g.gateIndex===0,meteor=!b&&bonusEventVisual(g)>=0&&g.eventIndex===2;
+ if(!wind&&!meteor)return;
+ const span=h-top,edge=Math.min(w*.17,48),n=meteor?6:5;
+ q.save();q.beginPath();q.rect(0,top,w,span);q.clip();
+ for(let i=0;i<n;i++){
+  const p=((clock/(meteor?780:560)+i*.217)%1+1)%1,side=i%2,x=side?w-edge:edge,y=top+16+(span-32)*p;
+  q.globalAlpha=Math.sin(Math.PI*p)*(meteor?.6:.36);q.strokeStyle=meteor?(i%2?'#ffd29a':'#ff946e'):'#d7efff';q.lineWidth=meteor?2:1.5;
+  q.beginPath();q.moveTo(x+(meteor?10:-9),y-(meteor?15:2));q.lineTo(x+(meteor?-7:9),y+(meteor?8:2));q.stroke();
+ }
+ q.restore();
+}
 function drawBonusEventFX(q,g,w,h,clock,top=0,reduced=false){
  const id=bonusEventVisual(g);if(reduced||id<0||!Number.isFinite(clock)||h-top<100||w<120)return;
  const k=w>=420?2:1,size=k*8,space=h-top-2*size-20;
