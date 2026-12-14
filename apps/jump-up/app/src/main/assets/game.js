@@ -285,6 +285,9 @@ const TEAM_COMEDY=Object.freeze([
 ].map(x=>Object.freeze({...x,pair:Object.freeze(x.pair),props:Object.freeze(x.props)})));
 function teamComedy(pair){
  if(teamIndex(pair)<0)return null;
+ if(pair.includes(6)&&pair.includes(11)&&marketVendor(6)){
+  return {pair:[6,11],name:'시장 보급대',line:'배추 보급 완료!',end:'대파도 챙겨!',props:['cabbage','whistle']};
+ }
  if(pair.includes(5)&&pair.includes(4)&&vacationBoss(4)){
   return {pair:[4,5],name:'방학과 휴가',line:'튜브 타고 방학으로!',end:'튜브도 방학 끝!',props:['duck','paper']};
  }
@@ -343,7 +346,7 @@ function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1
  if(demo&&!flying)return frame('idle',clock/(local||variant===3?idleDuration(variant):600),true);
  if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68){
   const p=(u-.31)/.37;
-  if(superJump&&!quiet&&vacationBoss(variant))return frame('success',p);
+  if(superJump&&!quiet&&(vacationBoss(variant)||marketVendor(variant)))return frame('success',p);
   if(student&&!quiet&&studentCue==='super')return frame('success',p);
   if(student){
    const poses=(!quiet&&STUDENT_AIR_POSES[studentCue])||STUDENT_AIR_POSES.normal;
@@ -515,7 +518,10 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png'});
+const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png'});
+function marketVendor(variant){
+ return variant===6&&activeCostumeArt.get(6)?.id==='yogurt-market';
+}
 function vacationBoss(variant){
  return variant===4&&activeCostumeArt.get(4)?.id==='boss-vacation';
 }
