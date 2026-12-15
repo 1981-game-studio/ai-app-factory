@@ -1,3 +1,4 @@
+from tempfile import gettempdir
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -15,7 +16,7 @@ with sync_playwright() as p:
         page.set_content(s);page.wait_for_function('art.hero.complete && art.hero.naturalWidth === 650')
         assert page.evaluate('prototypeTest.get().state')=='HOME'
         assert page.evaluate('document.documentElement.scrollHeight<=innerHeight && document.documentElement.scrollWidth<=innerWidth')
-        if w==390: page.locator('canvas').screenshot(path='/mnt/data/lockdown-v0.12-lobby-home.png')
+        if w==390: page.locator('canvas').screenshot(path=Path(gettempdir()) / 'lockdown-v0.12-lobby-home.png')
         page.evaluate('prototypeTest.press(360,910)');assert page.evaluate('prototypeTest.get().state')=='READY'
         assert not errors,errors;page.close()
     browser.close()

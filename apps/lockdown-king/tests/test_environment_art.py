@@ -1,3 +1,4 @@
+from tempfile import gettempdir
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -12,9 +13,9 @@ with sync_playwright() as p:
     page=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content(s);page.wait_for_function("['agents','floor','wall','door','console'].every(k=>art[k].complete&&art[k].naturalWidth>0)")
     page.evaluate('prototypeTest.load(9);prototypeTest.start();for(let i=0;i<100;i++)prototypeTest.tick();draw()')
-    page.locator('canvas').screenshot(path='/mnt/data/lockdown-v0.12-env-game.png')
+    page.locator('canvas').screenshot(path=Path(gettempdir()) / 'lockdown-v0.12-env-game.png')
     page.evaluate('prototypeTest.toggle(0);for(let i=0;i<12;i++)prototypeTest.tick();draw()')
-    page.locator('canvas').screenshot(path='/mnt/data/lockdown-v0.12-env-door.png')
+    page.locator('canvas').screenshot(path=Path(gettempdir()) / 'lockdown-v0.12-env-door.png')
     assert not errors,errors
     b.close()
 print('PASS: four texture dimensions, embedded assets byte equality, Godot asset paths, browser rendering and door toggle')

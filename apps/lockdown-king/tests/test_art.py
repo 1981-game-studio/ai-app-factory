@@ -1,3 +1,4 @@
+from tempfile import gettempdir
 """Validate runtime atlas cell bounds and browser image loading."""
 from pathlib import Path
 from PIL import Image
@@ -20,7 +21,7 @@ with sync_playwright() as p:
     page=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content(s);page.wait_for_function('art.agents.complete && art.agents.naturalWidth === 1536')
     page.evaluate('prototypeTest.load(9);prototypeTest.start();for(let i=0;i<100;i++)prototypeTest.tick();draw()')
-    page.locator('canvas').screenshot(path='/mnt/data/lockdown-v0.12-env-agents-check.png')
+    page.locator('canvas').screenshot(path=Path(gettempdir()) / 'lockdown-v0.12-env-agents-check.png')
     assert not errors,errors
     b.close()
 print('PASS: 48 cells, alpha padding, nonempty images, two distinct frames, embedded PNG equality, browser rendering')
