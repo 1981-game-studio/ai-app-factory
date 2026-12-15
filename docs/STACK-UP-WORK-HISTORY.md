@@ -135,3 +135,8 @@
 - 다음: S10 정확 head CI/병합 → S11 기기/광고 QA. 미션 코인 지급 및 신규 스킨 판매 HOLD 유지.
 
 - #233 첫 CI: Test apps/registry/web 성공, Android/test ads/factory 실패. 세 로그 공통 원인 Android lint MissingTranslation(app_name, ko/ja). 공통 브랜드 문자열을 translatable=false로 수정, lint 규칙 우회/비활성화 없이 재검증. 수동 APK 없음.
+
+## 2026-12-15 KST — S11a 광고 수명주기 안정화
+- #233 수정 CI 6/6 성공, main 3ae90c0350d39a45d6f6ef372d9972de9d8e1285 병합 확인.
+- native bridge가 menu를 누락하던 문제 수정. home/result만 광고 허용, menu 진입 시 배너 차단 및 미표시 active 요청 취소. 동일 active ID 중복 무시, 포커스 상실/키보드/이전 폭 광고 숨김, 안전 높이 700dp 이상만 146dp footer 예약(최소 554dp). 기존 광고 정책/샘플 ID/동의 게이트 유지, 표준 ad-free 인터페이스에 blur no-op 추가.
+- Java 소스 계약 및 ko/en/ja JS VM 회귀 추가. 전체 Node/Gradle CI 대기. 실제 SDK/기기/FPS/접근성 검수 미실행. 기기 QA 10개 그룹 STACK-UP-QA.md에 OPEN 기록. 수동 APK 및 실광고 없음.

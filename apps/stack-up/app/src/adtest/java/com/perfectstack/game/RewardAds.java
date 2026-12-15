@@ -81,7 +81,7 @@ final class RewardAds {
     void onInsets(boolean keyboardVisible, int top) {
         keyboard = keyboardVisible;
         topInset = top;
-        updateBanner();
+        pump();
     }
     private int dp(int n) { return Math.round(n*activity.getResources().getDisplayMetrics().density); }
     public final class Bridge {
@@ -89,7 +89,7 @@ final class RewardAds {
         @JavascriptInterface public void cancel(int id) { main.post(() -> { if (active == id && !showing) reset(); }); }
         @JavascriptInterface public void privacy() { main.post(() -> privacyOptions()); }
         @JavascriptInterface public void screen(String name) { main.post(() -> {
-            if (!alive() || !("home".equals(name) || "result".equals(name) || "hud".equals(name) || "modal".equals(name))) return;
+            if (!alive() || !("home".equals(name) || "result".equals(name) || "hud".equals(name) || "modal".equals(name) || "menu".equals(name))) return;
             screen = name;
             if (!menu() && active != 0 && !showing) reset();
             pump();
@@ -105,14 +105,16 @@ final class RewardAds {
         return px>0 ? (int)(px/activity.getResources().getDisplayMetrics().density) : 0;
     }
     private boolean room() {
-        return availableWidthDp()>=320 && root.getHeight()-topInset-root.getPaddingBottom()>=dp(620);
+        // Footer reserves 146dp; keep at least 554dp of safe game height.
+        return availableWidthDp()>=320 && root.getHeight()-topInset-root.getPaddingBottom()>=dp(700);
     }
     private void updateBanner() {
         if (!alive()) return;
         // Reserve a stable menu footer even during load/no-fill; never cover the WebView.
         boolean reserve = menu() && !keyboard && room();
         footer.setVisibility(reserve ? View.VISIBLE : View.GONE);
-        boolean visible = reserve && resumed && !showing && !privacyOpen && bannerLoaded && allowed();
+        boolean visible = reserve && foreground() && !showing && !privacyOpen && bannerLoaded && allowed()
+                && bannerWidth == Math.min(availableWidthDp(),480);
         label.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
         if (banner != null) {
             banner.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
@@ -131,7 +133,7 @@ final class RewardAds {
         label.setVisibility(View.INVISIBLE);
     }
     private void loadBanner() {
-        if (!foreground() || !menu() || !room() || !allowed() || privacyOpen || showing || active!=0) return;
+        if (!foreground() || !menu() || keyboard || !room() || !allowed() || privacyOpen || showing || active!=0) return;
         if (SystemClock.elapsedRealtime()<retryBannerAt) return;
         int width = Math.min(availableWidthDp(),480);
         if (banner != null && bannerWidth==width) return;
@@ -188,6 +190,8 @@ final class RewardAds {
     }
     private void begin(int id) {
         if (!alive() || id <= 0) return;
+        // Duplicate delivery of the currently active request is not a second request.
+        if (active == id) return;
         if (!"result".equals(screen) || active != 0 || privacyOpen) { reply(id, false, "unavailable"); return; }
         active = id;
         timeout = () -> { if (current(id) && !showing) complete(id, false, "unavailable"); };
@@ -209,7 +213,7 @@ final class RewardAds {
     }
     private void pump() {
         updateBanner();
-        if (!foreground() || !menu() || privacyOpen || showing) return;
+        if (!foreground() || !menu() || keyboard || privacyOpen || showing) return;
         if (!consentSettled) {
             if (consentBusy) return;
             consentBusy = true;
@@ -257,7 +261,7 @@ final class RewardAds {
             RewardedAd.load(activity, TEST_UNIT, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
                 @Override public void onAdLoaded(RewardedAd ad) {
                     if (!current(id)) return;
-                    if (!allowed() || !foreground() || !"result".equals(screen)) { complete(id, false, "unavailable"); return; }
+                    if (!allowed() || !foreground() || keyboard || !"result".equals(screen)) { complete(id, false, "unavailable"); return; }
                     showing = true;
                     updateBanner();
                     if (timeout != null) main.removeCallbacks(timeout);
@@ -294,6 +298,7 @@ final class RewardAds {
     void resume() { resumed=true; pump(); }
     void pause() { resumed=false; updateBanner(); }
     void focus() { pump(); }
+    void blur() { updateBanner(); }
     void destroy() {
         disposed = true;
         reset();

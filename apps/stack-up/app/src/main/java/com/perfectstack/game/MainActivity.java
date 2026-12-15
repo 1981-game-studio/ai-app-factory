@@ -97,7 +97,9 @@ public final class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
         if (!focused) suspendGame();
-        if (focused && rewardAds != null) rewardAds.focus();
+        if (rewardAds != null) {
+            if (focused) rewardAds.focus(); else rewardAds.blur();
+        }
     }
 
     private void suspendGame() {
