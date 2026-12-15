@@ -12,6 +12,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
   const screens = [], requests = [], cancelled = [];
   let now = 1000, captured = null, writeFailure = false, writeCount = 0;
   const audioLog = [], hapticLog = [];
+  let wallTime=new Date(2026,11,15,12).getTime();
   storage.set('perfect-stack-v1', JSON.stringify(saved));
   function node(id) {
     if (!nodes.has(id)) {
@@ -46,6 +47,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
     addEventListener: (type, fn) => listeners.set('document:' + type, fn)
   };
   const sandbox = {
+    Date:class extends Date{constructor(...args){super(...(args.length?args:[wallTime]))}},
     document, navigator: { vibrate: p => { hapticLog.push(p); return true; } }, devicePixelRatio: 1,
     performance: { now: () => now },
     matchMedia: () => ({ matches: reduceMotion }),
@@ -76,7 +78,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
   const run = code => runInContext(code, context, { timeout: 2000 });
   run(script);
   run('draw = () => {}'); // Rendering is outside this suite.
-  return { run, node, document, listeners, storage, screens, requests, cancelled, audioLog, hapticLog, selections, setWriteFailure: v => {writeFailure=v;}, writeCount:()=>writeCount, setNow: t => { now = t; } };
+  return { run, node, document, listeners, storage, screens, requests, cancelled, audioLog, hapticLog, selections, setWriteFailure: v => {writeFailure=v;}, writeCount:()=>writeCount, setDay:(y,m,d)=>{wallTime=new Date(y,m-1,d,12).getTime()}, setNow: t => { now = t; } };
 }
 const place = (game, offset = 0) => game.run(
   'moving[axis] = stack.at(-1)[axis] + ' + offset + '; place()'
@@ -530,7 +532,7 @@ console.log('PASS: S07 independent music/SFX, bounded scheduling, world switch, 
  assert.equal(g.node('homeTip').classList.contains('hidden'),false);
  g.node('homeTipHide').click();value(g,'data.hideHomeTip',true);
  assert.equal(g.node('homeTip').classList.contains('hidden'),true);
- g.node('helpBtn').click();value(g,'state','menu');assert.equal(g.screens.at(-1),'menu');
+ g.node('recordBtn').click();g.node('helpBtn').click();value(g,'state','menu');assert.equal(g.screens.at(-1),'menu');
  g.node('toggleHomeTip').click();value(g,'data.hideHomeTip',false);
  value(g,'window.stackUpBack()',true);value(g,'state','home');
  assert.equal(g.node('homeTip').classList.contains('hidden'),false);
@@ -630,3 +632,65 @@ console.log('PASS: S08b production sale gate, atomic free equip, storage failure
  g.node('retry').click();assert.equal(g.node('flash').classList.contains('pop'),false);
 }
 console.log('PASS: S05c actual perfect banner, escalating combos, reset/retry and visual caps.');
+
+// S09b production integration: normal end only, same-key commit and day guard.
+{
+ const g=boot({coins:100,bests:{classic:50,time:50,combo:10},worldHigh:50},true);
+ value(g,'data.progressV1.dayKey','2026-12-15');
+ g.node('playBtn').click();place(g);g.run('home()');
+ value(g,'data.progressV1.daily.floors',0);
+ for(let i=0;i<3;i++){
+  g.node('playBtn').click();for(let j=0;j<20;j++)place(g);
+  g.run('finish();finish();revealResult()');
+  value(g,'data.progressV1.daily.qualifiedRuns',i+1);
+  value(g,'data.progressV1.daily.floors',(i+1)*20);
+  value(g,'data.progressV1.lifetime.perfects',(i+1)*20);
+  g.node('toHome').click();
+ }
+ value(g,'data.coins',280);
+ const stored=JSON.parse(g.storage.get('perfect-stack-v1'));
+ assert.equal(stored.progressV1.daily.floors,60);
+ assert.equal(stored.coins,280);
+ g.node('missionBtn').click();value(g,'state','menu');
+ assert(g.node('menuBody').innerHTML.includes('3/3 달성'));
+ assert(!g.node('menuBody').innerHTML.includes('data-claim='));
+ value(g,'claimDaily("daily_runs").code','disabled');value(g,'data.coins',280);
+ g.node('badgesBtn').click();assert(g.node('menuBody').innerHTML.includes('5/12 업적 달성'));
+ assert(g.node('menuBody').innerHTML.includes('세계 탐험 2/4'));
+ g.node('backMissions').click();value(g,'window.stackUpBack()',true);value(g,'state','home');
+ g.node('playBtn').click();for(let j=0;j<5;j++)place(g);
+ g.setDay(2026,12,16);g.run('finish();revealResult()');
+ value(g,'data.progressV1.dayKey','2026-12-16');
+ value(g,'data.progressV1.daily.floors',0);value(g,'data.progressV1.lifetime.perfects',65);
+ assert.match(g.node('progressNotice').textContent,/누적 업적/);
+ g.node('toHome').click();g.setDay(2026,12,15);g.node('missionBtn').click();
+ assert(g.node('menuBody').innerHTML.includes('잠겼습니다'));
+ g.node('menuBack').click();g.node('playBtn').click();place(g);g.run('finish();revealResult()');
+ value(g,'data.progressV1.daily.floors',0);value(g,'data.progressV1.lifetime.perfects',66);
+ g.node('toHome').click();g.setDay(2026,12,16);g.node('missionBtn').click();
+ assert(!g.node('menuBody').innerHTML.includes('잠겼습니다'));
+}
+{
+ const g=boot({coins:12},true);
+ g.node('playBtn').click();for(let j=0;j<5;j++)place(g);
+ const before=g.storage.get('perfect-stack-v1');
+ g.setWriteFailure(true);g.run('finish();revealResult()');
+ value(g,'data.coins',27);value(g,'data.progressV1.daily.floors',0);
+ assert.equal(g.storage.get('perfect-stack-v1'),before);
+ assert.match(g.node('progressNotice').textContent,/저장하지 못했/);
+ g.setWriteFailure(false);g.node('rewardAd').click();
+ const id=g.requests.at(-1);g.run('window.stackUpRewardComplete('+id+',true,"earned")');
+ value(g,'data.coins',42);value(g,'data.progressV1.daily.floors',0);
+ g.node('toHome').click();g.node('playBtn').click();place(g);g.run('finish();revealResult()');
+ value(g,'data.progressV1.daily.floors',1);value(g,'data.coins',45);
+ const again=boot(JSON.parse(g.storage.get('perfect-stack-v1')));
+ value(again,'data.progressV1.daily.floors',1);value(again,'data.coins',45);
+}
+{
+ const g=boot({coins:20,progressV1:{version:2,unknown:'preserve'}});
+ g.node('missionBtn').click();assert(g.node('menuBody').innerHTML.includes('읽거나 저장할 수 없습니다'));
+ g.node('menuBack').click();g.node('playBtn').click();place(g);g.run('finish();revealResult()');
+ value(g,'data.coins',23);value(g,'data.progressV1.version',2);
+ assert.equal(JSON.parse(g.storage.get('perfect-stack-v1')).progressV1.unknown,'preserve');
+}
+console.log('PASS: S09b actual mission navigation, completion, midnight/rollback, save failure, ad isolation and reload.');
