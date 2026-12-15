@@ -105,7 +105,8 @@ final class RewardAds {
         return px>0 ? (int)(px/activity.getResources().getDisplayMetrics().density) : 0;
     }
     private boolean room() {
-        return availableWidthDp()>=320 && root.getHeight()-topInset-root.getPaddingBottom()>=dp(620);
+        // Footer reserves 146dp; keep at least 554dp of safe game height.
+        return availableWidthDp()>=320 && root.getHeight()-topInset-root.getPaddingBottom()>=dp(700);
     }
     private void updateBanner() {
         if (!alive()) return;
