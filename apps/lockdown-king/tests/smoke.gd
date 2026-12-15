@@ -111,5 +111,9 @@ func run() -> void:
 	if game.coins != 1700 or game.gate_level != 1 or game.lure_level != 1:
 		failures += 1
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
-	game.queue_free()
+	game.music_player.stop()
+	game.player.stop()
+	# Allow the audio mixer to release active WAV playback before shutdown.
+	await create_timer(0.15).timeout
+	game.free()
 	quit(0 if failures == 0 else 1)

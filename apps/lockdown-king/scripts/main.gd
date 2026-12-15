@@ -171,7 +171,8 @@ func load_stage(n: int, mode: String = "campaign") -> void:
 	alert_key = ""
 	for d in config["doors"]:
 		doors.append(cell_of(d))
-		door_state.append(1 if config["open_doors"].has(doors.size() - 1) else 0)
+		# JSON numbers are floats and Array.has compares Variant types.
+		door_state.append(1 if config["open_doors"].has(float(doors.size() - 1)) else 0)
 	for value in door_state:
 		door_anim.append(0.0 if value == 1 else 1.0)
 	exit_cell = cell_of(config["exit"])

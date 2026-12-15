@@ -28,4 +28,9 @@ func run() -> void:
 	ok = ok and game.state == "PAUSED"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.settings_path))
 	print("PASS: settings" if ok else "FAIL: settings")
+	game.music_player.stop()
+	game.player.stop()
+	# Allow the audio mixer to release active WAV playback before shutdown.
+	await create_timer(0.15).timeout
+	game.free()
 	quit(0 if ok else 1)
