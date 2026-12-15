@@ -32,7 +32,8 @@ function drawBursts(now){
  for(const b of bursts){
   let [x,y]=center(b.cell),t=Math.max(0,(now-b.start)/550);
   if(state!=='RUNNING'){
-   if(b.color!==(broken?C.red:C.green))continue;
+   if(state==='LOST'&&!broken)continue;
+   if(b.color!==(state==='WON'?C.green:C.red))continue;
    x=100;y=580;
   }
   ctx.globalAlpha=1-t;

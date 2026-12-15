@@ -156,7 +156,9 @@ func draw_bursts() -> void:
 		var p := center(effect.cell)
 		var ink: Color = effect.color
 		if state in ["LOST", "WON"]:
-			if ink != (RED if broken else GREEN):
+			if state == "LOST" and not broken:
+				continue
+			if ink != (GREEN if state == "WON" else RED):
 				continue
 			p = Vector2(100, 580)
 		ink.a = 1.0 - t
