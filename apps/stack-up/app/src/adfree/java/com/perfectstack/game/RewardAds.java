@@ -16,5 +16,6 @@ final class RewardAds {
     void pause() {}
     void resume() {}
     void focus() {}
+    void blur() {}
     void destroy() {}
 }
