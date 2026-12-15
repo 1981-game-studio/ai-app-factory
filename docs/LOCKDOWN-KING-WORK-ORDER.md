@@ -63,3 +63,9 @@
   - assets/art/source/laboratory-tiles.png — cd1f436db68ec2eafc21534f18517d4b18585ff6
   - assets/art/source/lobby-poster.png — 1f2fe3792d5f546a732a5059336b4a12ba466fae
 - 다음 LK-IMPORT-002F: 인증된 Git 환경에서 원본 bundle의 6개 PNG를 복구 후 139개 파일의 경로/모드/SHA 전체 확인. 현재 필수 런타임 리소스는 확보했으나 test_lobby_art.py에 필요한 1024 아이콘 누락. 이어서 LK-QA-001 Godot 4.4.1 import/parse/smoke 및 웹 회귀·CI·실기기 검증. 게임 규칙 및 기존 앱/CI/registry 변경 없음. Draft 유지, 병합/APK 보류.
+
+## LK-IMPORT-002F — 인증 Git 환경용 원본 복구 도구 및 전체 회귀 (2026-12-15 KST, 원격 등록 대기)
+- bundle verify 성공, 원본 commit 710cc26 checkout 139개 확인. 원본 PNG ZIP CRC 및 6개 blob SHA 일치. 원격 PR head b43e543의 프로젝트 파일 133개와 기존 검증값 12f286a818c31803 재확인.
+- 원본 checkout에서 Python 웹 회귀 12개를 모두 실제 재실행: 전부 종료 0. Godot verify_godot.sh 종료 127(실행기 없음). 직접 GitHub 접속은 DNS 실패. 원격/CI/실기기 통과 아님.
+- 별도 handoff ZIP lockdown-king-LK-IMPORT-002F-handoff.zip (SHA-256 22f59eae40612f38473449c61c982679919bfeded6eb32ec17f3da37f30b91d2) 생성: 원본 PNG ZIP, 139개 기준 manifest, restore.py, README. 실제 133개를 가진 로컬 테스트 저장소에서 dry run 및 6개만 커밋, 최종 139개 경로/모드/SHA 정확히 일치, 재실행 무변경 확인. 실제 원격 push는 미실행.
+- 인증된 checkout에서 해당 ZIP을 저장소 밖에 풀고 지정 feature 브랜치로 전환 후 restore.py --repo <checkout> --commit --push 실행. 변경 경로나 기준 SHA 불일치 시 중단, 강제 push 금지. 이후 PR head/139개 검증 및 LK-QA-001 Godot/CI. 기존 앱/CI/registry 변경 없음. Draft 유지, APK/병합 보류.
