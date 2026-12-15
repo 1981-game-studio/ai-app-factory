@@ -38,3 +38,10 @@
 - door.wav 및 alert.wav를 원본 생성 규칙대로 복원하여 두 파일 모두 원본 blob SHA 일치 확인. main.gd의 명시적인 res:// preload 에셋 및 10개 stage JSON이 원격에 존재하도록 복원한다.
 - 누계 34/139 원본 파일. 게임 로직 변경 없음. Godot 엔진 실행 및 CI 검증은 아직 미실시. 원본 아트/전체 문서/추가 테스트 및 이력 파일 미등록.
 - 다음 LK-IMPORT-002C: 남은 원본 파일 등록 및 런타임 자원 검증, Godot import/smoke 실행. 전체 import 및 required checks 전 Draft 유지; APK 빌드·병합 보류.
+
+## LK-IMPORT-002C — 원본 테스트 및 이력 복구 (2026-12-15 KST, 부분 완료)
+- 원본 bundle 710cc26을 다시 checkout하고 전체 139개 원본 파일 확보. 원본 웹 회귀 테스트 12종 실제 재실행: 12/12 종료코드 0 (preview 10개 맵, campaign, economy, missions, modes, difficulty, special_enemies, settings, art, environment_art, lobby_art, ui). Godot/실기기/CI 결과가 아님.
+- 원본 테스트 소스 3개(test_art.py, test_environment_art.py, test_lobby_art.py)와 기존 테스트 이력 63개를 원본 blob SHA와 대조 후 커밋 8c46409ab0b5327898683fc833adb53ddef5908c로 등록. 누계 100/139개(71.9%). 기존 앱/게임 규칙/CI/registry 변경 없음.
+- 남은 39개: 원본 아트 및 아이콘, 일부 테스트 소스와 이전 테스트 이력, 아트 생성 도구, 프로젝트 내부 전체 기획/작업 지시서/CHANGELOG. 특히 test_lobby_art.py는 아직 누락된 1024px 아이콘이 필요하므로 원격 전체 테스트 통과를 주장하지 않는다.
+- 다음 LK-IMPORT-002D: 나머지 39개를 원본 SHA 및 파일 모드까지 대조하여 복원. 이후 LK-QA-001: Godot 4.4.1 import/parse/smoke, CI와 실제 저장/실기기 검증. 직접 Git 전송 DNS 오류 및 Godot 실행기 부재. 전체 import 및 required checks 전 Draft 유지, 병합/APK 금지.
+- LK-FX-001 수용 기준: 실제 방향별 걷기 프레임, 봉쇄 시 문 충격 및 상태 식별, 구조 성공 시 피드백, 파손 경고. 일시정지/설정/게임 종료와 기존 규칙 및 저장 호환성을 유지하고 4개 뷰포트와 기존 12종 회귀를 재검증. QA 게이트 이후 착수.
