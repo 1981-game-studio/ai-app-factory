@@ -83,7 +83,7 @@ assert.match(adsTest,/root\.addView\(footer,new LinearLayout\.LayoutParams\(-1,-
 assert.match(adsTest,/footer\.setPadding\(0,dp\(24\)/);
 assert.match(adsTest,/return "home"\.equals\(screen\) \|\| "result"\.equals\(screen\)/);
 assert.match(adsTest,/getCurrentOrientationAnchoredAdaptiveBannerAdSize/);
-assert.match(adsTest,/boolean visible = reserve && resumed && !showing && !privacyOpen && bannerLoaded && allowed\(\)/);
+assert.match(adsTest,/boolean visible = reserve && foreground\(\) && !showing && !privacyOpen && bannerLoaded && allowed\(\)/);
 assert.match(adsTest,/consentSettled && granted && consent\.canRequestAds\(\)/);
 assert.match(adsTest,/old\.destroy\(\)/);
 assert.match(adsTest,/banner\.resume\(\); else banner\.pause\(\)/);
@@ -111,7 +111,7 @@ assert.match(activity, /setDecorFitsSystemWindows\(false\)/);
 assert.match(activity, /v\.setPadding\(safe\.left, 0, safe\.right, safe\.bottom\)/);
 assert.match(activity, /WindowInsets\.Type\.displayCutout\(\)/);
 assert.match(activity, /window\.stackUpSafeTop&&window\.stackUpSafeTop/);
-assert.match(adsTest, /root\.getHeight\(\)-topInset-root\.getPaddingBottom\(\)>=dp\(620\)/);
+assert.match(adsTest, /root\.getHeight\(\)-topInset-root\.getPaddingBottom\(\)>=dp\(700\)/);
 assert.doesNotMatch(adsTest, /setOnApplyWindowInsetsListener/);
 assert.doesNotMatch(manifest, /NoActionBar\.Fullscreen/);
 console.log('PASS: S01 shared inset ownership, full-width canvas, adaptive HUD and ad footer contract (static checks).');
@@ -443,3 +443,21 @@ console.log('PASS: S09b local date rollover/rollback, safe counters, achievement
  assert.match(js,/menuPage==='missions'/);
 }
 console.log('PASS: S10 catalog completeness, placeholders, static keys, device fallback and stable route.');
+
+// S11a native contracts: JS emits all five screens, native recognizes menu but never advertises there.
+{
+ const screenHandler=adsTest.slice(adsTest.indexOf('public void screen(String name)'),adsTest.indexOf('private boolean alive()'));
+ for(const name of ['home','result','hud','modal','menu'])assert(screenHandler.includes('"'+name+'".equals(name)'));
+ assert.match(screenHandler,/if \(!menu\(\) && active != 0 && !showing\) reset\(\)/);
+ assert.match(adsTest,/private boolean menu\(\) \{ return "home"\.equals\(screen\) \|\| "result"\.equals\(screen\); \}/);
+ assert.match(adsTest,/boolean reserve = menu\(\) && !keyboard && room\(\)/);
+ assert.match(adsTest,/bannerWidth == Math\.min\(availableWidthDp\(\),480\)/);
+ assert.match(adsTest,/if \(!foreground\(\) \|\| !menu\(\) \|\| keyboard \|\| !room\(\)/);
+ assert.match(adsTest,/if \(!foreground\(\) \|\| !menu\(\) \|\| keyboard \|\| privacyOpen \|\| showing\) return/);
+ const begin=adsTest.slice(adsTest.indexOf('private void begin(int id)'),adsTest.indexOf('private void settle(boolean ok)'));
+ assert(begin.indexOf('if (active == id) return;')>=0&&begin.indexOf('if (active == id) return;')<begin.indexOf('active != 0'));
+ assert.match(adsTest,/if \(!allowed\(\) \|\| !foreground\(\) \|\| keyboard \|\| !"result"\.equals\(screen\)\)/);
+ assert.match(adsTest,/void blur\(\) \{ updateBanner\(\); \}/);
+ assert.match(activity,/if \(focused\) rewardAds\.focus\(\); else rewardAds\.blur\(\);/);
+}
+console.log('PASS: S11a native screen, focus, keyboard, banner sizing and duplicate active request contracts.');
