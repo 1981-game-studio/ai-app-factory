@@ -722,3 +722,29 @@ console.log('PASS: S09b actual mission navigation, completion, midnight/rollback
 }
 for(const [device,language] of [['ja-JP','ja'],['ko-KR','ko'],['fr-FR','en']]){const g=boot({},false,true,false,device);value(g,'uiLanguage',language);}
 console.log('PASS: S10 language selection, locale fallback, localized dynamic screens and persistence.');
+
+// S11a: all menu transitions must notify native; cancelled requests cannot pay a later run.
+for(const language of ['ko','en','ja']){
+ const g=boot({coins:10,language},true);
+ for(const id of ['settingsBtn','recordBtn','skinBtn','themeBtn','missionBtn','modeBtn']){
+  g.node(id).click();value(g,'state','menu');assert.equal(g.screens.at(-1),'menu');
+  g.node('rewardAd').click();assert.equal(g.requests.length,0);
+  g.node('menuBack').click();assert.equal(g.screens.at(-1),'home');
+ }
+ g.node('playBtn').click();assert.equal(g.screens.at(-1),'hud');
+ g.node('pauseBtn').click();assert.equal(g.screens.at(-1),'modal');
+ g.node('closeModal').click();assert.equal(g.screens.at(-1),'hud');
+ place(g);g.run('finish();revealResult()');assert.equal(g.screens.at(-1),'result');
+ value(g,'data.coins',13);
+ g.node('rewardAd').click();const old=g.requests.at(-1);
+ g.node('resultSkin').click();assert.equal(g.screens.at(-1),'menu');assert.equal(g.cancelled.at(-1),old);
+ g.node('menuBack').click();g.node('rewardAd').click();const current=g.requests.at(-1);assert.notEqual(old,current);
+ g.run('window.stackUpRewardComplete('+old+',true,"earned")');value(g,'data.coins',13);
+ g.run('window.stackUpRewardComplete('+current+',false,"unavailable")');value(g,'data.coins',13);
+ g.node('rewardAd').click();const earned=g.requests.at(-1);
+ g.run('window.stackUpRewardComplete('+earned+',true,"earned");window.stackUpRewardComplete('+earned+',true,"earned")');
+ value(g,'data.coins',16);value(g,'data.progressV1.daily.floors',1);
+ g.node('rewardAd').click();assert.equal(g.requests.length,3);
+ const saved=JSON.parse(g.storage.get('perfect-stack-v1'));assert.equal(saved.coins,16);
+}
+console.log('PASS: S11a three-language screen routing, cancellation, no-fill, late and duplicate callbacks.');
