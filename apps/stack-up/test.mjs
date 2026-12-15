@@ -433,13 +433,13 @@ console.log('PASS: S09b local date rollover/rollback, safe counters, achievement
 {
  const {UI_TEXT,chooseLanguage,tr,set}=new Function(js.slice(js.indexOf('const UI_TEXT='),js.indexOf('const $='))+';return {UI_TEXT,chooseLanguage,tr,set:l=>uiLanguage=l}')();
  assert(Object.keys(UI_TEXT).length>=138);
- const tokens=s=>[...s.matchAll(/\\{(\\d+)\\}/g)].map(m=>m[1]).sort();
+ const tokens=s=>[...s.matchAll(/\{(\d+)\}/g)].map(m=>m[1]).sort();
  for(const [key,entry] of Object.entries(UI_TEXT))for(const locale of ['en','ja']){assert(entry[locale]);assert.deepEqual(tokens(entry[locale]),tokens(key));}
- for(const m of js.matchAll(/\\btr\\(['"]([^'"]+)['"]/g))assert(Object.prototype.hasOwnProperty.call(UI_TEXT,m[1]),'Missing translation: '+m[1]);
+ for(const m of js.matchAll(/\btr\(['"]([^'"]+)['"]/g))assert(Object.prototype.hasOwnProperty.call(UI_TEXT,m[1]),'Missing translation: '+m[1]);
  for(const m of html.matchAll(/data-i18n(?:-aria)?="([^"]+)"/g))assert(Object.prototype.hasOwnProperty.call(UI_TEXT,m[1]),'Missing static translation: '+m[1]);
  assert.equal(chooseLanguage('ja','ko-KR'),'ja');assert.equal(chooseLanguage('','ko-KR'),'ko');assert.equal(chooseLanguage('invalid','fr-FR'),'en');assert.equal(chooseLanguage(undefined,'ja-JP'),'ja');
  set('en');assert.equal(tr('{0}까지 {1}층','Space',50),'50 floors to Space');set('ja');assert.equal(tr('{0}까지 {1}층','宇宙空間',50),'宇宙空間まであと50階');set('ko');assert.equal(tr('플레이'),'플레이');
- assert.match(html,/id="languageSelect"/);assert.match(js,/document.documentElement.setAttribute\\?\\.\\('lang',uiLanguage\\)/);
+ assert.match(html,/id="languageSelect"/);assert.match(js,/document.documentElement.setAttribute\?\.\('lang',uiLanguage\)/);
  assert.match(js,/menuPage==='missions'/);
 }
 console.log('PASS: S10 catalog completeness, placeholders, static keys, device fallback and stable route.');
