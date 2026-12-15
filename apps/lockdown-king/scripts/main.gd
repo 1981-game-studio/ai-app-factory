@@ -863,8 +863,11 @@ func _draw() -> void:
 		var visual := (a.offset + a.visual_offset).clamp(Vector2(-16,-16), Vector2(16,16)) - a.offset
 		var p := ORIGIN + (a.pos() + Vector2(0.5,0.5)) * TILE + visual
 		var typ: int = 0 if a.kind == 0 else a.zombie_type + 1
-		var frame: int = 1 if a.next_cell != a.cell and a.progress > 0.5 else 0
+		var stride := a.progress * TAU if a.next_cell != a.cell else 0.0
+		var frame := 1 if stride >= PI else 0
 		var size: float = (39.0 if a.zombie_type == 4 else 31.0 if a.zombie_type == 2 else 29.0 if a.zombie_type == 3 else 27.0) if a.kind == 1 else 27.0
+		draw_circle(p + Vector2(0, size * 0.28), size * 0.23, Color(0, 0, 0, 0.28))
+		p += Vector2(sin(stride), -absf(sin(stride)) * size * 0.085)
 		draw_texture_rect_region(AGENT_ART, Rect2(p - Vector2(size * 0.5, size * 0.65), Vector2(size,size)), Rect2((typ*2+frame)*128,a.facing*128,128,128))
 		if a.kind == 0 and a.exposure > 0.0:
 			draw_arc(p, 11, 0, TAU*a.exposure/0.35, 12, RED, 2, true)
