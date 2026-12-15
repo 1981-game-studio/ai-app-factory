@@ -69,3 +69,7 @@
 - 원본 checkout에서 Python 웹 회귀 12개를 모두 실제 재실행: 전부 종료 0. Godot verify_godot.sh 종료 127(실행기 없음). 직접 GitHub 접속은 DNS 실패. 원격/CI/실기기 통과 아님.
 - 별도 handoff ZIP lockdown-king-LK-IMPORT-002F-handoff.zip (SHA-256 22f59eae40612f38473449c61c982679919bfeded6eb32ec17f3da37f30b91d2) 생성: 원본 PNG ZIP, 139개 기준 manifest, restore.py, README. 실제 133개를 가진 로컬 테스트 저장소에서 dry run 및 6개만 커밋, 최종 139개 경로/모드/SHA 정확히 일치, 재실행 무변경 확인. 실제 원격 push는 미실행.
 - 인증된 checkout에서 해당 ZIP을 저장소 밖에 풀고 지정 feature 브랜치로 전환 후 restore.py --repo <checkout> --commit --push 실행. 변경 경로나 기준 SHA 불일치 시 중단, 강제 push 금지. 이후 PR head/139개 검증 및 LK-QA-001 Godot/CI. 기존 앱/CI/registry 변경 없음. Draft 유지, APK/병합 보류.
+
+## LK-013 작업 지시
+- 복구 기준은 수정 전 f51de70이다. 별도 원본 checkout에서 002F manifest와 경로·모드·blob 139건을 대조한다. 패키지 부재 시 미완료로 기록하고 대체하지 않는다.
+- 4.4.1 import, parse, smoke 2종 및 웹 12종 실행. 걷기, 이벤트 연출, 환경, HUD 순서로 양쪽 구현과 회귀 확인 후 각각 커밋한다. 4개 화면 크기에서 스크롤과 입력을 확인한다. APK와 병합 제외.
