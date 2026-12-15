@@ -51,3 +51,15 @@
 - 원본 checkout에서 이번에 추가한 4개 웹 테스트 직접 재실행, 모두 종료코드 0. Godot verify_godot.sh 실행 결과 127 (엔진 미설치); 과거 Godot 결과도 동일한 미실행 기록이므로 통과로 계산하지 않음.
 - 미등록 28개: PNG 6개(원본 콘셉트 4개, 1024 아이콘, 구형 agents), 프로젝트 내부 문서 3개, 테스트 3개(missions/modes/preview), art 생성 도구 1개, 이전 테스트 이력 15개. 대용량 원본 PNG는 원격 blob 조회 404이고 직접 Git 전송 DNS 해결되지 않음. 대체 이미지 생성이나 해시 불일치 허용 금지.
 - 다음 LK-IMPORT-002E: 미등록 원본 28개 복원 및 전체 SHA/모드 대조. 특히 1024 아이콘과 원본 아트 복원 우선. 현재 범위는 원본 복구로 한정, 게임 규칙 및 기존 앱/CI/registry 미변경. Draft 유지, 병합/APK 빌드 보류.
+
+## LK-IMPORT-002E — 전체 텍스트 원본 및 문서 복원 (2026-12-15 KST, 부분 완료)
+- 원본 bundle 710cc26 checkout에서 미션/모드/preview 테스트 3개, 생성 도구 1개, 과거 회귀 기록 15개, 프로젝트 내부 기획/상세 작업/변경 이력 3개를 추가 복구 (총 22개). 커밋 2f1b6e4, b9bc879, 33ed01d, 959e9a0, 8b5fc34. 모든 추가 blob은 원본 SHA 일치 확인. 누계 133/139 (95.7%).
+- 원본과 원격의 등록된 133개 경로/모드/blob SHA 정렬 목록을 FNV-1a 64bit로 대조하여 12f286a818c31803 일치 확인. 원격 목록 누락 여부 확인, Python 웹 테스트 12개 모두 등록 완료. 이번 로컬 checkout에서 missions/modes/preview 3개 재실행 모두 통과 (10개 스테이지 포함). Godot verify_godot.sh 종료 127: Godot 실행기 없음.
+- 미등록 원본은 아래 PNG 6개뿐이며 모두 로컬 bundle에 보존됨. 별도 원본 PNG ZIP 및 manifest 생성, 원격 직접 전송 불가로 미등록. 변환/대체 금지.
+  - assets/art/agents.png — 9469bd36e3716036316568c4dbe325c08b00f63b
+  - assets/art/app-icon-1024.png — 4de5ee4af581e7ebc41fc80508dfe14d83f4b0fb
+  - assets/art/source/character-concepts.png — 1c546611f2752163b19fbf2581fffbe1053fa545
+  - assets/art/source/character-turnarounds.png — fac6cc982a577459cd93a96e4ddf1d5b4883978d
+  - assets/art/source/laboratory-tiles.png — cd1f436db68ec2eafc21534f18517d4b18585ff6
+  - assets/art/source/lobby-poster.png — 1f2fe3792d5f546a732a5059336b4a12ba466fae
+- 다음 LK-IMPORT-002F: 인증된 Git 환경에서 원본 bundle의 6개 PNG를 복구 후 139개 파일의 경로/모드/SHA 전체 확인. 현재 필수 런타임 리소스는 확보했으나 test_lobby_art.py에 필요한 1024 아이콘 누락. 이어서 LK-QA-001 Godot 4.4.1 import/parse/smoke 및 웹 회귀·CI·실기기 검증. 게임 규칙 및 기존 앱/CI/registry 변경 없음. Draft 유지, 병합/APK 보류.
