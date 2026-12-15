@@ -1,0 +1,2 @@
+PASS: three stars, mission failure, one-time 50 C claim, reload and replay, generator remaining 2.5 s, outage block, dual trap close, reset
+PASS: v2 migration, malformed/orphan data, power max level, four viewports, no JS errors
