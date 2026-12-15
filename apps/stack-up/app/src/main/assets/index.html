@@ -414,10 +414,563 @@ function createSkinEngine(catalog,salesEnabled=false){
 }
 const skinEngine=createSkinEngine(SKIN_CATALOG,SKIN_SALES_ENABLED);
 // S10: offline phrase catalog; Korean canonical keys never depend on display language.
-const UI_TEXT=Object.freeze({"블록 쌓기 게임":{"en":"Block stacking game","ja":"ブロック積みゲーム"},"설정":{"en":"Settings","ja":"設定"},"일시정지":{"en":"Paused","ja":"一時停止"},"뒤로가기":{"en":"Back","ja":"戻る"},"첫 안내 숨기기":{"en":"Hide tip","ja":"ヒントを非表示"},"선택 모드 최고 기록":{"en":"Mode best","ja":"モード最高記録"},"층":{"en":" floors","ja":"階"},"판":{"en":" runs","ja":"回"},"회":{"en":" hits","ja":"回"},"블록이 겹치는 순간 터치하세요!":{"en":"Tap when the blocks overlap!","ja":"ブロックが重なった瞬間にタップ！"},"플레이":{"en":"Play","ja":"プレイ"},"기록":{"en":"Records","ja":"記録"},"스킨":{"en":"Skins","ja":"スキン"},"월드":{"en":"Worlds","ja":"ワールド"},"미션":{"en":"Missions","ja":"ミッション"},"다시하기":{"en":"Retry","ja":"再挑戦"},"홈으로":{"en":"Home","ja":"ホーム"},"스킨 변경":{"en":"Change skin","ja":"スキン変更"},"상세 기록":{"en":"Run details","ja":"プレイ詳細"},"테스트 광고 보고 코인 2배":{"en":"Test ad: double coins","ja":"テスト広告でコイン2倍"},"클래식":{"en":"Classic","ja":"クラシック"},"타임 어택":{"en":"Time Attack","ja":"タイムアタック"},"콤보 챌린지":{"en":"Combo Challenge","ja":"コンボチャレンジ"},"파스텔":{"en":"Pastel","ja":"パステル"},"크리스탈":{"en":"Crystal","ja":"クリスタル"},"골드":{"en":"Gold","ja":"ゴールド"},"젤리":{"en":"Jelly","ja":"ゼリー"},"대리석":{"en":"Marble","ja":"大理石"},"네온":{"en":"Neon","ja":"ネオン"},"하늘 도시":{"en":"Sky City","ja":"天空都市"},"구름 왕국":{"en":"Cloud Kingdom","ja":"雲の王国"},"성층권":{"en":"Stratosphere","ja":"成層圏"},"우주 공간":{"en":"Outer Space","ja":"宇宙空間"},"새로운 세계 도착":{"en":"New world reached","ja":"新しい世界に到達"},"새로운 세계 해금!":{"en":"New world unlocked!","ja":"新しい世界を解放！"},"{0}까지 {1}층":{"en":"{1} floors to {0}","ja":"{0}まであと{1}階"},"최고 세계 도달!":{"en":"Top world reached!","ja":"最高ワールド到達！"},"모든 세계 해금":{"en":"All worlds unlocked","ja":"全ワールド解放"},"모드 · {0} ▾":{"en":"Mode · {0} ▾","ja":"モード · {0} ▾"},"2배 보상 지급 완료":{"en":"Double reward claimed","ja":"2倍報酬を受取済み"},"테스트 광고 준비 중…":{"en":"Loading test ad…","ja":"テスト広告を準備中…"},"테스트 광고 보고 코인 2배 (+{0})":{"en":"Test ad: double coins (+{0})","ja":"テスト広告でコイン2倍 (+{0})"},"추가 코인 {0} 지급 완료":{"en":"{0} bonus coins added","ja":"追加コイン{0}枚獲得"},"광고를 완료하지 않았어요. 기존 보상은 유지됩니다.":{"en":"Ad not completed. Base reward kept.","ja":"広告が未完了です。基本報酬は保持されます。"},"광고를 사용할 수 없어요. 게임은 계속 즐길 수 있습니다.":{"en":"Ad unavailable. You can keep playing.","ja":"広告を利用できません。ゲームは続けられます。"},"블록을 놓쳤어요!":{"en":"Block missed!","ja":"ブロックを落とした！"},"PERFECT 콤보 종료":{"en":"PERFECT combo ended","ja":"PERFECTコンボ終了"},"도전 종료":{"en":"Run ended","ja":"チャレンジ終了"},"해금 완료 · {0}":{"en":"Unlocked · {0}","ja":"解放 · {0}"},"도달 세계 · {0}":{"en":"World reached · {0}","ja":"到達ワールド · {0}"},"모드":{"en":"Mode","ja":"モード"},"도달 높이":{"en":"Height reached","ja":"到達階数"},"최고 기록":{"en":"Best","ja":"最高記録"},"최대 콤보":{"en":"Max combo","ja":"最大コンボ"},"기본 코인":{"en":"Base coins","ja":"基本コイン"},"폭 +{0} 회복":{"en":"Width +{0} restored","ja":"幅 +{0} 回復"},"날짜가 바뀐 판은 누적 업적에만 반영됩니다.":{"en":"Runs crossing midnight count toward lifetime badges only.","ja":"日付をまたいだプレイは累計実績のみに反映されます。"},"기기 날짜를 확인해 주세요. 일일 미션은 잠겨 있습니다.":{"en":"Check your device date. Daily missions are locked.","ja":"端末の日付を確認してください。デイリーミッションはロック中です。"},"미션 진행을 저장하지 못했어요. 기본 보상은 유지됩니다.":{"en":"Mission progress could not be saved. Base reward kept.","ja":"ミッション進捗を保存できませんでした。基本報酬は保持されます。"},"오늘의 미션":{"en":"Daily missions","ja":"今日のミッション"},"기기 날짜가 이전으로 변경되어 일일 미션이 잠겼습니다.":{"en":"Device date moved backward. Daily missions are locked.","ja":"端末の日付が戻ったため、デイリーミッションはロック中です。"},"미션 데이터를 읽거나 저장할 수 없습니다.":{"en":"Mission data could not be read or saved.","ja":"ミッションデータを読み込み、または保存できません。"},"정상 종료한 판을 합산합니다. 날짜가 바뀌면 새 미션이 시작됩니다.":{"en":"Completed runs count. Missions reset on a new day.","ja":"終了したプレイを集計します。日付が変わると更新されます。"},"달성":{"en":"Done","ja":"達成"},"{0}/3 달성":{"en":"{0}/3 complete","ja":"{0}/3 達成"},"날짜 확인 필요":{"en":"Check device date","ja":"日付を確認"},"클래식 또는 타임 어택을 추천해요. 현재는 달성 기록만 제공됩니다.":{"en":"Classic or Time Attack recommended. Progress tracking only for now.","ja":"クラシックかタイムアタックがおすすめ。現在は達成記録のみです。"},"업적 및 월드 수집":{"en":"Achievements & worlds","ja":"実績とワールド収集"},"업적 및 수집":{"en":"Collection","ja":"コレクション"},"해금 완료":{"en":"Unlocked","ja":"解放済み"},"{0}층 도달 필요":{"en":"Reach {0} floors","ja":"{0}階に到達"},"도전 중":{"en":"In progress","ja":"挑戦中"},"{0}/12 업적 달성":{"en":"{0}/12 achievements","ja":"実績 {0}/12"},"기존 최고 기록은 반영됩니다. 누적 업적은 업데이트 이후부터 집계합니다.":{"en":"Existing bests count. Lifetime stats start with this update.","ja":"過去の最高記録を反映。累計実績は更新後から集計します。"},"세계 탐험":{"en":"World exploration","ja":"ワールド探検"},"꾸준한 도전":{"en":"Keep going","ja":"継続チャレンジ"},"5층 이상 3판 완료":{"en":"Finish 3 runs with 5+ floors","ja":"5階以上を3回クリア"},"하늘을 향해":{"en":"Reach for the sky","ja":"空を目指して"},"누적 60층 쌓기":{"en":"Stack 60 floors total","ja":"累計60階を積む"},"완벽한 착지":{"en":"Perfect landing","ja":"完璧な着地"},"PERFECT 15회":{"en":"15 PERFECT hits","ja":"PERFECT 15回"},"첫 도약":{"en":"First ascent","ja":"最初の飛躍"},"구름 탐험가":{"en":"Cloud explorer","ja":"雲の探検家"},"성층권 정복":{"en":"Stratosphere conqueror","ja":"成層圏制覇"},"우주 여행자":{"en":"Space traveler","ja":"宇宙旅行者"},"시간의 달인":{"en":"Time master","ja":"時間の達人"},"콤보 도전자":{"en":"Combo challenger","ja":"コンボ挑戦者"},"꾸준한 건축가":{"en":"Dedicated builder","ja":"コツコツ建築家"},"정확한 손길":{"en":"Precision touch","ja":"正確なタッチ"},"+{0} 코인 받기":{"en":"Claim +{0} coins","ja":"+{0}コイン受取"},"플레이 도움말":{"en":"How to play","ja":"遊び方"},"한 번의 터치로 더 높이!":{"en":"One tap, higher up!","ja":"ワンタップでより高く！"},"움직이는 블록이 아래 블록과 겹치는 순간 터치하세요.":{"en":"Tap when the moving block overlaps the one below.","ja":"動くブロックが下のブロックと重なった瞬間にタップ。"},"01 · 정확한 착지":{"en":"01 · Precise landing","ja":"01 · 正確な着地"},"PERFECT를 이어가면 콤보가 올라갑니다. 5연속마다 줄어든 폭이 일부 회복됩니다.":{"en":"Chain PERFECT hits. Every five restores some lost width.","ja":"PERFECTをつなげてコンボ。5連続ごとに失った幅が一部回復します。"},"02 · 3가지 모드":{"en":"02 · Three modes","ja":"02 · 3つのモード"},"클래식: 무한 도전":{"en":"Classic: endless","ja":"クラシック：エンドレス"},"타임 어택: 60초":{"en":"Time Attack: 60 seconds","ja":"タイムアタック：60秒"},"콤보 챌린지: 비PERFECT에서 종료":{"en":"Combo Challenge: ends on a non-PERFECT hit","ja":"コンボチャレンジ：PERFECT以外で終了"},"03 · 세계 탐험":{"en":"03 · World exploration","ja":"03 · ワールド探検"},"50·100·200층에서 새 세계를 해금합니다. 6개 기본 스킨은 모두 무료입니다.":{"en":"Unlock worlds at 50, 100 and 200 floors. All six basic skins are free.","ja":"50・100・200階でワールド解放。基本スキン6種は無料です。"},"홈 안내 다시 표시":{"en":"Show home tip","ja":"ホームヒントを表示"},"홈 안내 숨기기":{"en":"Hide home tip","ja":"ホームヒントを非表示"},"계속하기":{"en":"Resume","ja":"再開"},"닫기":{"en":"Close","ja":"閉じる"},"효과음":{"en":"Sound effects","ja":"効果音"},"효과음 볼륨":{"en":"SFX volume","ja":"効果音の音量"},"배경 음악":{"en":"Music","ja":"BGM"},"음악 볼륨":{"en":"Music volume","ja":"BGMの音量"},"진동":{"en":"Vibration","ja":"振動"},"광고 개인정보 설정":{"en":"Ad privacy settings","ja":"広告プライバシー設定"},"개인정보 설정을 확인했습니다.":{"en":"Privacy settings checked.","ja":"プライバシー設定を確認しました。"},"현재 변경할 광고 개인정보 설정이 없거나 연결할 수 없습니다.":{"en":"Ad privacy settings unavailable.","ja":"広告プライバシー設定を利用できません。"},"게임 모드":{"en":"Game mode","ja":"ゲームモード"},"무한 타워 쌓기":{"en":"Endless stacking","ja":"無限に積み上げる"},"60초 동안 최대한 높이":{"en":"Stack as high as possible in 60 seconds","ja":"60秒でより高く積む"},"PERFECT가 끊기면 종료":{"en":"Ends when PERFECT chain breaks","ja":"PERFECTが途切れると終了"},"새틴":{"en":"Satin","ja":"サテン"},"결정":{"en":"Crystal","ja":"結晶"},"금속":{"en":"Metal","ja":"金属"},"블록 스킨":{"en":"Block skins","ja":"ブロックスキン"},"내 스타일로 쌓기":{"en":"Stack in your style","ja":"自分のスタイルで積もう"},"기본 스킨 6종은 모두 무료이며 게임 판정은 같습니다.":{"en":"All six basic skins are free. Gameplay is identical.","ja":"基本スキン6種は無料。ゲーム判定は同じです。"},"장착 중":{"en":"Equipped","ja":"装着中"},"무료":{"en":"Free","ja":"無料"},"장착을 저장하지 못했어요. 다시 시도해 주세요.":{"en":"Could not save skin. Try again.","ja":"スキンを保存できませんでした。再試行してください。"},"장착 완료":{"en":"Equipped","ja":"装着完了"},"선택 중":{"en":"Selected","ja":"選択中"},"잠김 · {0}층 도달":{"en":"Locked · reach {0} floors","ja":"ロック · {0}階に到達"},"{0}/4 세계 해금":{"en":"{0}/4 worlds unlocked","ja":"{0}/4 ワールド解放"},"최고 도달 {0}층 · 플레이 중 높이에 따라 자동으로 세계가 바뀝니다.":{"en":"Best: {0} floors. Worlds change automatically as you climb.","ja":"最高{0}階。高さに応じてワールドが自動で変わります。"},"자동 · 최고 도달 세계":{"en":"Auto · highest world","ja":"自動 · 最高到達ワールド"},"나의 기록":{"en":"My records","ja":"マイ記録"},"최고 도달 {0}층":{"en":"Best: {0} floors","ja":"最高到達 {0}階"},"다시 시작":{"en":"Restart","ja":"最初から"},"언어":{"en":"Language","ja":"言語"},"언어 설정을 저장하지 못했어요.":{"en":"Could not save language preference.","ja":"言語設定を保存できませんでした。"},"기기 언어":{"en":"Device language","ja":"端末の言語"}});
+const UI_TEXT=Object.freeze({
+  "블록 쌓기 게임": {
+    "en": "Block stacking game",
+    "ja": "ブロック積みゲーム"
+  },
+  "설정": {
+    "en": "Settings",
+    "ja": "設定"
+  },
+  "일시정지": {
+    "en": "Pause",
+    "ja": "一時停止"
+  },
+  "뒤로가기": {
+    "en": "Back",
+    "ja": "戻る"
+  },
+  "첫 안내 숨기기": {
+    "en": "Hide tip",
+    "ja": "ヒントを非表示"
+  },
+  "선택 모드 최고 기록": {
+    "en": "Mode best",
+    "ja": "モード最高記録"
+  },
+  "층": {
+    "en": " floors",
+    "ja": "階"
+  },
+  "판": {
+    "en": " runs",
+    "ja": "回"
+  },
+  "회": {
+    "en": " hits",
+    "ja": "回"
+  },
+  "블록이 겹치는 순간 터치하세요!": {
+    "en": "Tap when the blocks overlap!",
+    "ja": "ブロックが重なった瞬間にタップ！"
+  },
+  "플레이": {
+    "en": "Play",
+    "ja": "プレイ"
+  },
+  "기록": {
+    "en": "Records",
+    "ja": "記録"
+  },
+  "스킨": {
+    "en": "Skins",
+    "ja": "スキン"
+  },
+  "월드": {
+    "en": "Worlds",
+    "ja": "ワールド"
+  },
+  "미션": {
+    "en": "Missions",
+    "ja": "ミッション"
+  },
+  "다시하기": {
+    "en": "Retry",
+    "ja": "再挑戦"
+  },
+  "홈으로": {
+    "en": "Home",
+    "ja": "ホーム"
+  },
+  "스킨 변경": {
+    "en": "Change skin",
+    "ja": "スキン変更"
+  },
+  "상세 기록": {
+    "en": "Run details",
+    "ja": "プレイ詳細"
+  },
+  "테스트 광고 보고 코인 2배": {
+    "en": "Test ad: double coins",
+    "ja": "テスト広告でコイン2倍"
+  },
+  "클래식": {
+    "en": "Classic",
+    "ja": "クラシック"
+  },
+  "타임 어택": {
+    "en": "Time Attack",
+    "ja": "タイムアタック"
+  },
+  "콤보 챌린지": {
+    "en": "Combo Challenge",
+    "ja": "コンボチャレンジ"
+  },
+  "파스텔": {
+    "en": "Pastel",
+    "ja": "パステル"
+  },
+  "크리스탈": {
+    "en": "Crystal",
+    "ja": "クリスタル"
+  },
+  "골드": {
+    "en": "Gold",
+    "ja": "ゴールド"
+  },
+  "젤리": {
+    "en": "Jelly",
+    "ja": "ゼリー"
+  },
+  "대리석": {
+    "en": "Marble",
+    "ja": "大理石"
+  },
+  "네온": {
+    "en": "Neon",
+    "ja": "ネオン"
+  },
+  "하늘 도시": {
+    "en": "Sky City",
+    "ja": "天空都市"
+  },
+  "구름 왕국": {
+    "en": "Cloud Kingdom",
+    "ja": "雲の王国"
+  },
+  "성층권": {
+    "en": "Stratosphere",
+    "ja": "成層圏"
+  },
+  "우주 공간": {
+    "en": "Outer Space",
+    "ja": "宇宙空間"
+  },
+  "새로운 세계 도착": {
+    "en": "New world reached",
+    "ja": "新しい世界に到達"
+  },
+  "새로운 세계 해금!": {
+    "en": "New world unlocked!",
+    "ja": "新しい世界を解放！"
+  },
+  "{0}까지 {1}층": {
+    "en": "{1} floors to {0}",
+    "ja": "{0}まであと{1}階"
+  },
+  "최고 세계 도달!": {
+    "en": "Top world reached!",
+    "ja": "最高ワールド到達！"
+  },
+  "모든 세계 해금": {
+    "en": "All worlds unlocked",
+    "ja": "全ワールド解放"
+  },
+  "모드 · {0} ▾": {
+    "en": "Mode · {0} ▾",
+    "ja": "モード · {0} ▾"
+  },
+  "2배 보상 지급 완료": {
+    "en": "Double reward claimed",
+    "ja": "2倍報酬を受取済み"
+  },
+  "테스트 광고 준비 중…": {
+    "en": "Loading test ad…",
+    "ja": "テスト広告を準備中…"
+  },
+  "테스트 광고 보고 코인 2배 (+{0})": {
+    "en": "Test ad: double coins (+{0})",
+    "ja": "テスト広告でコイン2倍 (+{0})"
+  },
+  "추가 코인 {0} 지급 완료": {
+    "en": "{0} bonus coins added",
+    "ja": "追加コイン{0}枚獲得"
+  },
+  "광고를 완료하지 않았어요. 기존 보상은 유지됩니다.": {
+    "en": "Ad not completed. Base reward kept.",
+    "ja": "広告が未完了です。基本報酬は保持されます。"
+  },
+  "광고를 사용할 수 없어요. 게임은 계속 즐길 수 있습니다.": {
+    "en": "Ad unavailable. You can keep playing.",
+    "ja": "広告を利用できません。ゲームは続けられます。"
+  },
+  "블록을 놓쳤어요!": {
+    "en": "Block missed!",
+    "ja": "ブロックを落とした！"
+  },
+  "PERFECT 콤보 종료": {
+    "en": "PERFECT combo ended",
+    "ja": "PERFECTコンボ終了"
+  },
+  "도전 종료": {
+    "en": "Run ended",
+    "ja": "チャレンジ終了"
+  },
+  "해금 완료 · {0}": {
+    "en": "Unlocked · {0}",
+    "ja": "解放 · {0}"
+  },
+  "도달 세계 · {0}": {
+    "en": "World reached · {0}",
+    "ja": "到達ワールド · {0}"
+  },
+  "모드": {
+    "en": "Mode",
+    "ja": "モード"
+  },
+  "도달 높이": {
+    "en": "Height reached",
+    "ja": "到達階数"
+  },
+  "최고 기록": {
+    "en": "Best",
+    "ja": "最高記録"
+  },
+  "최대 콤보": {
+    "en": "Max combo",
+    "ja": "最大コンボ"
+  },
+  "기본 코인": {
+    "en": "Base coins",
+    "ja": "基本コイン"
+  },
+  "폭 +{0} 회복": {
+    "en": "Width +{0} restored",
+    "ja": "幅 +{0} 回復"
+  },
+  "날짜가 바뀐 판은 누적 업적에만 반영됩니다.": {
+    "en": "Runs crossing midnight count toward lifetime badges only.",
+    "ja": "日付をまたいだプレイは累計実績のみに反映されます。"
+  },
+  "기기 날짜를 확인해 주세요. 일일 미션은 잠겨 있습니다.": {
+    "en": "Check your device date. Daily missions are locked.",
+    "ja": "端末の日付を確認してください。デイリーミッションはロック中です。"
+  },
+  "미션 진행을 저장하지 못했어요. 기본 보상은 유지됩니다.": {
+    "en": "Mission progress could not be saved. Base reward kept.",
+    "ja": "ミッション進捗を保存できませんでした。基本報酬は保持されます。"
+  },
+  "오늘의 미션": {
+    "en": "Daily missions",
+    "ja": "今日のミッション"
+  },
+  "기기 날짜가 이전으로 변경되어 일일 미션이 잠겼습니다.": {
+    "en": "Device date moved backward. Daily missions are locked.",
+    "ja": "端末の日付が戻ったため、デイリーミッションはロック中です。"
+  },
+  "미션 데이터를 읽거나 저장할 수 없습니다.": {
+    "en": "Mission data could not be read or saved.",
+    "ja": "ミッションデータを読み込み、または保存できません。"
+  },
+  "정상 종료한 판을 합산합니다. 날짜가 바뀌면 새 미션이 시작됩니다.": {
+    "en": "Completed runs count. Missions reset on a new day.",
+    "ja": "終了したプレイを集計します。日付が変わると更新されます。"
+  },
+  "달성": {
+    "en": "Done",
+    "ja": "達成"
+  },
+  "{0}/3 달성": {
+    "en": "{0}/3 complete",
+    "ja": "{0}/3 達成"
+  },
+  "날짜 확인 필요": {
+    "en": "Check device date",
+    "ja": "日付を確認"
+  },
+  "클래식 또는 타임 어택을 추천해요. 현재는 달성 기록만 제공됩니다.": {
+    "en": "Classic or Time Attack recommended. Progress tracking only for now.",
+    "ja": "クラシックかタイムアタックがおすすめ。現在は達成記録のみです。"
+  },
+  "업적 및 월드 수집": {
+    "en": "Achievements & worlds",
+    "ja": "実績とワールド収集"
+  },
+  "업적 및 수집": {
+    "en": "Collection",
+    "ja": "コレクション"
+  },
+  "해금 완료": {
+    "en": "Unlocked",
+    "ja": "解放済み"
+  },
+  "{0}층 도달 필요": {
+    "en": "Reach {0} floors",
+    "ja": "{0}階に到達"
+  },
+  "도전 중": {
+    "en": "In progress",
+    "ja": "挑戦中"
+  },
+  "{0}/12 업적 달성": {
+    "en": "{0}/12 achievements",
+    "ja": "実績 {0}/12"
+  },
+  "기존 최고 기록은 반영됩니다. 누적 업적은 업데이트 이후부터 집계합니다.": {
+    "en": "Existing bests count. Lifetime stats start with this update.",
+    "ja": "過去の最高記録を反映。累計実績は更新後から集計します。"
+  },
+  "세계 탐험": {
+    "en": "World exploration",
+    "ja": "ワールド探検"
+  },
+  "꾸준한 도전": {
+    "en": "Keep going",
+    "ja": "継続チャレンジ"
+  },
+  "5층 이상 3판 완료": {
+    "en": "Finish 3 runs with 5+ floors",
+    "ja": "5階以上を3回クリア"
+  },
+  "하늘을 향해": {
+    "en": "Reach for the sky",
+    "ja": "空を目指して"
+  },
+  "누적 60층 쌓기": {
+    "en": "Stack 60 floors total",
+    "ja": "累計60階を積む"
+  },
+  "완벽한 착지": {
+    "en": "Perfect landing",
+    "ja": "完璧な着地"
+  },
+  "PERFECT 15회": {
+    "en": "15 PERFECT hits",
+    "ja": "PERFECT 15回"
+  },
+  "첫 도약": {
+    "en": "First ascent",
+    "ja": "最初の飛躍"
+  },
+  "구름 탐험가": {
+    "en": "Cloud explorer",
+    "ja": "雲の探検家"
+  },
+  "성층권 정복": {
+    "en": "Stratosphere conqueror",
+    "ja": "成層圏制覇"
+  },
+  "우주 여행자": {
+    "en": "Space traveler",
+    "ja": "宇宙旅行者"
+  },
+  "시간의 달인": {
+    "en": "Time master",
+    "ja": "時間の達人"
+  },
+  "콤보 도전자": {
+    "en": "Combo challenger",
+    "ja": "コンボ挑戦者"
+  },
+  "꾸준한 건축가": {
+    "en": "Dedicated builder",
+    "ja": "コツコツ建築家"
+  },
+  "정확한 손길": {
+    "en": "Precision touch",
+    "ja": "正確なタッチ"
+  },
+  "+{0} 코인 받기": {
+    "en": "Claim +{0} coins",
+    "ja": "+{0}コイン受取"
+  },
+  "플레이 도움말": {
+    "en": "How to play",
+    "ja": "遊び方"
+  },
+  "한 번의 터치로 더 높이!": {
+    "en": "One tap, higher up!",
+    "ja": "ワンタップでより高く！"
+  },
+  "움직이는 블록이 아래 블록과 겹치는 순간 터치하세요.": {
+    "en": "Tap when the moving block overlaps the one below.",
+    "ja": "動くブロックが下のブロックと重なった瞬間にタップ。"
+  },
+  "01 · 정확한 착지": {
+    "en": "01 · Precise landing",
+    "ja": "01 · 正確な着地"
+  },
+  "PERFECT를 이어가면 콤보가 올라갑니다. 5연속마다 줄어든 폭이 일부 회복됩니다.": {
+    "en": "Chain PERFECT hits. Every five restores some lost width.",
+    "ja": "PERFECTをつなげてコンボ。5連続ごとに失った幅が一部回復します。"
+  },
+  "02 · 3가지 모드": {
+    "en": "02 · Three modes",
+    "ja": "02 · 3つのモード"
+  },
+  "클래식: 무한 도전": {
+    "en": "Classic: endless",
+    "ja": "クラシック：エンドレス"
+  },
+  "타임 어택: 60초": {
+    "en": "Time Attack: 60 seconds",
+    "ja": "タイムアタック：60秒"
+  },
+  "콤보 챌린지: 비PERFECT에서 종료": {
+    "en": "Combo Challenge: ends on a non-PERFECT hit",
+    "ja": "コンボチャレンジ：PERFECT以外で終了"
+  },
+  "03 · 세계 탐험": {
+    "en": "03 · World exploration",
+    "ja": "03 · ワールド探検"
+  },
+  "50·100·200층에서 새 세계를 해금합니다. 6개 기본 스킨은 모두 무료입니다.": {
+    "en": "Unlock worlds at 50, 100 and 200 floors. All six basic skins are free.",
+    "ja": "50・100・200階でワールド解放。基本スキン6種は無料です。"
+  },
+  "홈 안내 다시 표시": {
+    "en": "Show home tip",
+    "ja": "ホームヒントを表示"
+  },
+  "홈 안내 숨기기": {
+    "en": "Hide home tip",
+    "ja": "ホームヒントを非表示"
+  },
+  "계속하기": {
+    "en": "Resume",
+    "ja": "再開"
+  },
+  "닫기": {
+    "en": "Close",
+    "ja": "閉じる"
+  },
+  "효과음": {
+    "en": "Sound effects",
+    "ja": "効果音"
+  },
+  "효과음 볼륨": {
+    "en": "SFX volume",
+    "ja": "効果音の音量"
+  },
+  "배경 음악": {
+    "en": "Music",
+    "ja": "BGM"
+  },
+  "음악 볼륨": {
+    "en": "Music volume",
+    "ja": "BGMの音量"
+  },
+  "진동": {
+    "en": "Vibration",
+    "ja": "振動"
+  },
+  "광고 개인정보 설정": {
+    "en": "Ad privacy settings",
+    "ja": "広告プライバシー設定"
+  },
+  "개인정보 설정을 확인했습니다.": {
+    "en": "Privacy settings checked.",
+    "ja": "プライバシー設定を確認しました。"
+  },
+  "현재 변경할 광고 개인정보 설정이 없거나 연결할 수 없습니다.": {
+    "en": "Ad privacy settings unavailable.",
+    "ja": "広告プライバシー設定を利用できません。"
+  },
+  "게임 모드": {
+    "en": "Game mode",
+    "ja": "ゲームモード"
+  },
+  "무한 타워 쌓기": {
+    "en": "Endless stacking",
+    "ja": "無限に積み上げる"
+  },
+  "60초 동안 최대한 높이": {
+    "en": "Stack as high as possible in 60 seconds",
+    "ja": "60秒でより高く積む"
+  },
+  "PERFECT가 끊기면 종료": {
+    "en": "Ends when PERFECT chain breaks",
+    "ja": "PERFECTが途切れると終了"
+  },
+  "새틴": {
+    "en": "Satin",
+    "ja": "サテン"
+  },
+  "결정": {
+    "en": "Crystal",
+    "ja": "結晶"
+  },
+  "금속": {
+    "en": "Metal",
+    "ja": "金属"
+  },
+  "블록 스킨": {
+    "en": "Block skins",
+    "ja": "ブロックスキン"
+  },
+  "내 스타일로 쌓기": {
+    "en": "Stack in your style",
+    "ja": "自分のスタイルで積もう"
+  },
+  "기본 스킨 6종은 모두 무료이며 게임 판정은 같습니다.": {
+    "en": "All six basic skins are free. Gameplay is identical.",
+    "ja": "基本スキン6種は無料。ゲーム判定は同じです。"
+  },
+  "장착 중": {
+    "en": "Equipped",
+    "ja": "装着中"
+  },
+  "무료": {
+    "en": "Free",
+    "ja": "無料"
+  },
+  "장착을 저장하지 못했어요. 다시 시도해 주세요.": {
+    "en": "Could not save skin. Try again.",
+    "ja": "スキンを保存できませんでした。再試行してください。"
+  },
+  "장착 완료": {
+    "en": "Equipped",
+    "ja": "装着完了"
+  },
+  "선택 중": {
+    "en": "Selected",
+    "ja": "選択中"
+  },
+  "잠김 · {0}층 도달": {
+    "en": "Locked · reach {0} floors",
+    "ja": "ロック · {0}階に到達"
+  },
+  "{0}/4 세계 해금": {
+    "en": "{0}/4 worlds unlocked",
+    "ja": "{0}/4 ワールド解放"
+  },
+  "최고 도달 {0}층 · 플레이 중 높이에 따라 자동으로 세계가 바뀝니다.": {
+    "en": "Best: {0} floors. Worlds change automatically as you climb.",
+    "ja": "最高{0}階。高さに応じてワールドが自動で変わります。"
+  },
+  "자동 · 최고 도달 세계": {
+    "en": "Auto · highest world",
+    "ja": "自動 · 最高到達ワールド"
+  },
+  "나의 기록": {
+    "en": "My records",
+    "ja": "マイ記録"
+  },
+  "최고 도달 {0}층": {
+    "en": "Best: {0} floors",
+    "ja": "最高到達 {0}階"
+  },
+  "다시 시작": {
+    "en": "Restart",
+    "ja": "最初から"
+  },
+  "언어": {
+    "en": "Language",
+    "ja": "言語"
+  },
+  "언어 설정을 저장하지 못했어요.": {
+    "en": "Could not save language preference.",
+    "ja": "言語設定を保存できませんでした。"
+  },
+  "기기 언어": {
+    "en": "Device language",
+    "ja": "端末の言語"
+  }
+});
 function chooseLanguage(saved,device){if(['ko','en','ja'].includes(saved))return saved;const base=String(device||'').toLowerCase().split(/[-_]/)[0];return ['ko','en','ja'].includes(base)?base:'en'}
 let uiLanguage='ko';
-function tr(key,...args){const phrase=uiLanguage==='ko'?key:UI_TEXT[key]?.[uiLanguage]||key;return phrase.replace(/\{(\d+)\}/g,(m,i)=>String(args[Number(i)]??m))}
+function tr(key,...args){key=String(key??'');const phrase=uiLanguage==='ko'?key:UI_TEXT[key]?.[uiLanguage]||key;return phrase.replace(/\{(\d+)\}/g,(m,i)=>String(args[Number(i)]??m))}
 const $=id=>document.getElementById(id),canvas=$('scene'),ctx=canvas.getContext('2d'),app=$('app');const icons={coin:`<circle cx="16" cy="16" r="13" fill="url(#I-gold)" stroke="#fff6aa" stroke-width="1.7"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#c97700" stroke-width="1.4"/><path d="m16 7 2.5 5 5.5.8-4 4 1 5.5-5-2.6-5 2.6 1-5.5-4-4 5.5-.8z" fill="#fff1a0" stroke="#e8a018" stroke-width=".7"/>`,pause:`<rect x="7" y="4" width="7" height="24" rx="3" fill="url(#I-ice)" stroke="#fff"/><rect x="18" y="4" width="7" height="24" rx="3" fill="url(#I-ice)" stroke="#fff"/>`,gear:`<path d="m13 2 6 0 1 4 4 2 4-1 3 5-3 3v3l3 3-3 5-4-1-4 2-1 3h-6l-1-3-4-2-4 1-3-5 3-3v-3l-3-3 3-5 4 1 4-2z" fill="url(#I-ice)" stroke="#fff" stroke-width=".8"/><circle cx="16" cy="16" r="5.5" fill="#3871ce" stroke="#d4efff" stroke-width="1.3"/>`,cup:`<path d="M8 7H3v4q0 7 6 7m15-11h5v4q0 7-6 7" fill="none" stroke="#97520c" stroke-width="4.5"/><path d="M8 7H3v4q0 7 6 7m15-11h5v4q0 7-6 7" fill="none" stroke="#ffe89a" stroke-width="2.8"/><path d="M8 4h16v10c0 5-4 8-8 8s-8-3-8-8zM13 22h6v5h5v3H8v-3h5z" fill="url(#I-gold)" stroke="#a96112" stroke-width="1.3"/><path d="M11 7v7" stroke="#fff9c6" stroke-width="2.3" stroke-linecap="round"/>`,skin:`<path d="M16 2 29 10 29 23 16 30 3 23 3 10Z" fill="#42a6ef" stroke="#efffff" stroke-width="1.3"/><path d="M3 10 16 2 29 10 16 17Z" fill="#d2faff"/><path d="M3 10 16 17 16 30 3 23Z" fill="#75d5ff"/><path d="m16 3-5 10 5 4 5-4zM3 10 16 17 29 10M16 17v13" fill="none" stroke="#f4ffff" stroke-width="1.4"/>`,theme:`<rect x="2" y="3" width="28" height="26" rx="5" fill="url(#I-ice)" stroke="#fff" stroke-width="1.8"/><rect x="5" y="6" width="22" height="20" rx="2" fill="#70cbff"/><circle cx="22" cy="11" r="4" fill="url(#I-gold)"/><path d="M5 25 13 12 19 21 23 17 27 25Z" fill="#458d76"/><path d="m9 19 4-7 5 8-5-3z" fill="#e4f8ff"/>`};let iconSeq=0;const icon=n=>{const id='ig'+(++iconSeq);return `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${id}-gold" x2="20%" y2="100%"><stop stop-color="#fff7aa"/><stop offset=".4" stop-color="#ffdc43"/><stop offset="1" stop-color="#ed8709"/></linearGradient><linearGradient id="${id}-ice" x2="10%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#b9dcff"/></linearGradient></defs>${icons[n].replaceAll('I-',id+'-')}</svg>`};
 window.stackUpSafeTop=px=>{document.documentElement.style.setProperty('--native-top',Math.max(0,Number(px)||0)+'px')};
 let saved;try{saved=JSON.parse(localStorage.getItem('perfect-stack-v1')||'{}')}catch{saved={}};saved=saved&&typeof saved==='object'?saved:{};const data={coins:0,bests:{},skin:0,theme:0,mode:'classic',sound:true,haptic:true,...saved};uiLanguage=chooseLanguage(data.language,navigator.language);data.music=typeof saved.music==='boolean'?saved.music:saved.sound!==false;data.musicVolume=audioLevel(saved.musicVolume,.65);data.soundVolume=audioLevel(saved.soundVolume,1);data.bests=data.bests||{};data.worldHigh=Math.max(0,Number(data.worldHigh)||0,...Object.values(data.bests).map(x=>Number(x)||0));if(!Number.isInteger(data.worldPreview)||data.worldPreview < -1||data.worldPreview > 3)data.worldPreview=-1;const skins=['파스텔','크리스탈','골드','젤리','대리석','네온'],themes=['하늘 도시','에메랄드 바다','노을','별빛 우주'],modes={classic:'클래식',time:'타임 어택',combo:'콤보 챌린지'};const palettes=[['#ef80ac','#ffc35b','#9bd67d','#68b9ec','#aa91e8','#ff9e72'],['#32c9ee','#8cf5ff','#4599ee','#8c9efc'],['#ffcb53','#e8a23b','#ffdf80'],['#ff79c5','#89e4ce','#b695ff','#ffb981'],['#dfe8ed','#adb8d2','#eae1d8'],['#37e7f6','#ee72ff','#92ff66','#ffec54']];function persist(){try{localStorage.setItem('perfect-stack-v1',JSON.stringify(data))}catch{}}function applySkinAction(action,id){if(state!=='menu')return {ok:false,code:'invalid_state'};const result=skinEngine.transact(data,action,id,next=>{localStorage.setItem('perfect-stack-v1',JSON.stringify(next));return true});if(result.next)Object.assign(data,result.next);return result}function best(){return +data.bests[data.mode]||0}function coins(){for(const id of ['homeCoins','gameCoins'])$(id).innerHTML=icon('coin')+' '+data.coins}function show(s){for(const n of ['home','hud','result','modal','menu'])$(n).classList.toggle('hidden',n!==s);try{window.StackUpRewardAds?.screen(s)}catch{}}
@@ -522,6 +1075,7 @@ function applyLanguage(){
  $('recordBtn').innerHTML=icon('cup')+tr('기록');$('skinBtn').innerHTML=icon('skin')+tr('스킨');$('themeBtn').innerHTML=icon('theme')+tr('월드');
 }
 function changeLanguage(value){
+ if(state!=='menu')return false;
  if(!['','ko','en','ja'].includes(value))return false;
  const next={...data,language:value};if(!saveProgressSnapshot(next))return false;
  uiLanguage=chooseLanguage(value,navigator.language);applyLanguage();settings();return true;
@@ -543,7 +1097,7 @@ function settleProgress(){
  $('progressNotice').textContent=msg;$('progressNotice').classList.toggle('hidden',!msg);
 }
 function claimDaily(id){
- if(state!=='menu'||menuPage!=='오늘의 미션')return {ok:false,code:'invalid_state'};
+ if(state!=='menu'||menuPage!=='missions')return {ok:false,code:'invalid_state'};
  const result=missionClaim(data,localDay(),id,next=>saveProgressSnapshot(next),MISSION_REWARDS_ENABLED);
  if(result.ok){coins();missionMenu()}return result;
 }
@@ -557,7 +1111,7 @@ function missionMenu(){
   const n=locked?0:Math.min(g.target,daily[g.field]),complete=n>=g.target,claimed=daily.claimedIds.includes(g.id);
   return `<div class="menu-card mission-card"><div class="mission-line"><b >${tr(g.label)}</b><span>${complete?tr("달성"):n+'/'+g.target}</span></div><p >${tr(g.desc)}</p><progress value="${n}" max="${g.target}" aria-label="${tr(g.label)}"></progress>${MISSION_REWARDS_ENABLED&&complete&&!claimed?'<button class="menu-action" data-claim="'+g.id+'">'+tr('+{0} 코인 받기',g.reward)+'</button>':''}</div>`;
  }).join('');
- if(!openMenu('오늘의 미션',`<div class="menu-intro"><b>${tr('{0}/3 달성',done)}</b><p>${validDay(today)?today:tr("날짜 확인 필요")}</p><p>${notice}</p><p>${tr("클래식 또는 타임 어택을 추천해요. 현재는 달성 기록만 제공됩니다.")}</p></div>${goals}<button id="badgesBtn" class="menu-action">${tr("업적 및 월드 수집")}</button>`))return;
+ if(!openMenu('오늘의 미션',`<div class="menu-intro"><b>${tr('{0}/3 달성',done)}</b><p>${validDay(today)?today:tr("날짜 확인 필요")}</p><p>${notice}</p><p>${tr("클래식 또는 타임 어택을 추천해요. 현재는 달성 기록만 제공됩니다.")}</p></div>${goals}<button id="badgesBtn" class="menu-action">${tr("업적 및 월드 수집")}</button>`,"missions"))return;
  $('badgesBtn').onclick=badgesMenu;
  document.querySelectorAll('[data-claim]').forEach(btn=>btn.onclick=()=>claimDaily(btn.dataset.claim));
 }
@@ -577,13 +1131,13 @@ function refreshHome(){
  $('homeProgress').style.width=(next?100*(data.worldHigh-floor)/(next.floor-floor):100)+'%';
  $('homeTip').classList.toggle('hidden',data.hideHomeTip===true);
 }
-function openMenu(title,html){
+function openMenu(title,html,page=''){
  if(state!=='home'&&state!=='result'&&state!=='menu')return false;
  if(state!=='menu'){
   menuOrigin=state;
   if(state==='result'&&rewardRun?.pending){try{adBridge()?.cancel(rewardRun.pending)}catch{}rewardRun.pending=0;renderRewardAd()}
  }
- stopPlayback();clearPointer();clockAt=null;state='menu';menuPage=title;
+ stopPlayback();clearPointer();clockAt=null;state='menu';menuPage=page;
  $('panel').innerHTML='';$('menuTitle').textContent=tr(title);$('menuBody').innerHTML=html;$('menuBody').scrollTop=0;
  show('menu');$('menuBack').focus?.();return true;
 }
@@ -620,7 +1174,7 @@ document.addEventListener('keydown',e=>{if(e.code==='Space'&&state==='play'&&!e.
 window.stackUpSuspend=()=>{clearPointer();last=0;if(state==='play')$('pauseBtn').click();if(state==='ending')revealResult();stopPlayback()};
 window.stackUpBack=()=>{if(state==='ending')return true;if(state==='play'){$('pauseBtn').click();return true}if(state==='modal'){closeModal();return true}if(state==='menu'){closeMenu();return true}if(state==='result'){home();return true}return false};
 window.addEventListener('blur',window.stackUpSuspend);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)window.stackUpSuspend();else{last=0;if(state==='home')refreshHome();if(state==='menu'&&menuPage==='오늘의 미션')missionMenu();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)window.stackUpSuspend();else{last=0;if(state==='home')refreshHome();if(state==='menu'&&menuPage==='missions')missionMenu();}});
 // Original procedural scenic assets, not slices of mockup.
 function resize(){clearPointer();const r=app.getBoundingClientRect();DPR=Math.min(devicePixelRatio||1,3);W=r.width;H=r.height;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);if(stack.length)updateCamera(0,true)}window.addEventListener('resize',resize);resize();function shade(hex,f){const n=parseInt(hex.slice(1),16);return `rgb(${[n>>16,(n>>8)&255,n&255].map(x=>Math.round(f>=1?x+(255-x)*(f-1):x*f)).join(',')})`}function poly(p,fill,stroke=null){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.8;ctx.stroke()}}function ellipse(x,y,rx,ry,c){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}function grad(x,y,x2,y2,a,b){const g=ctx.createLinearGradient(x,y,x2,y2);g.addColorStop(0,a);g.addColorStop(1,b);return g}function cloud(x,y,s,alpha=.7){ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.scale(s,s);const g=grad(0,-23,0,18,'#fff','#dceaff');for(const [a,b,r] of [[-35,0,20],[-15,-10,28],[12,-15,30],[38,-3,21],[55,5,14]])ellipse(a,b,r,r*.77,g);ellipse(5,8,65,18,g);ctx.restore()}
 function tree(x,y,s){ctx.fillStyle='#a47b59';ctx.fillRect(x-2*s,y-12*s,4*s,14*s);ellipse(x,y-16*s,11*s,12*s,'#62ad67');ellipse(x-4*s,y-19*s,7*s,8*s,'#94d77e');ellipse(x+5*s,y-12*s,7*s,7*s,'#438d67')}
