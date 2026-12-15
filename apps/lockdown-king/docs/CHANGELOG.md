@@ -86,3 +86,10 @@
 ## Initial repository import preparation
 - v0.12-ui baseline packaged as an isolated Git commit under apps/lockdown-king.
 - Factory registry and Godot build integration are not yet completed; engine and device checks remain pending.
+
+## LK-013
+- Godot 4.4.1에서 시작 시 열려 있어야 하는 문이 닫히던 오류를 수정했다. 테스트 종료 시 재생 중인 소리를 정리하고 웹 스크린샷을 임시 폴더에 저장한다.
+- 웹과 Godot에서 기존 6종의 방향별 두 프레임을 이동 거리와 동기화하고 발밑 그림자와 상하 움직임을 추가했다. 신규 원화 프레임은 추가하지 않았다.
+- 봉쇄 완료 시 금색 충격선, 구조 시 녹색 십자, 문 파손 시 붉은 파편을 표시한다. 결과 화면은 승패에 맞는 효과만 표시한다.
+- 구역별 냉각관, 서버 랙, 환기팬과 바닥 조명을 추가했다. 구조 진행률을 표시하고 마지막 15초와 감염 발생 시 경고를 강조한다.
+- 002F 원본 복구 및 전체 무결성 검증 보류. 세부 검증 결과는 작업 지시서의 LK-013 기록 참조.

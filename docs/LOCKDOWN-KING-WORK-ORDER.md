@@ -73,3 +73,6 @@
 ## LK-013 작업 지시
 - 복구 기준은 수정 전 f51de70이다. 별도 원본 checkout에서 002F manifest와 경로·모드·blob 139건을 대조한다. 패키지 부재 시 미완료로 기록하고 대체하지 않는다.
 - 4.4.1 import, parse, smoke 2종 및 웹 12종 실행. 걷기, 이벤트 연출, 환경, HUD 순서로 양쪽 구현과 회귀 확인 후 각각 커밋한다. 4개 화면 크기에서 스크롤과 입력을 확인한다. APK와 병합 제외.
+
+## LK-013 검증 요약
+구현 e398e9d 기준 Godot 4.4.1 검사와 smoke 통과, 웹 11/12 통과. 002F 패키지 부재로 PNG 6개와 전체 검증 보류. 상세 결과는 apps/lockdown-king/docs/LOCKDOWN-KING-WORK-ORDER.md 참조.
