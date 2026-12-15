@@ -7,7 +7,7 @@ import { createContext, runInContext } from 'node:vm';
 const html = readFileSync(new URL('./app/src/main/assets/index.html', import.meta.url), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
+function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false, deviceLanguage = 'ko-KR') {
   const nodes = new Map(), listeners = new Map(), storage = new Map(), selections = new Map();
   const screens = [], requests = [], cancelled = [];
   let now = 1000, captured = null, writeFailure = false, writeCount = 0;
@@ -48,7 +48,7 @@ function boot(saved = {}, ads = false, reduceMotion = true, mockAudio = false) {
   };
   const sandbox = {
     Date:class extends Date{constructor(...args){super(...(args.length?args:[wallTime]))}},
-    document, navigator: { vibrate: p => { hapticLog.push(p); return true; } }, devicePixelRatio: 1,
+    document, navigator: { language:deviceLanguage, vibrate: p => { hapticLog.push(p); return true; } }, devicePixelRatio: 1,
     performance: { now: () => now },
     matchMedia: () => ({ matches: reduceMotion }),
     Image: class {},
@@ -694,3 +694,31 @@ console.log('PASS: S05c actual perfect banner, escalating combos, reset/retry an
  assert.equal(JSON.parse(g.storage.get('perfect-stack-v1')).progressV1.unknown,'preserve');
 }
 console.log('PASS: S09b actual mission navigation, completion, midnight/rollback, save failure, ad isolation and reload.');
+
+// S10: locale switching, dynamic screens, save failure, reload, and device fallback.
+{
+ const g=boot({coins:25,worldHigh:50,bests:{classic:50}},true,true,false,'en-US');
+ value(g,'uiLanguage','en');assert.equal(g.node('homeWorld').textContent,'Cloud Kingdom · 50 floors');
+ g.node('settingsBtn').click();assert.equal(g.node('menuTitle').textContent,'Settings');
+ assert(g.node('menuBody').innerHTML.includes('SFX volume'));
+ g.node('languageSelect').onchange({target:{value:'ja'}});
+ value(g,'uiLanguage','ja');assert.equal(g.node('menuTitle').textContent,'設定');
+ assert.equal(JSON.parse(g.storage.get('perfect-stack-v1')).language,'ja');
+ g.setWriteFailure(true);g.node('languageSelect').onchange({target:{value:'ko'}});
+ value(g,'uiLanguage','ja');value(g,'data.language','ja');
+ assert(g.node('languageNotice').textContent.includes('保存できません'));
+ g.setWriteFailure(false);g.node('menuBack').click();
+ assert.equal(g.node('homeGoal').textContent,'成層圏まであと50階');
+ g.node('missionBtn').click();assert.equal(g.node('menuTitle').textContent,'今日のミッション');value(g,'menuPage','missions');
+ assert(g.node('menuBody').innerHTML.includes('累計60階を積む'));
+ g.node('badgesBtn').click();assert.equal(g.node('menuTitle').textContent,'コレクション');
+ g.node('backMissions').click();g.node('menuBack').click();
+ g.node('playBtn').click();for(let i=0;i<5;i++)place(g);g.run('finish();revealResult()');
+ assert.equal(g.node('endReason').textContent,'チャレンジ終了');value(g,'data.coins',40);
+ g.node('resultDetails').click();assert(g.node('panel').innerHTML.includes('到達階数'));g.node('closeModal').click();
+ const again=boot(JSON.parse(g.storage.get('perfect-stack-v1')),false,true,false,'en-US');value(again,'uiLanguage','ja');value(again,'data.coins',40);
+ again.node('settingsBtn').click();again.node('languageSelect').onchange({target:{value:''}});value(again,'uiLanguage','en');
+ assert.equal(again.node('menuTitle').textContent,'Settings');
+}
+for(const [device,language] of [['ja-JP','ja'],['ko-KR','ko'],['fr-FR','en']]){const g=boot({},false,true,false,device);value(g,'uiLanguage',language);}
+console.log('PASS: S10 language selection, locale fallback, localized dynamic screens and persistence.');

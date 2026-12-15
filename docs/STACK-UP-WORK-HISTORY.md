@@ -127,3 +127,11 @@
 - 기본 보상/광고 공식 유지, finish 기존 저장을 진행 스냅샷 포함 1회 저장으로 교체. 진행 저장 실패 시 기존 메모리 기본 보상 유지 및 결과 안내, 실패 진행 재지급 없음. 미래/손상 진행 보존. 오프라인 시계 조작 완전 방지 불가.
 - 생산 JS/테스트 문법 검사, 실제 helper 실행(윤일·자정·수령 30코인·중복·배지) 및 원화/판정/속도/보상/광고/오디오/PERFECT 정적 비교. VM 날짜/중복 종료/저장 실패/광고/재실행 회귀 추가. 전체 Node CI 및 실기기 QA 미실행. 수동 APK 없음.
 - 다음: S09b CI/병합 후 S10 다국어/접근성. 미션 지급·신규 스킨 판매 HOLD.
+
+## 2026-12-15 KST — S10 한국어·영어·일본어 UI
+- #232 CI 6/6 성공, main 16cea08dd0fa05346fa4fcf6b3b82e0a164664db 병합 확인.
+- 138개 한국어 canonical phrase 키의 en/ja 오프라인 번역 사전, 매개변수 순서 지원. 기기 언어/영어 fallback, 설정에서 자동/ko/en/ja 선택, 동일 저장 키 원자 쓰기 성공 후 적용. 홈/인게임/결과/모드/스킨/월드/기록/미션/배지/도움말/설정/광고 안내. 공통 브랜드·PERFECT/SCORE/COMBO 등 게임 용어 유지. 내부 미션 페이지 식별자 missions 분리. lang/aria 이름, focus-visible, 긴 문자열 줄바꿈. 테스트 배너 라벨 Android ko/ja/default 리소스; SDK/배너는 기기 언어에 따름, 앱 선택과 독립.
+- 생산 JS/회귀 파일 문법 검사, 138개 번역/placeholder/정적·직접 참조 키 누락 0 확인. 원화/판정/이동/렌더/PERFECT/미션·스킨 엔진/오디오 동일 비교. 실제 Node VM 테스트 대신 간이 실행 환경에서 기존 버튼 이벤트와 상태 조회가 일치하지 않아 전체 테스트 성공을 주장하지 않음. CI가 정식 검증. 세 언어 기기 화면·번역 감수·TalkBack·시스템 글자 크기/Fold 검수 미수행. 수동 APK 없음.
+- 다음: S10 정확 head CI/병합 → S11 기기/광고 QA. 미션 코인 지급 및 신규 스킨 판매 HOLD 유지.
+
+- #233 첫 CI: Test apps/registry/web 성공, Android/test ads/factory 실패. 세 로그 공통 원인 Android lint MissingTranslation(app_name, ko/ja). 공통 브랜드 문자열을 translatable=false로 수정, lint 규칙 우회/비활성화 없이 재검증. 수동 APK 없음.
