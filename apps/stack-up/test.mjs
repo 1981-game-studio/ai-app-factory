@@ -381,6 +381,7 @@ assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{#hud \.flash\.pop\{a
 console.log('PASS: S05c big PERFECT typography, tier progression, recovery truth and bounded visuals.');
 
 // S09b: production progress helper, with test-only reward activation.
+{
 const {MISSION_REWARDS_ENABLED,validDay,localDay,progressView,recordProgress,missionClaim,badgeProgress}=new Function(js.slice(js.indexOf('const MISSION_REWARDS_ENABLED'),js.indexOf('const SKIN_SALES_ENABLED'))+';return {MISSION_REWARDS_ENABLED,validDay,localDay,progressView,recordProgress,missionClaim,badgeProgress}')();
 assert.equal(MISSION_REWARDS_ENABLED,false);
 for(const day of ['2026-12-31','2027-01-01','2028-02-29','2000-02-29'])assert(validDay(day));
@@ -425,3 +426,5 @@ assert.match(html,/id="missionBtn"/);assert.match(html,/id="progressNotice"/);
 assert.match(js,/const MISSION_REWARDS_ENABLED=false/);
 assert.match(js,/data.coins\+=reward;settleProgress\(\)/);
 console.log('PASS: S09b local date rollover/rollback, safe counters, achievements, atomic claim and reward gate.');
+
+}
