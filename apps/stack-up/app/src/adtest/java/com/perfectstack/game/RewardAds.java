@@ -60,7 +60,7 @@ final class RewardAds {
         // Non-interactive buffer prevents adjacency to the game controls.
         footer.setPadding(0,dp(24),0,dp(4));
         label = new TextView(activity);
-        label.setText("테스트 광고");
+        label.setText(R.string.test_ad_label);
         label.setTextColor(Color.WHITE);
         label.setTextSize(11);
         label.setGravity(Gravity.CENTER);
