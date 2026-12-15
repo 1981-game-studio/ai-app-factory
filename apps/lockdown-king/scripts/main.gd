@@ -142,8 +142,39 @@ func _ready() -> void:
 func cell_of(v: Array) -> Vector2i:
 	return Vector2i(int(v[0]), int(v[1]))
 
+var bursts: Array[Dictionary] = []
+
+func burst(cell: Vector2i, color: Color) -> void:
+	# A crowd can reach the same exit on a single tick.
+	if not bursts.is_empty() and bursts.back().cell == cell and bursts.back().age < 0.09:
+		return
+	bursts.append({"cell": cell, "color": color, "age": 0.0})
+
+func draw_bursts() -> void:
+	for effect in bursts:
+		var t: float = effect.age / 0.55
+		var p := center(effect.cell)
+		var ink: Color = effect.color
+		if state in ["LOST", "WON"]:
+			if ink != (RED if broken else GREEN):
+				continue
+			p = Vector2(100, 580)
+		ink.a = 1.0 - t
+		if effect.color == GREEN:
+			p.y -= t * 26
+			draw_rect(Rect2(p - Vector2(9, 3), Vector2(18, 6)), ink)
+			draw_rect(Rect2(p - Vector2(3, 9), Vector2(6, 18)), ink)
+		else:
+			for i in range(10):
+				var ray := Vector2.RIGHT.rotated(i * TAU / 10)
+				var tip := p + ray * (8 + 30 * t)
+				if effect.color == RED:
+					tip.y += 28 * t * t
+				draw_line(tip, tip + ray * 8, ink, 4 if effect.color == RED else 2)
+
 func load_stage(n: int, mode: String = "campaign") -> void:
 	game_mode = mode
+	bursts.clear()
 	emergency_used = false
 	manual_power = 0
 	result_stars = 0
@@ -306,6 +337,7 @@ func settle_doors() -> void:
 				break
 		if not occupied:
 			door_state[i] = 0
+			burst(doors[i], GOLD)
 			field_dirty = true
 
 func choose_next(a: Agent, field: Dictionary) -> Vector2i:
@@ -434,6 +466,7 @@ func update_events(dt: float) -> void:
 			gate_hp[i] = maxf(0.0, gate_hp[i] - rate * dt * (1.25 if giant else 1.0))
 			if gate_hp[i] <= 0.0:
 				broken = true
+				burst(doors[gate], RED)
 				door_state[gate] = 1
 				field_dirty = true
 				state = "LOST"
@@ -483,6 +516,7 @@ func tick(dt: float) -> void:
 		if a.cell == exit_cell:
 			a.kind = 2
 			rescued += 1
+			burst(exit_cell, GREEN)
 			continue
 		var close := false
 		var p := Vector2i(a.pos().round())
@@ -551,6 +585,10 @@ func animate_visuals(dt: float) -> void:
 	alert_left = maxf(0.0, alert_left - dt)
 
 func _process(delta: float) -> void:
+	for i in range(bursts.size() - 1, -1, -1):
+		bursts[i].age += delta
+		if bursts[i].age >= 0.55:
+			bursts.remove_at(i)
 	sync_audio()
 	if state == "RUNNING":
 		accumulator += minf(delta, 0.25)
@@ -806,9 +844,12 @@ func _draw() -> void:
 		return
 	if game_mode != "campaign" and state in ["WON", "LOST"]:
 		draw_mode_result()
+		draw_bursts()
 		return
 	if state in ["HOME", "SELECT", "SHOP", "WON", "LOST"]:
 		draw_campaign()
+		if state in ["WON", "LOST"]:
+			draw_bursts()
 		return
 	if rows.is_empty():
 		return
@@ -898,6 +939,7 @@ func _draw() -> void:
 					draw_rect(Rect2(p+Vector2(cos(angle),sin(angle))*22,Vector2(4,4)),GOLD)
 		draw_circle(p+Vector2(0,-23), 13, BG)
 		centered(char(65+i), p+Vector2(0,-17), 17, c)
+	draw_bursts()
 	panel(Rect2(35, 1016, 420, 102), Color("3b3323") if lure_left <= 0 else Color("544322"), GOLD)
 	centered("START MISSION" if state == "READY" else ("LURE ACTIVE  %.0fs" % lure_left if lure_left > 0.0 else "ACTIVATE LURE  x%d" % lure_uses),Vector2(245,1061),24,GOLD)
 	centered("Tap doors to control the crowd",Vector2(245,1090),17,WHITE)
