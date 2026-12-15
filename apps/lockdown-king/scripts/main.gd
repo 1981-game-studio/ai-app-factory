@@ -832,6 +832,26 @@ func all_traps_closed() -> bool:
 			return false
 	return true
 
+const ZONE_LIGHTS := [Color("6cd9fb"), Color("a995ff"), Color("ffb762")]
+
+func draw_fixture(p: Vector2, zone: int) -> void:
+	var light: Color = ZONE_LIGHTS[zone] if power_left <= 0 else MUTED
+	draw_rect(Rect2(p + Vector2(6, 8), Vector2(38, 34)), BG)
+	match zone:
+		0: # Coolant pipes
+			for x in [13, 29]:
+				draw_rect(Rect2(p + Vector2(x, 5), Vector2(8, 40)), MUTED)
+				draw_rect(Rect2(p + Vector2(x, 11), Vector2(3, 28)), light)
+		1: # Server rack
+			for y in [13, 22, 31]:
+				draw_rect(Rect2(p + Vector2(11, y), Vector2(28, 5)), FLOOR)
+				draw_rect(Rect2(p + Vector2(32, y), Vector2(5, 5)), light)
+		2: # Extraction fan
+			for i in range(6):
+				var ray := Vector2.RIGHT.rotated(i * TAU / 6)
+				draw_line(p + Vector2(25, 25) + ray * 5, p + Vector2(25, 25) + ray * 14, light, 5)
+			draw_circle(p + Vector2(25, 25), 4, MUTED)
+
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 720, 1280), BG)
 	for y in range(0, 1280, 16):
@@ -876,7 +896,12 @@ func _draw() -> void:
 			var r := Rect2(ORIGIN + Vector2(c) * TILE, Vector2(TILE, TILE))
 			var is_wall := str(rows[y]).substr(x,1) == "#"
 			var equipped := is_wall and x > 0 and x < W-1 and y > 0 and y < H-1 and (x*7+y*3)%5 == 0
+			var zone := (int((stage - 1) / 3) + int(y / 5)) % 3
 			draw_texture_rect((CONSOLE_ART if equipped else WALL_ART) if is_wall else FLOOR_ART, r, false)
+			if is_wall and not equipped and (x + 2 * y + stage) % 4 == 0:
+				draw_fixture(r.position, zone)
+			elif not is_wall:
+				draw_rect(r, Color(ZONE_LIGHTS[zone], 0.08))
 	for i in range(traps.size()):
 		var t: Dictionary = traps[i]
 		var lc := cell_of(t["center"])
