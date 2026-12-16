@@ -22,6 +22,34 @@ with sync_playwright() as p:
     page.set_content(s);page.wait_for_function('art.agents.complete && art.agents.naturalWidth === 1536')
     page.evaluate('prototypeTest.load(9);prototypeTest.start();for(let i=0;i<100;i++)prototypeTest.tick();draw()')
     page.locator('canvas').screenshot(path=Path(gettempdir()) / 'lockdown-v0.12-env-agents-check.png')
+    # Render each pose at source resolution to isolate the two support phases.
+    page.evaluate("""() => {
+      // Record the two foot pivots before rotation, excluding the torso.
+      const translate=ctx.translate.bind(ctx);
+      const pivots=[];
+      ctx.translate=(x,y)=>{
+        if(x!==16) pivots.push(y);
+        translate(x,y);
+      };
+      const pose = (type, direction, progress) => {
+        ctx.clearRect(0,0,160,160);
+        drawWalker(80,16+128*.65,128,type,direction,progress);
+        return ctx.getImageData(0,0,160,160).data;
+      };
+      const equal = (a,b) => a.every((v,i)=>v===b[i]);
+      for(let d=0;d<4;d++) for(let t=0;t<6;t++){
+        pivots.length=0;
+        const idle=pose(t,d,0), first=pose(t,d,.25), second=pose(t,d,.75);
+        if(!equal(idle,pose(t,d,1))) throw Error('Idle mismatch '+t+'/'+d);
+        const [leftA,rightA,leftB,rightB]=pivots;
+        if(pivots.length!==4 || !(leftA<rightA && rightB<leftB && rightA===leftB))
+          throw Error('Foot support did not alternate '+t+'/'+d);
+        const cut=115*160*4;
+        if(equal(first.slice(cut),second.slice(cut))) throw Error('Static feet '+t+'/'+d);
+        if(!first.some(v=>v)||!second.some(v=>v)) throw Error('Missing pose '+t+'/'+d);
+      }
+      delete ctx.translate;
+    }""")
     assert not errors,errors
     b.close()
 print('PASS: 48 cells, alpha padding, nonempty images, two distinct frames, embedded PNG equality, browser rendering')

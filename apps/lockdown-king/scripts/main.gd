@@ -854,6 +854,43 @@ func draw_fixture(p: Vector2, zone: int) -> void:
 				draw_line(p + Vector2(25, 25) + ray * 5, p + Vector2(25, 25) + ray * 14, light, 5)
 			draw_circle(p + Vector2(25, 25), 4, MUTED)
 
+# Ankle split in the 128px source cell, indexed by facing then character.
+const FOOT_SPLIT := [
+	[64, 64, 66, 64, 64, 64],
+	[71, 69, 71, 70, 60, 75],
+	[57, 56, 53, 52, 68, 55],
+	[64, 64, 66, 64, 65, 64],
+]
+
+func draw_walker(p: Vector2, size: float, typ: int, facing: int, progress: float) -> void:
+	var origin := Vector2(typ * 256, facing * 128)
+	var top := p - Vector2(size * 0.5, size * 0.65)
+	if progress <= 0.0 or progress >= 1.0:
+		draw_texture_rect_region(AGENT_ART, Rect2(top, Vector2.ONE * size), Rect2(origin, Vector2.ONE * 128))
+		return
+	var phase := sin(progress * TAU)
+	var side := facing == 1 or facing == 2
+	var split: int = FOOT_SPLIT[facing][typ]
+	var joint := 102.0 if typ == 4 else 96.0
+	var scale_px := size / 128.0
+	# Draw the feet first. The torso overlaps the joint to hide the pivot.
+	for leg in range(2):
+		var step := phase if leg == 0 else -phase
+		var lift := maxf(step, 0.0)
+		var left := 0 if leg == 0 else split
+		var width := split if leg == 0 else 128 - split
+		var span := 32 if typ == 4 else 14
+		var pivot := Vector2(split + (-span if leg == 0 else span), joint)
+		var angle := step * ((0.16 if typ == 4 else 0.28) if side else 0.07)
+		var offset := Vector2(0, -lift * (6 if typ == 4 else 10))
+		var part := Rect2(left, joint - 3, width, 131 - joint)
+		draw_set_transform(top + (pivot + offset) * scale_px, angle, Vector2.ONE * scale_px)
+		draw_texture_rect_region(AGENT_ART, Rect2(part.position - pivot, part.size), Rect2(origin + part.position, part.size))
+	draw_set_transform(Vector2.ZERO)
+	var body := Vector2(128, joint + 2)
+	var sway := Vector2(0.0 if side else phase * 2.0, -absf(phase) * 3.0)
+	draw_texture_rect_region(AGENT_ART, Rect2(top + sway * scale_px, body * scale_px), Rect2(origin, body))
+
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 720, 1280), BG)
 	for y in range(0, 1280, 16):
@@ -933,12 +970,9 @@ func _draw() -> void:
 		var visual := (a.offset + a.visual_offset).clamp(Vector2(-16,-16), Vector2(16,16)) - a.offset
 		var p := ORIGIN + (a.pos() + Vector2(0.5,0.5)) * TILE + visual
 		var typ: int = 0 if a.kind == 0 else a.zombie_type + 1
-		var stride := a.progress * TAU if a.next_cell != a.cell else 0.0
-		var frame := 1 if stride >= PI else 0
 		var size: float = (39.0 if a.zombie_type == 4 else 31.0 if a.zombie_type == 2 else 29.0 if a.zombie_type == 3 else 27.0) if a.kind == 1 else 27.0
 		draw_circle(p + Vector2(0, size * 0.28), size * 0.23, Color(0, 0, 0, 0.28))
-		p += Vector2(sin(stride), -absf(sin(stride)) * size * 0.085)
-		draw_texture_rect_region(AGENT_ART, Rect2(p - Vector2(size * 0.5, size * 0.65), Vector2(size,size)), Rect2((typ*2+frame)*128,a.facing*128,128,128))
+		draw_walker(p, size, typ, a.facing, a.progress if a.next_cell != a.cell else 0.0)
 		if a.kind == 0 and a.exposure > 0.0:
 			draw_arc(p, 11, 0, TAU*a.exposure/0.35, 12, RED, 2, true)
 			draw_arc(p, 15.0 + a.exposure * 12.0, 0, TAU, 24, Color(1,0.47,0.44,0.5), 2, true)
