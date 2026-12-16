@@ -140,3 +140,9 @@
 - #233 수정 CI 6/6 성공, main 3ae90c0350d39a45d6f6ef372d9972de9d8e1285 병합 확인.
 - native bridge가 menu를 누락하던 문제 수정. home/result만 광고 허용, menu 진입 시 배너 차단 및 미표시 active 요청 취소. 동일 active ID 중복 무시, 포커스 상실/키보드/이전 폭 광고 숨김, 안전 높이 700dp 이상만 146dp footer 예약(최소 554dp). 기존 광고 정책/샘플 ID/동의 게이트 유지, 표준 ad-free 인터페이스에 blur no-op 추가.
 - Java 소스 계약 및 ko/en/ja JS VM 회귀 추가. 전체 Node/Gradle CI 대기. 실제 SDK/기기/FPS/접근성 검수 미실행. 기기 QA 10개 그룹 STACK-UP-QA.md에 OPEN 기록. 수동 APK 및 실광고 없음.
+
+## 2026-12-17 KST — S11 검증 및 S12a 출시 후보 메타데이터
+- #234 head e13a606442d0c79f0aad3ed40065da44077e8684 CI 6/6 성공, main 90525e2332ffb1239ecf75b4e5731f793869cc06 병합·push CI 5/5 성공. [Android run](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49537500507) unsigned AAB artifact 16878196622, [test-ads run](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49537500617) .adtest APK artifact 16878286369 미만료 확인.
+- 최신 main f9c2fe0463ed1d09eeeac85daa5134c87611c2bb에서 대상 소스/테스트를 scratch 추출 후 git blob 해시 검증. `node stack-qa/apps/stack-up/test.mjs` 종료 0, 36 PASS 그룹. 첫 실행은 의존 분석 파일 미복사로 중단, 원본 파일 추가 추출 후 성공; 앱 코드 수정 없음. Chromium wrapper 실체 없음 및 adb/emulator/장치 부재로 실제 QA D01~D10 OPEN, 별도 수동 APK 없음.
+- S12a: store listing/metadata 3개 로캘의 한국어 중심 문구 제거, 실제 3모드·4월드·무료 6스킨/미션 진행/업적/BGM/언어 반영, version 8 changelog 추가(6 보존), registry stack-up 지원 언어만 ko/en/ja 갱신, data safety 0.8.0 (8) 정비, 출시 준비 게이트 작성. 표준 무광고 대상 명확화, 실제 광고·판매·미션 코인·서명·스토어 배포·게임 코드 변경 없음. 정책/상표/실기기/실제 캡처 및 운영자 정보 미완료.
+- 독립 순차 기획/디자인/구현/리뷰/보안/검수, 전체 registry 29개 스키마 검증(checkFiles:false) 성공, 대상 앱만 포함한 scratch registry에서 원본 `node scripts/generate-store-assets.mjs stack-up` 14개 생성물 일치 및 `node scripts/test-app.mjs stack-up` 36 PASS/종료 0. 전체 체크아웃 검증/Gradle CI는 별도. 다음: S12a PR 확인, 기기 확보 시 S11b 및 S12b. 출시·실광고·판매/미션 지급 HOLD.
