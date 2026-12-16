@@ -1,0 +1,2 @@
+PASS: UTC rotation, midnight pinning, 150 C once per day, next day reward, clock rollback block, mocked save reload, campaign isolation
+PASS: 10 consecutive rounds and wrap to round 11, failure/reset, restart resets streak, saved best, four viewports, no JS errors

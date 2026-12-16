@@ -1,0 +1,3 @@
+PASS: first clear +100, replay +20, no loss or duplicate reward, insufficient funds, upgraded repair, mock reload
+PASS: v0.6 migration once, lure duration 16s, reload preserves spent balance
+PASS: level cap, cost 100/180/260, invalid data, four shop viewports, zero JS errors

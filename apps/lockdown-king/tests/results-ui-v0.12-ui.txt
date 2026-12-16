@@ -1,0 +1,4 @@
+PASS 360x640: home, select, shop, settings, modes, ready, running, pause, result; touch routing and viewport bounds
+PASS 390x844: home, select, shop, settings, modes, ready, running, pause, result; touch routing and viewport bounds
+PASS 412x915: home, select, shop, settings, modes, ready, running, pause, result; touch routing and viewport bounds
+PASS 768x1024: home, select, shop, settings, modes, ready, running, pause, result; touch routing and viewport bounds

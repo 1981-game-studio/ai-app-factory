@@ -1,0 +1,1 @@
+PASS: settings buttons, independent toggles, bounded volume, BGM play/pause, defaults, mocked reload, malformed data, campaign preservation, pause return, haptic separation, four viewports; no JS errors

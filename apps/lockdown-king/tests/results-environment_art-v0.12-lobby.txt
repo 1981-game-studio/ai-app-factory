@@ -1,0 +1,1 @@
+PASS: four texture dimensions, embedded assets byte equality, Godot asset paths, browser rendering and door toggle

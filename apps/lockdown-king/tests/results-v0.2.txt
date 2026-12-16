@@ -1,0 +1,9 @@
+Stage 1: PASS {'stage': 0, 'state': 'WON', 'rescued': 12, 'infected': 0, 'human': 12, 'remaining': 42.350000000001, 'lureLeft': 0, 'isolated': 36, 'zombies': 36, 'doors': [1, 0, 1, 0, 0], 'waveDone': True, 'powerLeft': 0, 'hp': 100, 'repairs': 0, 'broken': False, 'activeZombies': 36}
+Stage 2: PASS {'stage': 1, 'state': 'WON', 'rescued': 16, 'infected': 0, 'human': 16, 'remaining': 57.350000000001, 'lureLeft': 0, 'isolated': 72, 'zombies': 72, 'doors': [0, 1, 1, 0, 0], 'waveDone': True, 'powerLeft': 0, 'hp': 100, 'repairs': 0, 'broken': False, 'activeZombies': 72}
+Stage 3: PASS {'stage': 2, 'state': 'WON', 'rescued': 20, 'infected': 0, 'human': 20, 'remaining': 72.350000000001, 'lureLeft': 0, 'isolated': 100, 'zombies': 100, 'doors': [1, 0, 1, 0, 1], 'waveDone': True, 'powerLeft': 0, 'hp': 100, 'repairs': 0, 'broken': False, 'activeZombies': 100}
+Stage 4: PASS {'stage': 3, 'state': 'WON', 'rescued': 20, 'infected': 0, 'human': 20, 'remaining': 70.90000000000109, 'lureLeft': 0, 'isolated': 100, 'zombies': 100, 'doors': [1, 0, 1, 1, 1], 'waveDone': True, 'powerLeft': 0, 'hp': 100, 'repairs': 0, 'broken': False, 'activeZombies': 100}
+Stage 5: PASS {'stage': 4, 'state': 'WON', 'rescued': 20, 'infected': 0, 'human': 20, 'remaining': 70.90000000000109, 'lureLeft': 0, 'isolated': 100, 'zombies': 100, 'doors': [1, 0, 1, 1, 1], 'waveDone': True, 'powerLeft': 0, 'hp': 86.79999999999997, 'repairs': 0, 'broken': False, 'activeZombies': 100}
+PASS: automatic power restoration, no repeated wave, irreversible breach, reset
+PASS: pause freezes outage timer and event state
+PASS: evacuation alone cannot win without sealing the trap
+PASS: start, five solvable stages, pause, timeout, no page errors

@@ -1,0 +1,3 @@
+/mnt/data/lockdown-king-prototype-v0.12-ui/tests/test_art.py:14: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  assert sum(n>128 for n in a.getdata())>1000,(d,i)
+PASS: 48 cells, alpha padding, nonempty images, two distinct frames, embedded PNG equality, browser rendering

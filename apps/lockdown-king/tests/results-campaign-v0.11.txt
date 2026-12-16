@@ -1,0 +1,1 @@
+PASS: home, stage lock, loss does not unlock, victory unlocks next, stable result, mock save reload, replay best, abandon, 4 viewports, malformed and noncontiguous save, zero JS errors
