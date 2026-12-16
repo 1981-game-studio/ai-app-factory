@@ -1,0 +1,1 @@
+0.8.0 release candidate: enhanced PERFECT and combo effects, block materials, world transitions, music, separate menus, daily goal and achievement tracking, Korean/English/Japanese UI, and layout and input improvements.

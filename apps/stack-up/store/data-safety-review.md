@@ -1,6 +1,6 @@
 # Stack Up! Sky World Google Play 데이터 보안 검토
 
-버전 0.6.0 (6)
+버전 0.8.0 (8)
 
 기록된 수집 항목
 
