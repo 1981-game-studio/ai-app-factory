@@ -126,3 +126,5 @@
 - Android 기존 manifest의 @drawable/ic_launcher를 @mipmap/ic_launcher_duo로 변경하고 roundIcon도 동일 참조. 기존 벡터 삭제하지 않는다. mdpi~xxxhdpi 일반 아이콘 48~192px 및 adaptive foreground 108dp 캔버스에 원본 78dp 중앙 배치, 흰 background 사용. 원본 그림 변경 금지. 앱 이름·패키지·저장 데이터·인게임 캐릭터 불변.
 - 로컬 ZIP(원본, 스토어 PNG, 런처 리소스, manifest 패치, README) 제작 및 PNG/XML/ZIP 무결성 확인. 48/96/192px 및 원형 마스크 모의 미리보기 완료. 사용자 업로드 ZIP에서 원본·스토어 PNG·런처 리소스 14개를 추출하여 등록하고 manifest 적용. ZIP CRC 및 PNG 규격 검증 완료. 실제 Android/Fold와 스토어 표시, 앱 테스트 및 Factory required checks 미검증. 필수 CI 성공 및 리뷰 전 병합하지 않는다. APK 수동 빌드는 별도 요청 시만 수행.
 - 스플래시 및 스토어 배너 확장은 별도 보류.
+
+- U03c 보완 (2026-12-17 KST, PR #230): 기존 CI Test apps/Factory merge gate 실패 원인은 이전 `cosmeticAction(data,i.id)` 직접 호출을 고정한 정적 회귀 검사. 실제 구매 래퍼 및 저장 조건 검사로 수정, 16개 실제 효과 상품의 구매·해제·장착/잔액 부족/미등록/저장 실패 회귀와 이전 버튼 참조 차단 추가. 601개 타깃 검사 및 독립 리뷰 1,536개 검사 통과. 전체 CI 재실행, 실기기 검수 미완료. 원화·가격·저장 스키마·광고 변경 없음.
