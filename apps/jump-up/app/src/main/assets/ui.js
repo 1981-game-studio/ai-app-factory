@@ -473,15 +473,31 @@ function costumeCollection(){
   });
  }
 }
+// U03d: read-only progress presentation; do not change discovery or reward rules.
+function progressOverview(label,value,max,detail,extra=''){
+ return '<section class="progressOverview"><div class="progressOverviewHead"><strong>'+label+'</strong><b>'+formatScore(value)+' / '+formatScore(max)+'</b></div><progress class="collectBar" aria-label="'+label+' 진행률" max="'+max+'" value="'+value+'"></progress><p>'+detail+'</p>'+extra+'</section>';
+}
+function skyProgressView(mask){
+ const count=seenCount(mask),next=SKY_OBJECTS.filter(o=>!(mask&o.bit)).sort((a,b)=>a.min-b.min||a.cell-b.cell)[0];
+ const tiers=['normal','special','rare'].map(tier=>{const objects=SKY_OBJECTS.filter(o=>o.tier===tier);return {tier,known:objects.filter(o=>mask&o.bit).length,total:objects.length}});
+ return {count,total:SKY_OBJECTS.length,next,tiers};
+}
+function masteryProgressView(d,team){
+ const entries=CHAR_NAMES.map((_,id)=>masteryEntry(d,id)).sort((a,b)=>Number(team.includes(b.id))-Number(team.includes(a.id))||a.id-b.id);
+ return {entries,unlocked:entries.reduce((n,e)=>n+e.rank,0),total:CHAR_NAMES.length*(MASTERY_TIERS.length-1),goal:nextMasteryGoal(d,team)};
+}
 function masteryCollection(){
  if(!art.ready)return;
- const entries=CHAR_NAMES.map((_,id)=>masteryEntry(data,id)),unlocked=entries.reduce((n,e)=>n+e.rank,0);
- menuPage('캐릭터 숙련도',collectionTabs('mastery')+'<div class="collectionProgress">칭호 수집 '+unlocked+' / '+(CHAR_NAMES.length*(MASTERY_TIERS.length-1))+'</div><progress class="collectBar" max="'+(CHAR_NAMES.length*(MASTERY_TIERS.length-1))+'" value="'+unlocked+'"></progress><p class="fxHint">이어하기 없이 종료한 판의 팀 성공 착지 횟수를 두 캐릭터에게 각각 기록합니다. 능력치 변화 없음.</p><div class="collectionGrid">'+entries.map(e=>'<div class="collectCard" data-known="true"><canvas id="mastery'+e.id+'" width="192" height="144" aria-hidden="true"></canvas><strong>'+e.name+'</strong><small>'+e.title+'</small><progress class="collectBar" max="'+e.next+'" value="'+e.n+'"></progress><small>'+formatScore(e.n)+' / '+formatScore(e.next)+'회 · '+(e.rank===3?'칭호 완성':MASTERY_TITLES[e.id][e.rank+1])+'</small></div>').join('')+'</div>');
- wireCollectionTabs();for(const e of entries){const cv=$('mastery'+e.id),q=cv.getContext('2d');sprite(q,cv.width/2,cv.height-4,cv.height/104*.98,undefined,'stand',false,e.id,0,false)}
+ const team=teamFor(data.team),view=masteryProgressView(data,team),goal=view.goal;
+ const detail=goal?'다음 칭호 · '+goal.name+' '+goal.nextTitle+' · 성공 착지 '+formatScore(goal.remaining)+'회 남음'+(goal.inTeam?'':' (팀 변경 필요)'):'모든 캐릭터 칭호 수집 완료!';
+ menuPage('캐릭터 숙련도',collectionTabs('mastery')+progressOverview('칭호 수집',view.unlocked,view.total,detail)+'<p class="fxHint">이어하기 없이 종료한 판의 성공 착지를 팀 두 캐릭터에게 각각 기록 · 능력치 변화 없음</p><div class="collectionGrid goalCollectionGrid masteryCollectionGrid">'+view.entries.map(e=>{const complete=e.rank===MASTERY_TIERS.length-1;return '<div class="collectCard" data-known="true" data-team="'+team.includes(e.id)+'"><span class="collectState">'+(team.includes(e.id)?'현재 팀':complete?'칭호 완성':'숙련도 '+e.rank+'/'+(MASTERY_TIERS.length-1))+'</span><canvas id="mastery'+e.id+'" width="192" height="144" aria-hidden="true"></canvas><strong>'+e.name+'</strong><small>'+e.title+'</small><progress class="collectBar" aria-label="'+e.name+' 숙련도 진행률" max="'+e.next+'" value="'+e.n+'"></progress><small>'+formatScore(e.n)+' / '+formatScore(e.next)+'회</small><small>'+(complete?'모든 칭호 획득':MASTERY_TITLES[e.id][e.rank+1]+' · '+formatScore(e.next-e.n)+'회 남음')+'</small></div>'}).join('')+'</div>','progress');
+ wireCollectionTabs();for(const e of view.entries){const cv=$('mastery'+e.id),q=cv.getContext('2d');sprite(q,cv.width/2,cv.height-4,cv.height/104*.98,undefined,'stand',false,e.id,0,false)}
 }
 function collection(){
  if(!art.ready)return;
- menuPage('하늘 발견 도감',collectionTabs('sky')+'<div class="collectionProgress">'+seenCount(data.skySeen)+' / '+SKY_OBJECTS.length+' 발견</div><progress class="collectBar" max="'+SKY_OBJECTS.length+'" value="'+seenCount(data.skySeen)+'"></progress><div class="collectionGrid">'+SKY_OBJECTS.map(o=>{const e=collectionEntry(data.skySeen,o);return '<div class="collectCard" data-known="'+e.known+'" data-tier="'+o.tier+'"><canvas id="collect'+o.cell+'" width="192" height="144" aria-hidden="true"></canvas><strong>'+e.name+'</strong><small>'+({normal:'일반',special:'특별',rare:'희귀'}[o.tier])+'</small><small>'+formatHeight(o.min)+' ~ '+formatHeight(o.max)+'</small></div>'}).join('')+'</div>');
+ const view=skyProgressView(data.skySeen),detail=view.next?'미발견 후보 · 점프 최고 높이 '+formatHeight(view.next.min)+' ~ '+formatHeight(view.next.max)+' · 확률 등장':'하늘 발견 도감 수집 완료!';
+ const tiers='<div class="collectionTiers">'+view.tiers.map(t=>'<span data-tier="'+t.tier+'">'+({normal:'일반',special:'특별',rare:'희귀'}[t.tier])+' <b>'+t.known+'/'+t.total+'</b></span>').join('')+'</div>';
+ menuPage('하늘 발견 도감',collectionTabs('sky')+progressOverview('발견 수집',view.count,view.total,detail,tiers)+'<div class="collectionGrid goalCollectionGrid">'+SKY_OBJECTS.map(o=>{const e=collectionEntry(data.skySeen,o);return '<div class="collectCard" data-known="'+e.known+'" data-tier="'+o.tier+'"><span class="collectState">'+(e.known?'발견 완료':'미발견')+'</span><canvas id="collect'+o.cell+'" width="192" height="144" aria-hidden="true"></canvas><strong>'+e.name+'</strong><small>'+({normal:'일반',special:'특별',rare:'희귀'}[o.tier])+'</small><small>'+formatHeight(o.min)+' ~ '+formatHeight(o.max)+'</small></div>'}).join('')+'</div>','progress');
  wireCollectionTabs();for(const o of SKY_OBJECTS){const cv=$('collect'+o.cell),q=cv.getContext('2d'),scale=Math.min(168/o.sw,124/o.sh),w=o.sw*scale,h=o.sh*scale;q.imageSmoothingEnabled=false;
  q.drawImage(art.objects,(o.cell%3)*192+Math.floor((192-o.sw)/2),Math.floor(o.cell/3)*192+Math.floor((192-o.sh)/2),o.sw,o.sh,(192-w)/2,(144-h)/2,w,h);
  if(!(data.skySeen&o.bit)){q.globalCompositeOperation='source-in';q.fillStyle='#141b32';q.fillRect(0,0,192,144);q.globalCompositeOperation='source-over'}
@@ -489,15 +505,22 @@ function collection(){
 }
 function dailyTabs(tab){return '<div class="fxTabs dailyTabs"><button id="dailyTab" class="btn secondary" aria-pressed="'+(tab==='daily')+'">오늘의 도전</button><button id="lifetimeTab" class="btn secondary" aria-pressed="'+(tab==='lifetime')+'">누적 도전</button></div>'}
 function wireDailyTabs(){$('dailyTab').onclick=dailyChallenges;$('lifetimeTab').onclick=challenges}
+function dailyProgressView(d,key,team){
+ const missions=dailyMissions(d.day),locked=d.day!==key,rows=missions.map((m,i)=>({m,i,paid:Boolean(d.paid&(1<<i)),pairReady:!m.pair||m.pair.every(id=>team.includes(id)),n:Math.min(m.target,safeScore(d.progress[i]))}));
+ const baseDone=rows.slice(0,3).filter(r=>r.paid).length,paidCount=rows.filter(r=>r.paid).length;
+ const earned=rows.reduce((n,r)=>n+(r.paid?r.m.reward:0),d.allPaid?DAILY_CLEAR_BONUS:0),total=missions.reduce((n,m)=>n+m.reward,DAILY_CLEAR_BONUS);
+ return {rows,locked,baseDone,paidCount,earned,total,goal:nextDailyGoal(d,key,team)};
+}
 function dailyChallenges(){
- const key=dailyKey();if(syncDaily(data,key))persist();const d=data.daily,missions=dailyMissions(d.day),done=[0,1,2].filter(i=>d.paid&(1<<i)).length;
- const lock=key!==d.day?'<p class="fxHint">기기 날짜를 확인해 주세요. 기록된 날짜까지 일일 보상이 잠깁니다.</p>':'';
- const rows=missions.map((m,i)=>({m,i}));
- const card=({m,i})=>{const paid=Boolean(d.paid&(1<<i)),n=d.progress[i],unit=v=>['height','flawless'].includes(m.id)?formatHeight(v):formatScore(v);return '<div class="challengeCard" data-paid="'+paid+'"><div class="challengeHead"><strong>'+m.name+'</strong><small>+'+m.reward+' 코인</small></div><p class="dailyDesc">'+m.desc+'</p><progress class="collectBar" aria-label="'+m.name+' 진행률" max="'+m.target+'" value="'+n+'"></progress><div class="challengeFoot"><span>'+unit(n)+' / '+unit(m.target)+'</span><span class="dailyPaid">'+(paid?'✓ 보상 지급 완료':'진행 중')+'</span></div></div>'};
+ const key=dailyKey();if(syncDaily(data,key))persist();const d=data.daily,view=dailyProgressView(d,key,teamFor(data.team)),rows=view.rows,goal=view.goal;
+ const lock=view.locked?'<p class="fxHint">기기 날짜를 확인해 주세요. 기록된 날짜까지 일일 보상이 잠깁니다.</p>':'';
+ const card=({m,paid,n,pairReady})=>{const unit=v=>['height','flawless'].includes(m.id)?formatHeight(v):formatScore(v),status=paid?'✓ 보상 지급 완료':view.locked?'날짜 확인 필요':!pairReady?'팀 변경 필요':'진행 중';return '<div class="challengeCard" data-paid="'+paid+'" data-mission-state="'+(paid?'paid':view.locked?'locked':!pairReady?'pair':'active')+'"><div class="challengeHead"><strong>'+m.name+'</strong><small>+'+m.reward+' 코인</small></div><p class="dailyDesc">'+m.desc+'</p><progress class="collectBar" aria-label="'+m.name+' 진행률" max="'+m.target+'" value="'+n+'"></progress><div class="challengeFoot"><span>'+unit(n)+' / '+unit(m.target)+'</span><span class="dailyPaid">'+status+'</span></div></div>'};
  const group=(title,list,extra='')=>'<h3 class="dailyGroupTitle">'+title+'</h3><div class="challengeList">'+list.map(card).join('')+extra+'</div>';
- const paidCount=rows.filter(({i})=>Boolean(d.paid&(1<<i))).length;
- const all='<div class="challengeCard" data-paid="'+d.allPaid+'"><div class="challengeHead"><strong>오늘의 기본 미션 올클리어</strong><small>+50 코인</small></div><p class="dailyDesc">'+done+' / 3 · '+(d.allPaid?'✓ 보상 지급 완료':'진행 중')+'</p></div>';
- menuPage('도전 과제',dailyTabs('daily')+'<div class="collectionProgress">'+d.day+' · 매일 자정 갱신 · 코인 '+formatScore(data.coins)+'</div>'+lock+'<div class="dailyOverview"><strong>오늘의 미션</strong><span>'+paidCount+' / '+missions.length+' 완료</span></div>'+group('입문 미션',rows.filter(({m})=>m.starter))+group('기본 미션',rows.filter(({i})=>i<3),all)+group('추가 도전',rows.filter(({m,i})=>i>=3&&!m.starter))+'<p class="fxHint">판 종료 시 자동 집계 및 지급 · 광고 2배 보상 제외</p>');wireDailyTabs();
+ const all='<div class="challengeCard" data-paid="'+d.allPaid+'"><div class="challengeHead"><strong>오늘의 기본 미션 올클리어</strong><small>+'+DAILY_CLEAR_BONUS+' 코인</small></div><progress class="collectBar" aria-label="기본 미션 올클리어 진행률" max="3" value="'+view.baseDone+'"></progress><p class="dailyDesc">'+view.baseDone+' / 3 · '+(d.allPaid?'✓ 보상 지급 완료':view.locked?'날짜 확인 필요':'자동 지급 예정')+'</p></div>';
+ const unit=v=>goal&&['height','flawless'].includes(goal.id)?formatHeight(v):formatScore(v);
+ const detail=view.locked?'기록된 날짜의 지급 현황':goal?'추천 미션 · '+goal.name+' '+unit(goal.progress)+' / '+unit(goal.target)+' · +'+goal.reward+' 코인':view.paidCount===rows.length&&d.allPaid?'오늘의 모든 미션 보상 지급 완료!':rows.some(r=>!r.paid&&!r.pairReady)?'남은 조합 미션은 팀 변경 후 도전':'남은 미션 조건을 확인하세요.';
+ const reward='<div class="progressReward"><span>지급 코인 / 전체 보상</span><strong>'+formatScore(view.earned)+' / '+formatScore(view.total)+'</strong></div>';
+ menuPage('도전 과제',dailyTabs('daily')+'<div class="collectionProgress">'+d.day+' · 현지 자정 갱신 · 코인 '+formatScore(data.coins)+'</div>'+lock+progressOverview('미션 완료',view.paidCount,rows.length,detail,reward)+group('입문 미션',rows.filter(({m})=>m.starter))+group('기본 미션',rows.filter(({i})=>i<3),all)+group('추가 도전',rows.filter(({m,i})=>i>=3&&!m.starter))+'<p class="fxHint">판 종료 시 자동 집계 및 지급 · 광고 2배 보상 제외</p>','progress');wireDailyTabs();
 }
 function challenges(){
  const units=(c,v)=>c.kind==='height'?formatHeight(v):formatScore(Math.floor(v))+(c.kind==='seen'?'종':c.kind==='score'?'점':c.kind==='combo'?'콤보':'회');
