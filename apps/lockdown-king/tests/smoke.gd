@@ -3,6 +3,54 @@ extends SceneTree
 func _initialize() -> void:
 	call_deferred("run")
 
+func check_devices(game) -> bool:
+	var button := Vector2(400, 43)
+	var expected := [0, 0, 1, 0, 2, 1, 2, 1, 2, 2]
+	for n in range(1, 11):
+		game.load_stage(n)
+		game.handle_press(button)
+		if game.device_used or game.device_ticks != 0 or game.sector_device() != expected[n-1]:
+			return false
+		game.handle_press(Vector2(245, 1065))
+		var before: float = game.lure_left
+		game.handle_press(button)
+		game.handle_press(button)
+		if not game.device_used:
+			return false
+		if expected[n-1] == 0:
+			if game.lure_left != before + 4.0:
+				return false
+			continue
+		game.handle_press(Vector2(644, 60))
+		game.tick(0.05)
+		if game.state != "PAUSED" or game.device_ticks != 80:
+			return false
+		game.handle_press(Vector2(360, 710))
+		if expected[n-1] == 1:
+			var survivor = game.agents[0]
+			survivor.next_cell = survivor.cell + Vector2i.RIGHT
+			game.tick(0.05)
+			if not is_equal_approx(survivor.progress, survivor.speed * 0.075):
+				return false
+		else:
+			var zombie = game.agents.back()
+			zombie.zombie_type = 2
+			zombie.cell = game.cell_of(game.traps[0]["center"])
+			zombie.next_cell = zombie.cell
+			game.door_state[int(game.traps[0]["door"])] = 0
+			var hp: float = game.gate_hp[0]
+			game.device_ticks = 1
+			game.tick(0.05)
+			if game.gate_hp[0] != hp or game.device_ticks != 0:
+				return false
+			game.update_events(0.05)
+			if game.gate_hp[0] >= hp:
+				return false
+	game.load_stage(1)
+	game.state = "RUNNING"
+	game.handle_press(button)
+	return not game.device_used
+
 func run() -> void:
 	var game = load("res://scripts/main.gd").new()
 	root.add_child(game)
@@ -13,6 +61,11 @@ func run() -> void:
 	game.gate_level = 0
 	game.lure_level = 0
 	var failures: int = 0
+	if not check_devices(game):
+		printerr("Sector equipment failed in stage ", game.stage)
+		failures += 1
+	else:
+		print("PASS sector equipment")
 	for stage in range(1, 6):
 		game.load_stage(stage)
 		game.state = "RUNNING"
