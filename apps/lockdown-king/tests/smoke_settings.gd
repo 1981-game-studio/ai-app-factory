@@ -31,6 +31,6 @@ func run() -> void:
 	game.music_player.stop()
 	game.player.stop()
 	# Allow the audio mixer to release active WAV playback before shutdown.
-	await create_timer(0.15).timeout
+	await create_timer(0.5).timeout
 	game.free()
 	quit(0 if ok else 1)
