@@ -586,7 +586,7 @@ function effectShop(kind=shopKind,note='',selected=shopPicks[kind]||''){
   const cv=$('fx-preview-'+item.id),q=cv.getContext('2d'),eq={};eq[item.kind]=item.id;q.fillStyle='#111a36';q.fillRect(0,0,240,176);cosmeticDraw(q,eq,120,112,.85,1800,.25,220,true,0,true);const v=teamFor(data.team)[0];sprite(q,120,112,.85,SKINS[data.skin].c[v],'stand',false,v,clipFrame('rise',.4,false,v),true);
   $('fx-pick-'+item.id).onclick=()=>{if(state==='menuPage'&&shopOpen)effectShop(shopKind,'',item.id)};
  }
- $('fx-buy-'+i.id).onclick=()=>{if(state!=='menuPage'||!shopOpen||shopKind!==i.kind||shopItem!==i.id)return;const result=commitCosmeticPurchase(i.id);if(result==='poor'||result==='invalid')return;if(result==='save-failed'){effectShop(shopKind,'저장 실패 · 코인과 장착 상태를 유지했습니다.',i.id);return}audio.cue('claim');effectShop(shopKind,i.name+' · '+({bought:'구매 및 장착 완료',on:'장착 완료',off:'해제 완료'}[result]),i.id)};
+ const buy=$('fx-buy-'+i.id);buy.onclick=()=>{if(buy.disabled||$('fx-buy-'+i.id)!==buy||state!=='menuPage'||!shopOpen||shopKind!==i.kind||shopItem!==i.id)return;const result=commitCosmeticPurchase(i.id);if(result==='poor'||result==='invalid')return;if(result==='save-failed'){effectShop(shopKind,'저장 실패 · 코인과 장착 상태를 유지했습니다.',i.id);return}audio.cue('claim');effectShop(shopKind,i.name+' · '+({bought:'구매 및 장착 완료',on:'장착 완료',off:'해제 완료'}[result]),i.id)};
  drawShopPreview(performance.now(),true);
 }
 
