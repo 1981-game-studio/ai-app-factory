@@ -403,8 +403,12 @@ function stepCostumeCelebration(dt){
 function wardrobeCards(items,tiers){
  return '<div class="wardrobeGrid" role="group" aria-label="의상 선택">'+items.map(c=>{
   const planned=Boolean(c.tier&&!c.asset),equipped=c.tier?data.costumeEquipped?.[c.character]===c.id:!data.costumeEquipped?.[c.character],owned=!c.tier||data.costumeOwned.includes(c.id);
+  const locked=!planned&&!owned&&(data.mastery?.[c.character]||0)<(c.required||0);
+  const short=!planned&&!owned&&!locked&&Number.isFinite(data.coins)?Math.max(0,c.cost-data.coins):0;
+  const state=planned?'planned':equipped?'equipped':owned?'owned':locked?'locked':short?'poor':'available';
   const status=planned?'제작 예정':equipped?'장착 중':owned?'보유 중':formatScore(c.cost)+' 코인';
-  return '<button class="wardrobeTile" id="wardrobeTier'+c.tier+'" data-tier="'+c.tier+'" data-planned="'+planned+'" aria-pressed="'+(c.tier===wardrobeTier)+'"><span class="wardrobeRarity">'+tiers[c.tier]+'</span>'+(planned?'<span class="wardrobePlaceholder" aria-hidden="true">?</span>':'<canvas id="wardrobeThumb'+c.tier+'" width="192" height="192" aria-hidden="true"></canvas>')+'<strong>'+c.name+'</strong><small id="wardrobeState'+c.tier+'">'+status+'</small></button>';
+  const detail=locked?'숙련도 '+formatScore(c.required)+'회 필요':short?formatScore(short)+' 코인 부족':'';
+  return '<button class="wardrobeTile" id="wardrobeTier'+c.tier+'" data-tier="'+c.tier+'" data-planned="'+planned+'" data-state="'+state+'" aria-pressed="'+(c.tier===wardrobeTier)+'"><span class="wardrobeRarity">'+tiers[c.tier]+'</span>'+(planned?'<span class="wardrobePlaceholder" aria-hidden="true">?</span>':'<canvas id="wardrobeThumb'+c.tier+'" width="192" height="192" aria-hidden="true"></canvas>')+'<strong>'+c.name+'</strong><small id="wardrobeState'+c.tier+'">'+status+'</small>'+(detail?'<span class="shopTileHint">'+detail+'</span>':'')+'</button>';
  }).join('')+'</div>';
 }
 function costumeCollection(){
@@ -431,6 +435,10 @@ function costumeCollection(){
   $('wardrobeSavingsBar').value=savings?savings.percent:0;
   $('wardrobeSavingsText').textContent=savings?formatScore(savings.saved)+' / '+formatScore(savings.cost)+' 코인 · '+(savings.remaining?formatScore(savings.remaining)+' 코인 남음':'구매 가능'):'';
   button.textContent=labels[status]||'사용 불가';
+  button.dataset.state=status;
+  if(status==='poor'&&savings)note.textContent=formatScore(savings.remaining)+' 코인을 더 모으면 구매할 수 있습니다.';
+  else if(status==='locked')note.textContent='숙련도 '+formatScore(Math.max(0,item.required-m.n))+'회 더 필요합니다.';
+  else if(status==='equipped')note.textContent='현재 장착 중 · 능력치 변화 없음';
   button.disabled=status!=='buy'&&status!=='equip';
   button.onclick=()=>{
    if(costumeCelebration||button.disabled||state!=='menuPage'||shopSection!=='costume'||epoch!==wardrobeEpoch||$('wardrobePreview')!==cv)return;
@@ -557,21 +565,28 @@ function drawShopPreview(t,force=false){
 }
 function shopItemState(i){
  const own=data.cosmeticOwned.includes(i.id),on=data.cosmeticEquip[i.kind]===i.id,short=own?0:Math.max(0,i.cost-data.coins);
- return {own,on,short,label:on?'장착 중':own?'보유 중':formatScore(i.cost)+' 코인',action:on?'장착 해제':own?'장착하기':formatScore(i.cost)+' 코인 구매'};
+ return {own,on,short,state:on?'equipped':own?'owned':short?'poor':'available',percent:own?100:Math.min(100,Math.max(0,Math.floor(data.coins/Math.max(1,i.cost)*100))),label:on?'장착 중':own?'보유 중':formatScore(i.cost)+' 코인',action:on?'장착 해제':own?'장착하기':formatScore(i.cost)+' 코인 구매'};
+}
+function commitCosmeticPurchase(id){
+ const before={coins:data.coins,cosmeticOwned:[...data.cosmeticOwned],cosmeticEquip:{...data.cosmeticEquip}};
+ const result=cosmeticAction(data,id);
+ if(result==='poor'||result==='invalid')return result;
+ if(!persist()){Object.assign(data,before);return 'save-failed'}
+ return result;
 }
 function effectShop(kind=shopKind,note='',selected=shopPicks[kind]||''){
  if(!art.ready)return;shopKind=COSMETIC_KINDS.includes(kind)?kind:'trail';
  const list=COSMETICS.filter(i=>i.kind===shopKind);
  shopItem=list.some(i=>i.id===selected)?selected:(data.cosmeticEquip[shopKind]||list[0].id);
  shopPicks[shopKind]=shopItem;const i=list.find(x=>x.id===shopItem),status=shopItemState(i);
- showShopPage(shopKind,shopWallet('수집 '+data.cosmeticOwned.length+'/'+COSMETICS.length+'종')+unifiedShopTabs(shopKind)+'<div class="shopFocus"><div class="fxLive"><canvas id="fxLivePreview" width="280" height="240" aria-label="장착 효과 미리보기"></canvas><button class="btn secondary" id="fxCompare" aria-pressed="'+shopCombined+'">'+(shopCombined?'장착 조합':'단독 효과')+'</button></div><div class="shopDetail"><strong id="fxPreviewName">'+i.name+'</strong><p>'+i.desc+'</p><small>'+ (status.on?'장착 중':status.own?'영구 보유':'가격 '+formatScore(i.cost)+' 코인')+'</small><button id="fx-buy-'+i.id+'" class="btn" '+(status.short?'disabled':'')+'>'+status.action+'</button><small id="shopShort">'+(status.short?formatScore(status.short)+' 코인 부족':'능력치 변화 없음')+'</small></div></div><div class="fxStatus" role="status">'+note+'</div><div class="shopList">'+list.map(item=>{const st=shopItemState(item);return '<button class="shopTile" id="fx-pick-'+item.id+'" aria-label="'+item.name+' 선택" aria-pressed="'+(shopItem===item.id)+'" data-equipped="'+st.on+'"><canvas id="fx-preview-'+item.id+'" width="240" height="176" aria-hidden="true"></canvas><strong>'+item.name+'</strong><small>'+st.label+'</small></button>'}).join('')+'</div><p class="shopHint">무료 미리보기 · 영구 소장 · 능력치 변화 없음</p>','shop');
+ showShopPage(shopKind,shopWallet('수집 '+data.cosmeticOwned.length+'/'+COSMETICS.length+'종')+unifiedShopTabs(shopKind)+'<div class="shopFocus"><div class="fxLive"><canvas id="fxLivePreview" width="280" height="240" aria-label="장착 효과 미리보기"></canvas><button class="btn secondary" id="fxCompare" aria-pressed="'+shopCombined+'">'+(shopCombined?'장착 조합':'단독 효과')+'</button></div><div class="shopDetail"><strong id="fxPreviewName">'+i.name+'</strong><p>'+i.desc+'</p><small>'+ (status.on?'장착 중':status.own?'영구 보유':'가격 '+formatScore(i.cost)+' 코인')+'</small><button id="fx-buy-'+i.id+'" class="btn" '+(status.short?'disabled':'')+'>'+status.action+'</button><small id="shopShort">'+(status.short?formatScore(status.short)+' 코인 부족':'능력치 변화 없음')+'</small>'+(!status.own?'<progress class="shopSavings" max="100" value="'+status.percent+'" aria-label="구매 코인 모으기"></progress>':'')+'</div></div><div class="fxStatus" role="status">'+note+'</div><div class="shopList">'+list.map(item=>{const st=shopItemState(item);return '<button class="shopTile" id="fx-pick-'+item.id+'" aria-label="'+item.name+' 선택" aria-pressed="'+(shopItem===item.id)+'" data-equipped="'+st.on+'" data-state="'+st.state+'"><canvas id="fx-preview-'+item.id+'" width="240" height="176" aria-hidden="true"></canvas><strong>'+item.name+'</strong><small>'+st.label+'</small>'+(st.short?'<span class="shopTileHint">'+formatScore(st.short)+' 코인 부족</span>':'')+'</button>'}).join('')+'</div><p class="shopHint">무료 미리보기 · 영구 소장 · 능력치 변화 없음</p>','shop');
  shopOpen=true;shopPreviewStart=-1;shopPreviewAt=-1;
  $('fxCompare').onclick=()=>{if(state!=='menuPage'||!shopOpen)return;shopCombined=!shopCombined;$('fxCompare').textContent=shopCombined?'장착 조합':'단독 효과';$('fxCompare').setAttribute('aria-pressed',String(shopCombined));shopPreviewStart=-1;drawShopPreview(performance.now(),true)};
  for(const item of list){
   const cv=$('fx-preview-'+item.id),q=cv.getContext('2d'),eq={};eq[item.kind]=item.id;q.fillStyle='#111a36';q.fillRect(0,0,240,176);cosmeticDraw(q,eq,120,112,.85,1800,.25,220,true,0,true);const v=teamFor(data.team)[0];sprite(q,120,112,.85,SKINS[data.skin].c[v],'stand',false,v,clipFrame('rise',.4,false,v),true);
   $('fx-pick-'+item.id).onclick=()=>{if(state==='menuPage'&&shopOpen)effectShop(shopKind,'',item.id)};
  }
- $('fx-buy-'+i.id).onclick=()=>{if(state!=='menuPage'||!shopOpen||shopKind!==i.kind||shopItem!==i.id)return;const result=cosmeticAction(data,i.id);if(result==='poor'||result==='invalid')return;persist();audio.cue('claim');effectShop(shopKind,i.name+' · '+({bought:'구매 및 장착 완료',on:'장착 완료',off:'해제 완료'}[result]),i.id)};
+ const buy=$('fx-buy-'+i.id);buy.onclick=()=>{if(buy.disabled||$('fx-buy-'+i.id)!==buy||state!=='menuPage'||!shopOpen||shopKind!==i.kind||shopItem!==i.id)return;const result=commitCosmeticPurchase(i.id);if(result==='poor'||result==='invalid')return;if(result==='save-failed'){effectShop(shopKind,'저장 실패 · 코인과 장착 상태를 유지했습니다.',i.id);return}audio.cue('claim');effectShop(shopKind,i.name+' · '+({bought:'구매 및 장착 완료',on:'장착 완료',off:'해제 완료'}[result]),i.id)};
  drawShopPreview(performance.now(),true);
 }
 

@@ -491,7 +491,8 @@ for(const name of ['verify-v0131.mjs','verify-continue.mjs','verify-boss.mjs','v
 assert.doesNotMatch(ui,/function costumes\(|fxCostumes|costumesBtn/);
 assert.doesNotMatch(html,/fxCostumes|costumesBtn|shopBalance/);
 assert.match(ui,/saved\.owned/);assert.match(ui,/data\.owned\.includes\(saved\.skin\)/);
-assert.match(ui,/cosmeticAction\(data,i\.id\)/);
+assert.match(ui,/commitCosmeticPurchase\(i\.id\)/);
+assert.match(ui,/function commitCosmeticPurchase\(id\)\{[\s\S]*?cosmeticAction\(data,id\)[\s\S]*?if\(!persist\(\)\)/);
 console.log('PASS: retired legacy shop, retained palette save compatibility and effect shop');
 
 assert.doesNotMatch(ui+html,/runBestScore/);assert.match(html,/class="hudScoreRow compactStats"/);assert.match(html,/<details id="resultDetails">/);assert.match(ui,/\$\('resultDetails'\)\.open=false/);
@@ -1336,6 +1337,60 @@ assert.match(html,/\.wardrobeRoster\{display:flex;[^}]*overflow-x:auto/);
  assert.match(rendered,/장착 중/);assert.match(rendered,/800 코인/);
 }
 
+
+// U03c: product status, savings and storage failure rollback.
+{
+ const source=ui.slice(ui.indexOf('function shopItemState('),ui.indexOf('function effectShop('));
+ const make=new Function('data','formatScore','cosmeticAction','persist',source+';return {shopItemState,commitCosmeticPurchase}');
+ for(const coins of [0,249,450,1000])for(const owned of [false,true])for(const equipped of [false,true]){
+  if(equipped&&!owned)continue;
+  const d={coins,cosmeticOwned:owned?['x']:[],cosmeticEquip:{trail:equipped?'x':''}};
+  const st=make(d,String,()=>{},()=>true).shopItemState({id:'x',kind:'trail',cost:450});
+  assert.equal(st.short,owned?0:Math.max(0,450-coins));
+  assert.equal(st.state,equipped?'equipped':owned?'owned':coins<450?'poor':'available');
+  assert(st.percent>=0&&st.percent<=100);
+ }
+ for(const saved of [false,true]){
+  const d={coins:800,cosmeticOwned:[],cosmeticEquip:{trail:''}},before=JSON.stringify(d);
+  const qa=make(d,String,(d,id)=>{d.coins-=450;d.cosmeticOwned.push(id);d.cosmeticEquip.trail=id;return 'bought'},()=>saved);
+  assert.equal(qa.commitCosmeticPurchase('x'),saved?'bought':'save-failed');
+  if(saved){assert.equal(d.coins,350);assert.equal(d.cosmeticEquip.trail,'x')}else assert.equal(JSON.stringify(d),before);
+ }
+ // Exercise the real effect-shop purchase API, including rollback of equip/unequip.
+ const real=new Function(game+effects+';return {COSMETICS,cosmeticAction,cosmeticState}')();
+ for(const item of real.COSMETICS)for(const saved of [false,true]){
+  const d={coins:item.cost,...real.cosmeticState(null)};let writes=0;
+  const qa=make(d,String,real.cosmeticAction,()=>{writes++;return saved});
+  const before=JSON.stringify(d);
+  assert.equal(qa.commitCosmeticPurchase('nonexistent'),'invalid');assert.equal(writes,0);assert.equal(JSON.stringify(d),before);
+  d.coins=item.cost-1;const poor=JSON.stringify(d);
+  assert.equal(qa.commitCosmeticPurchase(item.id),'poor');assert.equal(writes,0);assert.equal(JSON.stringify(d),poor);
+  d.coins=item.cost;assert.equal(qa.commitCosmeticPurchase(item.id),saved?'bought':'save-failed');assert.equal(writes,1);
+  if(!saved)assert.equal(JSON.stringify(d),before);
+  else {assert.equal(d.coins,0);assert.equal(d.cosmeticEquip[item.kind],item.id);assert(d.cosmeticOwned.includes(item.id))}
+  const owned={coins:0,...real.cosmeticState({cosmeticOwned:[item.id],cosmeticEquip:{[item.kind]:item.id}})};
+  let ownWrites=0;const ownedQa=make(owned,String,real.cosmeticAction,()=>{ownWrites++;return saved});
+  const equipped=JSON.stringify(owned);
+  assert.equal(ownedQa.commitCosmeticPurchase(item.id),saved?'off':'save-failed');assert.equal(ownWrites,1);
+  if(saved)assert.equal(owned.cosmeticEquip[item.kind],'');else assert.equal(JSON.stringify(owned),equipped);
+  owned.cosmeticEquip[item.kind]='';const off=JSON.stringify(owned);
+  assert.equal(ownedQa.commitCosmeticPurchase(item.id),saved?'on':'save-failed');assert.equal(ownWrites,2);
+  if(saved)assert.equal(owned.cosmeticEquip[item.kind],item.id);else assert.equal(JSON.stringify(owned),off);
+  assert.equal(owned.coins,0);
+ }
+ // Detached same-item controls must not re-toggle an item after a purchase rerender.
+ const bindBuy=new Function('$','i','state','shopOpen','shopKind','shopItem','commitCosmeticPurchase','effectShop','audio',ui.split('\n').find(line=>line.includes("const buy=$('fx-buy-'+i.id)")));
+ const original={disabled:false};let current=original,calls=0,cues=0;
+ const attach=()=>bindBuy(()=>current,{id:'x',kind:'trail',name:'test'},'menuPage',true,'trail','x',()=>{calls++;return 'bought'},()=>{current={disabled:false}}, {cue(){cues++}});
+ attach();original.onclick();assert.equal(calls,1);assert.equal(cues,1);
+ original.onclick();assert.equal(calls,1);assert.equal(cues,1);
+ attach();current.disabled=true;current.onclick();assert.equal(calls,1);assert.equal(cues,1);
+ current.disabled=false;current.onclick();assert.equal(calls,2);assert.equal(cues,2);
+ const cards=new Function('data','wardrobeTier','formatScore',ui.slice(ui.indexOf('function wardrobeCards('),ui.indexOf('function costumeCollection()'))+';return wardrobeCards')({coins:100,mastery:{4:0},costumeOwned:[],costumeEquipped:{}},0,String);
+ const rendered=cards([{id:'a',tier:0,character:4,name:'기본복',cost:0},{id:'b',tier:1,character:4,name:'휴가',cost:800,asset:'a.png'},{id:'c',tier:2,character:4,name:'영웅',cost:2500,required:100,asset:'b.png'},{id:'d',tier:3,character:4,name:'전설',cost:6000}],['기본','희귀','영웅','전설']);
+ for(const token of ['data-state="equipped"','data-state="poor"','700 코인 부족','data-state="locked"','숙련도 100회 필요','data-state="planned"'])assert(rendered.includes(token));
+}
+console.log('PASS U03c shop ownership, affordability, planned outfits and storage rollback');
 
 // U04 slot selection is independent of committing the ordered team.
 for(const id of ['selectSlot0','selectSlot1','selectNext','selectBack'])assert.equal(html.split('id="'+id+'"').length,2);
