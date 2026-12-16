@@ -834,6 +834,18 @@ func all_traps_closed() -> bool:
 			return false
 	return true
 
+const SECTOR_NAMES := ["COOLANT", "BACKFLOW", "TRANSIT", "BATTERY", "FOUNDRY", "CRYO", "COMPRESSOR", "JUNCTION", "SUBSTATION", "CORE"]
+const SECTOR_COLORS := [Color("57dbfc"), Color("54efba"), Color("ffc968"), Color("ae97ff"), Color("ff8766"), Color("a4efff"), Color("e899ce"), Color("b5ed72"), Color("ffd34e"), Color("ff7182")]
+
+func draw_sector_sign(ink: Color) -> void:
+	panel(Rect2(235, 252, 250, 38), BG, ink, 6)
+	centered("%02d  /  %s" % [stage, SECTOR_NAMES[stage - 1]], Vector2(360, 278), 19, ink)
+	for i in range(5):
+		var lit := i < (stage + 1) / 2
+		var y := 260 if stage % 2 else 266
+		for x in [213 - 14 * i, 498 + 14 * i]:
+			draw_rect(Rect2(x, y, 9, 16), ink if lit else FLOOR)
+
 const ZONE_LIGHTS := [Color("6cd9fb"), Color("a995ff"), Color("ffb762")]
 
 func draw_fixture(p: Vector2, zone: int) -> void:
@@ -931,6 +943,7 @@ func _draw() -> void:
 	centered(str(infected), Vector2(605, 193), 35, RED if infected else WHITE)
 	draw_rect(Rect2(35,224,650,6), Color("344553"))
 	draw_rect(Rect2(35,224,650.0*clampf(time_left/float(config["duration"]),0.0,1.0),6),CYAN if time_left>15.0 else RED)
+	var accent: Color = SECTOR_COLORS[stage - 1]
 	for y in range(H):
 		for x in range(W):
 			var c := Vector2i(x,y)
@@ -942,7 +955,10 @@ func _draw() -> void:
 			if is_wall and not equipped and (x + 2 * y + stage) % 4 == 0:
 				draw_fixture(r.position, zone)
 			elif not is_wall:
-				draw_rect(r, Color(ZONE_LIGHTS[zone], 0.08))
+				draw_rect(r, Color(accent, 0.10))
+				if y == 5 or y == 9:
+					draw_rect(Rect2(r.position + Vector2(7, 4), Vector2(36, 3)), Color(accent, 0.55))
+	draw_sector_sign(accent)
 	for i in range(traps.size()):
 		var t: Dictionary = traps[i]
 		var lc := cell_of(t["center"])
