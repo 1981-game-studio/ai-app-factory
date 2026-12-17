@@ -26,7 +26,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 build-tools;34.0.0'
       - name: Install Godot and matching export templates
         run: |
           set -euo pipefail
@@ -47,9 +47,16 @@ jobs:
         working-directory: apps/lockdown-king
         run: GODOT_BIN=/usr/local/bin/godot bash tools/verify_godot.sh
       - name: Export and verify debug APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
+          cp "$HOME/.android/debug.keystore" "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
+          ls -l "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk"
+          cat "$HOME/.config/godot/editor_settings-4.4.tres"
           mkdir -p "$RUNNER_TEMP/apk"
-          godot --headless --path apps/lockdown-king --export-debug Android "$RUNNER_TEMP/apk/lockdown-king-debug.apk"
+          godot --headless --verbose --path apps/lockdown-king --export-debug Android "$RUNNER_TEMP/apk/lockdown-king-debug.apk"
           test -s "$RUNNER_TEMP/apk/lockdown-king-debug.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$RUNNER_TEMP/apk/lockdown-king-debug.apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/apk/lockdown-king-debug.apk"
