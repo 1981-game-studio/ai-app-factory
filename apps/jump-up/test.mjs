@@ -1739,3 +1739,9 @@ function stepEndScene(dt){
  assert.match(html,/@media\(min-width:600px\)\{#pageBody \.goalCollectionGrid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 }
 console.log('PASS U03d collection masks, team mastery, 365 daily schedules, responsive progress and read-only rendering');
+
+// U07: run opt-in browser QA on CI with the installed Chromium executable.
+// Missing browser is an explicit skip, not a successful layout test.
+if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
+ runQa(process.execPath,[qaPath(new URL('./tools/browser-layout-qa.mjs',import.meta.url))],{stdio:'inherit',timeout:240000});
+}
