@@ -403,8 +403,12 @@ function stepCostumeCelebration(dt){
 function wardrobeCards(items,tiers){
  return '<div class="wardrobeGrid" role="group" aria-label="의상 선택">'+items.map(c=>{
   const planned=Boolean(c.tier&&!c.asset),equipped=c.tier?data.costumeEquipped?.[c.character]===c.id:!data.costumeEquipped?.[c.character],owned=!c.tier||data.costumeOwned.includes(c.id);
+  const locked=!planned&&!owned&&(data.mastery?.[c.character]||0)<(c.required||0);
+  const short=!planned&&!owned&&!locked&&Number.isFinite(data.coins)?Math.max(0,c.cost-data.coins):0;
+  const state=planned?'planned':equipped?'equipped':owned?'owned':locked?'locked':short?'poor':'available';
   const status=planned?'제작 예정':equipped?'장착 중':owned?'보유 중':formatScore(c.cost)+' 코인';
-  return '<button class="wardrobeTile" id="wardrobeTier'+c.tier+'" data-tier="'+c.tier+'" data-planned="'+planned+'" aria-pressed="'+(c.tier===wardrobeTier)+'"><span class="wardrobeRarity">'+tiers[c.tier]+'</span>'+(planned?'<span class="wardrobePlaceholder" aria-hidden="true">?</span>':'<canvas id="wardrobeThumb'+c.tier+'" width="192" height="192" aria-hidden="true"></canvas>')+'<strong>'+c.name+'</strong><small id="wardrobeState'+c.tier+'">'+status+'</small></button>';
+  const detail=locked?'숙련도 '+formatScore(c.required)+'회 필요':short?formatScore(short)+' 코인 부족':'';
+  return '<button class="wardrobeTile" id="wardrobeTier'+c.tier+'" data-tier="'+c.tier+'" data-planned="'+planned+'" data-state="'+state+'" aria-pressed="'+(c.tier===wardrobeTier)+'"><span class="wardrobeRarity">'+tiers[c.tier]+'</span>'+(planned?'<span class="wardrobePlaceholder" aria-hidden="true">?</span>':'<canvas id="wardrobeThumb'+c.tier+'" width="192" height="192" aria-hidden="true"></canvas>')+'<strong>'+c.name+'</strong><small id="wardrobeState'+c.tier+'">'+status+'</small>'+(detail?'<span class="shopTileHint">'+detail+'</span>':'')+'</button>';
  }).join('')+'</div>';
 }
 function costumeCollection(){
@@ -431,6 +435,10 @@ function costumeCollection(){
   $('wardrobeSavingsBar').value=savings?savings.percent:0;
   $('wardrobeSavingsText').textContent=savings?formatScore(savings.saved)+' / '+formatScore(savings.cost)+' 코인 · '+(savings.remaining?formatScore(savings.remaining)+' 코인 남음':'구매 가능'):'';
   button.textContent=labels[status]||'사용 불가';
+  button.dataset.state=status;
+  if(status==='poor'&&savings)note.textContent=formatScore(savings.remaining)+' 코인을 더 모으면 구매할 수 있습니다.';
+  else if(status==='locked')note.textContent='숙련도 '+formatScore(Math.max(0,item.required-m.n))+'회 더 필요합니다.';
+  else if(status==='equipped')note.textContent='현재 장착 중 · 능력치 변화 없음';
   button.disabled=status!=='buy'&&status!=='equip';
   button.onclick=()=>{
    if(costumeCelebration||button.disabled||state!=='menuPage'||shopSection!=='costume'||epoch!==wardrobeEpoch||$('wardrobePreview')!==cv)return;
@@ -465,15 +473,31 @@ function costumeCollection(){
   });
  }
 }
+// U03d: read-only progress presentation; do not change discovery or reward rules.
+function progressOverview(label,value,max,detail,extra=''){
+ return '<section class="progressOverview"><div class="progressOverviewHead"><strong>'+label+'</strong><b>'+formatScore(value)+' / '+formatScore(max)+'</b></div><progress class="collectBar" aria-label="'+label+' 진행률" max="'+max+'" value="'+value+'"></progress><p>'+detail+'</p>'+extra+'</section>';
+}
+function skyProgressView(mask){
+ const count=seenCount(mask),next=SKY_OBJECTS.filter(o=>!(mask&o.bit)).sort((a,b)=>a.min-b.min||a.cell-b.cell)[0];
+ const tiers=['normal','special','rare'].map(tier=>{const objects=SKY_OBJECTS.filter(o=>o.tier===tier);return {tier,known:objects.filter(o=>mask&o.bit).length,total:objects.length}});
+ return {count,total:SKY_OBJECTS.length,next,tiers};
+}
+function masteryProgressView(d,team){
+ const entries=CHAR_NAMES.map((_,id)=>masteryEntry(d,id)).sort((a,b)=>Number(team.includes(b.id))-Number(team.includes(a.id))||a.id-b.id);
+ return {entries,unlocked:entries.reduce((n,e)=>n+e.rank,0),total:CHAR_NAMES.length*(MASTERY_TIERS.length-1),goal:nextMasteryGoal(d,team)};
+}
 function masteryCollection(){
  if(!art.ready)return;
- const entries=CHAR_NAMES.map((_,id)=>masteryEntry(data,id)),unlocked=entries.reduce((n,e)=>n+e.rank,0);
- menuPage('캐릭터 숙련도',collectionTabs('mastery')+'<div class="collectionProgress">칭호 수집 '+unlocked+' / '+(CHAR_NAMES.length*(MASTERY_TIERS.length-1))+'</div><progress class="collectBar" max="'+(CHAR_NAMES.length*(MASTERY_TIERS.length-1))+'" value="'+unlocked+'"></progress><p class="fxHint">이어하기 없이 종료한 판의 팀 성공 착지 횟수를 두 캐릭터에게 각각 기록합니다. 능력치 변화 없음.</p><div class="collectionGrid">'+entries.map(e=>'<div class="collectCard" data-known="true"><canvas id="mastery'+e.id+'" width="192" height="144" aria-hidden="true"></canvas><strong>'+e.name+'</strong><small>'+e.title+'</small><progress class="collectBar" max="'+e.next+'" value="'+e.n+'"></progress><small>'+formatScore(e.n)+' / '+formatScore(e.next)+'회 · '+(e.rank===3?'칭호 완성':MASTERY_TITLES[e.id][e.rank+1])+'</small></div>').join('')+'</div>');
- wireCollectionTabs();for(const e of entries){const cv=$('mastery'+e.id),q=cv.getContext('2d');sprite(q,cv.width/2,cv.height-4,cv.height/104*.98,undefined,'stand',false,e.id,0,false)}
+ const team=teamFor(data.team),view=masteryProgressView(data,team),goal=view.goal;
+ const detail=goal?'다음 칭호 · '+goal.name+' '+goal.nextTitle+' · 성공 착지 '+formatScore(goal.remaining)+'회 남음'+(goal.inTeam?'':' (팀 변경 필요)'):'모든 캐릭터 칭호 수집 완료!';
+ menuPage('캐릭터 숙련도',collectionTabs('mastery')+progressOverview('칭호 수집',view.unlocked,view.total,detail)+'<p class="fxHint">이어하기 없이 종료한 판의 성공 착지를 팀 두 캐릭터에게 각각 기록 · 능력치 변화 없음</p><div class="collectionGrid goalCollectionGrid masteryCollectionGrid">'+view.entries.map(e=>{const complete=e.rank===MASTERY_TIERS.length-1;return '<div class="collectCard" data-known="true" data-team="'+team.includes(e.id)+'"><span class="collectState">'+(team.includes(e.id)?'현재 팀':complete?'칭호 완성':'숙련도 '+e.rank+'/'+(MASTERY_TIERS.length-1))+'</span><canvas id="mastery'+e.id+'" width="192" height="144" aria-hidden="true"></canvas><strong>'+e.name+'</strong><small>'+e.title+'</small><progress class="collectBar" aria-label="'+e.name+' 숙련도 진행률" max="'+e.next+'" value="'+e.n+'"></progress><small>'+formatScore(e.n)+' / '+formatScore(e.next)+'회</small><small>'+(complete?'모든 칭호 획득':MASTERY_TITLES[e.id][e.rank+1]+' · '+formatScore(e.next-e.n)+'회 남음')+'</small></div>'}).join('')+'</div>','progress');
+ wireCollectionTabs();for(const e of view.entries){const cv=$('mastery'+e.id),q=cv.getContext('2d');sprite(q,cv.width/2,cv.height-4,cv.height/104*.98,undefined,'stand',false,e.id,0,false)}
 }
 function collection(){
  if(!art.ready)return;
- menuPage('하늘 발견 도감',collectionTabs('sky')+'<div class="collectionProgress">'+seenCount(data.skySeen)+' / '+SKY_OBJECTS.length+' 발견</div><progress class="collectBar" max="'+SKY_OBJECTS.length+'" value="'+seenCount(data.skySeen)+'"></progress><div class="collectionGrid">'+SKY_OBJECTS.map(o=>{const e=collectionEntry(data.skySeen,o);return '<div class="collectCard" data-known="'+e.known+'" data-tier="'+o.tier+'"><canvas id="collect'+o.cell+'" width="192" height="144" aria-hidden="true"></canvas><strong>'+e.name+'</strong><small>'+({normal:'일반',special:'특별',rare:'희귀'}[o.tier])+'</small><small>'+formatHeight(o.min)+' ~ '+formatHeight(o.max)+'</small></div>'}).join('')+'</div>');
+ const view=skyProgressView(data.skySeen),detail=view.next?'미발견 후보 · 점프 최고 높이 '+formatHeight(view.next.min)+' ~ '+formatHeight(view.next.max)+' · 확률 등장':'하늘 발견 도감 수집 완료!';
+ const tiers='<div class="collectionTiers">'+view.tiers.map(t=>'<span data-tier="'+t.tier+'">'+({normal:'일반',special:'특별',rare:'희귀'}[t.tier])+' <b>'+t.known+'/'+t.total+'</b></span>').join('')+'</div>';
+ menuPage('하늘 발견 도감',collectionTabs('sky')+progressOverview('발견 수집',view.count,view.total,detail,tiers)+'<div class="collectionGrid goalCollectionGrid">'+SKY_OBJECTS.map(o=>{const e=collectionEntry(data.skySeen,o);return '<div class="collectCard" data-known="'+e.known+'" data-tier="'+o.tier+'"><span class="collectState">'+(e.known?'발견 완료':'미발견')+'</span><canvas id="collect'+o.cell+'" width="192" height="144" aria-hidden="true"></canvas><strong>'+e.name+'</strong><small>'+({normal:'일반',special:'특별',rare:'희귀'}[o.tier])+'</small><small>'+formatHeight(o.min)+' ~ '+formatHeight(o.max)+'</small></div>'}).join('')+'</div>','progress');
  wireCollectionTabs();for(const o of SKY_OBJECTS){const cv=$('collect'+o.cell),q=cv.getContext('2d'),scale=Math.min(168/o.sw,124/o.sh),w=o.sw*scale,h=o.sh*scale;q.imageSmoothingEnabled=false;
  q.drawImage(art.objects,(o.cell%3)*192+Math.floor((192-o.sw)/2),Math.floor(o.cell/3)*192+Math.floor((192-o.sh)/2),o.sw,o.sh,(192-w)/2,(144-h)/2,w,h);
  if(!(data.skySeen&o.bit)){q.globalCompositeOperation='source-in';q.fillStyle='#141b32';q.fillRect(0,0,192,144);q.globalCompositeOperation='source-over'}
@@ -481,15 +505,22 @@ function collection(){
 }
 function dailyTabs(tab){return '<div class="fxTabs dailyTabs"><button id="dailyTab" class="btn secondary" aria-pressed="'+(tab==='daily')+'">오늘의 도전</button><button id="lifetimeTab" class="btn secondary" aria-pressed="'+(tab==='lifetime')+'">누적 도전</button></div>'}
 function wireDailyTabs(){$('dailyTab').onclick=dailyChallenges;$('lifetimeTab').onclick=challenges}
+function dailyProgressView(d,key,team){
+ const missions=dailyMissions(d.day),locked=d.day!==key,rows=missions.map((m,i)=>({m,i,paid:Boolean(d.paid&(1<<i)),pairReady:!m.pair||m.pair.every(id=>team.includes(id)),n:Math.min(m.target,safeScore(d.progress[i]))}));
+ const baseDone=rows.slice(0,3).filter(r=>r.paid).length,paidCount=rows.filter(r=>r.paid).length;
+ const earned=rows.reduce((n,r)=>n+(r.paid?r.m.reward:0),d.allPaid?DAILY_CLEAR_BONUS:0),total=missions.reduce((n,m)=>n+m.reward,DAILY_CLEAR_BONUS);
+ return {rows,locked,baseDone,paidCount,earned,total,goal:nextDailyGoal(d,key,team)};
+}
 function dailyChallenges(){
- const key=dailyKey();if(syncDaily(data,key))persist();const d=data.daily,missions=dailyMissions(d.day),done=[0,1,2].filter(i=>d.paid&(1<<i)).length;
- const lock=key!==d.day?'<p class="fxHint">기기 날짜를 확인해 주세요. 기록된 날짜까지 일일 보상이 잠깁니다.</p>':'';
- const rows=missions.map((m,i)=>({m,i}));
- const card=({m,i})=>{const paid=Boolean(d.paid&(1<<i)),n=d.progress[i],unit=v=>['height','flawless'].includes(m.id)?formatHeight(v):formatScore(v);return '<div class="challengeCard" data-paid="'+paid+'"><div class="challengeHead"><strong>'+m.name+'</strong><small>+'+m.reward+' 코인</small></div><p class="dailyDesc">'+m.desc+'</p><progress class="collectBar" aria-label="'+m.name+' 진행률" max="'+m.target+'" value="'+n+'"></progress><div class="challengeFoot"><span>'+unit(n)+' / '+unit(m.target)+'</span><span class="dailyPaid">'+(paid?'✓ 보상 지급 완료':'진행 중')+'</span></div></div>'};
+ const key=dailyKey();if(syncDaily(data,key))persist();const d=data.daily,view=dailyProgressView(d,key,teamFor(data.team)),rows=view.rows,goal=view.goal;
+ const lock=view.locked?'<p class="fxHint">기기 날짜를 확인해 주세요. 기록된 날짜까지 일일 보상이 잠깁니다.</p>':'';
+ const card=({m,paid,n,pairReady})=>{const unit=v=>['height','flawless'].includes(m.id)?formatHeight(v):formatScore(v),status=paid?'✓ 보상 지급 완료':view.locked?'날짜 확인 필요':!pairReady?'팀 변경 필요':'진행 중';return '<div class="challengeCard" data-paid="'+paid+'" data-mission-state="'+(paid?'paid':view.locked?'locked':!pairReady?'pair':'active')+'"><div class="challengeHead"><strong>'+m.name+'</strong><small>+'+m.reward+' 코인</small></div><p class="dailyDesc">'+m.desc+'</p><progress class="collectBar" aria-label="'+m.name+' 진행률" max="'+m.target+'" value="'+n+'"></progress><div class="challengeFoot"><span>'+unit(n)+' / '+unit(m.target)+'</span><span class="dailyPaid">'+status+'</span></div></div>'};
  const group=(title,list,extra='')=>'<h3 class="dailyGroupTitle">'+title+'</h3><div class="challengeList">'+list.map(card).join('')+extra+'</div>';
- const paidCount=rows.filter(({i})=>Boolean(d.paid&(1<<i))).length;
- const all='<div class="challengeCard" data-paid="'+d.allPaid+'"><div class="challengeHead"><strong>오늘의 기본 미션 올클리어</strong><small>+50 코인</small></div><p class="dailyDesc">'+done+' / 3 · '+(d.allPaid?'✓ 보상 지급 완료':'진행 중')+'</p></div>';
- menuPage('도전 과제',dailyTabs('daily')+'<div class="collectionProgress">'+d.day+' · 매일 자정 갱신 · 코인 '+formatScore(data.coins)+'</div>'+lock+'<div class="dailyOverview"><strong>오늘의 미션</strong><span>'+paidCount+' / '+missions.length+' 완료</span></div>'+group('입문 미션',rows.filter(({m})=>m.starter))+group('기본 미션',rows.filter(({i})=>i<3),all)+group('추가 도전',rows.filter(({m,i})=>i>=3&&!m.starter))+'<p class="fxHint">판 종료 시 자동 집계 및 지급 · 광고 2배 보상 제외</p>');wireDailyTabs();
+ const all='<div class="challengeCard" data-paid="'+d.allPaid+'"><div class="challengeHead"><strong>오늘의 기본 미션 올클리어</strong><small>+'+DAILY_CLEAR_BONUS+' 코인</small></div><progress class="collectBar" aria-label="기본 미션 올클리어 진행률" max="3" value="'+view.baseDone+'"></progress><p class="dailyDesc">'+view.baseDone+' / 3 · '+(d.allPaid?'✓ 보상 지급 완료':view.locked?'날짜 확인 필요':'자동 지급 예정')+'</p></div>';
+ const unit=v=>goal&&['height','flawless'].includes(goal.id)?formatHeight(v):formatScore(v);
+ const detail=view.locked?'기록된 날짜의 지급 현황':goal?'추천 미션 · '+goal.name+' '+unit(goal.progress)+' / '+unit(goal.target)+' · +'+goal.reward+' 코인':view.paidCount===rows.length&&d.allPaid?'오늘의 모든 미션 보상 지급 완료!':rows.some(r=>!r.paid&&!r.pairReady)?'남은 조합 미션은 팀 변경 후 도전':'남은 미션 조건을 확인하세요.';
+ const reward='<div class="progressReward"><span>지급 코인 / 전체 보상</span><strong>'+formatScore(view.earned)+' / '+formatScore(view.total)+'</strong></div>';
+ menuPage('도전 과제',dailyTabs('daily')+'<div class="collectionProgress">'+d.day+' · 현지 자정 갱신 · 코인 '+formatScore(data.coins)+'</div>'+lock+progressOverview('미션 완료',view.paidCount,rows.length,detail,reward)+group('입문 미션',rows.filter(({m})=>m.starter))+group('기본 미션',rows.filter(({i})=>i<3),all)+group('추가 도전',rows.filter(({m,i})=>i>=3&&!m.starter))+'<p class="fxHint">판 종료 시 자동 집계 및 지급 · 광고 2배 보상 제외</p>','progress');wireDailyTabs();
 }
 function challenges(){
  const units=(c,v)=>c.kind==='height'?formatHeight(v):formatScore(Math.floor(v))+(c.kind==='seen'?'종':c.kind==='score'?'점':c.kind==='combo'?'콤보':'회');
@@ -557,21 +588,28 @@ function drawShopPreview(t,force=false){
 }
 function shopItemState(i){
  const own=data.cosmeticOwned.includes(i.id),on=data.cosmeticEquip[i.kind]===i.id,short=own?0:Math.max(0,i.cost-data.coins);
- return {own,on,short,label:on?'장착 중':own?'보유 중':formatScore(i.cost)+' 코인',action:on?'장착 해제':own?'장착하기':formatScore(i.cost)+' 코인 구매'};
+ return {own,on,short,state:on?'equipped':own?'owned':short?'poor':'available',percent:own?100:Math.min(100,Math.max(0,Math.floor(data.coins/Math.max(1,i.cost)*100))),label:on?'장착 중':own?'보유 중':formatScore(i.cost)+' 코인',action:on?'장착 해제':own?'장착하기':formatScore(i.cost)+' 코인 구매'};
+}
+function commitCosmeticPurchase(id){
+ const before={coins:data.coins,cosmeticOwned:[...data.cosmeticOwned],cosmeticEquip:{...data.cosmeticEquip}};
+ const result=cosmeticAction(data,id);
+ if(result==='poor'||result==='invalid')return result;
+ if(!persist()){Object.assign(data,before);return 'save-failed'}
+ return result;
 }
 function effectShop(kind=shopKind,note='',selected=shopPicks[kind]||''){
  if(!art.ready)return;shopKind=COSMETIC_KINDS.includes(kind)?kind:'trail';
  const list=COSMETICS.filter(i=>i.kind===shopKind);
  shopItem=list.some(i=>i.id===selected)?selected:(data.cosmeticEquip[shopKind]||list[0].id);
  shopPicks[shopKind]=shopItem;const i=list.find(x=>x.id===shopItem),status=shopItemState(i);
- showShopPage(shopKind,shopWallet('수집 '+data.cosmeticOwned.length+'/'+COSMETICS.length+'종')+unifiedShopTabs(shopKind)+'<div class="shopFocus"><div class="fxLive"><canvas id="fxLivePreview" width="280" height="240" aria-label="장착 효과 미리보기"></canvas><button class="btn secondary" id="fxCompare" aria-pressed="'+shopCombined+'">'+(shopCombined?'장착 조합':'단독 효과')+'</button></div><div class="shopDetail"><strong id="fxPreviewName">'+i.name+'</strong><p>'+i.desc+'</p><small>'+ (status.on?'장착 중':status.own?'영구 보유':'가격 '+formatScore(i.cost)+' 코인')+'</small><button id="fx-buy-'+i.id+'" class="btn" '+(status.short?'disabled':'')+'>'+status.action+'</button><small id="shopShort">'+(status.short?formatScore(status.short)+' 코인 부족':'능력치 변화 없음')+'</small></div></div><div class="fxStatus" role="status">'+note+'</div><div class="shopList">'+list.map(item=>{const st=shopItemState(item);return '<button class="shopTile" id="fx-pick-'+item.id+'" aria-label="'+item.name+' 선택" aria-pressed="'+(shopItem===item.id)+'" data-equipped="'+st.on+'"><canvas id="fx-preview-'+item.id+'" width="240" height="176" aria-hidden="true"></canvas><strong>'+item.name+'</strong><small>'+st.label+'</small></button>'}).join('')+'</div><p class="shopHint">무료 미리보기 · 영구 소장 · 능력치 변화 없음</p>','shop');
+ showShopPage(shopKind,shopWallet('수집 '+data.cosmeticOwned.length+'/'+COSMETICS.length+'종')+unifiedShopTabs(shopKind)+'<div class="shopFocus"><div class="fxLive"><canvas id="fxLivePreview" width="280" height="240" aria-label="장착 효과 미리보기"></canvas><button class="btn secondary" id="fxCompare" aria-pressed="'+shopCombined+'">'+(shopCombined?'장착 조합':'단독 효과')+'</button></div><div class="shopDetail"><strong id="fxPreviewName">'+i.name+'</strong><p>'+i.desc+'</p><small>'+ (status.on?'장착 중':status.own?'영구 보유':'가격 '+formatScore(i.cost)+' 코인')+'</small><button id="fx-buy-'+i.id+'" class="btn" '+(status.short?'disabled':'')+'>'+status.action+'</button><small id="shopShort">'+(status.short?formatScore(status.short)+' 코인 부족':'능력치 변화 없음')+'</small>'+(!status.own?'<progress class="shopSavings" max="100" value="'+status.percent+'" aria-label="구매 코인 모으기"></progress>':'')+'</div></div><div class="fxStatus" role="status">'+note+'</div><div class="shopList">'+list.map(item=>{const st=shopItemState(item);return '<button class="shopTile" id="fx-pick-'+item.id+'" aria-label="'+item.name+' 선택" aria-pressed="'+(shopItem===item.id)+'" data-equipped="'+st.on+'" data-state="'+st.state+'"><canvas id="fx-preview-'+item.id+'" width="240" height="176" aria-hidden="true"></canvas><strong>'+item.name+'</strong><small>'+st.label+'</small>'+(st.short?'<span class="shopTileHint">'+formatScore(st.short)+' 코인 부족</span>':'')+'</button>'}).join('')+'</div><p class="shopHint">무료 미리보기 · 영구 소장 · 능력치 변화 없음</p>','shop');
  shopOpen=true;shopPreviewStart=-1;shopPreviewAt=-1;
  $('fxCompare').onclick=()=>{if(state!=='menuPage'||!shopOpen)return;shopCombined=!shopCombined;$('fxCompare').textContent=shopCombined?'장착 조합':'단독 효과';$('fxCompare').setAttribute('aria-pressed',String(shopCombined));shopPreviewStart=-1;drawShopPreview(performance.now(),true)};
  for(const item of list){
   const cv=$('fx-preview-'+item.id),q=cv.getContext('2d'),eq={};eq[item.kind]=item.id;q.fillStyle='#111a36';q.fillRect(0,0,240,176);cosmeticDraw(q,eq,120,112,.85,1800,.25,220,true,0,true);const v=teamFor(data.team)[0];sprite(q,120,112,.85,SKINS[data.skin].c[v],'stand',false,v,clipFrame('rise',.4,false,v),true);
   $('fx-pick-'+item.id).onclick=()=>{if(state==='menuPage'&&shopOpen)effectShop(shopKind,'',item.id)};
  }
- $('fx-buy-'+i.id).onclick=()=>{if(state!=='menuPage'||!shopOpen||shopKind!==i.kind||shopItem!==i.id)return;const result=cosmeticAction(data,i.id);if(result==='poor'||result==='invalid')return;persist();audio.cue('claim');effectShop(shopKind,i.name+' · '+({bought:'구매 및 장착 완료',on:'장착 완료',off:'해제 완료'}[result]),i.id)};
+ const buy=$('fx-buy-'+i.id);buy.onclick=()=>{if(buy.disabled||$('fx-buy-'+i.id)!==buy||state!=='menuPage'||!shopOpen||shopKind!==i.kind||shopItem!==i.id)return;const result=commitCosmeticPurchase(i.id);if(result==='poor'||result==='invalid')return;if(result==='save-failed'){effectShop(shopKind,'저장 실패 · 코인과 장착 상태를 유지했습니다.',i.id);return}audio.cue('claim');effectShop(shopKind,i.name+' · '+({bought:'구매 및 장착 완료',on:'장착 완료',off:'해제 완료'}[result]),i.id)};
  drawShopPreview(performance.now(),true);
 }
 

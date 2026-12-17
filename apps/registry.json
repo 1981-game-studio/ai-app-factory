@@ -969,7 +969,9 @@
       "category": "game",
       "status": "testing",
       "supportedLanguages": [
-        "ko"
+        "ko",
+        "en",
+        "ja"
       ],
       "monetization": {
         "ads": false,

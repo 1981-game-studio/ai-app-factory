@@ -491,7 +491,8 @@ for(const name of ['verify-v0131.mjs','verify-continue.mjs','verify-boss.mjs','v
 assert.doesNotMatch(ui,/function costumes\(|fxCostumes|costumesBtn/);
 assert.doesNotMatch(html,/fxCostumes|costumesBtn|shopBalance/);
 assert.match(ui,/saved\.owned/);assert.match(ui,/data\.owned\.includes\(saved\.skin\)/);
-assert.match(ui,/cosmeticAction\(data,i\.id\)/);
+assert.match(ui,/commitCosmeticPurchase\(i\.id\)/);
+assert.match(ui,/function commitCosmeticPurchase\(id\)\{[\s\S]*?cosmeticAction\(data,id\)[\s\S]*?if\(!persist\(\)\)/);
 console.log('PASS: retired legacy shop, retained palette save compatibility and effect shop');
 
 assert.doesNotMatch(ui+html,/runBestScore/);assert.match(html,/class="hudScoreRow compactStats"/);assert.match(html,/<details id="resultDetails">/);assert.match(ui,/\$\('resultDetails'\)\.open=false/);
@@ -1337,6 +1338,60 @@ assert.match(html,/\.wardrobeRoster\{display:flex;[^}]*overflow-x:auto/);
 }
 
 
+// U03c: product status, savings and storage failure rollback.
+{
+ const source=ui.slice(ui.indexOf('function shopItemState('),ui.indexOf('function effectShop('));
+ const make=new Function('data','formatScore','cosmeticAction','persist',source+';return {shopItemState,commitCosmeticPurchase}');
+ for(const coins of [0,249,450,1000])for(const owned of [false,true])for(const equipped of [false,true]){
+  if(equipped&&!owned)continue;
+  const d={coins,cosmeticOwned:owned?['x']:[],cosmeticEquip:{trail:equipped?'x':''}};
+  const st=make(d,String,()=>{},()=>true).shopItemState({id:'x',kind:'trail',cost:450});
+  assert.equal(st.short,owned?0:Math.max(0,450-coins));
+  assert.equal(st.state,equipped?'equipped':owned?'owned':coins<450?'poor':'available');
+  assert(st.percent>=0&&st.percent<=100);
+ }
+ for(const saved of [false,true]){
+  const d={coins:800,cosmeticOwned:[],cosmeticEquip:{trail:''}},before=JSON.stringify(d);
+  const qa=make(d,String,(d,id)=>{d.coins-=450;d.cosmeticOwned.push(id);d.cosmeticEquip.trail=id;return 'bought'},()=>saved);
+  assert.equal(qa.commitCosmeticPurchase('x'),saved?'bought':'save-failed');
+  if(saved){assert.equal(d.coins,350);assert.equal(d.cosmeticEquip.trail,'x')}else assert.equal(JSON.stringify(d),before);
+ }
+ // Exercise the real effect-shop purchase API, including rollback of equip/unequip.
+ const real=new Function(game+effects+';return {COSMETICS,cosmeticAction,cosmeticState}')();
+ for(const item of real.COSMETICS)for(const saved of [false,true]){
+  const d={coins:item.cost,...real.cosmeticState(null)};let writes=0;
+  const qa=make(d,String,real.cosmeticAction,()=>{writes++;return saved});
+  const before=JSON.stringify(d);
+  assert.equal(qa.commitCosmeticPurchase('nonexistent'),'invalid');assert.equal(writes,0);assert.equal(JSON.stringify(d),before);
+  d.coins=item.cost-1;const poor=JSON.stringify(d);
+  assert.equal(qa.commitCosmeticPurchase(item.id),'poor');assert.equal(writes,0);assert.equal(JSON.stringify(d),poor);
+  d.coins=item.cost;assert.equal(qa.commitCosmeticPurchase(item.id),saved?'bought':'save-failed');assert.equal(writes,1);
+  if(!saved)assert.equal(JSON.stringify(d),before);
+  else {assert.equal(d.coins,0);assert.equal(d.cosmeticEquip[item.kind],item.id);assert(d.cosmeticOwned.includes(item.id))}
+  const owned={coins:0,...real.cosmeticState({cosmeticOwned:[item.id],cosmeticEquip:{[item.kind]:item.id}})};
+  let ownWrites=0;const ownedQa=make(owned,String,real.cosmeticAction,()=>{ownWrites++;return saved});
+  const equipped=JSON.stringify(owned);
+  assert.equal(ownedQa.commitCosmeticPurchase(item.id),saved?'off':'save-failed');assert.equal(ownWrites,1);
+  if(saved)assert.equal(owned.cosmeticEquip[item.kind],'');else assert.equal(JSON.stringify(owned),equipped);
+  owned.cosmeticEquip[item.kind]='';const off=JSON.stringify(owned);
+  assert.equal(ownedQa.commitCosmeticPurchase(item.id),saved?'on':'save-failed');assert.equal(ownWrites,2);
+  if(saved)assert.equal(owned.cosmeticEquip[item.kind],item.id);else assert.equal(JSON.stringify(owned),off);
+  assert.equal(owned.coins,0);
+ }
+ // Detached same-item controls must not re-toggle an item after a purchase rerender.
+ const bindBuy=new Function('$','i','state','shopOpen','shopKind','shopItem','commitCosmeticPurchase','effectShop','audio',ui.split('\n').find(line=>line.includes("const buy=$('fx-buy-'+i.id)")));
+ const original={disabled:false};let current=original,calls=0,cues=0;
+ const attach=()=>bindBuy(()=>current,{id:'x',kind:'trail',name:'test'},'menuPage',true,'trail','x',()=>{calls++;return 'bought'},()=>{current={disabled:false}}, {cue(){cues++}});
+ attach();original.onclick();assert.equal(calls,1);assert.equal(cues,1);
+ original.onclick();assert.equal(calls,1);assert.equal(cues,1);
+ attach();current.disabled=true;current.onclick();assert.equal(calls,1);assert.equal(cues,1);
+ current.disabled=false;current.onclick();assert.equal(calls,2);assert.equal(cues,2);
+ const cards=new Function('data','wardrobeTier','formatScore',ui.slice(ui.indexOf('function wardrobeCards('),ui.indexOf('function costumeCollection()'))+';return wardrobeCards')({coins:100,mastery:{4:0},costumeOwned:[],costumeEquipped:{}},0,String);
+ const rendered=cards([{id:'a',tier:0,character:4,name:'기본복',cost:0},{id:'b',tier:1,character:4,name:'휴가',cost:800,asset:'a.png'},{id:'c',tier:2,character:4,name:'영웅',cost:2500,required:100,asset:'b.png'},{id:'d',tier:3,character:4,name:'전설',cost:6000}],['기본','희귀','영웅','전설']);
+ for(const token of ['data-state="equipped"','data-state="poor"','700 코인 부족','data-state="locked"','숙련도 100회 필요','data-state="planned"'])assert(rendered.includes(token));
+}
+console.log('PASS U03c shop ownership, affordability, planned outfits and storage rollback');
+
 // U04 slot selection is independent of committing the ordered team.
 for(const id of ['selectSlot0','selectSlot1','selectNext','selectBack'])assert.equal(html.split('id="'+id+'"').length,2);
 assert.match(html,/\.selectSlots\{display:grid/);assert.match(html,/#select \.selectActions\{position:sticky/);
@@ -1636,3 +1691,51 @@ function stepEndScene(dt){
   assert(!qa.proGamer(1));assert.deepEqual(render(),['hue-rotate(45deg)',true]);
  }
 }
+
+
+// U03d: collection/mission summaries, preserved data and DOM presentation.
+{
+ const source=ui.slice(ui.indexOf('function progressOverview('),ui.indexOf('function challenges(){'));
+ const qa=new Function(game+effects+source+';return {skyProgressView,masteryProgressView,dailyProgressView,SKY_OBJECTS,CHAR_NAMES,MASTERY_TIERS,TEAMS,teamFor,dailyMissions,dailyState,DAILY_CLEAR_BONUS}')();
+ for(let mask=0;mask<(1<<qa.SKY_OBJECTS.length);mask++){
+  const view=qa.skyProgressView(mask),known=qa.SKY_OBJECTS.filter(o=>mask&o.bit),unknown=qa.SKY_OBJECTS.filter(o=>!(mask&o.bit)).sort((a,b)=>a.min-b.min||a.cell-b.cell);
+  assert.equal(view.count,known.length);assert.equal(view.total,qa.SKY_OBJECTS.length);assert.equal(view.next,unknown[0]);
+  for(const tier of view.tiers){assert.equal(tier.known,known.filter(o=>o.tier===tier.tier).length);assert.equal(tier.total,qa.SKY_OBJECTS.filter(o=>o.tier===tier.tier).length)}
+ }
+ for(let i=0;i<qa.TEAMS.length;i++)for(const fill of [0,99,500,1500]){
+  const team=qa.teamFor(i),d={mastery:qa.CHAR_NAMES.map((_,id)=>team.includes(id)?1500:fill)},before=JSON.stringify(d),view=qa.masteryProgressView(d,team);
+  assert.equal(view.entries.length,qa.CHAR_NAMES.length);
+  assert(view.entries.slice(0,2).every(e=>team.includes(e.id)));
+  assert.equal(view.total,qa.CHAR_NAMES.length*(qa.MASTERY_TIERS.length-1));
+  assert.equal(view.unlocked,view.entries.reduce((a,b)=>a+b.rank,0));
+  if(fill===1500)assert.equal(view.goal,null);else {assert(!view.goal.inTeam);assert(view.goal.remaining>0)}
+  assert.equal(JSON.stringify(d),before);
+ }
+ const initial=qa.masteryProgressView({mastery:[]},qa.teamFor(0));assert(initial.goal.inTeam);assert.equal(initial.goal.remaining,100);
+ for(let i=0;i<365;i++){
+  const key=new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10),missions=qa.dailyMissions(key),pair=missions.find(m=>m.pair)?.pair||qa.teamFor(0),unmatched=qa.TEAMS.find(team=>!pair.every(id=>team.includes(id)));
+  for(const paid of [0,1,7,(1<<missions.length)-1])for(const team of [pair,unmatched])for(const locked of [false,true]){
+   const d={...qa.dailyState(null,key),paid,allPaid:(paid&7)===7,progress:missions.map((m,j)=>paid&(1<<j)?m.target:Math.floor(m.target/2))},before=JSON.stringify(d);
+   const v=qa.dailyProgressView(d,locked?'2020-01-01':key,team);
+   assert.equal(v.locked,locked);assert.equal(v.paidCount,missions.filter((m,j)=>paid&(1<<j)).length);
+   assert.equal(v.baseDone,[0,1,2].filter(j=>paid&(1<<j)).length);
+   assert.equal(v.total,missions.reduce((n,m)=>n+m.reward,qa.DAILY_CLEAR_BONUS));
+   assert.equal(v.earned,missions.reduce((n,m,j)=>n+(paid&(1<<j)?m.reward:0),d.allPaid?qa.DAILY_CLEAR_BONUS:0));
+   for(const r of v.rows){assert.equal(r.pairReady,!r.m.pair||r.m.pair.every(id=>team.includes(id)));assert.equal(r.paid,Boolean(paid&(1<<r.i)))}
+   if(locked||paid===(1<<missions.length)-1)assert.equal(v.goal,null);
+   assert.equal(JSON.stringify(d),before);
+  }
+ }
+ const render=new Function('data','key',game+effects+
+  ";let page='';const formatScore=n=>String(n),formatHeight=formatAltitude;const menuPage=(title,body,kind)=>{page=body;assertKind(kind)};const assertKind=k=>{if(k!=='progress')throw Error(k)};const collectionTabs=()=>'';const wireCollectionTabs=()=>{};const challenges=()=>{};const $=()=>({width:192,height:144,getContext:()=>({fillRect(){},drawImage(){}})});const persist=()=>true;dailyKey=()=>key;sprite=()=>{};art.ready=true;"+
+  source+';return {collection:()=>{collection();return page},mastery:()=>{masteryCollection();return page},daily:()=>{dailyChallenges();return page}}');
+ const key='2027-01-03',d={skySeen:0,mastery:[],team:0,coins:25,daily:qa.dailyState(null,key)},view=render(d,key),before=JSON.stringify(d);
+ const sky=view.collection();assert.match(sky,/확률 등장/);assert.match(sky,/일반 <b>0\/5/);assert.match(sky,/aria-label="발견 수집 진행률"/);assert.equal((sky.match(/id="collect\d+"/g)||[]).length,9);assert.doesNotMatch(sky,/헬리콥터/);
+ const mastery=view.mastery();assert.match(mastery,/다음 칭호/);assert.equal((mastery.match(/data-team="true"/g)||[]).length,2);assert.equal((mastery.match(/id="mastery\d+"/g)||[]).length,12);
+ const daily=view.daily();assert.match(daily,/지급 코인 \/ 전체 보상/);assert.match(daily,/aria-label="기본 미션 올클리어 진행률"/);assert.match(daily,/추천 미션/);assert.equal(JSON.stringify(d),before);
+ const old=render(d,'2020-01-01').daily();assert.match(old,/날짜 확인 필요/);assert.doesNotMatch(old,/추천 미션/);assert.equal(JSON.stringify(d),before);
+ d.skySeen=(1<<qa.SKY_OBJECTS.length)-1;d.mastery=qa.CHAR_NAMES.map(()=>1500);assert.match(view.collection(),/도감 수집 완료/);assert.match(view.mastery(),/모든 캐릭터 칭호 수집 완료/);
+ assert.match(html,/@media\(max-width:359px\)\{#pageBody \.goalCollectionGrid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(html,/@media\(min-width:600px\)\{#pageBody \.goalCollectionGrid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+}
+console.log('PASS U03d collection masks, team mastery, 365 daily schedules, responsive progress and read-only rendering');

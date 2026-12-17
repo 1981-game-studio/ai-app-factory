@@ -122,3 +122,12 @@
 - 웹과 Godot 렌더링에 금속 프레임, 상태별 강조색, 헤더, HUD 분리선, 격리 진행 게이지, 음량 게이지, 일시정지 패널 확장 적용. 기존 원화/맵/조작 좌표/저장 키 유지.
 - Chromium 웹 테스트 12개 스위트 통과(기존 11 + 신규 UI). 360×640, 390×844, 412×915, 768×1024에서 9개 화면 상태 및 실제 좌표 클릭 흐름 검증.
 - Godot 4.4 / GDScript 2.0 소스 반영. 실행기 부재로 컴파일/실기기 미검증. Chromium 임시 페이지의 저장은 제한되며 실제 영구 저장 미검증. APK 및 GitHub 등록 미실시.
+
+## LK-016 재시작 검증
+
+앱 디렉터리에서 다음 명령을 실행한다.
+
+- `GODOT_BIN=/path/to/godot bash tools/verify_godot.sh`는 Godot 4.4.1로 import와 컴파일, 캠페인 및 설정 smoke를 실행한다. Linux에서는 임시 사용자 폴더로 격리하고 재시작 테스트도 실행한다.
+- `CHROMIUM_PATH=/usr/bin/chromium python tests/test_restart.py`는 Playwright가 설치된 환경에서 Chromium을 세 번 실행한다. 테스트가 로컬 HTTP 주소의 요청에 preview.html 내용을 직접 응답하므로 서버는 필요 없다. 임시 프로필의 실제 localStorage가 프로세스 간 유지되는지 검사한다.
+
+두 테스트는 1구역 보상 수령 및 방화문 강화 후 잔액 50, 재도전 시 추가 보상 중복 없이 잔액 70, 잘못된 설정을 읽은 후 기본 음량 60과 캠페인 보존을 확인한다. 브라우저별 file URL 저장 동작과 Android 실기기는 별도 확인 대상이다.

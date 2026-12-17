@@ -2,7 +2,7 @@
 
 ## 범위와 상태
 - S10 #233 main 3ae90c0350d39a45d6f6ef372d9972de9d8e1285, CI 6/6 성공.
-- S11a: 네이티브 screen bridge의 menu 누락, active 요청 중복, 포커스/키보드/폭 변경 시 배너 제어, 작은 화면 보호 수정. 실제 기기 결과는 OPEN. 자동 검증은 PR CI 완료 후 판정한다.
+- S11a: 네이티브 screen bridge의 menu 누락, active 요청 중복, 포커스/키보드/폭 변경 시 배너 제어, 작은 화면 보호 수정. #234 head e13a606442d0c79f0aad3ed40065da44077e8684 CI 6/6 성공, main 90525e2332ffb1239ecf75b4e5731f793869cc06 병합·push CI 5/5 성공. 실제 기기 결과는 OPEN.
 - 표준 APK 광고 SDK/인터넷/광고 브릿지 없음. .adtest만 샘플 광고/UMP. 실광고, 스토어 출시, 구매/미션 코인 지급 승인 없음.
 
 ## 자동 회귀 계약
@@ -14,6 +14,11 @@
 | A04 | 포커스/키보드/폭 변화 시 광고 숨김, 작은 창 footer 미예약 | Java 소스 계약, 실제 렌더 별도 |
 | A05 | 미션 진행/게임 판정/PERFECT/BGM/다국어 회귀 | 기존 전체 게임 테스트 |
 | A06 | 표준 APK와 테스트 광고 APK 격리 및 API36 lint | Android CI 및 APK 검증 |
+
+## 2026-12-17 자동 검증 재실행
+- 최신 main f9c2fe0463ed1d09eeeac85daa5134c87611c2bb의 HTML blob d2f5613aea0da9c331417ef63e3de2ef7b7aa7ff, 테스트/Java/manifest/분석 모듈을 추출·해시 일치 확인. `node stack-qa/apps/stack-up/test.mjs` 종료 0 (36 PASS 그룹, VM/정적/분석). 첫 실행은 scratch 분석 파일 누락으로 중단되어 해당 원본 추출 후 재실행; 코드/테스트 수정 없음.
+- 표준 [Android CI](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49537500507) unsigned AAB artifact 16878196622, [샘플 광고 CI](https://github.com/1981-game-studio/ai-app-factory/actions/runs/49537500617) .adtest APK artifact 16878286369 확인(미만료). 신규 수동 빌드 없음.
+- A01~A06 자동 계약 PASS. 실제 브라우저 실행 불가: Chromium launcher는 있으나 브라우저 실행 파일과 Playwright 다운로드가 없음. Android adb/emulator/물리 기기 없음. 실제 렌더·TalkBack·SDK/동의·청취·FPS 및 D01~D10 모두 OPEN. 실제 장치가 확보되면 이 체크리스트를 사용한다.
 
 ## 실제 기기 체크리스트 (전부 OPEN)
 테스트 APK는 PR CI 산출물, 실제 설치/스크린샷/로그/FPS 기록 후 판정. 장치와 OS, WebView 버전, 화면 dp/언어, 네트워크, 빌드 SHA, 재현 단계, 기대/실제 결과를 기록한다.

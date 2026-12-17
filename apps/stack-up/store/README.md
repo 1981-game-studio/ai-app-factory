@@ -1,17 +1,12 @@
-# Stack Up! 출시 준비
-HTML5 Canvas + Android WebView 유지. v0.6.0 출시 후보의 게임 기능 동결. 신규 엔진, 광고, 랭킹은 출시 이후 검토.
+# Stack Up! 출시 준비 — 0.8.0 (8)
 
-- 소개 문구 3개 로캘 및 Fastlane 텍스트 준비. 번역 검토 필요; 게임 UI는 한국어 중심.
-- 개인정보처리방침 초안 및 데이터 보안 검토 작성. 공개 HTTPS 정책 URL, 운영자 연락처 확정 필요.
-- 실제 v0.6.0 기기 캡처 2장 이상, 512x512 아이콘, 1024x500 feature graphic 필요. 시안이나 이전 버전 화면을 실제 출시 스크린샷으로 표시하지 않음.
-- 기기 테스트: 설치, 시작/종료, 3개 모드, 월드 해금, 저장 후 재실행, 일시정지/복귀, 오프라인, 진동/소리, 화면 잘림.
-- Play Console 최초 앱 등록, 이름/상표 검토, 앱 콘텐츠/연령 등급/데이터 보안 신고, 계정별 테스트 자격, 업로드 키 및 공개 개인정보 URL 확인 후 내부 테스트부터 진행.
-- 현재 releaseConfiguration.enabled=false. 실제 배포/서명 설정 및 production 승인은 별도 절차. 기존 테스트 APK 서명과 다를 수 있음.
+대상: 표준 무광고 Android 앱 com.perfectstack.game. 별도 .adtest는 샘플 광고 검수 전용이며 제출 대상이 아니다. 등록/서명/실광고/유료 상품은 승인 전 보류.
 
-문구 생성 검증: `node scripts/generate-store-assets.mjs stack-up`.
+- ko-KR/en-US/ja-JP 소개 문구와 버전 8 Fastlane changelog 갱신. 이전 6.txt 보존. UI의 실제 3개 언어·3모드·4월드·6무료 스킨·일일 목표/업적 진행·BGM을 반영. 미션 코인 지급, 신규 스킨 판매 등 보류 기능은 홍보하지 않음.
+- [Data safety 검토](data-safety-review.md) 및 [개인정보처리방침 초안](privacy-policy-draft.md)은 표준 빌드만 대상으로 함. 정책 URL과 운영자 연락처 미확정. [출시 게이트](../../../docs/STACK-UP-RELEASE-READINESS.md)에서 별도 .adtest 개인정보·동의 범위와 확인사항 관리.
+- 실제 최종 버전 기기 캡처(홈·인게임·PERFECT·결과 등), 512×512 아이콘, 1024×500 feature graphic 및 자산 출처/권리 검수 미완료. 시안/이전 버전 화면을 실제 출시 스크린샷으로 표시하지 않음.
+- [기기 QA](../../../docs/STACK-UP-QA.md): D01~D10 실제 설치·렌더·음향·광고 검증 OPEN. 브라우저/VM과 Android WebView 결과 구분.
+- 이름/상표, 콘텐츠/연령·대상층, Play Console 계정별 테스트 자격 및 정책 설문, 업로드 키 확인 후 별도 승인으로 내부 테스트부터 검토.
+- registry releaseConfiguration.enabled=false, monetization.ads=false, analytics=false, privacyPolicyUrl=null 유지. 출시/서명/스토어 업로드는 수행하지 않음.
 
-## 0.7.0 test-only ads
-Existing v0.6 listing describes the ad-free release candidate; v0.7 adds a separate debug-only test-ad variant. Standard build remains ad-free. Do not submit the .adtest package or use these data-safety drafts for a live-ad release. Review Google SDK disclosures, target audience, consent and actual collection before enabling production ads. Regenerate/version release notes for v0.7 if promoting it.
-
-## 0.8.0 test banner
-Home/result adaptive sample banner and rewarded sample ad are available only in .adtest APK. Standard release remains ad-free. No gameplay banner or forced interstitial. Before live release, review real-device layouts for accidental clicks and all applicable Google Play/AdMob disclosures; no store gate or live ad configuration was changed.
+문구와 생성물 일치 검증: `node scripts/generate-store-assets.mjs stack-up`. 기존 텍스트 내용을 검토 후 소스와 함께 갱신하며 과거 changelog는 보존한다. 새 캡처 등록은 provenance와 함께 동일 스크립트의 명시적 이미지 옵션 사용.
