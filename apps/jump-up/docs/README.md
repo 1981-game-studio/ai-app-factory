@@ -32,3 +32,11 @@ updated_at: 2026-12-19
 `extra/catalog/`, `extra/research/`, `extra/reports/`, `extra/reference/`, `extra/ideas/`, `extra/misc/`로 분류한다. 폐기 및 대체 문서는 `archive/`에서 관리한다. 실제 문서 이동 및 링크 검증 후 색인을 추가한다. 빈 디렉터리는 생성하지 않는다.
 
 기존 원본은 참조 검증 전 보존한다. 신규 문서는 초안 및 기존 기록을 포함하며 최신 구현, CI, 실기기 결과와 대조해야 한다.
+
+## 실제 상세 자료 위치
+
+- [art-design/](art-design/)
+- [extra/](extra/)
+- [gdd/](gdd/)
+- [qa/](qa/)
+- [work-order/](work-order/)
