@@ -157,6 +157,12 @@ test('Factory CLI scaffolds, validates, tests, builds and selects apps', t => {
   assert.deepEqual(matrixIds('--test-ads'), ['smoke-android']);
   assert.deepEqual(matrixIds('--base', beforeRegistry, '--test-ads'), ['smoke-android']);
   assert.deepEqual(matrixIds('--app', 'unitkit', '--test-ads'), []);
+  const beforeDocs = git('rev-parse', 'HEAD');
+  mkdirSync(join(sandbox, 'apps/smoke-android/docs'), { recursive: true });
+  write('apps/smoke-android/docs/GDD.md', '# Documentation\n');
+  git('add', 'apps/smoke-android/docs/GDD.md');
+  git('commit', '--quiet', '-m', 'Documentation only');
+  assert.deepEqual(matrixIds('--base', beforeDocs), []);
   const beforeGate = git('rev-parse', 'HEAD');
   mkdirSync(join(sandbox, '.github/workflows'), { recursive: true });
   write('.github/workflows/factory-merge-gate.yml', '# fixture\n');
@@ -179,6 +185,7 @@ test('Jump Up optional artifacts are manual only; required gate is unaffected', 
     const workflow = readWorkflow(name);
     assert.match(workflow, /manual-artifact-app: jump-up/);
     assert.match(workflow, /workflow_dispatch:/);
+    assert.doesNotMatch(workflow, /^  (pull_request|push):/m);
   }
   for (const name of ['factory-merge-gate', 'test-apps', 'build-web']) {
     assert.doesNotMatch(readWorkflow(name), /manual-artifact-app/);
