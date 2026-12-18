@@ -1,0 +1,3 @@
+# Original audio asset staging
+
+Upload the contents of `JumpUp_Original_Audio_Pack.zip` into `apps/jump-up/app/src/main/assets/` on branch `jump-up/original-audio-assets`. Replace `audio-pack.js` with the provided manifest. Keep `audio/music` and `audio/effects` directories and `AUDIO-ASSET-LEDGER.json`. Do not upload the ZIP itself. The 34 OGG files are original procedural renders of the approved MIDI arrangements (4 BGM), plus 30 original effects. No external soundfont or recorded samples. Their timbre differs from the audition. CI checks enabled files against the ledger. Verify all 34 files are uploaded before opening a PR; then check exact-head CI and actual Android playback/mix. Until upload the manifest stays empty and runtime stays unchanged.
