@@ -12,9 +12,20 @@ updated_at: 2026-12-19
 
 공통 [문서 표준](../../../docs/DOCUMENT-STANDARD.md) 및 [품질 기준](../../../docs/QUALITY-STANDARD.md)을 따른다.
 
-## 표준 경로 (전환 중)
+## 필수 문서
+- [GDD](GDD.md)
+- [UI-UX](UI-UX.md)
+- [ART-DESIGN](ART-DESIGN.md)
+- [LEVEL-DESIGN](LEVEL-DESIGN.md)
+- [ARCHITECTURE](ARCHITECTURE.md)
+- [QUALITY-STANDARD](QUALITY-STANDARD.md)
 - [WORK-ORDER](WORK-ORDER.md)
+- [WORK-STATUS](WORK-STATUS.md)
 - [WORK-HISTORY](WORK-HISTORY.md)
 - [QA](QA.md)
+- [RELEASE](RELEASE.md)
 
-기존 문서에서 복사한 전환용 경로이며 링크, 메타데이터, 내용 정합성 검증 전 기존 원본을 삭제하거나 중복 편집하지 않는다. 누락 문서는 별도 검토 후 작성한다. 실제 QA 및 출시 상태는 최신 PR/CI와 실기기 증거를 확인한다.
+## 기타 문서 분류 (이동 예정)
+`design/`, `art/`, `technical/`, `reports/`, `tasks/`, `tests/`, `archive/`는 실제 문서 이동 및 링크 검증 후 색인에 추가한다.
+
+기존 원본은 참조 검증 전 보존한다. 신규 문서는 초안 및 기존 기록을 포함하며 최신 구현, CI, 실기기 결과와 대조해야 한다.
