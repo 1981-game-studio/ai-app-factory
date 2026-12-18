@@ -291,3 +291,6 @@ docs/jump-up-concepts/vendor-repair-{atlas.png,preview.gif}, 캐릭터 지시서
 
 ## A07 수리 기사 연동 · PR #244
 ID 2 GUEST_CLIPS 유지. #200과 동일한 costume-vendor-repair.png 및 game.js·effects.js·ui.js에 출장 수리반과 나사·케이블 반응 적용. test.mjs·verify-continue.mjs 포함 앱 회귀, 정밀 검사, Chromium 구매·저장 실패 복원·로드 실패 차단 통과. 캐릭터 기획·작업 지시 및 카탈로그 갱신. 기본복 46/47 중복과 실기기 검수 별도.
+
+## A08 치킨 인형탈 시안 · PR #245
+선행 #244 필수 검사 6개 통과 및 병합본 앱 일치. jump-up-concepts/chicken-mascot.png와 chicken-mascot-reference.png, 캐릭터 작업 지시서와 카탈로그 갱신. 독립 육안 검토 완료. 볏 여백·콧수염 가림은 48셀 재검수 대상. 사용자 시안 승인 전 제작·상점 등록 보류.
