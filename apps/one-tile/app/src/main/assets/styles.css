@@ -1,0 +1,39 @@
+body {
+  margin: 0;
+  background: #fff5dc;
+  color: #133f40;
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+main {
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 4vmin;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+h1, p { margin: 0; }
+h1 {
+  font-size: min(12vmin, 4.5rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+#tagline {
+  font-size: clamp(1rem, 4vmin, 1.375rem);
+  margin-top: 1vmin;
+}
+canvas {
+  width: 100%;
+  max-width: 34rem;
+  min-height: 0;
+  object-fit: contain;
+  margin: 3vmin 0;
+}
+#status {
+  background: #ffdd99;
+  padding: .55em 1.1em;
+  border-radius: 1em;
+  font-weight: bold;
+}
