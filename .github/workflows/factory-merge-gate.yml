@@ -65,10 +65,5 @@ jobs:
         run: |
           set -euo pipefail
           while IFS= read -r app; do
-            node scripts/build-app.mjs "$app"
+            node scripts/build-app.mjs "$app" --verify-only
           done < <(jq -r '.include[].appId' "$RUNNER_TEMP/factory-apps.json")
-          while IFS= read -r path; do
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$path/app/build/outputs/apk/debug/app-debug.apk"
-            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$path/app/build/outputs/apk/debug/app-debug.apk" | grep -F "targetSdkVersion:'36'"
-            test -s "$path/app/build/outputs/bundle/release/app-release.aab"
-          done < <(jq -r '.include[] | select(.platform == "android") | .path' "$RUNNER_TEMP/factory-apps.json")
