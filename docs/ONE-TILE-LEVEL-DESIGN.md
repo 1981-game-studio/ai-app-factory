@@ -165,7 +165,7 @@ mergeAdjacentTicksPerMoveAndObjective()
 verifyGateAndDifficulty()
 ```
 - 같은 move, objective tier(최소/별3), 연속된 성공 tick을 별개 interval [start,end]로 유지. 시작/끝/개수·maxContiguousTicks·cue 적용 후 usable window 저장. 다른 move 또는 끊긴 tick 범위 합산 금지.
-- hard caps: rows/cols≤6; duration≤360; legal pairs≤24; active actor≤8; hazard cells≤36; 대표 검증 max simulated ticks≤3,110,760(8,641×360; prefix 추가 작업은 별도 카운터). bounded worker/시간 한도는 환경별 benchmark 후 config로 설정하고 실행 중단 시 UNKNOWN/TIMEOUT reject, 자동 성공 금지. 병렬 실행해도 동일 seed/report/hash. CI에서는 고정 catalog와 고정 seed fixture만, 대량 생성은 오프라인 개발 작업.
+- hard caps: rows/cols≤6; duration≤360; legal pairs≤24; active actor≤8; 레벨당 total spawned actors≤12, hazard source≤8, hazard cells≤36, 단일 레벨 UTF-8 JSON≤128KiB(초기 개발 한도); 대표 검증 max simulated ticks≤3,110,760(8,641×360; prefix 추가 작업은 별도 카운터). bounded worker/시간 한도는 환경별 benchmark 후 config로 설정하고 실행 중단 시 UNKNOWN/TIMEOUT reject, 자동 성공 금지. 병렬 실행해도 동일 seed의 결정론적 결과 필드/stateHash는 동일(측정 elapsedMs/runtime 등 환경 의존 필드는 동등성 비교·semantic hash에서 제외). CI에서는 고정 catalog와 고정 seed fixture만, 대량 생성은 오프라인 개발 작업.
 - 실패 코드: SCHEMA_INVALID, NO_MOVE_CLEARS, NO_LEGAL_MOVE, NO_WIN, NO_3STAR, WINDOW_MIN, WINDOW_3STAR, GOAL_UNREACHABLE, NONDETERMINISTIC, DUPLICATE, BUDGET_EXCEEDED, NEEDS_PLAY_REVIEW. 테스트 실패와 실행 한도 초과·미검증을 구분.
 
 ## 7. 난이도 자동 평가 엔진 (v0.1 initial)
