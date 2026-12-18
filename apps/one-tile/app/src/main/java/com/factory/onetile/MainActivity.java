@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.os.Bundle;
 import android.os.Build;
+import android.view.KeyEvent;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 import android.webkit.WebResourceRequest;
@@ -33,9 +34,15 @@ public final class MainActivity extends Activity {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public void onBackPressed() {
-        handleBack();
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        // Before API 33 the system delivers Back as a key sequence.
+        if (Build.VERSION.SDK_INT < 33 && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                handleBack();
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override

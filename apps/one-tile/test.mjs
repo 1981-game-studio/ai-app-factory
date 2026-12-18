@@ -32,6 +32,9 @@ const activity = read(main + 'java/com/factory/onetile/MainActivity.java');
 for (const setting of ['setAllowFileAccess(false)', 'setAllowContentAccess(false)', 'setBlockNetworkLoads(true)']) {
   assert.ok(activity.includes(setting), setting);
 }
+assert.match(activity, /getOnBackInvokedDispatcher\(\).registerOnBackInvokedCallback/);
+assert.match(activity, /SDK_INT < 33 .*KeyEvent.KEYCODE_BACK/);
+assert.doesNotMatch(activity, /void onBackPressed/);
 assert.doesNotMatch(activity, /addJavascriptInterface|setWebContentsDebuggingEnabled\(true\)/);
 const html = read(main + 'assets/index.html');
 assert.match(html, /Content-Security-Policy/);
