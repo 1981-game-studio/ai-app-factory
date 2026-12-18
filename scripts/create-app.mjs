@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { appDirectory, readRegistry, registryPath, root, validateRegistry } from './registry.mjs';
 
+import { createAppDocs } from './create-app-docs.mjs';
+
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -96,6 +98,7 @@ try {
     throw Error('Unsafe template directory');
   }
   renderTemplate(template, directory);
+  createAppDocs(directory, appId);
   validateRegistry(document);
   writeFileSync(pending, JSON.stringify(document, null, 2) + '\n', { flag: 'wx' });
   renameSync(pending, registryPath);
