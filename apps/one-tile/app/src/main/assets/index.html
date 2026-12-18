@@ -9,11 +9,43 @@
   <script type="module" src="game/ui.mjs"></script>
 </head>
 <body>
-  <main>
-    <h1>One Tile</h1>
-    <p id="tagline">One move to bridge the gap.</p>
-    <canvas width="1080" height="816" aria-hidden="true"></canvas>
-    <p id="status">Levels in development</p>
+  <main id="game">
+    <header>
+      <div class="heading"><b id="stage"></b><h1 id="name"></h1></div>
+      <div class="stats">
+        <div><span data-label="goal"></span><strong id="goal"></strong></div>
+        <div><span data-label="time"></span><strong id="time"></strong></div>
+        <div><span data-label="moves"></span><strong id="moves"></strong></div>
+      </div>
+    </header>
+    <div id="board">
+      <canvas aria-hidden="true"></canvas>
+      <button id="source" aria-pressed="false"></button>
+      <button id="target"></button>
+    </div>
+    <footer>
+      <p role="status" id="hint"></p>
+      <nav>
+        <button id="pause" data-label="pause"></button>
+        <button id="retry" data-label="retry"></button>
+        <button id="home" data-label="home"></button>
+      </nav>
+    </footer>
   </main>
+  <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading" hidden>
+    <div class="card">
+      <b id="badge"></b>
+      <h2 id="heading"></h2>
+      <div id="stars" hidden></div>
+      <p id="summary"></p>
+      <div id="actions">
+        <button id="resume" data-label="resume"></button>
+        <button id="play" data-label="play"></button>
+        <button id="again" data-label="retry"></button>
+        <button id="next" data-label="next"></button>
+        <button id="menu" data-label="home"></button>
+      </div>
+    </div>
+  </section>
 </body>
 </html>

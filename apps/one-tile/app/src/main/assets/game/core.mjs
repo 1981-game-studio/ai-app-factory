@@ -24,7 +24,7 @@ export function createState(level) {
   };
 }
 
-function destination(tiles, actor) {
+export function destination(tiles, actor) {
   const tile = tileAt(tiles, actor);
   const forward = directions.indexOf(actor.dir);
   for (const turn of actor.priority ?? defaultPriority) {

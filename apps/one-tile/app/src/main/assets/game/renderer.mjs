@@ -1,71 +1,239 @@
-// Decorative illustration only. No level geometry or hit targets.
-export function drawScene(canvas) {
-  const ctx = canvas.getContext('2d');
+import { destination } from './core.mjs';
+
+// Geometry uses 100 drawing units per cell. World landmarks are anchored at
+// cell centers; only the actor and drag overlays interpolate between them.
+const ink = '#113e40';
+const cream = '#fff6de';
+const ports = { N: [0, -50], E: [50, 0], S: [0, 50], W: [-50, 0] };
+const same = (a, b) => a.r === b.r && a.c === b.c;
+const scenery = new WeakMap();
+
+function box(ctx, x, y, w, h, radius, fill) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function line(ctx, color, width, ...points) {
+  ctx.beginPath();
+  for (const point of points) ctx.lineTo(...point);
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+}
+
+function at(ctx, { r, c }, paint) {
   ctx.save();
-  ctx.scale(canvas.width / 360, canvas.height / 272);
+  ctx.translate((c + 0.5) * 100, (r + 0.5) * 100);
+  paint();
+  ctx.restore();
+}
 
-  function block(x, y, w, h, radius, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.arcTo(x + w, y, x + w, y + h, radius);
-    ctx.arcTo(x + w, y + h, x, y + h, radius);
-    ctx.arcTo(x, y + h, x, y, radius);
-    ctx.arcTo(x, y, x + w, y, radius);
-    ctx.fill();
+function tree(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  box(ctx, -14, -6, 36, 14, 7, '#82bb56');
+  box(ctx, -5, -20, 10, 20, 4, '#99552f');
+  box(ctx, -19, -55, 38, 42, 19, '#177657');
+  box(ctx, -19, -57, 34, 36, 17, '#28a666');
+  box(ctx, -14, -54, 21, 15, 7, '#66ce70');
+  ctx.restore();
+}
+
+function house(ctx, roof) {
+  box(ctx, -27, 13, 68, 22, 10, '#87bd59');
+  box(ctx, -29, -11, 58, 40, 6, '#c68250');
+  box(ctx, -29, -15, 58, 39, 4, cream);
+  box(ctx, -19, 6, 14, 21, 3, '#995333');
+  box(ctx, 5, 6, 15, 12, 3, '#459ba5');
+  box(ctx, 7, 7, 11, 4, 2, '#8ae1ec');
+  box(ctx, 13, -37, 11, 16, 2, '#995333');
+  box(ctx, -35, -25, 70, 27, 6, '#983f31');
+  box(ctx, -35, -28, 70, 24, 6, roof);
+  box(ctx, -30, -26, 60, 5, 2, '#ffffff60');
+  for (let x = -25; x < 30; x += 13) box(ctx, x, -18, 4, 14, 2, '#6e1f1926');
+}
+
+function ground(ctx, level) {
+  ctx.fillStyle = '#76aa52';
+  ctx.fillRect(0, 0, level.cols * 100, level.rows * 100);
+  level.terrain.forEach((row, r) => row.forEach((type, c) => at(ctx, { r, c }, () => {
+    if (type === 'water') {
+      box(ctx, -50, -50, 100, 100, 10, '#258fa2');
+      box(ctx, -49, -43, 98, 93, 9, '#55d6e4');
+      for (const [x, y] of [[-30, -23], [3, -14], [-10, 13], [14, 20]]) {
+        box(ctx, x, y, 18, 4, 2, '#b9fcf6');
+      }
+      return;
+    }
+    box(ctx, -49, -49, 98, 94, 9, '#d2ec87');
+    box(ctx, -49, -45, 98, 90, 9, (r + c) % 2 ? '#b3de73' : '#a9d96b');
+    for (const [x, y] of [[-39, -32], [19, 28]]) {
+      line(ctx, '#86bf57', 4, [x, y], [x + 4, y + 6], [x + 10, y - 2]);
+    }
+    if (level.tiles.some(t => same(t, { r, c })) || level.sockets.some(s => same(s, { r, c }))) return;
+    const variant = (r * 5 + c * 3 + level.seed) % 7;
+    if (variant === 0 || variant === 4) house(ctx, variant ? '#ff6949' : '#ffa336');
+    else if (variant === 2) {
+      for (const [x, y] of [[-18, 10], [6, 21], [17, -7]]) {
+        box(ctx, x, y, 12, 12, 6, cream);
+        box(ctx, x + 3, y + 3, 6, 6, 3, '#ffae22');
+      }
+    } else {
+      tree(ctx, variant % 2 ? -13 : 9, 20, 1.08);
+      if (variant % 2) tree(ctx, 17, 32, 0.73);
+    }
+  })));
+}
+
+function road(ctx, tile) {
+  const [start, end] = tile.ports.map(p => ports[p]);
+  ctx.lineJoin = 'round';
+  for (const [width, color] of [[65, '#fff0bc'], [56, '#405562'], [4, '#fff2c6']]) {
+    if (width === 4) ctx.setLineDash([12, 13]);
+    line(ctx, color, width, start, [0, 0], end);
   }
+  ctx.setLineDash([]);
+}
 
-  function road(x, y, width) {
-    block(x, y, width, 54, 3, '#374c59');
-    for (let i = 8; i < width - 12; i += 24) {
-      block(x + i, y + 25, 12, 4, 2, '#ffe9b8');
+// Only redraw the static miniature when the level or backing size changes.
+function background(canvas, level) {
+  let layer = scenery.get(canvas);
+  if (layer?.level !== level || layer.image.width !== canvas.width || layer.image.height !== canvas.height) {
+    const image = canvas.ownerDocument.createElement('canvas');
+    image.width = canvas.width;
+    image.height = canvas.height;
+    const ctx = image.getContext('2d');
+    ctx.scale(canvas.width / (100 * level.cols), canvas.height / (100 * level.rows));
+    ground(ctx, level);
+    for (const tile of level.tiles) {
+      if (!tile.movable) at(ctx, tile, () => road(ctx, tile));
+    }
+    layer = { image, level };
+    scenery.set(canvas, layer);
+  }
+  return layer.image;
+}
+
+function bridge(ctx, tile, selected, invalid, movable) {
+  const edge = invalid ? '#ae2920' : selected ? ink : '#bc591a';
+  box(ctx, -49, -50, 98, 100, 13, edge);
+  box(ctx, -44, -46, 88, 88, 9, selected ? '#ffe464' : '#ffad31');
+  road(ctx, tile);
+  for (const x of [-36, 30]) {
+    for (const y of [-41, 34]) box(ctx, x, y, 6, 6, 3, '#9f571a');
+  }
+  if (movable) {
+    ctx.lineCap = ctx.lineJoin = 'round';
+    for (const [width, color] of [[16, ink], [9, '#ffda55']]) {
+      line(ctx, color, width, [0, 17], [0, -20]);
+      line(ctx, color, width, [-17, -3], [0, -20], [17, -3]);
     }
   }
+}
 
-  function tree(x, y) {
-    block(x - 15, y - 6, 32, 12, 6, '#78b55a');
-    block(x - 4, y - 18, 8, 18, 3, '#825538');
-    block(x - 14, y - 50, 28, 38, 14, '#127565');
-    block(x - 11, y - 48, 17, 26, 8, '#33a675');
+function badge(ctx, order, x, y) {
+  box(ctx, x - 15, y - 15, 30, 30, 15, cream);
+  box(ctx, x - 12, y - 12, 24, 24, 12, ink);
+  ctx.font = 'bold 19px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'white';
+  ctx.fillText(order, x, y + 7);
+}
+
+function flag(ctx, safe, order) {
+  box(ctx, -17, -43, 5, 55, 2, ink);
+  box(ctx, -14, -43, 36, 28, 2, cream);
+  for (let i = 0; i < 4; i++) {
+    for (let j = i % 2; j < 3; j += 2) {
+      box(ctx, -14 + i * 9, -43 + j * 9, 9, 9, 0, ink);
+    }
   }
+  if (safe) {
+    box(ctx, -20, -14, 40, 40, 20, '#007452');
+    line(ctx, 'white', 6, [-11, 4], [-3, 13], [12, -2]);
+  } else if (order) badge(ctx, order, 12, 7);
+}
 
-  // A stream separates the two banks.
-  block(20, 59, 326, 206, 30, '#ead6b2');
-  block(16, 47, 328, 208, 24, '#287b9b');
-  block(16, 29, 328, 208, 24, '#62d2dd');
-  for (const x of [16, 224]) {
-    block(x, 45, 120, 206, 22, '#588653');
-    block(x, 29, 120, 206, 22, '#aae179');
-    road(x, 91, 120);
+function car(ctx, actor, next, order) {
+  ctx.save();
+  if (actor.status === 'WAITING' && actor.spawnTick > 1) ctx.globalAlpha = 0.68;
+  const dir = next?.dir ?? actor.dir;
+  ctx.rotate(Math.atan2(ports[dir][1], ports[dir][0]));
+  box(ctx, -34, -17, 70, 43, 14, '#16293799');
+  for (const x of [-24, 12]) {
+    box(ctx, x, -23, 13, 46, 4, '#172f36');
   }
-  for (const [x, y] of [[150, 42], [183, 60], [163, 75], [151, 153]]) {
-    block(x, y, 21, 4, 2, '#b7f5ed');
+  box(ctx, -34, -19, 68, 38, 11, order === 2 ? '#2361bb' : '#bd3522');
+  box(ctx, -34, -21, 68, 34, 11, order === 2 ? '#5daaff' : '#ff6040');
+  box(ctx, -24, -19, 40, 30, 7, '#193848');
+  box(ctx, -17, -19, 22, 30, 5, cream);
+  box(ctx, 8, -14, 5, 14, 2, '#6ac6d3');
+  for (const y of [-16, 2]) box(ctx, 27, y, 6, 9, 3, '#fff4ae');
+  line(ctx, ink, 9, [39, -10], [48, 0], [39, 10]);
+  line(ctx, cream, 5, [39, -10], [48, 0], [39, 10]);
+  ctx.restore();
+  if (order) badge(ctx, order, -20, -25);
+}
+
+export function drawScene(canvas, state, { selected, ghost, invalid, fraction = 0, reduced } = {}) {
+  const { level, actors, tiles } = state;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const width = Math.round(canvas.clientWidth * dpr);
+  const height = Math.round(canvas.clientHeight * dpr);
+  if (!width || !height) return;
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(background(canvas, level), 0, 0);
+  ctx.save();
+  ctx.scale(width / (100 * level.cols), height / (100 * level.rows));
+  if (state.movesLeft) {
+    for (const socket of level.sockets) at(ctx, socket, () => {
+      box(ctx, -41, -41, 82, 82, 10, selected ? '#ffef9666' : '#ffffff10');
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = selected ? ink : '#106070';
+      ctx.setLineDash([12, 7]);
+      ctx.stroke();
+    });
   }
-  ctx.strokeStyle = '#176980';
-  ctx.lineWidth = 3;
-  ctx.setLineDash([7, 5]);
-  ctx.strokeRect(144, 85, 72, 66);
-
-  // Loose bridge tile, with raised orange edges.
-  block(139, 180, 82, 76, 9, '#207d91');
-  block(139, 167, 82, 78, 9, '#bb5128');
-  block(139, 159, 82, 76, 9, '#ff9935');
-  road(139, 170, 82);
-  for (const y of [162, 227]) block(146, y, 68, 4, 2, '#ffe18e');
-
-  tree(53, 70);
-  tree(85, 79);
-  tree(302, 66);
-  tree(278, 203);
-  tree(310, 219);
-  tree(85, 212);
-
-  // Toy car with a cream roof, windshield and headlamps.
-  block(49, 107, 56, 32, 12, '#203746');
-  block(48, 98, 56, 34, 12, '#c64835');
-  block(48, 96, 56, 30, 12, '#ff6744');
-  block(57, 97, 31, 28, 8, '#173c4e');
-  block(61, 97, 18, 28, 6, '#fff5dc');
-  for (const y of [101, 116]) block(98, y, 5, 6, 2, '#fff4af');
+  for (const tile of tiles.filter(t => t.movable)) {
+    at(ctx, tile, () => bridge(ctx, tile, selected, invalid, state.movesLeft));
+    if (ghost && state.movesLeft) at(ctx, ghost, () => {
+      ctx.globalAlpha = 0.76;
+      bridge(ctx, tile, true, invalid, false);
+    });
+  }
+  const ordered = actors.slice().sort((a, b) => a.spawnTick - b.spawnTick);
+  for (const goal of level.goals) {
+    const safe = state.events.some(e => e.goalId === goal.id);
+    const order = actors.length > 1 && ordered.findIndex(a => a.goalId === goal.id) + 1;
+    at(ctx, goal.cell, () => flag(ctx, safe, order));
+  }
+  ordered.forEach((actor, index) => {
+    // Preview the whole queue only at tick zero. A later spawn may share
+    // the road that the lead car crosses before that spawn is active.
+    if (actor.status !== 'ACTIVE' && !(state.tick === 0 && actor.status === 'WAITING')) return;
+    const next = destination(tiles, actor);
+    const progress = next && actor.status === 'ACTIVE'
+      ? (actor.progressTicks + (reduced ? 0 : fraction)) / actor.travelTicks : 0;
+    const pos = progress ? {
+      r: actor.r + (next.r - actor.r) * progress,
+      c: actor.c + (next.c - actor.c) * progress
+    } : actor;
+    at(ctx, pos, () => car(ctx, actor, next, actors.length > 1 && index + 1));
+  });
+  for (const loss of state.losses) at(ctx, loss, () => {
+    box(ctx, -26, -26, 52, 52, 26, '#b73522');
+    line(ctx, cream, 8, [-11, -11], [11, 11]);
+    line(ctx, cream, 8, [-11, 11], [11, -11]);
+  });
   ctx.restore();
 }
