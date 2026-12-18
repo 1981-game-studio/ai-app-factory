@@ -1060,6 +1060,40 @@
         "dataCollected": [],
         "notes": "Offline MVP. Local checkpoint saves only; no network, accounts, ads or analytics."
       }
+    },
+    {
+      "appId": "one-tile",
+      "appName": "One Tile",
+      "description": "Real-time one-move rescue puzzle",
+      "platform": "android",
+      "applicationId": "com.factory.onetile",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "category": "game",
+      "status": "development",
+      "supportedLanguages": [
+        "ko",
+        "en"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false,
+        "testBannerPrepared": false
+      },
+      "buildConfiguration": {
+        "path": "apps/one-tile",
+        "testFile": "test.mjs",
+        "sharedPackages": []
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Offline bundled assets only. No data collection."
+      }
     }
   ]
 }
