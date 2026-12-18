@@ -15,6 +15,7 @@ fi
 "$engine" --headless --path . --script res://tests/smoke.gd
 "$engine" --headless --path . --script res://tests/smoke_settings.gd
 "$engine" --headless --path . --script res://tests/reboot_smoke.gd
+"$engine" --headless --path . --script res://tests/evac_smoke.gd
 
 if [[ "$(uname -s)" == Linux ]]; then
     for phase in write read defaults; do
