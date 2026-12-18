@@ -36,14 +36,7 @@ jobs:
             args+=(--base "$(git merge-base "$PR_BASE" HEAD)")
           fi
           node scripts/validate-apps.mjs "${args[@]}" > "$RUNNER_TEMP/factory-apps.json"
-          # Only known JS/CSS/HTML runtime changes may omit Android packaging.
-          # Unknown paths, native changes, shared tooling and manual runs retain full validation.
-          if [[ "$EVENT" == pull_request && -n "$PR_BASE" ]] && git cat-file -e "$PR_BASE^{commit}"; then
-            if git diff --no-renames --name-only -z "$(git merge-base "$PR_BASE" HEAD)" HEAD | node --input-type=module -e 'import fs from "node:fs"; const paths=fs.readFileSync(0,"utf8").split("\\0").filter(Boolean); process.exit(paths.length && paths.every(p => /^apps\\/[^/]+\\/docs\\/.+\\.md$/i.test(p) || /^docs\\/.+\\.md$/i.test(p)) ? 0 : 1)'; then
-              echo 'Documentation-only change: Android packaging not applicable.'
-              printf '{"include":[]}\n' > "$RUNNER_TEMP/factory-apps.json"
-            fi
-          fi
+          # The registry selector excludes app Markdown documentation from runtime selection.
           jq -r '"Selected apps: ' + ([.include[].appId] | join(", "))' "$RUNNER_TEMP/factory-apps.json"
           while IFS= read -r app; do
             node scripts/test-app.mjs "$app"
