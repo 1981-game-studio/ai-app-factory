@@ -30,6 +30,7 @@ const RETRY_GAGS=Object.freeze(['굿즈는 무사합니다!','응원봉 충전 �
 const RECORD_GAGS=Object.freeze(['한정판 기록 획득!','응원봉 최고 출력!','최고 사양 인증!','차트 1위 등극!','실적 최고치 달성!','전교 1등 각!','오늘 물량 완판!','신기록 한 마리 추가!','최단 배송 기록!','개인 최고 중량!','서버 최고 기록!','특급 전사 인증!']);
 const lastEnding=new Map();
 const COSTUME_ENDINGS=Object.freeze({
+ 'vendor-repair':['나사 하나가 도망갔다!','케이블에 내가 묶였네!','수리 기록 경신!'],
  'blue-pro':['마이크가 코에!','화면 대신 헤드셋만 보여!','신기록 인터뷰 갑니다!'],
  'red-festival':['부채가 뒤집혔다!','머리띠만 신났네!','신기록 꽃비가 내린다!'],
  'student-sports':['배번호가 등으로!','시험지가 몇 미터야?','개인 신기록! 전 과목 골인!'],
@@ -550,7 +551,8 @@ const CONCERT_GAG=Object.freeze(['포카 캐치','응원봉 위에 최애가!','
 const SPORTS_GAG=Object.freeze(['교재 허들','시험지도 결승선도 한 번에!','prep','success','★','#8de2bb']);
 const FESTIVAL_GAG=Object.freeze(['꽃부채 축제','종이꽃을 받아라!','prep','success','✿','#ff9eb9']);
 const PRO_GAG=Object.freeze(['헤드셋 부스터','마이크 테스트, 하나 둘!','prep','success','⚡','#5ceaff']);
-function selectionGag(id){return proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
+const REPAIR_GAG=Object.freeze(['드라이버 프로펠러','나사 하나만 더 조이면 돼요!','prep','success','⚙','#ffb062']);
+function selectionGag(id){return repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
 const SELECT_REACTION_MS=1100;
 function selectionFrame(variant,t,age,quiet=false){
  const gag=selectionGag(variant),reacting=age>=0&&age<SELECT_REACTION_MS;
