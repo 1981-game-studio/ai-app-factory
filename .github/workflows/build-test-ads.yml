@@ -1,11 +1,5 @@
 name: Build test ads APKs
 on:
-  pull_request:
-    branches: [main]
-    paths: ['apps/**', 'packages/**', 'scripts/**', 'templates/**', '.github/workflows/build-test-ads.yml', '.github/workflows/validate-apps.yml']
-  push:
-    branches: [main]
-    paths: ['apps/**', 'packages/**', 'scripts/**', 'templates/**', '.github/workflows/build-test-ads.yml', '.github/workflows/validate-apps.yml']
   workflow_dispatch:
     inputs:
       app:
