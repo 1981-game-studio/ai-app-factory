@@ -42,3 +42,6 @@ for (const file of readdirSync(main + 'assets/game')) {
   }
 }
 console.log('One Tile P0: initial state, locales, bundle and offline configuration passed');
+
+await import('./tests/solver.mjs');
+await import('./tests/core.mjs');
