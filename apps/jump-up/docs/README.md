@@ -25,6 +25,9 @@ updated_at: 2026-12-19
 - [QA](QA.md)
 - [RELEASE](RELEASE.md)
 
+## 필수 문서 상세 관리
+필수 문서는 핵심 방향, 정책, 요약 및 색인만 관리한다. 상세 내용은 해당 문서명과 동일한 소문자 디렉터리(예: gdd/, ui-ux/, work-order/, qa/)에 기술한다. README는 전체 색인으로 유지한다. 상세 문서 변경 시 상위 요약을 동기화하고 실제 파일 링크를 등록한다. 기존 원문 분리는 참조 및 내용 보존 검증 후 진행한다.
+
 ## 기타 독립 문서
 `extra/catalog/`, `extra/research/`, `extra/reports/`, `extra/reference/`, `extra/ideas/`, `extra/misc/`로 분류한다. 폐기 및 대체 문서는 `archive/`에서 관리한다. 실제 문서 이동 및 링크 검증 후 색인을 추가한다. 빈 디렉터리는 생성하지 않는다.
 
