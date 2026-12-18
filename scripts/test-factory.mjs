@@ -219,3 +219,27 @@ test('Jump Up optional artifacts are manual only; required gate is unaffected', 
     assert.deepEqual(JSON.parse(result.stdout).include, expected);
   }
 });
+
+// Standard documentation generator regression tests.
+import { createAppDocs as generateStandardDocs, documentTypes as standardDocTypes } from './create-app-docs.mjs';
+import * as docFs from 'node:fs';
+import * as docPath from 'node:path';
+import { tmpdir as docTmp } from 'node:os';
+import { test as docTest } from 'node:test';
+import { strict as docAssert } from 'node:assert';
+docTest('standard app documentation is complete and does not overwrite existing files', () => {
+  const dir = docFs.mkdtempSync(docPath.join(docTmp(), 'factory-docs-'));
+  try {
+    generateStandardDocs(dir, 'sample-app', '2026-12-19');
+    const docs = docPath.join(dir, 'docs');
+    docAssert.equal(standardDocTypes.length, 12);
+    docAssert.deepEqual(docFs.readdirSync(docs).sort(), standardDocTypes.map(x=>x+'.md').sort());
+    for (const type of standardDocTypes) {
+      const content = docFs.readFileSync(docPath.join(docs,type+'.md'),'utf8');
+      docAssert.ok(content.includes('document_id: SAMPLE-APP-'+type+'\\n'.replace('\\n','\n')));
+      docAssert.ok(content.includes('status: DRAFT'));
+    }
+    docAssert.throws(()=>generateStandardDocs(dir,'sample-app'),{code:'EEXIST'});
+    docAssert.throws(()=>generateStandardDocs(dir,'../unsafe'));
+  } finally { docFs.rmSync(dir,{recursive:true,force:true}); }
+});
