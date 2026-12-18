@@ -110,7 +110,7 @@ AI App Factory 기존 Android 구성에 맞춰 Java 17 로컬 WebView + HTML5 Ca
 - 해시/리플레이: canonical state JSON(행·열/ID 정렬, tick, seed, tile, actor, hazards, event set, score/status), 명령·레벨 revision 기록. 프레임마다 좌표를 저장하지 않고 동일 입력으로 재생. PNG/캡처 자동 공유 없음.
 
 ### 7.3 레벨 데이터 계약
-schemaVersion=1, levelId, revision, seed, rows/cols, durationTicks, previewMs, terrain[rows][cols], tiles[{id,r,c,kind,ports,movable}], sockets[{r,c,allowedKinds}], entities[{id,kind,spawnTick,start,dir,travelTicks,goalId,required}], goals[{id,kind,cell,required}], hazards[{id,kind,startTick,params}], objectives{minSafe,star2Safe,star3Safe,star3Chain}, solution{from,to,tick,expectedSafe,expectedStars,stateHash}. 스폰·목표/좌표 중복·지형 상호 호환·포트·ID 참조·유효 시간·enum을 엄격 검사. 실제 schema/checker를 P1에서 구현하며 미지 필드 처리 문서화.
+schemaVersion=1, levelId, revision, seed, rows/cols, durationTicks, previewMs, terrain[rows][cols], tiles[{id,r,c,kind,ports,movable}], sockets[{r,c,allowedKinds}], entities[{id,kind,spawnTick,start,dir,travelTicks,goalId,required}], goals[{id,kind,cell,required}], hazards[{id,kind,startTick,params}], objectives{minSafe,star2Safe,star3Safe,star3Chain}, solution{from,to,tick,expectedSafe,expectedStars,stateHash}. 스폰·목표/좌표 중복·지형 상호 호환·포트·ID 참조·유효 시간·enum을 엄격 검사. 위 schema는 제작/validator용 원본(해답 witness 포함). published catalog projection은 levelId/revision·지형·규칙·목표를 보존하고 solution/debug/검증기 report를 제외한다. validator로 projection이 규칙 판정과 UI replay 결과를 바꾸지 않음을 검사. 실제 schema/checker를 P1에서 구현하며 미지 필드 처리 문서화.
 - 레벨 편집기는 처음 JSON+검증기와 오프라인 seeded generator/평가 proof만. solver는 후보 이동과 모든 실행 tick을 열거하고 동일 core로 실행, 무이동 실패/최소·3별 해 존재/접근 가능한 타이밍 범위 검증. 레벨별 안전 이벤트·실패 원인·유효 창 출력. seed 고정 및 실행 상한(시간/보드/개체 제한) 설정.
 - 30레벨 완료 전까지 외부 사용자 레벨 파일 로딩/공유 금지. 배포 번들 내 검증된 JSON만.
 
