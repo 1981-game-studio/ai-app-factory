@@ -1,0 +1,68 @@
+name: Build Lockdown King
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/lockdown-king/**'
+      - '.github/workflows/build-lockdown-king.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/lockdown-king/**'
+      - '.github/workflows/build-lockdown-king.yml'
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 build-tools;34.0.0'
+      - name: Install Godot and matching export templates
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable
+          curl -fL --retry 3 "$base/Godot_v4.4.1-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          curl -fL --retry 3 "$base/Godot_v4.4.1-stable_export_templates.tpz" -o /tmp/templates.zip
+          unzip -q /tmp/templates.zip -d /tmp/godot-templates
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/godot-templates/templates "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          printf 'config_version = 3\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.4.tres"
+          sed -i '1i [gd_resource type="EditorSettings" format=3]\n' "$HOME/.config/godot/editor_settings-4.4.tres"
+          sed -i '/^config_version/d' "$HOME/.config/godot/editor_settings-4.4.tres"
+      - name: Godot import and smoke tests
+        working-directory: apps/lockdown-king
+        run: GODOT_BIN=/usr/local/bin/godot bash tools/verify_godot.sh
+      - name: Export and verify debug APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          cp "$HOME/.android/debug.keystore" "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"
+          ls -l "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk"
+          cat "$HOME/.config/godot/editor_settings-4.4.tres"
+          mkdir -p "$RUNNER_TEMP/apk"
+          godot --headless --verbose --path apps/lockdown-king --export-debug Android "$RUNNER_TEMP/apk/lockdown-king-debug.apk"
+          test -s "$RUNNER_TEMP/apk/lockdown-king-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$RUNNER_TEMP/apk/lockdown-king-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/apk/lockdown-king-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lockdown-king-debug-APK
+          path: ${{ runner.temp }}/apk/lockdown-king-debug.apk
+          if-no-files-found: error
+          retention-days: 7
