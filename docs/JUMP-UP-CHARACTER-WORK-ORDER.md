@@ -96,8 +96,12 @@ Pillow 및 atlas-qa --require-detail 통과. 1536×1152 RGBA, 192px 정사각 48
 A07 연동 완료. #200 검수본 그대로 등록. GUEST_CLIPS를 유지하고 실제 로드 시에만 나사와 케이블 연출 및 택배 기사 조합 적용. 최초 획득·팀 소개와 양방향 성공/실패·기본복 복원 확인.
 
 ## A08 · 치킨집 사장님 치킨 인형탈 (ID 7, chicken-mascot)
-[실제 기본복 0번](jump-up-concepts/chicken-mascot-reference.png)과 [기본복 재해석·인형탈·실패 시안](jump-up-concepts/chicken-mascot.png). 희귀 800코인. 시안 승인 대기, 미등록.
+[실제 기본복 0번](jump-up-concepts/chicken-mascot-reference.png)과 [기본복 재해석·인형탈·실패 시안](jump-up-concepts/chicken-mascot.png). 희귀 800코인. 시안 승인 완료, 원화 검수 중, 미등록.
 
 독립 검토에서 둥근 코·두건·콧수염·체형과 지퍼 개그를 확인했다. 192px 셀에서 얼굴을 줄이지 말고 볏 높이를 조절해 기본복 접지와 위 여백을 확보한다. 104px에서도 콧수염 끝에만 솜 한 조각을 남긴다.
 
 승인 후 투명 PNG 1536×1152, 8×6, CHICKEN_QA_CLIPS 유지. 대기 0~5 짧은 날개 정돈, 준비 6~8 웅크리기, 상승 9~15 날개 펴기, 공중 16~27 날갯짓(슈퍼 때 깃털 소용돌이), 하강 28~32 날개 접기, 착지 33~38 배 반동, 성공 39~43 달걀 품기, 실패 44~47 꼬리 지퍼 열림→솜 분출→콧수염에 붙어 게임 오버. 정밀 검사와 양방향 재생 검토 후 별도 승인까지 구매 차단.
+
+#245 시안 승인 후 [48셀 원화](jump-up-concepts/chicken-mascot-atlas.png)와 [검토용 GIF](jump-up-concepts/chicken-mascot-preview.gif) 제작. GIF는 성공과 실패를 차례로 보여주며 실제 게임 시간과 다르다. 37번은 착지 복귀, 39~43번은 달걀을 안고 웃기, 44~47번은 지퍼가 벌어지고 솜이 콧수염에 붙어 주저앉기.
+
+Pillow 및 atlas-qa --require-detail 통과. RGBA 1536×1152, 빈 셀·중복·경계 접촉·3배 최근접 확대 없음. 0번 높이 162px(기본 150px), 접지 y=186 동일. SHA-256 `d44d0d2e89a028ac9c864f5dbcdd1fef8e7a97416a316bec33ad3b6612d9903f`. 최종 승인 이후 게임 양방향 재생과 슈퍼 깃털 효과 검증.
