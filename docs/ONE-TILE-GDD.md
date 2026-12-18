@@ -76,7 +76,7 @@
 | 물방울 마을 | F01~F10 | 물 전파와 제방·수로, 제한 tick에서 보호 구역 침수 여부, 단 한 번의 구조물 재배치 |
 | 후속(검증 후) | 31+ | 건설 현장 지지대, 동물 이동 통로, 우주 기지 연결; 각각 독립 규칙 비용 먼저 검증 |
 - 각 월드 1~2 튜토리얼, 3~6 조합, 7~9 응용, 10 종합. 해설은 신규 규칙에만 짧게. 고난도도 입력·시간 범위가 공정해야 한다.
-- 자동 생성은 승인된 템플릿의 위치·시간·속도 변형부터. 모든 후보를 exhaustive solver로 검증. 무조작 성공·불가능·지나치게 좁은 유효 시간·중복 레벨 제외. 초반 유효 창 ≥750ms, 일반 ≥500ms 목표. 기기별 프레임에 따라 판정이 달라지면 안 됨.
+- 자동 생성은 승인된 템플릿의 위치·시간·속도 변형부터. 모든 후보를 exhaustive solver로 검증. 무조작 성공·불가능·지나치게 좁은 유효 시간·중복 레벨 제외. 연속 유효 tick으로 구성된 초반 유효 창 ≥750ms, 일반 ≥500ms 목표. 기기별 프레임에 따라 판정이 달라지면 안 됨.
 - 일일 도전(후속): 날짜+레벨 버전으로 로컬 seed, 검증된 후보 풀에서 선택; 시간 조작 보상 중복 방지. 서버나 순위 없음.
 
 ## 6. 화면·아트·사운드
@@ -86,7 +86,7 @@
 - 결과: 구조 수/목표 대비, 별·개인 최고·실패 원인, 큰 재도전·다음 버튼. 광고 자리로 인해 버튼 이동 금지.
 - 좁은 360×640, 390×844와 320×568, Fold 펼침 673×780/가로 780×673 등 insets 포함 테스트. 세로 중심이더라도 크기 변화와 멀티윈도에 레터박스/재배치. 잘림/가로 스크롤/게임 화면 세로 스크롤 금지.
 - 일반 조작 ≥44 CSS px(가능하면 48dp), 타일도 가급적 ≥44px. 작은 보드에서는 탭 대체 지원. 색만으로 구분하지 않고 방향 아이콘+형태+외곽선, 대비 확보, 접근성 라벨과 키보드/포커스. 텍스트 한영 리소스 분리, 긴 문자열 검수. 감소 모션은 흔들림/과도한 플래시를 제거하고 판정 유지.
-- Android 뒤로가기/가시성 변경/잠금/포커스 이탈에서 진행 일시정지, drag 취소, 복귀 시 수동 재개. 화면 회전/접기·펼치기 시 입력 취소, 보드·tick·이동 예산 보존. 음소거·진동 설정 유지.
+- Android 뒤로가기/가시성 변경/잠금/포커스 이탈에서 진행 일시정지, drag 취소, 복귀 시 수동 재개. 화면 회전/접기·펼치기 시 입력 취소, 보드·tick·이동 예산 보존. 일시정지·크기 변경 등 입력 취소 시 아직 commit되지 않은 예약 명령도 폐기하고 이미 commit된 이동은 되돌리지 않는다. 음소거·진동 설정 유지.
 
 ### 6.2 원화·연출
 - 독립 아트 방향: 무광 레진/나무 미니어처, 부드러운 아이소메트릭 느낌의 2.5D 정면 가독성, 장난감 자동차/레일/수로, 따뜻한 배경, 채도 대비가 높은 조작 가능한 타일.
@@ -110,7 +110,7 @@ AI App Factory 기존 Android 구성에 맞춰 Java 17 로컬 WebView + HTML5 Ca
 - 해시/리플레이: canonical state JSON(행·열/ID 정렬, tick, seed, tile, actor, hazards, event set, score/status), 명령·레벨 revision 기록. 프레임마다 좌표를 저장하지 않고 동일 입력으로 재생. PNG/캡처 자동 공유 없음.
 
 ### 7.3 레벨 데이터 계약
-schemaVersion=1, levelId, revision, seed, rows/cols, durationTicks, previewMs, terrain[rows][cols], tiles[{id,r,c,kind,ports,movable}], sockets[{r,c,allowedKinds}], entities[{id,kind,spawnTick,start,dir,travelTicks,goalId,required}], goals[{id,kind,cell,required}], hazards[{id,kind,startTick,params}], objectives{minSafe,star2Safe,star3Safe,star3Chain}, solution{from,to,tick,expectedSafe,expectedStars,stateHash}. 스폰·목표/좌표 중복·지형 상호 호환·포트·ID 참조·유효 시간·enum을 엄격 검사. 실제 schema/checker를 M01에서 구현하며 미지 필드 처리 문서화.
+schemaVersion=1, levelId, revision, seed, rows/cols, durationTicks, previewMs, terrain[rows][cols], tiles[{id,r,c,kind,ports,movable}], sockets[{r,c,allowedKinds}], entities[{id,kind,spawnTick,start,dir,travelTicks,goalId,required}], goals[{id,kind,cell,required}], hazards[{id,kind,startTick,params}], objectives{minSafe,star2Safe,star3Safe,star3Chain}, solution{from,to,tick,expectedSafe,expectedStars,stateHash}. 스폰·목표/좌표 중복·지형 상호 호환·포트·ID 참조·유효 시간·enum을 엄격 검사. 실제 schema/checker를 P1에서 구현하며 미지 필드 처리 문서화.
 - 레벨 편집기는 처음 JSON+검증기만. solver는 후보 이동과 모든 실행 tick을 열거하고 동일 core로 실행, 무이동 실패/최소·3별 해 존재/접근 가능한 타이밍 범위 검증. 레벨별 안전 이벤트·실패 원인·유효 창 출력. seed 고정 및 실행 상한(시간/보드/개체 제한) 설정.
 - 30레벨 완료 전까지 외부 사용자 레벨 파일 로딩/공유 금지. 배포 번들 내 검증된 JSON만.
 
