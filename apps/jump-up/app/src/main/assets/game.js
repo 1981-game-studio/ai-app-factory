@@ -285,6 +285,9 @@ const TEAM_COMEDY=Object.freeze([
 ].map(x=>Object.freeze({...x,pair:Object.freeze(x.pair),props:Object.freeze(x.props)})));
 function teamComedy(pair){
  if(teamIndex(pair)<0)return null;
+ if(pair.includes(2)&&pair.includes(8)&&repairVendor(2)){
+  return {pair:[2,8],name:'출장 수리반',line:'나사 한 개도 당일 배송!',end:'케이블은 착불이요!',props:['screw','prop']};
+ }
  if(pair.includes(0)&&pair.includes(10)&&festivalRed(0)){
   return {pair:[0,10],name:'축제 야식단',line:'부채로 라면 식히기!',end:'면발까지 날아갔다!',props:['fan','ramen']};
  }
@@ -532,7 +535,10 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png'});
+const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','vendor-repair':'costume-vendor-repair.png'});
+function repairVendor(variant){
+ return variant===2&&activeCostumeArt.get(2)?.id==='vendor-repair';
+}
 function proGamer(variant){
  return variant===1&&activeCostumeArt.get(1)?.id==='blue-pro';
 }
