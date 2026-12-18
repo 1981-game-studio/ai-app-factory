@@ -35,6 +35,8 @@ if (values.base) {
 }
 
 const affected = app => !changed || changed.some(file => {
+  // Explicit documentation-only inputs never trigger runtime builds.
+  if (/^docs\/.+\.md$/i.test(file) || /^(README|AGENTS|CONTRIBUTING)\.md$/.test(file) || ['scripts/validate-docs.mjs','scripts/validate-docs.test.mjs','.github/workflows/validate-docs.yml'].includes(file)) return false;
   // App documentation is not a runtime/build input.
   if (/^apps\/[^/]+\/docs\/.+\.md$/i.test(file)) return false;
   if (file === 'apps/registry.json') return !isDeepStrictEqual(previous.get(app.appId), app);
@@ -43,11 +45,12 @@ const affected = app => !changed || changed.some(file => {
   if (file === '.github/workflows/build-test-ads.yml') return app.platform === 'android';
   if (file === '.github/workflows/factory-merge-gate.yml') return true;
   if (file.startsWith('packages/') && !packageNames.includes(file.split('/')[1])) return true;
-  return file.startsWith(`${app.buildConfiguration.path}/`) ||
-    file.startsWith('scripts/') || file.startsWith('templates/') ||
-    file === '.github/workflows/test-apps.yml' ||
-    file === '.github/workflows/validate-apps.yml' ||
-    app.buildConfiguration.sharedPackages.some(name => file.startsWith(`packages/${name}/`));
+  if (file.startsWith('apps/')) return file.startsWith(`${app.buildConfiguration.path}/`);
+  if (file.startsWith('packages/')) return app.buildConfiguration.sharedPackages.some(name => file.startsWith(`packages/${name}/`));
+  if (file.startsWith('templates/android/')) return app.platform === 'android';
+  if (file.startsWith('templates/web/')) return app.platform === 'web';
+  // Unknown inputs are conservative: verify all registered apps.
+  return true;
 });
 
 const selected = apps.filter(app => (!values.platform || app.platform === values.platform) &&
