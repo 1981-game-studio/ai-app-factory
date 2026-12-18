@@ -177,6 +177,8 @@ func draw_bursts() -> void:
 func load_stage(n: int, mode: String = "campaign") -> void:
 	game_mode = mode
 	bursts.clear()
+	device_used = false
+	device_ticks = 0
 	emergency_used = false
 	manual_power = 0
 	result_stars = 0
@@ -384,7 +386,8 @@ func move_agent(a: Agent, dt: float, occupancy: Dictionary) -> void:
 		a.facing = 1 if direction == Vector2i.LEFT else (2 if direction == Vector2i.RIGHT else (3 if direction == Vector2i.UP else 0))
 		a.next_cell = candidate
 		occupancy[candidate] = int(occupancy.get(candidate, 0)) + 1
-	a.progress += a.speed * dt
+	var rush := device_ticks > 0 and a.kind == 0 and sector_device() == Device.RUSH
+	a.progress += a.speed * dt * (1.5 if rush else 1.0)
 	if a.progress >= 1.0:
 		occupancy[a.cell] = int(occupancy.get(a.cell, 0)) - 1
 		a.cell = a.next_cell
@@ -449,7 +452,7 @@ func update_events(dt: float) -> void:
 		show_notice("BLACKOUT - RESTORE POWER")
 		show_alert("BLACKOUT", "blackout")
 	var rate: float = float(config.get("pressure_rate", 0.0))
-	if rate > 0.0:
+	if rate > 0.0 and not (device_ticks > 0 and sector_device() == Device.SHIELD):
 		for i in range(traps.size()):
 			var t: Dictionary = traps[i]
 			var gate: int = int(t["door"])
@@ -504,6 +507,7 @@ func tick(dt: float) -> void:
 		move_agent(a, dt, occupancy)
 	peak_waiting = maxi(peak_waiting, waiting)
 	settle_doors()
+	device_ticks = maxi(0, device_ticks - 1)
 	# Bucketed contact checks: no all-pairs scan.
 	var buckets: Dictionary = {}
 	for a in agents:
@@ -603,6 +607,52 @@ func _process(delta: float) -> void:
 func show_notice(message: String) -> void:
 	notice = message
 	notice_left = 2.5
+
+enum Device { LURE, RUSH, SHIELD }
+const DEVICE_RECT := Rect2(305, 16, 190, 62)
+const DEVICE_NAMES := ["LURE +4s", "RUSH 1.5x", "SHIELD"]
+var device_used := false
+var device_ticks := 0
+
+func sector_device() -> int:
+	if stage in [1, 2, 4]:
+		return Device.LURE
+	if stage in [3, 6, 8]:
+		return Device.RUSH
+	return Device.SHIELD
+
+func activate_device() -> void:
+	if state != "RUNNING" or device_used:
+		return
+	var device := sector_device()
+	if device == Device.LURE:
+		if lure_left <= 0:
+			show_notice("ACTIVATE LURE FIRST")
+			return
+		lure_left += 4.0
+	else:
+		device_ticks = 80
+	device_used = true
+	play_cue(false)
+	show_notice(["LURE EXTENDED +4s", "EVACUATION SPEED x1.5", "GATES PROTECTED"][device])
+
+func draw_device() -> void:
+	var device := sector_device()
+	var ink: Color = SECTOR_COLORS[stage - 1]
+	var label := "1 USE" if device == Device.LURE else "4s / 1 USE"
+	if device_ticks > 0:
+		label = "%.1fs" % (device_ticks * TICK)
+	elif device_used:
+		label = "USED"
+		ink = MUTED
+	elif device == Device.LURE and state == "RUNNING" and lure_left <= 0:
+		label = "NEEDS LURE"
+		ink = MUTED
+	panel(DEVICE_RECT, Color("203449"), ink, 9)
+	centered(DEVICE_NAMES[device], Vector2(400, 42), 20, ink)
+	centered(label, Vector2(400, 66), 16, WHITE)
+	if device_ticks > 0:
+		draw_rect(Rect2(314, 71, 172.0 * device_ticks / 80, 3), ink)
 
 func use_lure() -> void:
 	if state == "RUNNING" and lure_uses > 0 and lure_left <= 0.0:
@@ -765,6 +815,9 @@ func handle_press(p: Vector2) -> void:
 		return
 	if state != "RUNNING":
 		return
+	if DEVICE_RECT.has_point(p):
+		activate_device()
+		return
 	if Rect2(471,1128,214,55).has_point(p):
 		emergency()
 		return
@@ -833,6 +886,18 @@ func all_traps_closed() -> bool:
 		if door_state[int(t["door"])] != 0:
 			return false
 	return true
+
+const SECTOR_NAMES := ["COOLANT", "BACKFLOW", "TRANSIT", "BATTERY", "FOUNDRY", "CRYO", "COMPRESSOR", "JUNCTION", "SUBSTATION", "CORE"]
+const SECTOR_COLORS := [Color("57dbfc"), Color("54efba"), Color("ffc968"), Color("ae97ff"), Color("ff8766"), Color("a4efff"), Color("e899ce"), Color("b5ed72"), Color("ffd34e"), Color("ff7182")]
+
+func draw_sector_sign(ink: Color) -> void:
+	panel(Rect2(235, 252, 250, 38), BG, ink, 6)
+	centered("%02d  /  %s" % [stage, SECTOR_NAMES[stage - 1]], Vector2(360, 278), 19, ink)
+	for i in range(5):
+		var lit := i < (stage + 1) / 2
+		var y := 260 if stage % 2 else 266
+		for x in [213 - 14 * i, 498 + 14 * i]:
+			draw_rect(Rect2(x, y, 9, 16), ink if lit else FLOOR)
 
 const ZONE_LIGHTS := [Color("6cd9fb"), Color("a995ff"), Color("ffb762")]
 
@@ -912,7 +977,8 @@ func _draw() -> void:
 		return
 	if rows.is_empty():
 		return
-	text_at("LOCKDOWN KING", Vector2(35, 65), 34, WHITE)
+	text_at("LOCKDOWN KING", Vector2(35, 65), 27, WHITE)
+	draw_device()
 	text_at(("DAILY / " + daily_label(daily_day)) if game_mode == "daily" else ("ENDLESS / R%d / T%d" % [endless_round,endless_tier()] if game_mode == "endless" else "SECTOR %02d / %02d  |  %s" % [stage, STAGE_COUNT, config["name"]]), Vector2(35, 100), 21, MUTED)
 	panel(Rect2(602, 28, 83, 65), Color("25394b"))
 	centered("II", Vector2(644, 72), 32, WHITE)
@@ -931,6 +997,7 @@ func _draw() -> void:
 	centered(str(infected), Vector2(605, 193), 35, RED if infected else WHITE)
 	draw_rect(Rect2(35,224,650,6), Color("344553"))
 	draw_rect(Rect2(35,224,650.0*clampf(time_left/float(config["duration"]),0.0,1.0),6),CYAN if time_left>15.0 else RED)
+	var accent: Color = SECTOR_COLORS[stage - 1]
 	for y in range(H):
 		for x in range(W):
 			var c := Vector2i(x,y)
@@ -942,7 +1009,10 @@ func _draw() -> void:
 			if is_wall and not equipped and (x + 2 * y + stage) % 4 == 0:
 				draw_fixture(r.position, zone)
 			elif not is_wall:
-				draw_rect(r, Color(ZONE_LIGHTS[zone], 0.08))
+				draw_rect(r, Color(accent, 0.10))
+				if y == 5 or y == 9:
+					draw_rect(Rect2(r.position + Vector2(7, 4), Vector2(36, 3)), Color(accent, 0.55))
+	draw_sector_sign(accent)
 	for i in range(traps.size()):
 		var t: Dictionary = traps[i]
 		var lc := cell_of(t["center"])
