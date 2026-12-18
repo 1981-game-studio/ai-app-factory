@@ -37,7 +37,7 @@ jobs:
           fi
           node scripts/validate-apps.mjs "${args[@]}" > "$RUNNER_TEMP/factory-apps.json"
           # The registry selector excludes app Markdown documentation from runtime selection.
-          jq -r '"Selected apps: ' + ([.include[].appId] | join(", "))' "$RUNNER_TEMP/factory-apps.json"
+          jq -r '"Selected apps: " + ([.include[].appId] | join(", "))' "$RUNNER_TEMP/factory-apps.json"
           while IFS= read -r app; do
             node scripts/test-app.mjs "$app"
           done < <(jq -r '.include[].appId' "$RUNNER_TEMP/factory-apps.json")
