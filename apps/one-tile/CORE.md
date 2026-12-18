@@ -1,6 +1,6 @@
 # One Tile city simulation (schema 1)
 
-Run `node tools/validate-levels.mjs` from this directory for the three test fixtures, or pass explicit JSON paths. These are test scenarios, not playable content. Each file must pass validateLevel before simulation. Unknown fields are errors. The CLI requires unique level IDs, failure without input, a three-star solution and the declared replay result. It reports inclusive tick ranges by move and stars.
+Run `node tools/validate-levels.mjs` from this directory for the three test fixtures, or pass explicit JSON paths. P2 bundles these scenarios for the interactive preview. After editing the fixtures run `node tools/bundle-preview.mjs` to regenerate the answer-free module. Each file must pass validateLevel before simulation. Unknown fields are errors. The CLI requires unique level IDs, failure without input, a three-star solution and the declared replay result. It reports inclusive tick ranges by move and stars.
 
 ## Time and positions
 

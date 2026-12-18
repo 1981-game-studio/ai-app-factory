@@ -13,7 +13,11 @@ assert.equal(app.releaseConfiguration.enabled, false);
 assert.deepEqual(app.privacy.dataCollected, []);
 assert.deepEqual(initialState(), { tick: 0, movesLeft: 1 });
 assert.notEqual(initialState(), initialState());
-assert.deepEqual(levels, []);
+assert.deepEqual(levels.map(l => l.levelId), ["C01", "C02", "C03"]);
+for (const level of levels) {
+  const { solution, ...fixture } = JSON.parse(read(`tests/fixtures/${level.levelId}.json`));
+  assert.deepEqual(level, fixture, "Run node tools/bundle-preview.mjs");
+}
 
 for (const [tag, expected] of JSON.parse(read('tests/fixtures/locales.json'))) {
   const { lang, title, status } = localeFor(tag);
@@ -41,7 +45,8 @@ for (const file of readdirSync(main + 'assets/game')) {
     assert.ok(read(main + 'assets/game/' + dependency).length);
   }
 }
-console.log('One Tile P0: initial state, locales, bundle and offline configuration passed');
+console.log('One Tile: initial state, locales, bundle and offline configuration passed');
 
 await import('./tests/solver.mjs');
 await import('./tests/core.mjs');
+await import('./tests/session.mjs');
