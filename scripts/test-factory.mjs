@@ -163,6 +163,21 @@ test('Factory CLI scaffolds, validates, tests, builds and selects apps', t => {
   git('add', 'apps/smoke-android/docs/GDD.md');
   git('commit', '--quiet', '-m', 'Documentation only');
   assert.deepEqual(matrixIds('--base', beforeDocs), []);
+  for (const [file, expected] of [
+    ['docs/DOCUMENT-STANDARD.md', []],
+    ['scripts/validate-docs.mjs', []],
+    ['.github/workflows/validate-docs.yml', []],
+    ['templates/android/fixture.txt', ['smoke-android', 'unitkit']],
+    ['templates/web/fixture.txt', ['smoke-web']],
+    ['unknown-build-input.txt', ['smoke-android', 'smoke-web', 'unitkit']]
+  ]) {
+    const before = git('rev-parse', 'HEAD');
+    mkdirSync(join(sandbox, file.split('/').slice(0,-1).join('/')), { recursive: true });
+    write(file, '# fixture\n');
+    git('add', file);
+    git('commit', '--quiet', '-m', 'Selection fixture: ' + file);
+    assert.deepEqual(matrixIds('--base', before), expected, file);
+  }
   const beforeGate = git('rev-parse', 'HEAD');
   mkdirSync(join(sandbox, '.github/workflows'), { recursive: true });
   write('.github/workflows/factory-merge-gate.yml', '# fixture\n');
