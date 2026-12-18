@@ -139,3 +139,6 @@ ID 2 GUEST_CLIPS 유지. #200과 동일한 costume-vendor-repair.png 및 game.js
 
 ## A08 치킨 인형탈 시안 · PR #245
 선행 #244 필수 검사 6개 통과 및 병합본 앱 일치. jump-up-concepts/chicken-mascot.png와 chicken-mascot-reference.png, 캐릭터 작업 지시서와 카탈로그 갱신. 독립 육안 검토 완료. 볏 여백·콧수염 가림은 48셀 재검수 대상. 사용자 시안 승인 전 제작·상점 등록 보류.
+
+## A08 치킨 인형탈 원화 검수 · PR #247
+jump-up-concepts/chicken-mascot-atlas.png 및 chicken-mascot-preview.gif, 캐릭터 작업 지시서·카탈로그 갱신. Pillow·정밀 검사·GIF 48장 디코딩 통과. 독립 검토에서 104px 지퍼가 작아 연동 시 확인 필요. 콧수염은 끝에만 솜을 붙여 식별 유지. 최종 승인 전 앱 미등록.
