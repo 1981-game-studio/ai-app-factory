@@ -28,10 +28,11 @@ if (app.platform === 'android') {
   if (app.appId === 'snakekit') {
     execFileSync(process.execPath, ['prepare-catalog.mjs'], { cwd: directory, stdio: 'inherit' });
   }
+  const verifyOnly = process.argv.includes('--verify-only');
   execFileSync('gradle', [
-    '--no-daemon', '--max-workers=4', ':app:assembleDebug', ':app:lintDebug', ':app:bundleRelease'
+    '--no-daemon', '--max-workers=4', ...(verifyOnly ? [':app:lintDebug', ':app:testDebugUnitTest'] : [':app:assembleDebug', ':app:lintDebug', ':app:bundleRelease'])
   ], { cwd: directory, stdio: 'inherit' });
-  console.log(`APK/AAB output: ${app.buildConfiguration.path}/app/build/outputs`);
+  console.log(verifyOnly ? 'Android lint and unit tests completed' : `APK/AAB output: ${app.buildConfiguration.path}/app/build/outputs`);
 } else {
   const staging = mkdtempSync(join(directory, '.dist-'));
   try {

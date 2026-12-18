@@ -35,6 +35,8 @@ if (values.base) {
 }
 
 const affected = app => !changed || changed.some(file => {
+  // App documentation is not a runtime/build input.
+  if (/^apps\/[^/]+\/docs\/.+\.md$/i.test(file)) return false;
   if (file === 'apps/registry.json') return !isDeepStrictEqual(previous.get(app.appId), app);
   if (file === '.github/workflows/build-android.yml') return app.platform === 'android';
   if (file === '.github/workflows/build-web.yml') return app.platform === 'web';

@@ -1,20 +1,5 @@
 name: Build Android apps
 on:
-  pull_request:
-    paths:
-      - 'apps/**'
-      - 'packages/**'
-      - 'scripts/**'
-      - '.github/workflows/build-android.yml'
-      - '.github/workflows/validate-apps.yml'
-  push:
-    branches: [main, 'codex/**']
-    paths:
-      - 'apps/**'
-      - 'packages/**'
-      - 'scripts/**'
-      - '.github/workflows/build-android.yml'
-      - '.github/workflows/validate-apps.yml'
   workflow_dispatch:
     inputs:
       app:
@@ -101,7 +86,7 @@ jobs:
           retention-days: 1
       # SnakeKit download artifacts are produced only by its verified 500-species workflow.
       - uses: actions/upload-artifact@v4
-        if: matrix.appId != 'snakekit' && github.ref != 'refs/heads/main'
+        if: matrix.appId != 'snakekit' && github.event_name == 'workflow_dispatch'
         with:
           name: ${{ matrix.appId }}-${{ matrix.appName }}-${{ matrix.versionName }}-debug-APK
           path: ${{ matrix.path }}/app/build/outputs/apk/debug/app-debug.apk
