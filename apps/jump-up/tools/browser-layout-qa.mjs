@@ -176,6 +176,13 @@ async function runCase([name,w,h,footer,inset]){
    await click('resultGoalToggle');await truth("document.getElementById('resultGoalToggle').getAttribute('aria-expanded')==='false'",'Result goal closes');
   }
   await click('resultDetailsToggle');await truth("document.getElementById('resultDetails').open&&document.getElementById('resultActions').inert",'Result detail isolation');
+  await bounds('resultDetailsClose');
+  await truth(`(()=>{
+   const title=document.getElementById('resultDetailTitle'),range=document.createRange();
+   range.selectNodeContents(title);
+   const b=document.getElementById('resultDetailsClose').getBoundingClientRect();
+   return range.getClientRects().length===1&&title.getBoundingClientRect().right+8<=b.left&&b.width>=44&&b.width<=100&&b.height>=44;
+  })()`,'Result detail single-line title and compact close button');
   await click('resultDetailsClose');await truth("!document.getElementById('resultDetails').open&&!document.getElementById('resultActions').inert&&document.activeElement.id==='resultDetailsToggle'",'Result detail close/focus');
   await click('toHome');await truth("state==='home'",'Result home');
  });

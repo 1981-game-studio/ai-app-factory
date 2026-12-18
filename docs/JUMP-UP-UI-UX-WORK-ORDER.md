@@ -114,3 +114,6 @@
 - 기존 Python Playwright opt-in 도구 유지. Node 22 내장 HTTP/WebSocket/CDP, 로컬 루프백 전용, 임시 브라우저 프로필, 기존 Chrome/Chromium 사용. 보안 샌드박스 완화/의존성 설치 없음; 브라우저 없으면 SKIP을 로그에 명시. CI app test에서 자동 실행, 직접 실행 `node apps/jump-up/tools/browser-layout-qa.mjs`, 강제 검사 `JUMP_UP_REQUIRE_BROWSER=1 node apps/jump-up/tools/browser-layout-qa.mjs`.
 - 7 viewport: 320×568, 360×640, 390×698(배너 146px 가정), 673×695(Fold+배너 가정), 360×555(분할), 876×555, 640×320. 24px 상단 인셋 시뮬레이션. 홈 조작, 효과 상점 3탭/부족 코인, 코스튬 원화 로딩/미등록 보호, 도감/숙련도/옷장 복귀, 일일/누적, 설정 저장/재진입, 기록/도움말, 팀 선택/HUD/일시정지, 실제 게임오버/결과/상세 기록/포커스/이어하기. DOM bounds·hit test·CDP 실제 클릭 및 수평 넘침 검사. 의도된 내부 스크롤 허용.
 - 판정: 각 viewport 성공·실패 로그 확인, CI 6개 및 필수 검사 별도. 실제 기기 Fold/외부 화면, Android 시스템 상태바·네이티브 광고·키보드·접기/재개·진동/음향은 여전히 실기기 항목. 실제 브라우저 실행 확인 전 통과 처리 금지.
+
+## U07b · 상세 기록 닫기 버튼 (2026-12-18)
+7개 화면 크기에서 제목 한 줄, 닫기 버튼 너비 44~100px 및 높이 44px 이상, 제목과의 간격을 검사한다. 실기기에서 테스트 광고 표시 상태로 재확인한다.
