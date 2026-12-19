@@ -15,6 +15,7 @@ for (const node of document.querySelectorAll('[data-label]')) node.textContent =
 el('source').setAttribute('aria-label', copy.source);
 const controls = ['source', 'target', 'target2'];
 const best = levels.map(() => 0);
+const bestScores = levels.map(() => 0);
 const buttons = levels.map(({ levelId }, i) => {
   const button = document.createElement('button');
   button.dataset.level = levelId;
@@ -30,21 +31,29 @@ let selected = false;
 let ghost = null;
 let invalidUntil = 0;
 let invalidMessage;
+const finaleMs = 250;
 let resultAt = 0;
 let audio;
+let pointsUntil = 0;
+let points = 0;
 
 // Synthesized only after the player opts in. Never wait for audio to advance play.
-function chime(count) {
+function chime(count, delay = 0, duration = 0.24) {
   if (audio?.state !== 'running') return;
-  const start = audio.currentTime;
+  const start = audio.currentTime + delay;
   const gain = audio.createGain();
   const note = audio.createOscillator();
-  note.frequency.value = [330, 523, 659, 784][count];
-  gain.gain.value = 0.06;
-  gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
+  note.frequency.value = [330, 523, 659, 784, 1047, 1319][count];
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(0.065, start + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
   note.connect(gain).connect(audio.destination);
-  note.start();
-  note.stop(start + 0.25);
+  note.start(start);
+  note.stop(start + duration);
+}
+
+function rescueChain(state) {
+  return state.actors.filter(actor => actor.status === 'SAFE' && actor.crossedBridge).length;
 }
 
 el('audio').onclick = () => {
@@ -101,19 +110,23 @@ function hint(state, phase, invalid) {
   return phase === 'PREVIEW' ? copy.ready : copy.rule;
 }
 
-function paint(now) {
+function paint(now, fraction = run.elapsed / TICK_MS) {
   const { state, phase } = run;
   const invalid = now < invalidUntil;
   document.body.dataset.phase = phase;
   const required = state.actors.filter(actor => actor.required);
-  text('goalLabel', required.length < state.actors.length ? copy.required : copy.goal);
+  const scoring = state.tick < pointsUntil;
+  const goalLabel = required.length < state.actors.length ? copy.required : copy.goal;
+  text('goalLabel', scoring ? '+' + points : goalLabel);
+  el('goalLabel').classList.toggle('points', scoring);
   text('goal', required.filter(actor => actor.status === 'SAFE').length + '/' + required.length);
   text('time', (Math.ceil((state.level.durationTicks - state.tick) * TICK_MS / 100) / 10).toFixed(1) + 's');
   text('moves', state.movesLeft);
-  text('hint', hint(state, phase, invalid));
+  const chain = rescueChain(state);
+  text('hint', !invalid && chain > 1 ? copy.chain + ' ×' + chain + ' · ' + state.score : hint(state, phase, invalid));
   el('board').classList.toggle('invalid', invalid);
   for (const id of controls) el(id).disabled = !canInput();
-  drawScene(canvas, state, { selected, ghost, invalid, fraction: run.elapsed / TICK_MS, reduced: motion.matches });
+  drawScene(canvas, state, { selected, ghost, invalid, fraction, reduced: motion.matches });
 }
 
 function dialog(phase, title, summary, actions) {
@@ -127,6 +140,8 @@ function dialog(phase, title, summary, actions) {
   el('audio').hidden = phase !== 'PAUSED' || !window.AudioContext;
   text('audio', audio ? copy.audioOn : copy.audioOff);
   el('stars').hidden = phase !== 'RESULT';
+  el('reward').hidden = phase !== 'RESULT' || run.state.status !== 'SUCCESS';
+  el('panel').classList.toggle('victory', !el('reward').hidden);
   for (const button of el('actions').children) button.hidden = !actions.includes(button.id);
   el('panel').hidden = false;
   (actions.length ? el(actions[0]) : buttons[0]).focus({ preventScroll: true });
@@ -136,16 +151,29 @@ function showResult() {
   const { status, events, level, stars, score, losses } = run.state;
   const won = status === 'SUCCESS';
   const lastLevel = index === levels.length - 1;
-  const title = won ? copy.success : events.length ? copy.partial : copy.failure;
+  const success = lastLevel ? copy.end : stars === 3 ? copy.perfect : copy.success;
+  const title = won ? success : events.length ? copy.partial : copy.failure;
   best[index] = Math.max(best[index], stars);
   const loss = losses.find(l => level.entities.some(e => e.id === l.id && e.required)) ?? losses[0];
   const reason = loss ? copy.reasons[loss.reason] + ' (' + (loss.r + 1) + ', ' + (loss.c + 1) + ')' : copy.timeout;
-  text('stars', '★'.repeat(stars) + '☆'.repeat(3 - stars));
+  Array.from(el('stars').children).forEach((star, i) => {
+    star.textContent = i < stars ? '★' : '☆';
+    star.classList.toggle('earned', i < stars);
+    if (i < stars) chime(i + 2, i * 0.095, 0.42);
+  });
+  if (won) {
+    bestScores[index] = Math.max(bestScores[index], score);
+    const chain = rescueChain(run.state);
+    const bonus = score - 100 * events.length;
+    const reward = (chain > 1 ? copy.chain + ' ×' + chain + ' · ' : '') + copy.extra;
+    text('reward', bonus > 0 ? reward + '  +' + bonus : copy.record + '  ' + bestScores[index]);
+    if (lastLevel) chime(5, 0.32, 0.6);
+  }
   el('next').disabled = !won || lastLevel;
   const counts = copy.goal + ' ' + events.length + '/' + level.entities.length + ' · ' + copy.score + ' ' + score;
-  const detail = won ? (lastLevel ? copy.end : copy.rule) : reason;
+  const detail = won ? (stars < 3 ? copy.rule : copy.names[index] + '  ✓') : reason;
   dialog('RESULT', title, counts + '\n' + detail,
-    won && lastLevel ? ['again', 'menu'] : ['again', 'next', 'menu']);
+    won && lastLevel ? ['again', 'menu'] : won ? ['next', 'again', 'menu'] : ['again', 'next', 'menu']);
 }
 
 function enter() {
@@ -158,6 +186,7 @@ function enter() {
 function start() {
   cancel();
   invalidUntil = 0;
+  pointsUntil = 0;
   run = new Session(levels[index]);
   text('stage', run.state.level.levelId);
   text('name', copy.names[index]);
@@ -201,12 +230,14 @@ function home() {
 
 function advance(now) {
   if (run.phase === 'TERMINAL') {
-    if (now >= resultAt) showResult();
+    if (now >= resultAt || motion.matches) showResult();
+    else paint(now, (finaleMs - (resultAt - now)) / TICK_MS);
     return;
   }
   if (!['RUNNING', 'PREVIEW'].includes(run.phase)) return;
   const pending = run.pending;
   const rescued = run.state.events.length;
+  const previousScore = run.state.score;
   run.advance(Math.max(0, now - last));
   last = Math.max(now, last);
   if (run.phase === 'PAUSED') return pause();
@@ -217,12 +248,16 @@ function advance(now) {
       chime(0);
     }
   }
-  if (run.state.events.length > rescued) chime(run.state.events.length);
+  if (run.state.events.length > rescued) {
+    points = run.state.score - previousScore;
+    pointsUntil = run.state.tick + 16;
+    for (let i = rescued; i < run.state.events.length; i++) chime(i + 1, (i - rescued) * 0.08);
+  }
   if (run.phase === 'TERMINAL') {
     cancel();
-    resultAt = now + (motion.matches ? 0 : 250);
+    resultAt = now + (motion.matches ? 0 : finaleMs);
   }
-  paint(now);
+  paint(now, run.phase === 'TERMINAL' ? 0 : run.elapsed / TICK_MS);
 }
 
 function frame(now) {

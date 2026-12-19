@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "levelId": "C05",
-  "revision": 1,
+  "revision": 2,
   "seed": 5,
   "rows": 6,
   "cols": 5,
@@ -9,36 +9,38 @@
   "previewMs": 1000,
   "terrain": [
     ["land","land","land","land","land"],
-    ["land","land","water","land","land"],
     ["land","land","land","land","land"],
-    ["land","land","water","land","land"],
+    ["land","water","land","water","land"],
+    ["land","land","land","land","land"],
     ["land","land","land","land","land"],
     ["land","land","land","land","land"]
   ],
   "tiles": [
-    {"id":"road10","r":1,"c":0,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road11","r":1,"c":1,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road13","r":1,"c":3,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road14","r":1,"c":4,"kind":"road","ports":["E","W"],"movable":false},
+    {"id":"road4","r":0,"c":4,"kind":"road","ports":["E","W"],"movable":false},
+    {"id":"road3","r":0,"c":3,"kind":"road","ports":["E","W"],"movable":false},
+    {"id":"road2","r":0,"c":2,"kind":"road","ports":["E","W"],"movable":false},
+    {"id":"road1","r":0,"c":1,"kind":"road","ports":["E","S"],"movable":false},
+    {"id":"road11","r":1,"c":1,"kind":"road","ports":["N","S"],"movable":false},
+    {"id":"road13","r":1,"c":3,"kind":"road","ports":["N","S"],"movable":false},
+    {"id":"road31","r":3,"c":1,"kind":"road","ports":["N","W"],"movable":false},
     {"id":"road30","r":3,"c":0,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road31","r":3,"c":1,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road33","r":3,"c":3,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road34","r":3,"c":4,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road22","r":2,"c":2,"kind":"road","ports":["E","W"],"movable":true}
+    {"id":"road33","r":3,"c":3,"kind":"road","ports":["N","S"],"movable":false},
+    {"id":"road43","r":4,"c":3,"kind":"road","ports":["N","S"],"movable":false},
+    {"id":"road22","r":2,"c":2,"kind":"road","ports":["N","S"],"movable":true}
   ],
   "sockets": [
-    {"r":1,"c":2,"allowedKinds":["road"]},
-    {"r":3,"c":2,"allowedKinds":["road"]}
+    {"r":2,"c":1,"allowedKinds":["road"]},
+    {"r":2,"c":3,"allowedKinds":["road"]}
   ],
   "entities": [
-    {"id":"car1","kind":"car","spawnTick":51,"start":{"r":1,"c":1},"dir":"E","travelTicks":22,"goalId":"exit1","required":true},
-    {"id":"car2","kind":"car","spawnTick":88,"start":{"r":1,"c":0},"dir":"E","travelTicks":20,"goalId":"exit2","required":true}
+    {"id":"car1","kind":"car","spawnTick":1,"start":{"r":0,"c":4},"dir":"W","travelTicks":14,"goalId":"exit1","required":true},
+    {"id":"car2","kind":"car","spawnTick":48,"start":{"r":0,"c":2},"dir":"W","travelTicks":13,"goalId":"exit2","required":true}
   ],
   "goals": [
-    {"id":"exit1","kind":"exit","cell":{"r":1,"c":3},"required":true},
-    {"id":"exit2","kind":"exit","cell":{"r":1,"c":4},"required":true}
+    {"id":"exit1","kind":"exit","cell":{"r":3,"c":1},"required":true},
+    {"id":"exit2","kind":"exit","cell":{"r":3,"c":0},"required":true}
   ],
   "hazards": [],
   "objectives": {"minSafe":2,"star2Safe":2,"star3Safe":2,"star3Chain":2},
-  "solution": {"from":{"r":2,"c":2},"to":{"r":1,"c":2},"tick":36,"expectedSafe":2,"expectedStars":3,"stateHash":"b250425c"}
+  "solution": {"from":{"r":2,"c":2},"to":{"r":2,"c":1},"tick":34,"expectedSafe":2,"expectedStars":3,"stateHash":"b6834097"}
 }
