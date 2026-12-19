@@ -15,6 +15,7 @@ const ko = {
   source: '노란 도로 선택', target: '점선 칸으로 이동', score: '점수',
   rule: '차를 모두 구하면 별 3개', city: '작은 교통 도시', end: '도시 구출 완료!',
   locked: '앞 단계를 먼저 완료하세요', choose: '다시 도전할 단계를 고르세요',
+  perfect: '완벽한 구조!', chain: '연쇄 구조', extra: '구조 보너스', record: '최고 점수',
   audioOn: '효과음 켜짐', audioOff: '효과음 꺼짐'
 };
 const en = {
@@ -34,6 +35,7 @@ const en = {
   source: 'Select yellow road', target: 'Move to dashed space', score: 'Score',
   rule: 'Rescue every car for 3 stars', city: 'Little Traffic City', end: 'City complete!',
   locked: 'Clear the previous stage first', choose: 'Choose a stage to replay',
+  perfect: 'Perfect rescue!', chain: 'Bridge chain', extra: 'Bonus', record: 'Best score',
   audioOn: 'Sound on', audioOff: 'Sound off'
 };
 export function localeFor(tag) {

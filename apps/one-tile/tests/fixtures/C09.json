@@ -1,48 +1,51 @@
 {
   "schemaVersion": 1,
   "levelId": "C09",
-  "revision": 1,
+  "revision": 2,
   "seed": 9,
   "rows": 6,
   "cols": 5,
   "durationTicks": 340,
   "previewMs": 1000,
   "terrain": [
-    ["land","land","water","land","land"],
+    ["land","land","land","land","land"],
+    ["land","land","land","land","land"],
     ["land","land","land","land","land"],
     ["land","land","water","land","land"],
     ["land","land","land","land","land"],
-    ["land","land","land","land","land"],
-    ["land","land","land","land","land"]
+    ["land","land","water","land","land"]
   ],
   "tiles": [
-    {"id":"road1","r":0,"c":1,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road3","r":0,"c":3,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road10","r":1,"c":0,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road11","r":1,"c":1,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road13","r":1,"c":3,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road14","r":1,"c":4,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road20","r":2,"c":0,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road21","r":2,"c":1,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road23","r":2,"c":3,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road24","r":2,"c":4,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road12","r":1,"c":2,"kind":"road","ports":["E","W"],"movable":true}
+    {"id":"road10","r":1,"c":0,"kind":"road","ports":["S","N"],"movable":false},
+    {"id":"road13","r":1,"c":3,"kind":"road","ports":["S","N"],"movable":false},
+    {"id":"road20","r":2,"c":0,"kind":"road","ports":["S","N"],"movable":false},
+    {"id":"road23","r":2,"c":3,"kind":"road","ports":["S","N"],"movable":false},
+    {"id":"road30","r":3,"c":0,"kind":"road","ports":["N","E"],"movable":false},
+    {"id":"road31","r":3,"c":1,"kind":"road","ports":["W","E","S"],"movable":false},
+    {"id":"road33","r":3,"c":3,"kind":"road","ports":["W","S","N"],"movable":false},
+    {"id":"road41","r":4,"c":1,"kind":"road","ports":["E","N"],"movable":false},
+    {"id":"road42","r":4,"c":2,"kind":"road","ports":["W","E"],"movable":true},
+    {"id":"road43","r":4,"c":3,"kind":"road","ports":["W","E","S","N"],"movable":false},
+    {"id":"road44","r":4,"c":4,"kind":"road","ports":["E","W"],"movable":false},
+    {"id":"road50","r":5,"c":0,"kind":"road","ports":["W","E"],"movable":false},
+    {"id":"road51","r":5,"c":1,"kind":"road","ports":["W","E"],"movable":false},
+    {"id":"road53","r":5,"c":3,"kind":"road","ports":["W","N"],"movable":false}
   ],
   "sockets": [
-    {"r":0,"c":2,"allowedKinds":["road"]},
-    {"r":2,"c":2,"allowedKinds":["road"]}
+    {"r":5,"c":2,"allowedKinds":["road"]},
+    {"r":3,"c":2,"allowedKinds":["road"]}
   ],
   "entities": [
-    {"id":"car1","kind":"car","spawnTick":82,"start":{"r":2,"c":1},"dir":"E","travelTicks":20,"goalId":"exit1","required":true},
-    {"id":"car2","kind":"car","spawnTick":100,"start":{"r":2,"c":0},"dir":"E","travelTicks":20,"goalId":"exit2","required":true},
-    {"id":"car3","kind":"car","spawnTick":1,"start":{"r":1,"c":0},"dir":"E","travelTicks":20,"goalId":"exit3","required":false}
+    {"id":"car1","kind":"car","spawnTick":70,"start":{"r":3,"c":0},"dir":"E","travelTicks":16,"goalId":"exit1","required":true,"priority":["straight","right","left"]},
+    {"id":"car2","kind":"car","spawnTick":76,"start":{"r":1,"c":0},"dir":"S","travelTicks":12,"goalId":"exit2","required":true,"priority":["straight","left","right"]},
+    {"id":"car3","kind":"car","spawnTick":1,"start":{"r":4,"c":4},"dir":"W","travelTicks":20,"goalId":"exit3","required":false,"priority":["straight","left","right"]}
   ],
   "goals": [
-    {"id":"exit1","kind":"exit","cell":{"r":2,"c":3},"required":true},
-    {"id":"exit2","kind":"exit","cell":{"r":2,"c":4},"required":true},
-    {"id":"exit3","kind":"exit","cell":{"r":1,"c":4},"required":false}
+    {"id":"exit1","kind":"exit","cell":{"r":5,"c":3},"required":true},
+    {"id":"exit2","kind":"exit","cell":{"r":1,"c":3},"required":true},
+    {"id":"exit3","kind":"exit","cell":{"r":3,"c":1},"required":false}
   ],
   "hazards": [],
   "objectives": {"minSafe":2,"star2Safe":2,"star3Safe":3,"star3Chain":2},
-  "solution": {"from":{"r":1,"c":2},"to":{"r":2,"c":2},"tick":76,"expectedSafe":3,"expectedStars":3,"stateHash":"5e5248ba"}
+  "solution": {"from":{"r":4,"c":2},"to":{"r":3,"c":2},"tick":76,"expectedSafe":3,"expectedStars":3,"stateHash":"36af8838"}
 }

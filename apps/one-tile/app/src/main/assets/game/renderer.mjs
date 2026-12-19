@@ -101,14 +101,9 @@ function road(ctx, tile) {
     for (const end of paths.slice(1)) line(ctx, color, width, paths[0], [0, 0], end);
   }
   ctx.setLineDash([]);
-  // Both exits are available at the city fork. The vehicle chooses its own route.
-  if (paths.length === 3) {
-    for (const [x, y] of paths.slice(1)) {
-      ctx.save();
-      ctx.rotate(Math.atan2(y, x));
-      line(ctx, cream, 6, [16, -10], [27, 0], [16, 10]);
-      ctx.restore();
-    }
+  // Junction dots mark all connected arms, independent of port ordering.
+  if (paths.length > 2) {
+    for (const [x, y] of paths) box(ctx, x * 0.68 - 4, y * 0.68 - 4, 8, 8, 4, cream);
   }
 }
 
@@ -179,11 +174,57 @@ function flag(ctx, safe, order, optional) {
   } else if (order) badge(ctx, order, 6, 7, optional);
 }
 
-function car(ctx, actor, next, order) {
+// Round only the last/first 0.32 cell at a turn. The quadratic's tangent
+// steers the body while the simulation retains its exact grid occupancy.
+function pose(tiles, actor, next, progress) {
+  const dir = next?.dir ?? actor.dir;
+  const [dx, dy] = ports[dir];
+  const straight = {
+    r: actor.r + progress * dy / 50, c: actor.c + progress * dx / 50,
+    angle: Math.atan2(dy, dx)
+  };
+  if (!next || actor.status !== 'ACTIVE') return straight;
+  const radius = 0.32;
+  const entering = progress > 1 - radius;
+  if (!entering && progress >= radius) return straight;
+  const corner = entering ? next : actor;
+  const before = entering ? dir : actor.dir;
+  const after = entering ? destination(tiles, { ...actor, ...next })?.dir : dir;
+  if (!after || before === after) return straight;
+  const [x, y] = ports[before];
+  const [u, v] = ports[after];
+  const t = 0.5 + (progress - Number(entering)) / (2 * radius);
+  const a = 1 - t;
+  return {
+    c: corner.c + radius * (u * t * t - x * a * a) / 50,
+    r: corner.r + radius * (v * t * t - y * a * a) / 50,
+    angle: Math.atan2(y * a + v * t, x * a + u * t)
+  };
+}
+
+function sparks(ctx, age, count) {
+  if (age < 0 || age >= 10) return;
+  ctx.save();
+  const t = age / 10;
+  ctx.globalAlpha = 1 - t * t;
+  for (let i = 0; i < count; i++) {
+    ctx.save();
+    ctx.rotate(2 * Math.PI * i / count + 0.15);
+    const r = 23 + (i % 2 ? 28 : 44) * t;
+    line(ctx, i % 2 ? cream : '#ffce32', 5, [r, 0], [r + 12 * (1 - t), 0]);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function car(ctx, actor, angle, order, moving) {
   ctx.save();
   if (actor.status === 'WAITING' && actor.spawnTick > 1) ctx.globalAlpha = 0.68;
-  const dir = next?.dir ?? actor.dir;
-  ctx.rotate(Math.atan2(ports[dir][1], ports[dir][0]));
+  ctx.rotate(angle);
+  if (moving) {
+    const streak = Math.min(25, 340 / actor.travelTicks);
+    for (const y of [-12, 10]) line(ctx, '#fff6deaa', 3, [-34 - streak, y], [-36, y]);
+  }
   box(ctx, -34, -17, 70, 43, 14, '#16293799');
   for (const x of [-24, 12]) {
     box(ctx, x, -23, 13, 46, 4, '#172f36');
@@ -228,17 +269,22 @@ export function drawScene(canvas, state, { selected, ghost, invalid, fraction = 
       bridge(ctx, tile, true, invalid);
     });
   }
+  if (!reduced && state.command) {
+    at(ctx, state.command.to, () => sparks(ctx, state.tick + fraction - state.command.tick, 8));
+  }
   const ordered = actors.slice().sort((a, b) => a.spawnTick - b.spawnTick);
   for (const goal of level.goals) {
     const safe = state.events.find(e => e.goalId === goal.id);
     const order = actors.length > 1 && ordered.findIndex(a => a.goalId === goal.id) + 1;
     at(ctx, goal.cell, () => {
       flag(ctx, safe, order, !goal.required);
-      if (safe && !reduced && state.tick - safe.tick < 8) {
+      if (safe && !reduced && state.tick - safe.tick < 10) {
+        const age = state.tick + fraction - safe.tick;
+        sparks(ctx, age, 12);
         ctx.strokeStyle = state.events.length > 1 ? '#ffde59' : cream;
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.arc(0, 0, 26 + 3 * (state.tick - safe.tick), 0, Math.PI * 2);
+        ctx.arc(0, 0, 26 + 2 * age, 0, Math.PI * 2);
         ctx.stroke();
       }
     });
@@ -250,13 +296,21 @@ export function drawScene(canvas, state, { selected, ghost, invalid, fraction = 
         (same(a, actor) || same(destination(tiles, a) ?? a, actor)))) return;
     } else if (actor.status !== 'ACTIVE') return;
     const next = destination(tiles, actor);
-    const progress = next && actor.status === 'ACTIVE'
-      ? (actor.progressTicks + (reduced ? 0 : fraction)) / actor.travelTicks : 0;
-    const pos = progress ? {
-      r: actor.r + (next.r - actor.r) * progress,
-      c: actor.c + (next.c - actor.c) * progress
-    } : actor;
-    at(ctx, pos, () => car(ctx, actor, next, actors.length > 1 && index + 1));
+    const moving = actor.status === 'ACTIVE' && !reduced;
+    const progress = actor.status === 'ACTIVE'
+      ? (actor.progressTicks + (moving ? Math.min(1, fraction) : 0)) / actor.travelTicks : 0;
+    const pos = pose(tiles, actor, next, progress);
+    at(ctx, pos, () => {
+      const wait = actor.spawnTick - state.tick - fraction;
+      if (!reduced && actor.status === 'WAITING' && wait > 0 && wait <= 24) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 39, -Math.PI / 2, Math.PI * (1.5 - wait / 12));
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#ffd953';
+        ctx.stroke();
+      }
+      car(ctx, actor, pos.angle, actors.length > 1 && index + 1, moving);
+    });
   });
   // Bonus-car losses may occur on a socket that still needs a bridge.
   for (const loss of state.losses) {

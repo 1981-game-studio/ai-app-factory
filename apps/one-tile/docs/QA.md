@@ -23,7 +23,7 @@ Codex: node scripts/test-app.mjs one-tile, node scripts/build-app.mjs one-tile, 
 ## P3 자동 검증 · 2026-12-19
 Node 22에서 저장소 루트의 `node scripts/validate-apps.mjs`, `node scripts/test-app.mjs one-tile` 통과. JDK 17과 Gradle 8.13에서 `node scripts/build-app.mjs one-tile`로 debug APK, lintDebug, 미서명 release AAB 빌드 성공. 실기기 설치 결과는 포함하지 않는다.
 
-Lint 오류 0개, 기존 Manifest의 API 호환성 경고 2개. [P3 레벨별 시간창·난이도·화면](qa/P3.md)에 상세 검증을 기록한다.
+Lint 오류 0개, 기존 Manifest의 API 호환성 경고 2개. [P3 변경 전후 재생 시간·레벨별 시간창·난이도·화면](qa/P3.md)에 상세 검증을 기록한다.
 
 ## 실기기 및 관찰
 QA-001~005 실기기 검증, G1 사용자 관찰, 품질 점수 산정은 미실시다.

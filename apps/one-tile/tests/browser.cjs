@@ -213,6 +213,8 @@ async function play(page) {
     await skip(level.previewMs + level.durationTicks * 50 + 1000);
     await phase(page, 'RESULT');
     assert.ok(await page.locator('#next').isDisabled());
+    assert.ok(await page.locator('#reward').isHidden());
+    assert.equal(await page.locator('#stars .earned').count(), 0);
     await click(page, 'again');
     await run(level.previewMs + (tick - 1) * 50 + 25);
     await phase(page, 'RUNNING');
@@ -224,6 +226,10 @@ async function play(page) {
     await skip((level.durationTicks - tick) * 50 + 1000);
     await phase(page, 'RESULT');
     assert.equal(await page.locator('#stars').innerText(), '★★★', id);
+    assert.equal(await page.locator('#stars .earned').count(), 3);
+    assert.ok(await page.locator('#reward').isVisible());
+    assert.ok((await page.locator('#reward').innerText()).includes('+' + (expectedSafe - 1) * 50));
+    if (id === 'C10') await capture(page, 'victory');
     const summary = await page.locator('#summary').innerText();
     assert.ok(summary.includes(expectedSafe + '/' + expectedSafe), summary);
     assert.ok(summary.includes(String(150 * expectedSafe - 50)), summary);

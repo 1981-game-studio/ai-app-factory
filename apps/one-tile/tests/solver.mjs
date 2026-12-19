@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { solve, validateFiles } from '../tools/validate-levels.mjs';
 import { validateLevel } from '../app/src/main/assets/game/schema.mjs';
 import { levels } from '../app/src/main/assets/game/levels.mjs';
-import { simulate, stateHash } from '../app/src/main/assets/game/core.mjs';
+import { createState, simulate, stateHash, step } from '../app/src/main/assets/game/core.mjs';
 
 // FIRST-TEN authoring targets. Keep these independent of the bundled answers.
 const cards = {
@@ -88,21 +88,48 @@ assert.equal(late.movesLeft, 1);
 assert.equal(late.losses[0].id, 'car2');
 assert.equal(late.stars, 0);
 
-// A legal decoy consumes the move, unlike a rejected command.
-const decoy = simulate(levels[4], [{ ...reports[4].replay.command, to: { r: 3, c: 2 } }]);
-assert.equal(decoy.movesLeft, 0);
-assert.equal(decoy.status, 'FAILURE');
+// Compare actual routes rather than tile decoration, absolute placement, or speed.
+// Record one heading per traversed edge, ignoring waiting and actor IDs.
+const routes = new Set();
+const directions = new Set();
+for (const level of levels) {
+  const { command } = reports.find(r => r.levelId === level.levelId).replay;
+  const { from, to, tick } = command;
+  directions.add([to.r - from.r, to.c - from.c].join(','));
+  const state = createState(level);
+  const paths = state.actors.map(() => '');
+  while (state.status === 'RUNNING') {
+    const before = state.actors.map(a => a.r * level.cols + a.c);
+    step(state, [command]);
+    state.actors.forEach((a, i) => {
+      if (before[i] !== a.r * level.cols + a.c) paths[i] += a.dir;
+    });
+  }
+  const signature = paths.sort().join('/');
+  assert.ok(!routes.has(signature), level.levelId + ' repeats ' + signature);
+  routes.add(signature);
+
+  if (level.levelId < 'C05') continue;
+  assert.ok(paths.some(path => new Set(path).size > 1), level.levelId + ' needs a turn');
+  // At the winning tick, another legal choice must consume the same single
+  // move but yield fewer stars. A blocked or unreachable socket does not count.
+  const alternatives = level.tiles.filter(t => t.movable).flatMap(tile =>
+    level.sockets.map(socket => simulate(level, [{ tick, from: tile, to: socket }])));
+  assert.ok(alternatives.some(run => run.movesLeft === 0 && run.stars < 3), level.levelId);
+}
+assert.equal(directions.size, 4, 'Vary the winning swipe direction across the chapter');
+
 const fork = structuredClone(levels[5]);
 fork.entities[1].priority = fork.entities[0].priority;
 assert.equal(simulate(fork, [reports[5].replay.command]).status, 'FAILURE');
 
 // A change to spacing alone can turn C07's safe crossing into a collision.
 const crossing = structuredClone(levels[6]);
-crossing.entities.find(e => e.id === 'car2').spawnTick = 57;
+crossing.entities.find(e => e.id === 'car3').spawnTick = 33;
 const crash = simulate(crossing, [reports[6].replay.command]);
 assert.equal(crash.status, 'FAILURE');
 assert.deepEqual(crash.losses.map(e => [e.id, e.reason, e.tick]),
-  [['car1', 'COLLISION', 73], ['car2', 'COLLISION', 73]]);
+  [['car2', 'COLLISION', 93], ['car3', 'COLLISION', 93]]);
 
 assert.throws(() => validateFiles([paths[0], paths[0]]), /Duplicate/);
 const base = JSON.parse(readFileSync(paths[0]));
