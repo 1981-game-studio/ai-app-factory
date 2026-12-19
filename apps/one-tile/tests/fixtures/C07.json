@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "levelId": "C07",
+  "revision": 1,
+  "seed": 7,
+  "rows": 6,
+  "cols": 5,
+  "durationTicks": 320,
+  "previewMs": 1000,
+  "terrain": [
+    ["land","land","land","land","land"],
+    ["land","land","water","land","land"],
+    ["land","land","land","land","land"],
+    ["land","land","water","land","land"],
+    ["land","land","land","land","land"],
+    ["land","land","land","land","land"]
+  ],
+  "tiles": [
+    {"id":"road11","r":1,"c":1,"kind":"road","ports":["E","W"],"movable":false},
+    {"id":"road13","r":1,"c":3,"kind":"road","ports":["E","W"],"movable":false},
+    {"id":"road23","r":2,"c":3,"kind":"road","ports":["N","S"],"movable":false},
+    {"id":"road30","r":3,"c":0,"kind":"road","ports":["E","W"],"movable":false},
+    {"id":"road31","r":3,"c":1,"kind":"road","ports":["E","W"],"movable":false},
+    {"id":"road33","r":3,"c":3,"kind":"road","ports":["W","N","S","E"],"movable":false},
+    {"id":"road34","r":3,"c":4,"kind":"road","ports":["E","W"],"movable":false},
+    {"id":"road43","r":4,"c":3,"kind":"road","ports":["N","S"],"movable":false},
+    {"id":"road22","r":2,"c":2,"kind":"road","ports":["E","W"],"movable":true}
+  ],
+  "sockets": [
+    {"r":1,"c":2,"allowedKinds":["road"]},
+    {"r":3,"c":2,"allowedKinds":["road"]}
+  ],
+  "entities": [
+    {"id":"car1","kind":"car","spawnTick":1,"start":{"r":3,"c":0},"dir":"E","travelTicks":24,"goalId":"exit1","required":true,"priority":["straight","right","left"]},
+    {"id":"car2","kind":"car","spawnTick":37,"start":{"r":2,"c":3},"dir":"S","travelTicks":16,"goalId":"exit2","required":true,"priority":["straight","right","left"]},
+    {"id":"car3","kind":"car","spawnTick":85,"start":{"r":3,"c":1},"dir":"E","travelTicks":20,"goalId":"exit3","required":true,"priority":["straight","right","left"]}
+  ],
+  "goals": [
+    {"id":"exit1","kind":"exit","cell":{"r":3,"c":4},"required":true},
+    {"id":"exit2","kind":"exit","cell":{"r":4,"c":3},"required":true},
+    {"id":"exit3","kind":"exit","cell":{"r":3,"c":3},"required":true}
+  ],
+  "hazards": [],
+  "objectives": {"minSafe":3,"star2Safe":3,"star3Safe":3,"star3Chain":2},
+  "solution": {"from":{"r":2,"c":2},"to":{"r":3,"c":2},"tick":28,"expectedSafe":3,"expectedStars":3,"stateHash":"c0e18af6"}
+}

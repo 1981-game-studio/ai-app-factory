@@ -13,7 +13,7 @@ assert.equal(app.releaseConfiguration.enabled, false);
 assert.deepEqual(app.privacy.dataCollected, []);
 assert.deepEqual(initialState(), { tick: 0, movesLeft: 1 });
 assert.notEqual(initialState(), initialState());
-assert.deepEqual(levels.map(l => l.levelId), ["C01", "C02", "C03"]);
+assert.deepEqual(levels.map(l => l.levelId), Array.from({ length: 10 }, (_, i) => 'C' + String(i + 1).padStart(2, '0')));
 for (const level of levels) {
   const { solution, ...fixture } = JSON.parse(read(`tests/fixtures/${level.levelId}.json`));
   assert.deepEqual(level, fixture, "Run node tools/bundle-preview.mjs");

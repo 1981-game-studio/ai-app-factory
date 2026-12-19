@@ -23,6 +23,7 @@ updated_at: 2026-12-19
 - [WORK-STATUS](WORK-STATUS.md)
 - [WORK-HISTORY](WORK-HISTORY.md)
 - [QA](QA.md)
+  - [P3 도시 10판 검증](qa/P3.md)
 - [RELEASE](RELEASE.md)
 
 ## 필수 문서 상세 관리

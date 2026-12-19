@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "levelId": "C01",
-  "revision": 1,
+  "revision": 2,
   "seed": 1,
   "rows": 5,
   "cols": 4,
@@ -18,18 +18,18 @@
     {"id":"road20","r":2,"c":0,"kind":"road","ports":["E","W"],"movable":false},
     {"id":"road21","r":2,"c":1,"kind":"road","ports":["E","W"],"movable":false},
     {"id":"road23","r":2,"c":3,"kind":"road","ports":["E","W"],"movable":false},
-    {"id":"road32","r":3,"c":2,"kind":"road","ports":["E","W"],"movable":true}
+    {"id":"road12","r":1,"c":2,"kind":"road","ports":["E","W"],"movable":true}
   ],
   "sockets": [
     {"r":2,"c":2,"allowedKinds":["road"]}
   ],
   "entities": [
-    {"id":"car1","kind":"car","spawnTick":1,"start":{"r":2,"c":0},"dir":"E","travelTicks":20,"goalId":"exit1","required":true}
+    {"id":"car1","kind":"car","spawnTick":21,"start":{"r":2,"c":0},"dir":"E","travelTicks":20,"goalId":"exit1","required":true}
   ],
   "goals": [
     {"id":"exit1","kind":"exit","cell":{"r":2,"c":3},"required":true}
   ],
   "hazards": [],
   "objectives": {"minSafe":1,"star2Safe":1,"star3Safe":1,"star3Chain":1},
-  "solution": {"from":{"r":3,"c":2},"to":{"r":2,"c":2},"tick":5,"expectedSafe":1,"expectedStars":3,"stateHash":"8ca0c67b"}
+  "solution": {"from":{"r":1,"c":2},"to":{"r":2,"c":2},"tick":30,"expectedSafe":1,"expectedStars":3,"stateHash":"7054fffc"}
 }

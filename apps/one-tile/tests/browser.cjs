@@ -69,7 +69,7 @@ async function cell(page, row, col) {
   return [box.x + (col + 0.5) * box.width / 4, box.y + (row + 0.5) * box.height / 5];
 }
 async function drag(page, row, col) {
-  await page.mouse.move(...await cell(page, 3, 2));
+  await page.mouse.move(...await cell(page, 1, 2));
   await page.mouse.down();
   await page.mouse.move(...await cell(page, row, col), { steps: 4 });
   await page.mouse.up();
@@ -77,7 +77,7 @@ async function drag(page, row, col) {
 
 async function interruptedTouch(page) {
   const cdp = await page.context().newCDPSession(page);
-  const [x, y] = await cell(page, 3, 2);
+  const [x, y] = await cell(page, 1, 2);
   const [tx, ty] = await cell(page, 2, 2);
   const first = { id: 1, x, y };
   const second = { id: 2, x: tx, y: ty };
@@ -92,19 +92,34 @@ async function interruptedTouch(page) {
   await cdp.detach();
 }
 
+async function capture(page, id) {
+  if (process.env.ONE_TILE_CAPTURES) {
+    await page.screenshot({ path: path.join(process.env.ONE_TILE_CAPTURES, id + '.png') });
+  }
+}
+
 async function play(page) {
   const run = ms => page.clock.runFor(ms);
+  // Keep each simulated frame below the session's 500 ms suspension threshold.
+  const skip = async ms => {
+    while (ms > 400) {
+      await page.clock.fastForward(400);
+      ms -= 400;
+    }
+    await run(ms);
+  };
   await click(page, 'retry');
   await phase(page, 'PREVIEW');
   await run(1150);
   await phase(page, 'RUNNING');
+  await capture(page, 'C01');
   await drag(page, 2, 1);
   await run(100);
   await moves(page, 1);
   await drag(page, 2, 2);
   await run(100);
   await moves(page, 0);
-  await run(3100);
+  await run(5000);
   await phase(page, 'RESULT');
   await layout(page, ['again', 'next', 'menu']);
   assert.ok(await page.locator('#next').isEnabled());
@@ -112,11 +127,11 @@ async function play(page) {
   await click(page, 'again');
   await run(1150);
   await moves(page, 1);
-  await page.touchscreen.tap(...await cell(page, 3, 2));
+  await page.touchscreen.tap(...await cell(page, 1, 2));
   await page.touchscreen.tap(...await cell(page, 2, 2));
   await run(100);
   await moves(page, 0);
-  await run(3100);
+  await run(5000);
   await phase(page, 'RESULT');
   assert.ok(await page.locator('#next').isEnabled());
 
@@ -146,13 +161,13 @@ async function play(page) {
   if (await page.locator('#resume').isVisible()) await click(page, 'resume');
   await run(100);
   await moves(page, 1);
-  await run(2300);
+  await run(4000);
   await phase(page, 'RESULT');
   assert.ok(await page.locator('#next').isDisabled());
   await click(page, 'menu');
   await phase(page, 'HOME');
   await layout(page, ['play']);
-  await click(page, 'play');
+  await page.locator('[data-level=C01]').evaluate(node => node.click());
   await phase(page, 'PREVIEW');
   await run(1150);
   await interruptedTouch(page);
@@ -168,30 +183,58 @@ async function play(page) {
   await run(100);
   await moves(page, 1);
   await drag(page, 2, 2);
-  await run(3400);
+  await run(5000);
   await phase(page, 'RESULT');
   await click(page, 'next');
   assert.equal(await page.locator('#stage').innerText(), 'C02');
   await run(1150);
+  await capture(page, 'C02');
   for (const id of ['source', 'target']) {
     await page.locator('#' + id).focus();
     await page.keyboard.press('Enter');
   }
   await run(100);
   await moves(page, 0);
-  await run(3300);
+  await run(5000);
   await phase(page, 'RESULT');
   assert.equal(await page.locator('#stars').innerText(), '★★★');
-  await click(page, 'next');
-  assert.equal(await page.locator('#stage').innerText(), 'C03');
-  await run(1150);
-  await page.touchscreen.tap(...await cell(page, 3, 1));
-  await page.touchscreen.tap(...await cell(page, 2, 1));
-  await run(6000);
-  await phase(page, 'RESULT');
-  assert.equal(await page.locator('#stars').innerText(), '★★★');
-  assert.match(await page.locator('#summary').innerText(), /2\/2.*250/);
-  assert.ok(await page.locator('#next').isDisabled());
+  for (let number = 3; number <= 10; number++) {
+    const id = 'C' + String(number).padStart(2, '0');
+    const level = require('./fixtures/' + id + '.json');
+    const { from, to, tick, expectedSafe } = level.solution;
+    await click(page, 'next');
+    assert.equal(await page.locator('#stage').innerText(), id);
+    const tap = async ({ r, c }) => {
+      const box = await page.locator('#board').boundingBox();
+      await page.touchscreen.tap(box.x + (c + 0.5) * box.width / level.cols,
+        box.y + (r + 0.5) * box.height / level.rows);
+    };
+    // Every level must permit a free retry after a no-input loss.
+    await skip(level.previewMs + level.durationTicks * 50 + 1000);
+    await phase(page, 'RESULT');
+    assert.ok(await page.locator('#next').isDisabled());
+    await click(page, 'again');
+    await run(level.previewMs + (tick - 1) * 50 + 25);
+    await phase(page, 'RUNNING');
+    await capture(page, id);
+    await tap(from);
+    await tap(to);
+    await run(100);
+    await moves(page, 0);
+    await skip((level.durationTicks - tick) * 50 + 1000);
+    await phase(page, 'RESULT');
+    assert.equal(await page.locator('#stars').innerText(), '★★★', id);
+    const summary = await page.locator('#summary').innerText();
+    assert.ok(summary.includes(expectedSafe + '/' + expectedSafe), summary);
+    assert.ok(summary.includes(String(150 * expectedSafe - 50)), summary);
+  }
+  assert.ok(await page.locator('#next').isHidden());
+  await click(page, 'menu');
+  await phase(page, 'HOME');
+  assert.equal(await page.locator('#levels button:enabled').count(), 10);
+  await capture(page, 'home');
+  await page.locator('[data-level=C08]').evaluate(node => node.click());
+  assert.equal(await page.locator('#stage').innerText(), 'C08');
 }
 
 async function retries(browser) {
@@ -241,7 +284,7 @@ async function main() {
       await page.evaluate(() => window.dispatchEvent(new Event('gameback')));
       await phase(page, 'PAUSED');
       await click(page, 'resume');
-      await page.clock.runFor(2100);
+      await page.clock.runFor(4200);
       await phase(page, 'RESULT');
       await layout(page, ['again', 'next', 'menu']);
       console.log(locale, sizes.length, 'layouts passed, minimum tile size in CSS pixels', minTile);

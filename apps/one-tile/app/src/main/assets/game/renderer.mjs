@@ -94,13 +94,22 @@ function ground(ctx, level) {
 }
 
 function road(ctx, tile) {
-  const [start, end] = tile.ports.map(p => ports[p]);
+  const paths = tile.ports.map(p => ports[p]);
   ctx.lineJoin = 'round';
   for (const [width, color] of [[65, '#fff0bc'], [56, '#405562'], [4, '#fff2c6']]) {
     if (width === 4) ctx.setLineDash([12, 13]);
-    line(ctx, color, width, start, [0, 0], end);
+    for (const end of paths.slice(1)) line(ctx, color, width, paths[0], [0, 0], end);
   }
   ctx.setLineDash([]);
+  // Both exits are available at the city fork. The vehicle chooses its own route.
+  if (paths.length === 3) {
+    for (const [x, y] of paths.slice(1)) {
+      ctx.save();
+      ctx.rotate(Math.atan2(y, x));
+      line(ctx, cream, 6, [16, -10], [27, 0], [16, 10]);
+      ctx.restore();
+    }
+  }
 }
 
 // Only redraw the static miniature when the level or backing size changes.
@@ -122,7 +131,7 @@ function background(canvas, level) {
   return layer.image;
 }
 
-function bridge(ctx, tile, selected, invalid, movable) {
+function bridge(ctx, tile, selected, invalid, sockets = []) {
   const edge = invalid ? '#ae2920' : selected ? ink : '#bc591a';
   box(ctx, -49, -50, 98, 100, 13, edge);
   box(ctx, -44, -46, 88, 88, 9, selected ? '#ffe464' : '#ffad31');
@@ -130,16 +139,24 @@ function bridge(ctx, tile, selected, invalid, movable) {
   for (const x of [-36, 30]) {
     for (const y of [-41, 34]) box(ctx, x, y, 6, 6, 3, '#9f571a');
   }
-  if (movable) {
+  for (const socket of sockets) {
+    ctx.save();
+    ctx.rotate(Math.atan2(socket.c - tile.c, tile.r - socket.r));
     ctx.lineCap = ctx.lineJoin = 'round';
     for (const [width, color] of [[16, ink], [9, '#ffda55']]) {
-      line(ctx, color, width, [0, 17], [0, -20]);
-      line(ctx, color, width, [-17, -3], [0, -20], [17, -3]);
+      if (sockets.length === 1) line(ctx, color, width, [0, 17], [0, -20]);
+      line(ctx, color, width, [-15, -7], [0, -22], [15, -7]);
     }
+    ctx.restore();
   }
 }
 
-function badge(ctx, order, x, y) {
+function badge(ctx, order, x, y, optional) {
+  if (optional) {
+    box(ctx, x + 12, y - 15, 22, 30, 5, ink);
+    line(ctx, cream, 4, [17 + x, y], [29 + x, y]);
+    line(ctx, cream, 4, [23 + x, y - 6], [23 + x, y + 6]);
+  }
   box(ctx, x - 15, y - 15, 30, 30, 15, cream);
   box(ctx, x - 12, y - 12, 24, 24, 12, ink);
   ctx.font = 'bold 19px sans-serif';
@@ -148,7 +165,7 @@ function badge(ctx, order, x, y) {
   ctx.fillText(order, x, y + 7);
 }
 
-function flag(ctx, safe, order) {
+function flag(ctx, safe, order, optional) {
   box(ctx, -17, -43, 5, 55, 2, ink);
   box(ctx, -14, -43, 36, 28, 2, cream);
   for (let i = 0; i < 4; i++) {
@@ -159,7 +176,7 @@ function flag(ctx, safe, order) {
   if (safe) {
     box(ctx, -20, -14, 40, 40, 20, '#007452');
     line(ctx, 'white', 6, [-11, 4], [-3, 13], [12, -2]);
-  } else if (order) badge(ctx, order, 12, 7);
+  } else if (order) badge(ctx, order, 6, 7, optional);
 }
 
 function car(ctx, actor, next, order) {
@@ -171,8 +188,8 @@ function car(ctx, actor, next, order) {
   for (const x of [-24, 12]) {
     box(ctx, x, -23, 13, 46, 4, '#172f36');
   }
-  box(ctx, -34, -19, 68, 38, 11, order === 2 ? '#2361bb' : '#bd3522');
-  box(ctx, -34, -21, 68, 34, 11, order === 2 ? '#5daaff' : '#ff6040');
+  box(ctx, -34, -19, 68, 38, 11, order === 3 ? '#753399' : order === 2 ? '#2361bb' : '#bd3522');
+  box(ctx, -34, -21, 68, 34, 11, order === 3 ? '#c38aff' : order === 2 ? '#5daaff' : '#ff6040');
   box(ctx, -24, -19, 40, 30, 7, '#193848');
   box(ctx, -17, -19, 22, 30, 5, cream);
   box(ctx, 8, -14, 5, 14, 2, '#6ac6d3');
@@ -180,7 +197,7 @@ function car(ctx, actor, next, order) {
   line(ctx, ink, 9, [39, -10], [48, 0], [39, 10]);
   line(ctx, cream, 5, [39, -10], [48, 0], [39, 10]);
   ctx.restore();
-  if (order) badge(ctx, order, -20, -25);
+  if (order) badge(ctx, order, -20, -25, !actor.required);
 }
 
 export function drawScene(canvas, state, { selected, ghost, invalid, fraction = 0, reduced } = {}) {
@@ -205,22 +222,33 @@ export function drawScene(canvas, state, { selected, ghost, invalid, fraction = 
     });
   }
   for (const tile of tiles.filter(t => t.movable)) {
-    at(ctx, tile, () => bridge(ctx, tile, selected, invalid, state.movesLeft));
+    at(ctx, tile, () => bridge(ctx, tile, selected, invalid, state.movesLeft ? level.sockets : []));
     if (ghost && state.movesLeft) at(ctx, ghost, () => {
       ctx.globalAlpha = 0.76;
-      bridge(ctx, tile, true, invalid, false);
+      bridge(ctx, tile, true, invalid);
     });
   }
   const ordered = actors.slice().sort((a, b) => a.spawnTick - b.spawnTick);
   for (const goal of level.goals) {
-    const safe = state.events.some(e => e.goalId === goal.id);
+    const safe = state.events.find(e => e.goalId === goal.id);
     const order = actors.length > 1 && ordered.findIndex(a => a.goalId === goal.id) + 1;
-    at(ctx, goal.cell, () => flag(ctx, safe, order));
+    at(ctx, goal.cell, () => {
+      flag(ctx, safe, order, !goal.required);
+      if (safe && !reduced && state.tick - safe.tick < 8) {
+        ctx.strokeStyle = state.events.length > 1 ? '#ffde59' : cream;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26 + 3 * (state.tick - safe.tick), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    });
   }
   ordered.forEach((actor, index) => {
-    // Preview the whole queue only at tick zero. A later spawn may share
-    // the road that the lead car crosses before that spawn is active.
-    if (actor.status !== 'ACTIVE' && !(state.tick === 0 && actor.status === 'WAITING')) return;
+    // Suppress a waiting car while a moving one is crossing its start cell.
+    if (actor.status === 'WAITING') {
+      if (actors.some(a => a.status === 'ACTIVE' &&
+        (same(a, actor) || same(destination(tiles, a) ?? a, actor)))) return;
+    } else if (actor.status !== 'ACTIVE') return;
     const next = destination(tiles, actor);
     const progress = next && actor.status === 'ACTIVE'
       ? (actor.progressTicks + (reduced ? 0 : fraction)) / actor.travelTicks : 0;
@@ -230,10 +258,14 @@ export function drawScene(canvas, state, { selected, ghost, invalid, fraction = 
     } : actor;
     at(ctx, pos, () => car(ctx, actor, next, actors.length > 1 && index + 1));
   });
-  for (const loss of state.losses) at(ctx, loss, () => {
-    box(ctx, -26, -26, 52, 52, 26, '#b73522');
-    line(ctx, cream, 8, [-11, -11], [11, 11]);
-    line(ctx, cream, 8, [-11, 11], [11, -11]);
-  });
+  // Bonus-car losses may occur on a socket that still needs a bridge.
+  for (const loss of state.losses) {
+    if (state.tick - loss.tick > 8) continue;
+    at(ctx, loss, () => {
+      box(ctx, -26, -26, 52, 52, 26, '#b73522');
+      line(ctx, cream, 8, [-11, -11], [11, 11]);
+      line(ctx, cream, 8, [-11, 11], [11, -11]);
+    });
+  }
   ctx.restore();
 }

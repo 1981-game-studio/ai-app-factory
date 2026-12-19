@@ -13,7 +13,7 @@
     <header>
       <div class="heading"><b id="stage"></b><h1 id="name"></h1></div>
       <div class="stats">
-        <div><span data-label="goal"></span><strong id="goal"></strong></div>
+        <div><span id="goalLabel" data-label="goal"></span><strong id="goal"></strong></div>
         <div><span data-label="time"></span><strong id="time"></strong></div>
         <div><span data-label="moves"></span><strong id="moves"></strong></div>
       </div>
@@ -22,6 +22,7 @@
       <canvas aria-hidden="true"></canvas>
       <button id="source" aria-pressed="false"></button>
       <button id="target"></button>
+      <button id="target2" hidden></button>
     </div>
     <footer>
       <p role="status" id="hint"></p>
@@ -32,12 +33,14 @@
       </nav>
     </footer>
   </main>
-  <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading" hidden>
+  <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading" aria-describedby="summary" hidden>
     <div class="card">
       <b id="badge"></b>
       <h2 id="heading"></h2>
       <div id="stars" hidden></div>
       <p id="summary"></p>
+      <div id="levels" hidden></div>
+      <button id="audio" hidden></button>
       <div id="actions">
         <button id="resume" data-label="resume"></button>
         <button id="play" data-label="play"></button>
