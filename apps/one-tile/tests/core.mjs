@@ -3,9 +3,12 @@ import { readFileSync } from 'node:fs';
 import { createState, simulate, stateHash, step } from '../app/src/main/assets/game/core.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/C01.json', import.meta.url), 'utf8'));
+// Pin an immediate spawn for tick-boundary unit tests, independent of the tutorial lead-in.
+fixture.entities[0].spawnTick = 1;
+const source = fixture.solution.from;
 const level = () => structuredClone(fixture);
 const cell = (r, c) => ({ r, c });
-const move = (tick, from = cell(3, 2), to = cell(2, 2)) => ({ tick, from, to });
+const move = (tick, from = source, to = cell(2, 2)) => ({ tick, from, to });
 const at = (state, { r, c }) => state.tiles.find(tile => tile.r === r && tile.c === c);
 
 function advance(board, count) {
@@ -26,27 +29,27 @@ function rejected(board, command) {
 }
 
 const input = level();
-input.sockets.push({ ...cell(3, 2), allowedKinds: ['road'] });
+input.sockets.push({ ...source, allowedKinds: ['road'] });
 const original = structuredClone(input);
 const state = advance(input, 4);
 const tile = at(state, move(5).from);
-const invalid = move(5, cell(3, 2), cell(2, 1));
+const invalid = move(5, source, cell(2, 1));
 step(state, [invalid, move(5), move(5)]);
 assert.equal(state.movesLeft, 0);
 assert.equal(at(state, move(5).from), undefined);
 assert.equal(at(state, move(5).to).id, tile.id);
 assert.deepEqual(state.command, move(5));
-step(state, [move(6, cell(2, 2), cell(3, 2))]);
+step(state, [move(6, cell(2, 2), source)]);
 assert.equal(state.movesLeft, 0);
 assert.deepEqual(state.command, move(5));
 assert.equal(at(state, move(5).to).id, tile.id);
 assert.deepEqual(input, original);
 
-for (const to of [cell(2, 1), cell(1, 2), cell(3, 2), cell(3, -1), cell(5, 2)]) {
-  rejected(level(), move(5, cell(3, 2), to));
+for (const to of [cell(2, 1), cell(3, 2), source, cell(3, -1), cell(5, 2)]) {
+  rejected(level(), move(5, source, to));
 }
 const occupied = level();
-occupied.tiles.push({ ...at(occupied, cell(3, 2)), id: 'other', ...cell(2, 2) });
+occupied.tiles.push({ ...at(occupied, source), id: 'other', ...cell(2, 2) });
 rejected(occupied, move(5));
 const locked = level();
 at(locked, move(5).from).movable = false;
@@ -95,15 +98,17 @@ assert.equal(blocked.status, 'FAILURE');
 assert.equal(blocked.events.length, 0);
 assert.equal(blocked.score, 0);
 
-// Both actors enter column 1 together, or exchange columns 0 and 1.
-for (const column of [2, 1]) {
+// Same destination, head-on swap, and entry into a stationary occupied cell.
+for (const [column, travelTicks] of [[2, 20], [1, 20], [1, 30]]) {
   const board = level();
-  Object.assign(at(board, cell(3, 2)), cell(2, 2));
-  board.entities.push({ ...board.entities[0], id: 'opposing', start: cell(2, column), dir: 'W' });
+  Object.assign(at(board, source), cell(2, 2));
+  board.entities.push({ ...board.entities[0], id: 'opposing', start: cell(2, column), dir: 'W', travelTicks });
   const collision = simulate(board);
   assert.equal(collision.tick, 21);
   assert.equal(collision.status, 'FAILURE');
   assert.equal(collision.events.length, 0);
+  assert.equal(collision.score, 0);
+  assert.equal(collision.stars, 0);
   assert.deepEqual(collision.losses.map(loss => loss.reason), ['COLLISION', 'COLLISION']);
   board.entities.reverse();
   assert.equal(stateHash(simulate(board)), stateHash(collision));
@@ -132,7 +137,7 @@ for (let trial = 0; trial < 128; trial++) {
   const commands = Array.from({ length: 8 }, () => {
     const tick = randomInt(65) + 1;
     if (randomInt(4) === 0) return move(tick);
-    return move(tick, cell(3, 2), cell(randomInt(7) - 1, randomInt(6) - 1));
+    return move(tick, source, cell(randomInt(7) - 1, randomInt(6) - 1));
   }).sort((a, b) => a.tick - b.tick);
   const result = simulate(level(), commands);
   assert.ok(result.movesLeft === 0 || result.movesLeft === 1);

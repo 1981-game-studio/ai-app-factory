@@ -12,7 +12,16 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 document.documentElement.lang = copy.lang;
 document.title = copy.title;
 for (const node of document.querySelectorAll('[data-label]')) node.textContent = copy[node.dataset.label];
-for (const id of ['source', 'target']) el(id).setAttribute('aria-label', copy[id]);
+el('source').setAttribute('aria-label', copy.source);
+const controls = ['source', 'target', 'target2'];
+const best = levels.map(() => 0);
+const buttons = levels.map(({ levelId }, i) => {
+  const button = document.createElement('button');
+  button.dataset.level = levelId;
+  button.onclick = () => { index = i; start(); };
+  el('levels').append(button);
+  return button;
+});
 
 let index = 0;
 let run;
@@ -20,18 +29,51 @@ let last;
 let selected = false;
 let ghost = null;
 let invalidUntil = 0;
+let invalidMessage;
 let resultAt = 0;
+let audio;
+
+// Synthesized only after the player opts in. Never wait for audio to advance play.
+function chime(count) {
+  if (audio?.state !== 'running') return;
+  const start = audio.currentTime;
+  const gain = audio.createGain();
+  const note = audio.createOscillator();
+  note.frequency.value = [330, 523, 659, 784][count];
+  gain.gain.value = 0.06;
+  gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
+  note.connect(gain).connect(audio.destination);
+  note.start();
+  note.stop(start + 0.25);
+}
+
+el('audio').onclick = () => {
+  if (audio) {
+    audio.close();
+    audio = null;
+  } else {
+    audio = new AudioContext();
+    chime(0);
+  }
+  text('audio', audio ? copy.audioOn : copy.audioOff);
+};
+
+function reject(message) {
+  invalidMessage = message;
+  invalidUntil = performance.now() + 650;
+}
+
 const source = () => run.state.tiles.find(t => t.movable);
-const target = () => run.state.level.sockets[0];
+const level = () => run.state.level;
 const canInput = () => run.phase === 'RUNNING' && run.state.movesLeft && !run.pending;
 const cancel = bindInput(el('board'), {
-  canInput, source, target,
+  canInput, source, level,
   submit(from, to) {
     advance(performance.now());
     run.queue({ r: from.r, c: from.c }, { r: to.r, c: to.c });
   },
   discard() { run.pending = null; },
-  feedback() { invalidUntil = performance.now() + 350; },
+  feedback() { reject(copy.invalid); },
   change(active, point) {
     selected = active;
     ghost = point;
@@ -43,17 +85,34 @@ function text(id, value) {
   if (el(id).textContent !== String(value)) el(id).textContent = value;
 }
 
+function hint(state, phase, invalid) {
+  const id = state.level.levelId;
+  if (invalid) return invalidMessage;
+  if (!state.movesLeft) return id === 'C02' ? copy.vacate : copy.watch;
+  if (id === 'C04') {
+    const lead = state.actors.find(actor => actor.id === 'car1');
+    return lead.c > source().c ? copy.clear : copy.wait;
+  }
+  if (selected) return copy.selected;
+  if (id === 'C01') return copy.status;
+  if (id === 'C02') return copy.vacate;
+  if (id === 'C03') return copy.pair;
+  if (state.actors.some(a => !a.required)) return copy.bonus;
+  return phase === 'PREVIEW' ? copy.ready : copy.rule;
+}
+
 function paint(now) {
   const { state, phase } = run;
   const invalid = now < invalidUntil;
   document.body.dataset.phase = phase;
-  text('goal', state.events.length + '/' + state.level.objectives.minSafe);
+  const required = state.actors.filter(actor => actor.required);
+  text('goalLabel', required.length < state.actors.length ? copy.required : copy.goal);
+  text('goal', required.filter(actor => actor.status === 'SAFE').length + '/' + required.length);
   text('time', (Math.ceil((state.level.durationTicks - state.tick) * TICK_MS / 100) / 10).toFixed(1) + 's');
   text('moves', state.movesLeft);
-  text('hint', phase === 'PREVIEW' ? copy.ready : !state.movesLeft ? copy.watch :
-    invalid ? copy.invalid : selected ? copy.selected : copy.status);
+  text('hint', hint(state, phase, invalid));
   el('board').classList.toggle('invalid', invalid);
-  for (const id of ['source', 'target']) el(id).disabled = !canInput();
+  for (const id of controls) el(id).disabled = !canInput();
   drawScene(canvas, state, { selected, ghost, invalid, fraction: run.elapsed / TICK_MS, reduced: motion.matches });
 }
 
@@ -61,13 +120,16 @@ function dialog(phase, title, summary, actions) {
   run.phase = phase;
   document.body.dataset.phase = phase;
   el('game').inert = true;
-  text('badge', phase === 'HOME' ? copy.prototype : run.state.level.levelId);
+  text('badge', phase === 'HOME' ? copy.city : run.state.level.levelId);
   text('heading', title);
   text('summary', summary);
+  el('levels').hidden = phase !== 'HOME';
+  el('audio').hidden = phase !== 'PAUSED' || !window.AudioContext;
+  text('audio', audio ? copy.audioOn : copy.audioOff);
   el('stars').hidden = phase !== 'RESULT';
   for (const button of el('actions').children) button.hidden = !actions.includes(button.id);
   el('panel').hidden = false;
-  el(actions[0]).focus({ preventScroll: true });
+  (actions.length ? el(actions[0]) : buttons[0]).focus({ preventScroll: true });
 }
 
 function showResult() {
@@ -75,12 +137,15 @@ function showResult() {
   const won = status === 'SUCCESS';
   const lastLevel = index === levels.length - 1;
   const title = won ? copy.success : events.length ? copy.partial : copy.failure;
-  const loss = losses[0];
-  const reason = loss ? copy.gap + ' (' + (loss.r + 1) + ', ' + (loss.c + 1) + ')' : copy.timeout;
+  best[index] = Math.max(best[index], stars);
+  const loss = losses.find(l => level.entities.some(e => e.id === l.id && e.required)) ?? losses[0];
+  const reason = loss ? copy.reasons[loss.reason] + ' (' + (loss.r + 1) + ', ' + (loss.c + 1) + ')' : copy.timeout;
   text('stars', '★'.repeat(stars) + '☆'.repeat(3 - stars));
   el('next').disabled = !won || lastLevel;
   const counts = copy.goal + ' ' + events.length + '/' + level.entities.length + ' · ' + copy.score + ' ' + score;
-  dialog('RESULT', title, counts + '\n' + (won ? lastLevel ? copy.end : copy.rule : reason), ['again', 'next', 'menu']);
+  const detail = won ? (lastLevel ? copy.end : copy.rule) : reason;
+  dialog('RESULT', title, counts + '\n' + detail,
+    won && lastLevel ? ['again', 'menu'] : ['again', 'next', 'menu']);
 }
 
 function enter() {
@@ -96,10 +161,21 @@ function start() {
   run = new Session(levels[index]);
   text('stage', run.state.level.levelId);
   text('name', copy.names[index]);
-  for (const [id, pos] of [['source', source()], ['target', target()]]) {
-    el(id).style.left = pos.c * 25 + '%';
-    el(id).style.top = pos.r * 20 + '%';
-  }
+  const { rows, cols, sockets } = level();
+  const board = el('board');
+  board.style.aspectRatio = cols + ' / ' + rows;
+  board.classList.toggle('large', cols === 5);
+  controls.forEach((id, i) => {
+    const pos = i === 0 ? source() : sockets[i - 1];
+    const button = el(id);
+    button.hidden = !pos;
+    if (!pos) return;
+    button.style.left = pos.c * 100 / cols + '%';
+    button.style.top = pos.r * 100 / rows + '%';
+    button.style.width = 100 / cols + '%';
+    button.style.height = 100 / rows + '%';
+    if (i) button.setAttribute('aria-label', copy.target + ' (' + (pos.r + 1) + ', ' + (pos.c + 1) + ')');
+  });
   enter();
 }
 
@@ -113,7 +189,14 @@ function pause() {
 function home() {
   cancel();
   run.pending = null;
-  dialog('HOME', copy.title, copy.names[index] + '\n' + copy.rule, ['play']);
+  const next = best.indexOf(0);
+  buttons.forEach((button, i) => {
+    button.disabled = i > 0 && !best[i - 1];
+    const mark = button.disabled ? '—' : best[i] ? '★'.repeat(best[i]) : '▶';
+    button.textContent = levels[i].levelId + '\n' + mark;
+    button.setAttribute('aria-label', levels[i].levelId + ' ' + copy.names[i] + ' ' + (button.disabled ? copy.locked : mark));
+  });
+  dialog('HOME', copy.title, next < 0 ? copy.choose : copy.names[next], next < 0 ? [] : ['play']);
 }
 
 function advance(now) {
@@ -123,10 +206,18 @@ function advance(now) {
   }
   if (!['RUNNING', 'PREVIEW'].includes(run.phase)) return;
   const pending = run.pending;
+  const rescued = run.state.events.length;
   run.advance(Math.max(0, now - last));
   last = Math.max(now, last);
   if (run.phase === 'PAUSED') return pause();
-  if (pending && !run.pending && run.state.movesLeft) invalidUntil = now + 350;
+  if (pending && !run.pending) {
+    if (run.state.movesLeft) reject(copy.occupied);
+    else {
+      invalidUntil = 0;
+      chime(0);
+    }
+  }
+  if (run.state.events.length > rescued) chime(run.state.events.length);
   if (run.phase === 'TERMINAL') {
     cancel();
     resultAt = now + (motion.matches ? 0 : 250);
@@ -142,7 +233,8 @@ function frame(now) {
 el('pause').onclick = pause;
 el('resume').onclick = () => { run.resume(); enter(); };
 el('next').onclick = () => { index++; start(); };
-for (const id of ['retry', 'again', 'play']) el(id).onclick = start;
+el('play').onclick = () => { index = best.indexOf(0); start(); };
+for (const id of ['retry', 'again']) el(id).onclick = start;
 for (const id of ['home', 'menu']) el(id).onclick = home;
 window.addEventListener('resize', () => {
   run.pending = null;

@@ -1,15 +1,16 @@
 const sameCell = (a, b) => a && b && a.r === b.r && a.c === b.c;
 
 // Bind once for the page. Restarts only clear state, never add more listeners.
-export function bindInput(board, { canInput, source, target, submit, feedback, change, discard }) {
+export function bindInput(board, { canInput, source, level, submit, feedback, change, discard }) {
   let selected = false;
   let gesture = null;
 
   function position(event) {
     const rect = board.getBoundingClientRect();
-    const c = (event.clientX - rect.left) * 4 / rect.width;
-    const r = (event.clientY - rect.top) * 5 / rect.height;
-    if (!(r >= 0 && r < 5 && c >= 0 && c < 4)) return null;
+    const { cols, rows } = level();
+    const c = (event.clientX - rect.left) * cols / rect.width;
+    const r = (event.clientY - rect.top) * rows / rect.height;
+    if (!(r >= 0 && r < rows && c >= 0 && c < cols)) return null;
     return {
       cell: { r: Math.floor(r), c: Math.floor(c) },
       ghost: { r: r - 0.5, c: c - 0.5 }
@@ -36,13 +37,13 @@ export function bindInput(board, { canInput, source, target, submit, feedback, c
   function activate(cell) {
     if (!canInput()) return cancel();
     const from = source();
-    const to = target();
+    const to = level().sockets.find(socket => sameCell(cell, socket));
     if (sameCell(cell, from)) {
       selected = true;
       change(true, null);
       return;
     }
-    const valid = selected && sameCell(cell, to);
+    const valid = selected && to;
     cancel();
     if (valid) submit(from, to);
     else feedback();
@@ -84,7 +85,7 @@ export function bindInput(board, { canInput, source, target, submit, feedback, c
     if (event.pointerId === gesture?.id) interrupt();
   });
 
-  for (const [id, cell] of [['source', source], ['target', target]]) {
+  for (const [id, cell] of [['source', source], ['target', () => level().sockets[0]], ['target2', () => level().sockets[1]]]) {
     document.getElementById(id).addEventListener('click', event => {
       // Keyboard and assistive clicks have no pointer sequence.
       if (event.detail === 0 && !gesture && canInput()) activate(cell());

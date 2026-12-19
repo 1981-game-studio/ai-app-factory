@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { simulate, stateHash } from '../app/src/main/assets/game/core.mjs';
 import { validateLevel } from '../app/src/main/assets/game/schema.mjs';
 
+import { difficulty, measure } from './difficulty.mjs';
+
 const here = fileURLToPath(import.meta.url);
 const fixtures = join(dirname(here), '../tests/fixtures');
 
@@ -14,6 +16,8 @@ export function solve(level) {
   if (idle.status !== 'FAILURE') throw Error(levelId + ': no-move success');
   const windows = [];
   const failures = {};
+  const wins = [];
+  let G = 0;
   let tested = 0;
   for (const { r, c, movable } of level.tiles) {
     if (!movable) continue;
@@ -22,8 +26,10 @@ export function solve(level) {
       const from = { r, c };
       const to = { r: socket.r, c: socket.c };
       let current;
+      let legal = false;
       for (let tick = 1; tick <= level.durationTicks; tick++) {
-        const run = simulate(level, [{ tick, from, to }]);
+        const { state: run, peak, prior } = measure(level, { tick, from, to });
+        if (run.command) legal = true;
         tested++;
         if (!run.command || !run.stars) {
           const reason = !run.command ? 'REJECTED_OR_ENDED' : run.losses[0]?.reason ?? 'TIMEOUT';
@@ -31,12 +37,14 @@ export function solve(level) {
           current = null;
           continue;
         }
+        wins.push({ command: run.command, stars: run.stars, safe: run.events.length, peak, prior });
         if (current?.stars !== run.stars) {
           current = { from, to, start: tick, end: tick, stars: run.stars };
           windows.push(current);
         }
         current.end = tick;
       }
+      if (legal) G++;
     }
   }
   if (!windows.some(w => w.stars === 3)) throw Error(levelId + ': no three-star solution');
@@ -47,7 +55,8 @@ export function solve(level) {
     throw Error(levelId + ': golden replay mismatch at revision ' + revision);
   }
   return { levelId, revision, tested, idle: idle.losses, failures, windows,
-    replay: { seed: level.seed, command: golden.command, events: golden.events, hash } };
+    difficulty: { G, clear: difficulty(level, G, wins, false), perfect: difficulty(level, G, wins, true) },
+    replay: { score: golden.score, stars: golden.stars, seed: level.seed, command: golden.command, events: golden.events, hash } };
 }
 
 export function validateFiles(paths) {
