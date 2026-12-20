@@ -105,3 +105,9 @@ A07 연동 완료. #200 검수본 그대로 등록. GUEST_CLIPS를 유지하고 
 #245 시안 승인 후 [48셀 원화](../art-design/concepts/chicken-mascot-atlas.png)와 [검토용 GIF](../art-design/concepts/chicken-mascot-preview.gif) 제작. GIF는 성공과 실패를 차례로 보여주며 실제 게임 시간과 다르다. 37번은 착지 복귀, 39~43번은 달걀을 안고 웃기, 44~47번은 지퍼가 벌어지고 솜이 콧수염에 붙어 주저앉기.
 
 Pillow 및 atlas-qa --require-detail 통과. RGBA 1536×1152, 빈 셀·중복·경계 접촉·3배 최근접 확대 없음. 0번 높이 162px(기본 150px), 접지 y=186 동일. SHA-256 `d44d0d2e89a028ac9c864f5dbcdd1fef8e7a97416a316bec33ad3b6612d9903f`. 승인본 그대로 등록. 양쪽 슬롯의 성공·실패 프레임과 슈퍼 깃털 회전, 동작 줄이기, 기본복 복귀를 회귀 검사에 포함.
+
+## A10 · 헬스장 형 보디빌더 (ID 9, gym-builder)
+
+[48셀 원화](../../app/src/main/assets/costume-gym-builder.png)와 [검토용 GIF](../art-design/concepts/gym-builder-preview.gif). 800코인. 검은 머리, 굵은 눈썹과 넓은 턱, 짧은 다리와 근육질 체형을 유지한다. 빨강·금색 대회복과 1번 번호표를 착용한다.
+
+기본 CLIPS 유지. 오일 바르기 0~5, 준비 6~9, 상승 10~15, 공중 근육 반사광 16~23, 하강 24~29, 착지 30~37, 심사 포즈 38~43, 미끄러짐과 번호표 이탈 44~47. GIF는 원화 순서만 보여준다. 게임 오버 때 번호표만 금색 단상에 올라가며 동작 줄이기에서는 단상에 바로 표시한다.

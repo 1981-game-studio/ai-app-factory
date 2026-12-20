@@ -127,6 +127,10 @@ async function runCase([name,w,h,footer,inset]){
   await click('wardrobeChar4');await click('wardrobeTier1');
   await wait("document.getElementById('wardrobeAction')?.dataset.state==='poor'",'Vacation costume loads');
   await click('wardrobeChar7');await click('wardrobeTier1');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='poor'",'Mascot costume loads');
+  await click('wardrobeChar8');await click('wardrobeTier1');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='poor'",'Express costume loads');
+  await click('wardrobeChar9');await click('wardrobeTier1');
   await wait("document.getElementById('wardrobeAction')?.dataset.state==='poor'",'Published costume loads');
   await truth("document.getElementById('wardrobeAction').disabled&&data.coins===249",'Costume balance protection');
   await click('wardrobeTier2');
