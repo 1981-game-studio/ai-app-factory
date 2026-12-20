@@ -142,3 +142,6 @@ ID 2 GUEST_CLIPS 유지. #200과 동일한 costume-vendor-repair.png 및 game.js
 
 ## A08 치킨 인형탈 원화 검수 · PR #247
 jump-up-concepts/chicken-mascot-atlas.png 및 chicken-mascot-preview.gif, 캐릭터 작업 지시서·카탈로그 갱신. Pillow·정밀 검사·GIF 48장 디코딩 통과. 독립 검토에서 104px 지퍼가 작아 연동 시 확인 필요. 콧수염은 끝에만 솜을 붙여 식별 유지. 최종 승인 전 앱 미등록.
+
+## A08 치킨 인형탈 등록
+#247 최종 승인본을 치킨집 사장님(ID 7)의 희귀 의상으로 등록했다. 800코인 구매·착용, 슈퍼 깃털 소용돌이, 달걀 품기, 실패 시 솜 분출 및 헬스장 형과의 팀 대사를 적용했다. 추가 의상 8/36벌. Android·Fold 실기기에서 작은 지퍼의 가독성 확인이 남았다.
