@@ -333,6 +333,8 @@ const COMIC_PROPS=Object.freeze([
 // Each character has a distinct visual joke, not a shared floating-prop animation.
 // Small pixel panels remain optional, visual-only and bounded away from HUD.
 const COMIC_EXTRAS=Object.freeze({
+ nightClock:{colors:['#422d66','#8afff9','#652064'],rows:['..1111..','.122221.','12232221','12232221','12223321','12222221','.122221.','..1111..']},
+ sleepZ:{colors:['#44225e','#ffe267','#fffcde'],rows:['11111111','13333221','11113211','..1321..','.1321...','11321111','13333221','11111111']},
  contestant:{colors:['#362738','#fffdf0','#f84930'],rows:['11111111','13333331','12211221','12111221','12211221','12211221','12111121','11111111']},
  podium:{colors:['#793617','#ffaf21','#fff1a6'],rows:['........','........','..1111..','..1331..','11122111','13322331','12222221','11111111']},
  waybill:{colors:['#26334f','#fff8e7','#ff922d'],rows:['11111111','13333331','12222221','12112121','12112121','12112121','12222221','11111111']},
@@ -384,6 +386,10 @@ const VACATION_STORY=Object.freeze({
  miss:['drops','scatter'],super:['duck','burst','drops'],
  cheer:['duck','wave'],fall:['drops','drop']
 });
+const NIGHT_STORY=Object.freeze({
+ miss:['sleepZ','float','sleepZ'],super:['nightClock','orbit','nightClock'],
+ cheer:['spark','burst','spark'],fall:['nightClock','swing']
+});
 const BUILDER_STORY=Object.freeze({
  miss:['contestant','scatter','spark'],super:['spark','burst','spark'],
  cheer:['muscle','pulse','spark'],fall:['contestant','swing']
@@ -417,7 +423,7 @@ const MARKET_STORY=Object.freeze({
  cheer:['cabbage','juggle'],fall:['leek','swing']
 });
 function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
- const story=gymBuilder(id)?BUILDER_STORY:expressCourier(id)?EXPRESS_STORY:chickenMascot(id)?MASCOT_STORY:repairVendor(id)?REPAIR_STORY:proGamer(id)?PRO_STORY:festivalRed(id)?FESTIVAL_STORY:concertFan(id)?CONCERT_STORY:marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
+ const story=nightShift(id)?NIGHT_STORY:gymBuilder(id)?BUILDER_STORY:expressCourier(id)?EXPRESS_STORY:chickenMascot(id)?MASCOT_STORY:repairVendor(id)?REPAIR_STORY:proGamer(id)?PRO_STORY:festivalRed(id)?FESTIVAL_STORY:concertFan(id)?CONCERT_STORY:marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
  const t=mode==='miss'?clamp(age/420,0,1):mode==='cheer'?clamp((age-480)/460,0,1):mode==='super'?clamp((frame.u-.10)/.38,0,1):clamp((frame.u-.72)/.16,0,1);
  const dir=flip?-1:1, k=p.k, size=8*k,w=q.canvas.width,h=q.canvas.height;
  const wave=Math.sin(t*Math.PI),beat=Math.sin(t*4*Math.PI),curve=Math.sin(t*2*Math.PI);
@@ -485,7 +491,7 @@ function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced,st
  const p=comicPropPose(q,x,foot,scale,hudSafe,flip,age,frame,mode);if(!p||p.alpha<=0)return;
  for(const part of comicStorySprites(q,p,frame,age,mode,variant,flip,hudSafe)){
   const {prop,x:px,y:py,k,alpha}=part;q.save();q.globalAlpha=alpha;
-  if(mode==='super'&&(chickenMascot(variant)||repairVendor(variant)||marketVendor(variant)||concertFan(variant))){
+  if(mode==='super'&&(nightShift(variant)||chickenMascot(variant)||repairVendor(variant)||marketVendor(variant)||concertFan(variant))){
    const cx=px+4*k,cy=py+4*k,r=6*k;
    if(cy-r>=hudSafe&&cy+r<=q.canvas.height&&cx-r>=0&&cx+r<=q.canvas.width){
     q.translate(cx,cy);q.rotate((flip?-1:1)*2*Math.PI*(frame.u-.10)/.38);q.translate(-cx,-cy);
@@ -508,7 +514,7 @@ const END_PROP_STORIES=Object.freeze([
  ['prop','duck'],['prop','muscle'],['prop','button','ramen'],['prop','boot','whistle']
 ].map(Object.freeze));
 function endPropPoses(variant,side,age,w,h,quiet=false){
- const spec=expressCourier(variant)?['waybill','stamp','waybill']:chickenMascot(variant)?['fluff','feather','fluff']:repairVendor(variant)?['screw','cable','screw']:proGamer(variant)?['button','headset','button']:festivalRed(variant)?['blossom','fan','blossom']:sportsStudent(variant)?['bib','hurdle','paper']:concertFan(variant)?['ticket','photocard','heart']:marketVendor(variant)?['cabbage','leek','cabbage']:vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
+ const spec=nightShift(variant)?['sleepZ','nightClock','sleepZ']:expressCourier(variant)?['waybill','stamp','waybill']:chickenMascot(variant)?['fluff','feather','fluff']:repairVendor(variant)?['screw','cable','screw']:proGamer(variant)?['button','headset','button']:festivalRed(variant)?['blossom','fan','blossom']:sportsStudent(variant)?['bib','hurdle','paper']:concertFan(variant)?['ticket','photocard','heart']:marketVendor(variant)?['cabbage','leek','cabbage']:vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
  const dir=side===0?-1:1,x=w*(side===0?.28:.72),k=Math.max(1,Math.min(3,Math.floor(w/120),Math.floor(h/54))),size=k*8;
  if(gymBuilder(variant)){
   // The contestant slips away. Only the bib reaches the top step.
@@ -624,7 +630,7 @@ function drawBonusEventFX(q,g,w,h,clock,top=0,reduced=false){
 const BONUS_STUDENT_PAPER=Object.freeze({rows:['.22222..','.23332..','.23232..','.23332..','.23232..','.23332..','.22222..','........'],colors:['#8495b4','#f5eedc','#9cb1ca']});
 function drawBonusComic(q,g,frame,x,foot,scale,variant,flip,top=0,reduced=false){
  const id=bonusEventVisual(g);if(reduced||id<0||g.superJump||!Number.isFinite(frame.u)||frame.u<.33||frame.u>.65||!Number.isFinite(scale)||scale<=0)return;
- const prop=gymBuilder(variant)?COMIC_EXTRAS.contestant:expressCourier(variant)?COMIC_EXTRAS.stamp:chickenMascot(variant)?COMIC_EXTRAS.feather:repairVendor(variant)?COMIC_EXTRAS.screw:proGamer(variant)?COMIC_EXTRAS.headset:festivalRed(variant)?COMIC_EXTRAS.blossom:sportsStudent(variant)?COMIC_EXTRAS.bib:concertFan(variant)?COMIC_EXTRAS.photocard:marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
+ const prop=nightShift(variant)?COMIC_EXTRAS.nightClock:gymBuilder(variant)?COMIC_EXTRAS.contestant:expressCourier(variant)?COMIC_EXTRAS.stamp:chickenMascot(variant)?COMIC_EXTRAS.feather:repairVendor(variant)?COMIC_EXTRAS.screw:proGamer(variant)?COMIC_EXTRAS.headset:festivalRed(variant)?COMIC_EXTRAS.blossom:sportsStudent(variant)?COMIC_EXTRAS.bib:concertFan(variant)?COMIC_EXTRAS.photocard:marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
  const t=(frame.u-.33)/.32,w=q.canvas.width,h=q.canvas.height,k=scale>=1?2:1;
  // Pick one side for the entire arc so the prop never jumps across the face.
  const outward=flip?1:-1,room=flip?w-x:x;
