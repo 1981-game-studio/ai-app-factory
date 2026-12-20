@@ -30,6 +30,9 @@ const RETRY_GAGS=Object.freeze(['굿즈는 무사합니다!','응원봉 충전 �
 const RECORD_GAGS=Object.freeze(['한정판 기록 획득!','응원봉 최고 출력!','최고 사양 인증!','차트 1위 등극!','실적 최고치 달성!','전교 1등 각!','오늘 물량 완판!','신기록 한 마리 추가!','최단 배송 기록!','개인 최고 중량!','서버 최고 기록!','특급 전사 인증!']);
 const lastEnding=new Map();
 const COSTUME_ENDINGS=Object.freeze({
+ 'pc-night':['커피는 다 마셨는데…','딱 5분만 잘게요…','한 방울도 안 흘렸다!'],
+ 'gym-builder':['발바닥에도 오일을 발랐나?','번호표만 1등이네!','오늘의 주인공은 이두근!'],
+ 'courier-express':['손에 송장이 붙었다!','저까지 배송됐어요!','특급 배송 완료!'],
  'chicken-mascot':['꼬리 지퍼가 풀렸다!','수염에 솜 좀 떼 주세요!','달걀을 지켜냈다!'],
  'vendor-repair':['나사 하나가 도망갔다!','케이블에 내가 묶였네!','수리 기록 경신!'],
  'blue-pro':['마이크가 코에!','화면 대신 헤드셋만 보여!','신기록 인터뷰 갑니다!'],
@@ -554,7 +557,10 @@ const FESTIVAL_GAG=Object.freeze(['꽃부채 축제','종이꽃을 받아라!','
 const PRO_GAG=Object.freeze(['헤드셋 부스터','마이크 테스트, 하나 둘!','prep','success','⚡','#5ceaff']);
 const REPAIR_GAG=Object.freeze(['드라이버 프로펠러','나사 하나만 더 조이면 돼요!','prep','success','⚙','#ffb062']);
 const MASCOT_GAG=Object.freeze(['달걀 품기','날개는 짧아도 달걀은 지켜요!','air','success','★','#ffce65']);
-function selectionGag(id){return chickenMascot(id)?MASCOT_GAG:repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
+const EXPRESS_GAG=Object.freeze(['특급 배송','공중에서도 배송 완료!','air','success','➤','#ff9b44']);
+const BUILDER_GAG=Object.freeze(['심사 포즈','조명은 필요 없어, 근육이 빛나니까!','idle','success','★','#ffce54']);
+const NIGHT_GAG=Object.freeze(['야간 근무','커피 젓다가 아침이 됐네…','idle','success','☾','#80e7ec']);
+function selectionGag(id){return nightShift(id)?NIGHT_GAG:gymBuilder(id)?BUILDER_GAG:expressCourier(id)?EXPRESS_GAG:chickenMascot(id)?MASCOT_GAG:repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
 const SELECT_REACTION_MS=1100;
 function selectionFrame(variant,t,age,quiet=false){
  const gag=selectionGag(variant),reacting=age>=0&&age<SELECT_REACTION_MS;
