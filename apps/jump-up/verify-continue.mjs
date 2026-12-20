@@ -208,7 +208,8 @@ run(`renderResultGoals(false)`);assert.equal(elem('nextCostumeGoal').textContent
 run(`data.costumeOwned.push('boss-vacation');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/치킨 인형탈/);
 run(`data.costumeOwned.push('chicken-mascot');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/특급 배송복/);
 run(`data.costumeOwned.push('courier-express');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/콘서트 패션/);
-run(`data.costumeOwned.push('fan-concert');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/축제 덕후/);
+run(`data.costumeOwned.push('fan-concert');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/보디빌더/);
+run(`data.costumeOwned.push('gym-builder');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/축제 덕후/);
 run(`data.costumeOwned.push('red-festival');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/체육복/);
 run(`data.costumeOwned.push('student-sports');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/수리 기사/);
 run(`data.costumeOwned.push('vendor-repair');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/전통시장 상인/);

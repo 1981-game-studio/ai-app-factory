@@ -333,6 +333,8 @@ const COMIC_PROPS=Object.freeze([
 // Each character has a distinct visual joke, not a shared floating-prop animation.
 // Small pixel panels remain optional, visual-only and bounded away from HUD.
 const COMIC_EXTRAS=Object.freeze({
+ contestant:{colors:['#362738','#fffdf0','#f84930'],rows:['11111111','13333331','12211221','12111221','12211221','12211221','12111121','11111111']},
+ podium:{colors:['#793617','#ffaf21','#fff1a6'],rows:['........','........','..1111..','..1331..','11122111','13322331','12222221','11111111']},
  waybill:{colors:['#26334f','#fff8e7','#ff922d'],rows:['11111111','13333331','12222221','12112121','12112121','12112121','12222221','11111111']},
  feather:{colors:['#814124','#ffbc39','#fff9db'],rows:['....1111','...13321','..133231','.133211.','.13231..','..211...','.21.....','11......']},
  egg:{colors:['#8d492b','#ffcc83','#fff9db'],rows:['...11...','..1331..','.133321.','.133321.','13333321','13333221','.122221.','..1111..']},
@@ -382,6 +384,10 @@ const VACATION_STORY=Object.freeze({
  miss:['drops','scatter'],super:['duck','burst','drops'],
  cheer:['duck','wave'],fall:['drops','drop']
 });
+const BUILDER_STORY=Object.freeze({
+ miss:['contestant','scatter','spark'],super:['spark','burst','spark'],
+ cheer:['muscle','pulse','spark'],fall:['contestant','swing']
+});
 const EXPRESS_STORY=Object.freeze({
  miss:['waybill','scatter','waybill'],super:['waybill','wave','waybill'],
  cheer:['stamp','drop','spark'],fall:['waybill','swing']
@@ -411,7 +417,7 @@ const MARKET_STORY=Object.freeze({
  cheer:['cabbage','juggle'],fall:['leek','swing']
 });
 function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
- const story=expressCourier(id)?EXPRESS_STORY:chickenMascot(id)?MASCOT_STORY:repairVendor(id)?REPAIR_STORY:proGamer(id)?PRO_STORY:festivalRed(id)?FESTIVAL_STORY:concertFan(id)?CONCERT_STORY:marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
+ const story=gymBuilder(id)?BUILDER_STORY:expressCourier(id)?EXPRESS_STORY:chickenMascot(id)?MASCOT_STORY:repairVendor(id)?REPAIR_STORY:proGamer(id)?PRO_STORY:festivalRed(id)?FESTIVAL_STORY:concertFan(id)?CONCERT_STORY:marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
  const t=mode==='miss'?clamp(age/420,0,1):mode==='cheer'?clamp((age-480)/460,0,1):mode==='super'?clamp((frame.u-.10)/.38,0,1):clamp((frame.u-.72)/.16,0,1);
  const dir=flip?-1:1, k=p.k, size=8*k,w=q.canvas.width,h=q.canvas.height;
  const wave=Math.sin(t*Math.PI),beat=Math.sin(t*4*Math.PI),curve=Math.sin(t*2*Math.PI);
@@ -504,6 +510,17 @@ const END_PROP_STORIES=Object.freeze([
 function endPropPoses(variant,side,age,w,h,quiet=false){
  const spec=expressCourier(variant)?['waybill','stamp','waybill']:chickenMascot(variant)?['fluff','feather','fluff']:repairVendor(variant)?['screw','cable','screw']:proGamer(variant)?['button','headset','button']:festivalRed(variant)?['blossom','fan','blossom']:sportsStudent(variant)?['bib','hurdle','paper']:concertFan(variant)?['ticket','photocard','heart']:marketVendor(variant)?['cabbage','leek','cabbage']:vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
  const dir=side===0?-1:1,x=w*(side===0?.28:.72),k=Math.max(1,Math.min(3,Math.floor(w/120),Math.floor(h/54))),size=k*8;
+ if(gymBuilder(variant)){
+  // The contestant slips away. Only the bib reaches the top step.
+  if(!quiet&&age<425)return [];
+  const t=quiet?1:clamp((age-425)/475,0,1);
+  const px=clamp(Math.round(x+dir*w*.225-size/2),2,w-size-2);
+  const py=Math.min(h-size-2,Math.round(h*.72));
+  const bx=clamp(Math.round(px-dir*w*.025*(1-t)),2,w-size-2);
+  const by=Math.max(2,Math.round(py-6*k-h*.06*(1-t)-h*.27*Math.sin(Math.PI*t)));
+  return [{prop:COMIC_EXTRAS.podium,x:px,y:py,k,alpha:1},
+          {prop:COMIC_EXTRAS.contestant,x:bx,y:by,k,alpha:1}];
+ }
  const out=[];
  for(let i=0;i<spec.length;i++){
   const key=spec[i],prop=key==='prop'?COMIC_PROPS[variant]:END_PROP_EXTRA[key]||COMIC_EXTRAS[key];if(!prop)continue;
@@ -607,7 +624,7 @@ function drawBonusEventFX(q,g,w,h,clock,top=0,reduced=false){
 const BONUS_STUDENT_PAPER=Object.freeze({rows:['.22222..','.23332..','.23232..','.23332..','.23232..','.23332..','.22222..','........'],colors:['#8495b4','#f5eedc','#9cb1ca']});
 function drawBonusComic(q,g,frame,x,foot,scale,variant,flip,top=0,reduced=false){
  const id=bonusEventVisual(g);if(reduced||id<0||g.superJump||!Number.isFinite(frame.u)||frame.u<.33||frame.u>.65||!Number.isFinite(scale)||scale<=0)return;
- const prop=expressCourier(variant)?COMIC_EXTRAS.stamp:chickenMascot(variant)?COMIC_EXTRAS.feather:repairVendor(variant)?COMIC_EXTRAS.screw:proGamer(variant)?COMIC_EXTRAS.headset:festivalRed(variant)?COMIC_EXTRAS.blossom:sportsStudent(variant)?COMIC_EXTRAS.bib:concertFan(variant)?COMIC_EXTRAS.photocard:marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
+ const prop=gymBuilder(variant)?COMIC_EXTRAS.contestant:expressCourier(variant)?COMIC_EXTRAS.stamp:chickenMascot(variant)?COMIC_EXTRAS.feather:repairVendor(variant)?COMIC_EXTRAS.screw:proGamer(variant)?COMIC_EXTRAS.headset:festivalRed(variant)?COMIC_EXTRAS.blossom:sportsStudent(variant)?COMIC_EXTRAS.bib:concertFan(variant)?COMIC_EXTRAS.photocard:marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
  const t=(frame.u-.33)/.32,w=q.canvas.width,h=q.canvas.height,k=scale>=1?2:1;
  // Pick one side for the entire arc so the prop never jumps across the face.
  const outward=flip?1:-1,room=flip?w-x:x;

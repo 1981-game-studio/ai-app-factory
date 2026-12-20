@@ -285,6 +285,9 @@ const TEAM_COMEDY=Object.freeze([
 ].map(x=>Object.freeze({...x,pair:Object.freeze(x.pair),props:Object.freeze(x.props)})));
 function teamComedy(pair){
  if(teamIndex(pair)<0)return null;
+ if(pair.includes(7)&&pair.includes(9)&&gymBuilder(9)){
+  return {pair:[7,9],name:'단백질 챔피언',line:'오늘은 닭가슴살도 금메달!',end:'번호표만 시상대에 올랐네!',props:[chickenMascot(7)?'egg':'prop','contestant']};
+ }
  if(pair.includes(7)&&pair.includes(9)&&chickenMascot(7)){
   return {pair:[7,9],name:'달걀 지킴이',line:'이 달걀은 먹는 거 아니에요!',end:'단백질 대신 솜이 한가득!',props:['egg','muscle']};
  }
@@ -541,7 +544,10 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+function gymBuilder(variant){
+ return variant===9&&activeCostumeArt.get(9)?.id==='gym-builder';
+}
 function expressCourier(variant){
  return variant===8&&activeCostumeArt.get(8)?.id==='courier-express';
 }

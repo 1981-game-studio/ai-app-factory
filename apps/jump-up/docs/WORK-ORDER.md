@@ -151,3 +151,7 @@ jump-up-concepts/chicken-mascot-atlas.png 및 chicken-mascot-preview.gif, 캐릭
 택배 기사(ID 8) 추가 의상 courier-express, 희귀 800코인. [48프레임 검토용 GIF](art-design/concepts/courier-express-preview.gif)는 성공과 실패를 연속 재생하며 게임 속도와 다르다. 송장 꼬리, 배송 도장, 손과 얼굴에 붙는 스티커 및 용팔이 아저씨와의 팀 대사를 적용했다. 기본복 및 COURIER_QA_CLIPS 유지. 추가 의상 9/36벌. 다음 순서는 A10 헬스장 형 보디빌더다.
 
 정밀 원화 검사, 양쪽 슬롯·동작 줄이기·기본복 복귀 회귀, Chromium 7개 화면과 별도 구매·저장 실패 복구 검사를 통과했다. Android·Fold 실기기에서 상자 옆 조끼와 송장 바코드 가독성 확인이 남았다.
+
+## A10 보디빌더 등록
+
+A09 포함 추가 의상 10/36벌. [캐릭터 작업지시](work-order/CHARACTER-WORK-ORDER.md)에 동작 구간과 검토용 GIF를 기록했다. 양쪽 슬롯, 치킨 인형탈 조합, 기본복 복귀, 단상 접지 및 동작 줄이기를 회귀 검사에 추가했다. Android·Fold 실기기에서 번호표 가독성 확인이 남았다. 다음 순서는 A11이다.
