@@ -211,7 +211,8 @@ run(`data.costumeOwned.push('courier-express');renderResultGoals(true)`);assert.
 run(`data.costumeOwned.push('fan-concert');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/보디빌더/);
 run(`data.costumeOwned.push('gym-builder');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/야간 근무복/);
 run(`data.costumeOwned.push('pc-night');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/축제 덕후/);
-run(`data.costumeOwned.push('red-festival');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/체육복/);
+run(`data.costumeOwned.push('red-festival');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/휴가 복장/);
+run(`data.costumeOwned.push('reserve-leave');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/체육복/);
 run(`data.costumeOwned.push('student-sports');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/수리 기사/);
 run(`data.costumeOwned.push('vendor-repair');renderResultGoals(true)`);assert.match(elem('nextCostumeGoal').textContent,/전통시장 상인/);
 run(`data.costumeOwned.push('yogurt-market');renderResultGoals(true)`);assert.equal(elem('nextCostumeGoal').textContent,'');
