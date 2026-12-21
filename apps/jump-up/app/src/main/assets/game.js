@@ -317,6 +317,9 @@ const TEAM_COMEDY=Object.freeze([
 ].map(x=>Object.freeze({...x,pair:Object.freeze(x.pair),props:Object.freeze(x.props)})));
 function teamComedy(pair){
  if(teamIndex(pair)<0)return null;
+ if(pair.includes(7)&&pair.includes(9)&&gymHero(9)){
+  return {pair:[7,9],name:'탄력 배송단',line:'밴드로 쏘면 식기 전에 도착!',end:'치킨은 갔는데 볼이 끼었어!',props:[chickenKnight(7)?'cloche':chickenMascot(7)?'egg':'prop','powerBand']};
+ }
  if(pair.includes(7)&&pair.includes(9)&&chickenKnight(7)){
   return {pair:[7,9],name:'단백질 기사단',line:'스쿼트 한 번에 닭다리 하나!',end:'뚜껑은 덤벨이 아니에요!',props:['cloche',gymBuilder(9)?'contestant':'muscle']};
  }
@@ -423,9 +426,10 @@ function studentAbsorptionFrame(progress,quiet){
  if(quiet)return CLIPS.fall[0];
  return progress<.45?poses[Math.min(poses.length-1,Math.floor(progress/.45*poses.length))]:clipFrame('fall',(progress-.45)/.55,false,STUDENT_CHARACTER);
 }
+const GYM_HERO_CLIPS=Object.freeze({...CLIPS,land:[30,5],success:[35,9]});
 const LATE_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,5],success:[35,5],fail:[40,8]});
 const NINJA_CLIPS=Object.freeze({...COURIER_QA_CLIPS,land:[32,5],success:[37,7]});
-function clipFrame(name,progress,loop=false,variant=0){const clips=sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
+function clipFrame(name,progress,loop=false,variant=0){const clips=gymHero(variant)?GYM_HERO_CLIPS:sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
 // v0.9.9: replay midair poses on long flights; keep the takeoff/fall endpoints.
 function neighborhoodAir(p,duration,variant){
  const legs=1+2*Math.min(3,Math.floor(Math.max(0,duration-.9)/(variant===4?1.25:.9)));
@@ -612,12 +616,15 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+const COSTUME_ASSETS=Object.freeze({'gym-hero':'costume-gym-hero.png','courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
 function onLeave(variant){
  return variant===11&&activeCostumeArt.get(11)?.id==='reserve-leave';
 }
 function nightShift(variant){
  return variant===10&&activeCostumeArt.get(10)?.id==='pc-night';
+}
+function gymHero(variant){
+ return variant===9&&activeCostumeArt.get(9)?.id==='gym-hero';
 }
 function gymBuilder(variant){
  return variant===9&&activeCostumeArt.get(9)?.id==='gym-builder';
