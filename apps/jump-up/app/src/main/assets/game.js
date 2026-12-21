@@ -341,6 +341,9 @@ function teamComedy(pair){
  if(pair.includes(2)&&pair.includes(8)&&repairVendor(2)){
   return {pair:[2,8],name:'출장 수리반',line:'나사 한 개도 당일 배송!',end:'케이블은 착불이요!',props:['screw','prop']};
  }
+ if(pair.includes(0)&&pair.includes(10)&&pcChef(10)){
+  return {pair:[0,10],name:'심야 식당',line:'최애 보면서 볶음밥 한 판!',end:'라면은 왜 머리에 서빙해요?!',props:[redHero(0)?'glowSword':festivalRed(0)?'fan':'prop','wok']};
+ }
  if(pair.includes(0)&&pair.includes(10)&&redHero(0)){
   return {pair:[0,10],name:'심야 원정대',line:'최애 보고 야식 먹으러!',end:'방패 좀 들어 줘, 나 깔렸어!',props:['glowSword',nightShift(10)?'nightClock':'ramen']};
  }
@@ -426,10 +429,11 @@ function studentAbsorptionFrame(progress,quiet){
  if(quiet)return CLIPS.fall[0];
  return progress<.45?poses[Math.min(poses.length-1,Math.floor(progress/.45*poses.length))]:clipFrame('fall',(progress-.45)/.55,false,STUDENT_CHARACTER);
 }
+const CHEF_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],wok:[33,5],success:[38,6],fail:[44,4]});
 const GYM_HERO_CLIPS=Object.freeze({...CLIPS,land:[30,5],success:[35,9]});
 const LATE_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,5],success:[35,5],fail:[40,8]});
 const NINJA_CLIPS=Object.freeze({...COURIER_QA_CLIPS,land:[32,5],success:[37,7]});
-function clipFrame(name,progress,loop=false,variant=0){const clips=gymHero(variant)?GYM_HERO_CLIPS:sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
+function clipFrame(name,progress,loop=false,variant=0){const clips=pcChef(variant)?CHEF_CLIPS:gymHero(variant)?GYM_HERO_CLIPS:sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
 // v0.9.9: replay midair poses on long flights; keep the takeoff/fall endpoints.
 function neighborhoodAir(p,duration,variant){
  const legs=1+2*Math.min(3,Math.floor(Math.max(0,duration-.9)/(variant===4?1.25:.9)));
@@ -444,6 +448,7 @@ function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1
  if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68){
   const p=(u-.31)/.37;
   if(superJump&&!quiet&&(vacationBoss(variant)||marketVendor(variant)))return frame('success',p);
+  if(superJump&&!quiet&&pcChef(variant))return frame('wok',p);
   if(sportsStudent(variant))return frame('air',p);
   if(student&&!quiet&&studentCue==='super')return frame(studyWizard(variant)?'air':'success',p);
   if(student){
@@ -616,9 +621,12 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'gym-hero':'costume-gym-hero.png','courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+const COSTUME_ASSETS=Object.freeze({'pc-chef':'costume-pc-chef.png','gym-hero':'costume-gym-hero.png','courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
 function onLeave(variant){
  return variant===11&&activeCostumeArt.get(11)?.id==='reserve-leave';
+}
+function pcChef(variant){
+ return variant===10&&activeCostumeArt.get(10)?.id==='pc-chef';
 }
 function nightShift(variant){
  return variant===10&&activeCostumeArt.get(10)?.id==='pc-night';
@@ -694,7 +702,7 @@ const COSTUME_ROWS=Object.freeze([
  ['chicken','mascot','치킨 인형탈','knight','치킨 기사단장','gold','황금 치킨왕'],
  ['courier','express','특급 배송복','ninja','닌자 택배 기사','galaxy','은하 배송왕'],
  ['gym','builder','보디빌더','hero','근육 히어로','god','근육의 신'],
- ['pc','night','야간 근무복','esports','e스포츠 선수','master','게임 마스터'],
+ ['pc','night','야간 근무복','chef','PC방 셰프','master','게임 마스터'],
  ['reserve','leave','휴가 복장','trainer','특급 교관','space','우주 사령관']
 ].map(Object.freeze));
 const COSTUMES=Object.freeze(COSTUME_ROWS.flatMap((row,character)=>[0,1,2,3].map(tier=>{
@@ -762,7 +770,27 @@ function cheerLift(anim){
  if(flying||demo||quiet||last!=='perfect'||combo<=0||combo%5!==0||age<480||age>=940)return 0;
  return Math.sin((age-480)/460*Math.PI)*8;
 }
-function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true,body=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);if(body)q.scale(body.sx,body.sy);q.imageSmoothingEnabled=smooth;const costume=activeCostumeArt.get(side)?.image,skin=costume||side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';q.drawImage(costume||art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
+function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true,body=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);if(body)q.scale(body.sx,body.sy);q.imageSmoothingEnabled=smooth;const costume=activeCostumeArt.get(side)?.image,skin=costume||side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';
+// Restore the toque silhouette behind the noodle-climbing frames.
+if(costume&&pcChef(side)&&id>=20&&id<=25){
+ const [left,top,width]=[[62,27,20],[61,28,26],[52,25,38],[49,25,48],[49,26,48],[54,26,39]][id-20];
+ q.save();
+ q.scale(w/192,h/192);
+ q.translate(left-96,top-186);
+ q.beginPath();
+ q.moveTo(0,1);
+ q.bezierCurveTo(width*.12,-width*.23,width*.31,-width*.22,width*.43,-width*.17);
+ q.bezierCurveTo(width*.62,-width*.35,width*.94,-width*.25,width,1);
+ q.lineTo(width-3,5);
+ q.lineTo(3,5);
+ q.fillStyle='#fff9fa';
+ q.fill();
+ q.strokeStyle='#332735';
+ q.lineWidth=1.8;
+ q.stroke();
+ q.restore();
+}
+q.drawImage(costume||art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}
 function worldAltitude(y,h){return 18*Math.expm1(Math.max(0,y)/Math.max(1,h)*Math.LN2/.8)}
