@@ -211,7 +211,7 @@ function renderEncounterWarning(){
  }
  const visible=clock<warningUntil;
  el.classList.toggle('hidden',!visible);
- gauge.classList.toggle('encounterShake',visible&&w.shake&&!reducedMotion());
+ gauge.classList.toggle('encounterShake',visible&&w.shake&&!gaugeHazard(g)&&!reducedMotion());
 }
 function feedback(q){
  if(data.haptic&&audioForeground&&!document.hidden&&navigator.vibrate)navigator.vibrate(impactHaptic(q,g.combo,g.superJump,reducedMotion()));
@@ -253,7 +253,9 @@ function renderGauge(){
  const message=model.quality==='perfect'?'지금 터치!':model.quality==='good'?(activeBreakthrough(g)?(gateKeepsGood(g)?'GOOD · 진행 유지':'PERFECT 필요'):'터치!'):!model.early?'시간 초과':timing(g)<-.45?'점프 중…':'착지 준비!';
  const coach=state==='play'&&gate.ready===0?firstPlayCoach(g,data.bestCombo,model,clock-impactAt):null;
  gauge.dataset.coach=coach?coach.phase:'';
- if(coach)$('difficultyLabel').textContent=coach.label;
+ const hazard=state==='play'&&gate.ready===0?gaugeHazard(g):null;
+  if(hazard)$('difficultyLabel').textContent=hazard.name+' · 커서 교란';
+  else if(coach)$('difficultyLabel').textContent=coach.label;
  const prompt=coach?coach.prompt:message;
  if(p.textContent!==prompt)p.textContent=prompt;
 }

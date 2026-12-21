@@ -808,7 +808,7 @@ function bossProgressCue(g,previous=null){
 }
 function drawEncounterPressureFX(q,g,w,h,clock,top=0,quiet=false){
  if(quiet||g.done||g.ending||!Number.isFinite(clock)||w<120||h-top<100)return;
- const b=activeBreakthrough(g),wind=!!b&&g.gateIndex===0,meteor=!b&&bonusEventVisual(g)>=0&&g.eventIndex===2;
+ const b=activeBreakthrough(g),hazard=gaugeHazard(g),wind=!!b&&g.gateIndex===0||!!hazard&&['돌풍','난기류'].includes(hazard.name),meteor=!b&&bonusEventVisual(g)>=0&&g.eventIndex===2;
  if(!wind&&!meteor)return;
  const span=h-top,edge=Math.min(w*.17,48),n=meteor?6:5;
  q.save();q.beginPath();q.rect(0,top,w,span);q.clip();

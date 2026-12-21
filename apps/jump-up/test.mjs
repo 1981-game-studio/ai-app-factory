@@ -122,15 +122,63 @@ console.log('PASS: 12 unique selection gags, bounded two-stage atlas animation, 
 
 const nativeBack=read('./app/src/main/java/com/factory/jumpup/MainActivity.java');assert.match(nativeBack,/Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK/);assert.match(nativeBack,/event.isTracking\(\) && !event.isCanceled\(\)/);assert.doesNotMatch(nativeBack,/void onBackPressed\(/);assert.match(read('./app/src/main/AndroidManifest.xml'),/android:enableOnBackInvokedCallback="true"/);console.log('PASS: native API 33+ callback and legacy tracked back key');
 
-const tg=new Function(game+';return {makeGame,flight,flightFor,windowFor,timingQuality,timingGauge,tap,advance}')();
+const tg=new Function(game+';return {makeGame,flight,flightFor,windowFor,timingQuality,timingGauge,tap,advance,gaugeHazard}')();
 for(const height of [3,80,400,12000,100000,150000])for(const jumps of [0,10,40,80,120]){
  const g=tg.makeGame();g.height=height;g.jumps=jumps;const f=tg.flightFor(g),w=tg.windowFor(g),v=tg.timingGauge(g);
  assert.equal(v.cursor,0);assert(v.goodStart<v.perfectStart&&v.perfectStart<v.landing&&v.landing<v.perfectEnd&&v.perfectEnd<v.goodEnd&&v.goodEnd<1);
- let prev=-1;for(let j=0;j<=400;j++){g.elapsed=(f+.36)*j/400;const x=tg.timingGauge(g);assert(x.cursor>=prev);prev=x.cursor;assert.equal(x.quality,tg.timingQuality(g));assert.equal(tg.tap({...g}),x.quality);const z=x.cursor>=x.perfectStart&&x.cursor<=x.perfectEnd?'perfect':x.cursor>=x.goodStart&&x.cursor<=x.goodEnd?'good':'miss';assert.equal(x.quality,z)}
+ let prev=-1;for(let j=0;j<=400;j++){g.elapsed=(f+.36)*j/400;const x=tg.timingGauge(g);if(!tg.gaugeHazard(g))assert(x.cursor>=prev);else assert(x.cursor>=0&&x.cursor<=1);prev=x.cursor;assert.equal(x.quality,tg.timingQuality(g));assert.equal(tg.tap({...g}),x.quality);const z=x.cursor>=x.perfectStart&&x.cursor<=x.perfectEnd?'perfect':x.cursor>=x.goodStart&&x.cursor<=x.goodEnd?'good':'miss';assert.equal(x.quality,z)}
  for(const [e,q,key] of [[-w.good-.001,'miss',null],[-w.good,'good','goodStart'],[-w.perfect,'perfect','perfectStart'],[0,'perfect','landing'],[w.perfect,'perfect','perfectEnd'],[w.good,'good','goodEnd'],[w.good+.001,'miss',null]]){g.elapsed=f+e;const x=tg.timingGauge(g);assert.equal(x.quality,q);assert.equal(tg.tap({...g}),q);if(key)assert(Math.abs(x.cursor-x[key])<1e-8)}
  g.elapsed=f+w.good-.005;const before=g.impacts;tg.advance(g,.01);assert.equal(g.last,'miss');assert.equal(g.impacts,before+1);assert.equal(g.elapsed,0);assert.equal(tg.timingGauge(g).cursor,0);
 }
 assert(hud.indexOf('id="altitude"')<hud.indexOf('id="timingGauge"'));assert(hud.indexOf('id="timingGauge"')<hud.indexOf('id="flash"'));assert(hud.indexOf('id="prompt"')<hud.indexOf('class="bottom"'));assert.equal((html.match(/id="prompt"/g)||[]).length,1);assert.match(ui,/renderGauge\(\);renderJudgment\(\)/);assert.match(html,/\.timingGauge\{[^}]*pointer-events:none!important/);console.log('PASS: upper gauge, 30 flight/difficulty combinations, exact tap classification, automatic late miss and reset');
+
+
+// G12: environmental cursor gimmicks preserve timing regions and all physical landing edges.
+{
+ const q=new Function(game+';return {makeGame,makePracticeGame,gaugeHazard,gaugeElapsed,flightFor,windowFor,timingGauge,timingQuality,tap,advance,GAUGE_HAZARDS,MAX_HEIGHT}')();
+ const seen=new Set();
+ for(const [height,gateIndex] of [[250,1],[12000,1],[100000,2],[384400000,3],[1e12,4],[1e13,4]]){
+  for(let impacts=0;impacts<20;impacts++){
+   const g=Object.assign(q.makeGame(42,true),{height,gateIndex,impacts});
+   const h=q.gaugeHazard(g);if(!h)continue;seen.add(h.name);
+   const f=q.flightFor(g),w=q.windowFor(g),snapshot=JSON.stringify(g);
+   const first=q.timingGauge(g);let prev=-1,reverse=false,hold=false,changed=false;
+   for(let k=0;k<=600;k++){
+    g.elapsed=(f+.36)*k/600;
+    const m=q.timingGauge(g),effective=q.gaugeElapsed(g);
+    assert(Number.isFinite(m.cursor)&&m.cursor>=0&&m.cursor<=1);
+    assert.equal(q.gaugeHazard(g),h);
+    assert.equal(q.flightFor(g),f);
+    assert.deepEqual(q.windowFor(g),w);
+    assert.equal(m.goodStart,first.goodStart);assert.equal(m.perfectStart,first.perfectStart);
+    assert.equal(m.perfectEnd,first.perfectEnd);assert.equal(m.goodEnd,first.goodEnd);
+    assert.equal(m.quality,q.timingQuality(g));assert.equal(q.tap({...g}),m.quality);
+    assert.equal(m.quality,m.cursor>=m.perfectStart&&m.cursor<=m.perfectEnd?'perfect':m.cursor>=m.goodStart&&m.cursor<=m.goodEnd?'good':'miss');
+    if(m.cursor<prev-1e-7)reverse=true;
+    if(Math.abs(m.cursor-prev)<1e-9&&m.cursor>0&&m.cursor<1&&g.elapsed<f-w.good-.02)hold=true;
+    if(Math.abs(effective-g.elapsed)>1e-5)changed=true;
+    prev=m.cursor;
+   }
+   assert(changed);
+   if(['돌풍','난기류','저중력','중력 왜곡'].includes(h.name))assert(reverse);
+   if(h.name==='무중력')assert(hold);
+   for(const [delta,expected] of [[-w.good,'good'],[-w.perfect,'perfect'],[0,'perfect'],[w.perfect,'perfect'],[w.good,'good']]){
+    g.elapsed=f+delta;assert.equal(q.timingGauge(g).quality,expected);assert.equal(q.tap({...g}),expected);
+   }
+   g.elapsed=0;assert.equal(JSON.stringify(g),snapshot);
+  }
+ }
+ assert.equal(seen.size,6);
+ for(let index=0;index<5;index++){
+  const g=q.makePracticeGame(index),regular=Object.assign(q.makeGame(),{height:g.height,gateIndex:index});
+  assert(q.gaugeHazard(g));assert.equal(q.gaugeHazard(g),q.gaugeHazard(regular));
+  g.gateAttempt=regular.gateAttempt=1;assert.equal(q.gaugeHazard(g),null);assert.equal(q.gaugeHazard(regular),null);
+ }
+ const novice=q.makeGame(42,true);assert.equal(q.gaugeHazard(novice),null);
+ novice.height=q.MAX_HEIGHT;novice.gateIndex=5;assert.equal(q.gaugeHazard(novice),null);
+ assert(ui.includes("hazard.name+' · 커서 교란'"));
+ console.log('PASS G12 six cursor hazard patterns, stable physical flight and visible timing boundaries, practice parity and onboarding');
+}
 
 const scene=new Function(game+effects+';return {playSceneLayout,cameraFrame,flight,boardMotion,deckY}')();
 let sceneSamples=0;

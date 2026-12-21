@@ -148,10 +148,10 @@ console.log('PASS six dedicated pages, header/back, native screen routing, selec
 
 run("home();const guideSave=JSON.stringify(data);$('helpBtn').onclick()");ok("state==='menuPage'&&JSON.stringify(data)===guideSave");assert.equal(elem('menuPage').dataset.kind,'guide');assert.match(elem('pageBody').innerHTML,/착지 순간, 딱 한 번/);assert.match(elem('pageBody').innerHTML,/연속 5회/);assert.match(elem('pageBody').innerHTML,/누적 15회/);assert.equal((elem('pageBody').innerHTML.match(/class="guideGate"/g)||[]).length,5);assert.equal((elem('pageBody').innerHTML.match(/<i>P<\/i>/g)||[]).length,7);assert.match(elem('pageBody').innerHTML,/생명 1개 감소/);assert.equal(screens.at(-1),'menuPage');run("window.jumpUpBack()");ok("state==='home'&&JSON.stringify(data)===guideSave");console.log('PASS illustrated help, live engine gate counts, unchanged save and back navigation');
 
- // Central warnings, visual-only gauge shake and opt-in vibration.
+ // Central warnings, cursor-only gust, legacy meteor shake and opt-in vibration.
 run(`start();gate.ready=0;const warningCues=[];const originalCue=audio.cue;audio.cue=name=>warningCues.push(name);const warningVibes=[];navigator.vibrate=p=>warningVibes.push(p);data.haptic=true;g.height=gateCeiling(BREAKTHROUGHS[0]);const warningBefore=JSON.stringify(g);refresh();refresh()`);
 assert.equal(elem('warningTitle').textContent,'돌발 강풍!');assert.match(elem('warningDetail').textContent,/PERFECT 5회/);
-assert(!elem('encounterWarning').classList.contains('hidden'));assert(elem('timingGauge').classList.contains('encounterShake'));
+assert(!elem('encounterWarning').classList.contains('hidden'));assert(!elem('timingGauge').classList.contains('encounterShake'));assert.match(elem('difficultyLabel').textContent,/돌풍 · 커서 교란/);ok("gaugeHazard(g).name==='돌풍'");
 ok("warningCues.filter(n=>n==='warning').length===1&&warningVibes.length===1&&warningVibes[0].length===3");
 run(`clock+=1200;refresh()`);assert(elem('encounterWarning').classList.contains('hidden'));assert(!elem('timingGauge').classList.contains('encounterShake'));ok("warningCues.filter(n=>n==='warning').length===1");
 run(`start();gate.ready=0;data.haptic=false;g.height=gateCeiling(BREAKTHROUGHS[0]);refresh()`);ok("warningVibes.length===1&&warningCues.filter(n=>n==='warning').length===2");
@@ -159,7 +159,7 @@ run(`g.height=3;g.eventIndex=2;g.eventsEnabled=true;refresh()`);assert.match(ele
 run(`g.done=true;refresh();audio.cue=originalCue;home()`);assert(elem('encounterWarning').classList.contains('hidden'));assert(!elem('timingGauge').classList.contains('encounterShake'));
 const warningModel=new Function(game+';return {makeGame,encounterWarning,gateCeiling,BREAKTHROUGHS,flightFor,timingGauge}')();
 const wg=warningModel.makeGame();wg.height=warningModel.gateCeiling(warningModel.BREAKTHROUGHS[0]);const snapshot=JSON.stringify(wg);const gaugeBefore=warningModel.timingGauge(wg);assert.equal(warningModel.encounterWarning(wg).title,'돌발 강풍!');assert.equal(JSON.stringify(wg),snapshot);assert.deepEqual(warningModel.timingGauge(wg),gaugeBefore);
-console.log('PASS central encounter warning, one-shot sound/haptic, visual shake, timeout and unchanged timing model');
+console.log('PASS central encounter warning, one-shot sound/haptic, gust cursor-only, meteor shake, timeout and unchanged timing model');
 
  // Dedicated failure cinematic uses existing result settlement, art and audio.
 run(`home();start();gate.ready=0;const endingCues=[];const savedEndCue=audio.cue;audio.cue=n=>endingCues.push(n);for(let i=0;i<3;i++){g.elapsed=0;action()}`);
