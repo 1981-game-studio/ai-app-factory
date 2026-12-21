@@ -300,3 +300,6 @@ jump-up-concepts/chicken-mascot-atlas.png 및 chicken-mascot-preview.gif, 캐릭
 
 ## A08 치킨 인형탈 등록
 #247 최종 승인본을 치킨집 사장님(ID 7)의 희귀 의상으로 등록했다. 800코인 구매·착용, 슈퍼 깃털 소용돌이, 달걀 품기, 실패 시 솜 분출 및 헬스장 형과의 팀 대사를 적용했다. 추가 의상 8/36벌. Android·Fold 실기기에서 작은 지퍼의 가독성 확인이 남았다.
+
+## G12 고도별 게이지 커서 기믹 (2026-12-22 KST)
+[기획 및 검수 계약](gdd/GAUGE-HAZARDS.md). main #278 기준, 커서 접근 교란 6종과 경고, 보스/연습 및 고도별 시드 적용. 로컬 추출 소스로 G12, verify-boss, verify-pacing 검증 통과; 전체 저장소 CI 및 실기기는 별도 확인.

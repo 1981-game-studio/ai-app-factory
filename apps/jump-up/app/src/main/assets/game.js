@@ -126,7 +126,7 @@ function encounterWarning(g){
  const b=activeBreakthrough(g);
  if(b)return {key:'gate-'+g.gateIndex,kind:'danger',title:g.gateIndex===0?'돌발 강풍!':b.boss+'!',detail:(gateKeepsGood(g)?'누적':'연속')+' PERFECT '+b.required+'회',shake:true};
  const e=altitudeEvent(g);
- if(!e)return null;
+ if(!e){const hazard=gaugeHazard(g);return hazard?{key:'hazard-'+g.impacts,kind:'danger',title:hazard.name+'!',detail:'흰색 커서 움직임에 주의',shake:false}:null}
  return {key:'event-'+g.eventIndex,kind:'event',title:e.name+'!',detail:(e.mode==='stable'?'안정 착지':e.mode==='streak'?'연속 PERFECT':'누적 PERFECT')+' '+e.required+'회 · '+e.attempts+'번 기회',shake:e.name==='난기류 버티기'||g.eventIndex===2};
 }
 function altitudeEventText(g){
@@ -161,7 +161,39 @@ function flightFor(g){
  const boost=g.superJump&&!rhythm.boss?.09:0;
  return Math.max(.96,flight(g.height)*(combo-boost)*rhythm.factor*rhythm.pace);
 }
-function timing(g){return g.elapsed-flightFor(g)}
+// G12: deterministic cursor-only environmental hazards. The physical flight,
+// scoring windows and late timeout stay fixed; the approach to GOOD is warped.
+const GAUGE_HAZARDS=Object.freeze([
+ {name:'돌풍',span:.75,knots:[0,.28,.49,.34,.55,.79,1]},
+ {name:'난기류',span:.85,knots:[0,.24,.43,.33,.67,.60,1]},
+ {name:'무중력',span:.85,knots:[0,.30,.42,.42,.42,.78,1]},
+ {name:'저중력',span:.88,knots:[0,.30,.56,.38,.48,.82,1]},
+ {name:'중력 폭풍',span:.90,knots:[0,.10,.22,.60,.68,.72,1]},
+ {name:'중력 왜곡',span:.95,knots:[0,.36,.36,.22,.68,.57,1]}
+].map(x=>Object.freeze({...x,knots:Object.freeze(x.knots)})));
+function gaugeHazard(g){
+ if(g.done||g.ending||g.height>=MAX_HEIGHT&&!activeBreakthrough(g))return null;
+ const b=activeBreakthrough(g);
+ if(b)return g.gateAttempt%2===0?GAUGE_HAZARDS[[0,1,3,4,5][g.gateIndex]]:null;
+ if(!g.eventsEnabled||g.practiceGate!==null||g.height<250)return null;
+ const band=g.height<12000?0:g.height<100000?1:g.height<384400000?2:g.height<1e12?3:g.height<1e13?4:5;
+ const event=altitudeEvent(g);
+ if(event&&event.name==='난기류 버티기')return GAUGE_HAZARDS[1];
+ // Seeded two consecutive flights, increasingly frequent at high altitude.
+ const period=[8,7,6,5,4,4][band],offset=gateMix((g.rhythmSeed>>>0)^Math.imul(band+1,0x85ebca6b))%period;
+ return (g.impacts+offset)%period<2?GAUGE_HAZARDS[band]:null;
+}
+function gaugeElapsed(g,f=flightFor(g),w=windowFor(g)){
+ const h=gaugeHazard(g),t=g.elapsed;
+ if(!h)return t;
+ // Finish the disturbance before the first GOOD edge. Keep every landing
+ // boundary, late timeout and physical animation identical to the base rule.
+ const end=f-w.good-.02,start=Math.max(0,end-h.span);
+ if(end<=start||t<=start||t>=end)return t;
+ const n=h.knots.length-1,u=clamp((t-start)/(end-start),0,1)*n,i=Math.min(n-1,Math.floor(u)),mix=u-i;
+ return start+(end-start)*(h.knots[i]+(h.knots[i+1]-h.knots[i])*mix);
+}
+function timing(g){return gaugeElapsed(g)-flightFor(g)}
 // A short, deterministic warm-up helps players reach the first super jump.
 // Count every impact (including misses); never renew the bonus on height loss.
 function windowFor(g){
@@ -190,7 +222,7 @@ function timingGauge(g){
  // 720ms symmetrically around landing, without changing input or physics.
  const boss=activeBreakthrough(g);
  const position=t=>{if(!boss)return clamp(t<=f-span?.5*t/(f-span):.5+.5*(t-f+span)/(2*span),0,1);if(t<=f-span)return clamp(.5*Math.pow(Math.max(0,t)/(f-span),boss.warp),0,.5);const z=clamp((t-f)/span,-1,1);const landing=gateLanding(g);return landing+(z<0?landing-.5:1-landing)*Math.sign(z)*Math.pow(Math.abs(z),boss.warp);};
- return {cursor:position(g.elapsed),goodStart:position(f-w.good),perfectStart:position(f-w.perfect),perfectEnd:position(f+w.perfect),goodEnd:position(f+w.good),landing:position(f),quality:timingQuality(g),early:timing(g)<0};
+ return {cursor:position(gaugeElapsed(g,f,w)),goodStart:position(f-w.good),perfectStart:position(f-w.perfect),perfectEnd:position(f+w.perfect),goodEnd:position(f+w.good),landing:position(f),quality:timingQuality(g),early:timing(g)<0};
 }
 // Record the actual pre-impact timing, not the newly started flight.
 function noteTiming(g,quality,offset){
