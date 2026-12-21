@@ -285,11 +285,20 @@ const TEAM_COMEDY=Object.freeze([
 ].map(x=>Object.freeze({...x,pair:Object.freeze(x.pair),props:Object.freeze(x.props)})));
 function teamComedy(pair){
  if(teamIndex(pair)<0)return null;
+ if(pair.includes(7)&&pair.includes(9)&&chickenKnight(7)){
+  return {pair:[7,9],name:'단백질 기사단',line:'스쿼트 한 번에 닭다리 하나!',end:'뚜껑은 덤벨이 아니에요!',props:['cloche',gymBuilder(9)?'contestant':'muscle']};
+ }
  if(pair.includes(7)&&pair.includes(9)&&gymBuilder(9)){
   return {pair:[7,9],name:'단백질 챔피언',line:'오늘은 닭가슴살도 금메달!',end:'번호표만 시상대에 올랐네!',props:[chickenMascot(7)?'egg':'prop','contestant']};
  }
  if(pair.includes(7)&&pair.includes(9)&&chickenMascot(7)){
   return {pair:[7,9],name:'달걀 지킴이',line:'이 달걀은 먹는 거 아니에요!',end:'단백질 대신 솜이 한가득!',props:['egg','muscle']};
+ }
+ if(pair.includes(2)&&pair.includes(8)&&ninjaCourier(8)){
+  return {pair:[2,8],name:'은밀 배송단',line:'연막 속에서도 주소는 정확히!',end:'분신까지 전부 반송됐어요!',props:[robotVendor(2)?'miniBot':repairVendor(2)?'screw':'prop','shadowBox']};
+ }
+ if(pair.includes(2)&&pair.includes(8)&&robotVendor(2)){
+  return {pair:[2,8],name:'자동 포장반',line:'조립은 제가, 배송은 기사님이!',end:'잠깐, 저도 배송하신다고요?!',props:['miniBot',expressCourier(8)?'waybill':'prop']};
  }
  if(pair.includes(2)&&pair.includes(8)&&expressCourier(8)){
   return {pair:[2,8],name:'특급 출장 배송',line:'송장 붙이면 수리도 특급!',end:'기사님까지 배송 완료!',props:[repairVendor(2)?'screw':'prop','waybill']};
@@ -297,11 +306,20 @@ function teamComedy(pair){
  if(pair.includes(2)&&pair.includes(8)&&repairVendor(2)){
   return {pair:[2,8],name:'출장 수리반',line:'나사 한 개도 당일 배송!',end:'케이블은 착불이요!',props:['screw','prop']};
  }
+ if(pair.includes(0)&&pair.includes(10)&&redHero(0)){
+  return {pair:[0,10],name:'심야 원정대',line:'최애 보고 야식 먹으러!',end:'방패 좀 들어 줘, 나 깔렸어!',props:['glowSword',nightShift(10)?'nightClock':'ramen']};
+ }
  if(pair.includes(0)&&pair.includes(10)&&nightShift(10)){
   return {pair:[0,10],name:'새벽 교대조',line:'커피 한 잔에 한 시간 추가!',end:'알바가 먼저 로그아웃했네!',props:[festivalRed(0)?'fan':'prop','nightClock']};
  }
  if(pair.includes(0)&&pair.includes(10)&&festivalRed(0)){
   return {pair:[0,10],name:'축제 야식단',line:'부채로 라면 식히기!',end:'면발까지 날아갔다!',props:['fan','ramen']};
+ }
+ if(pair.includes(3)&&pair.includes(1)&&blueCyber(1)){
+  return {pair:[3,1],name:'홀로그램 듀오',line:'분신까지 맨 앞줄!',end:'분신만 앙코르 갔어!',props:[fanManager(3)?'walkie':concertFan(3)?'photocard':'prop','cyberPad']};
+ }
+ if(pair.includes(3)&&pair.includes(1)&&fanManager(3)){
+  return {pair:[3,1],name:'생방송 진행팀',line:'큐 사인까지 3초!',end:'기상 알람도 생중계됐어요!',props:['walkie',proGamer(1)?'headset':'prop']};
  }
  if(pair.includes(3)&&pair.includes(1)&&proGamer(1)){
   const concert=concertFan(3);
@@ -310,11 +328,20 @@ function teamComedy(pair){
  if(pair.includes(3)&&pair.includes(1)&&concertFan(3)){
   return {pair:[3,1],name:'포카 교환회',line:'같은 카드 두 장! 교환할래?',end:'내 것도 중복이야!',props:['photocard','prop']};
  }
+ if(pair.includes(6)&&pair.includes(11)&&yogurtAgent(6)){
+  return {pair:[6,11],name:'냉장 보급 특급',line:'도착할 때까지 시원하게!',end:'장갑도 같이 얼었어요!',props:['coldPod',onLeave(11)?'railPass':'whistle']};
+ }
  if(pair.includes(6)&&pair.includes(11)&&onLeave(11)){
   return {pair:[6,11],name:'휴가길 간식차',line:'기차 떠나기 전에 한 병 더!',end:'돌아가는 표였어요?',props:[marketVendor(6)?'cabbage':'prop','railPass']};
  }
  if(pair.includes(6)&&pair.includes(11)&&marketVendor(6)){
   return {pair:[6,11],name:'시장 보급대',line:'배추 보급 완료!',end:'대파도 챙겨!',props:['cabbage','whistle']};
+ }
+ if(pair.includes(5)&&pair.includes(4)&&studyWizard(5)){
+  return {pair:[4,5],name:'마법 결재단',line:'암기 주문도 결재해 주세요!',end:'오타까지 승인됐어!',props:[heroBoss(4)?'heroPin':vacationBoss(4)?'duck':'wig','spellbook']};
+ }
+ if(pair.includes(5)&&pair.includes(4)&&heroBoss(4)){
+  return {pair:[4,5],name:'등교 구조대',line:'지각할 땐 망토 특급!',end:'가발만 먼저 등교했네!',props:['heroPin',sportsStudent(5)?'bib':'paper']};
  }
  if(pair.includes(5)&&pair.includes(4)&&sportsStudent(5)){
   const vacation=vacationBoss(4);
@@ -364,7 +391,8 @@ function studentAbsorptionFrame(progress,quiet){
  if(quiet)return CLIPS.fall[0];
  return progress<.45?poses[Math.min(poses.length-1,Math.floor(progress/.45*poses.length))]:clipFrame('fall',(progress-.45)/.55,false,STUDENT_CHARACTER);
 }
-function clipFrame(name,progress,loop=false,variant=0){const clips=variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
+const NINJA_CLIPS=Object.freeze({...COURIER_QA_CLIPS,land:[32,5],success:[37,7]});
+function clipFrame(name,progress,loop=false,variant=0){const clips=ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
 // v0.9.9: replay midair poses on long flights; keep the takeoff/fall endpoints.
 function neighborhoodAir(p,duration,variant){
  const legs=1+2*Math.min(3,Math.floor(Math.max(0,duration-.9)/(variant===4?1.25:.9)));
@@ -379,7 +407,7 @@ function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1
  if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68){
   const p=(u-.31)/.37;
   if(superJump&&!quiet&&(vacationBoss(variant)||marketVendor(variant)))return frame('success',p);
-  if(student&&!quiet&&studentCue==='super')return frame('success',p);
+  if(student&&!quiet&&studentCue==='super')return frame(studyWizard(variant)?'air':'success',p);
   if(student){
    const poses=(!quiet&&STUDENT_AIR_POSES[studentCue])||STUDENT_AIR_POSES.normal;
    return poses[Math.min(poses.length-1,Math.floor(p*poses.length))];
@@ -550,7 +578,7 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+const COSTUME_ASSETS=Object.freeze({'courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
 function onLeave(variant){
  return variant===11&&activeCostumeArt.get(11)?.id==='reserve-leave';
 }
@@ -560,29 +588,56 @@ function nightShift(variant){
 function gymBuilder(variant){
  return variant===9&&activeCostumeArt.get(9)?.id==='gym-builder';
 }
+function ninjaCourier(variant){
+ return variant===8&&activeCostumeArt.get(8)?.id==='courier-ninja';
+}
 function expressCourier(variant){
  return variant===8&&activeCostumeArt.get(8)?.id==='courier-express';
+}
+function chickenKnight(variant){
+ return variant===7&&activeCostumeArt.get(7)?.id==='chicken-knight';
 }
 function chickenMascot(variant){
  return variant===7&&activeCostumeArt.get(7)?.id==='chicken-mascot';
 }
+function robotVendor(variant){
+ return variant===2&&activeCostumeArt.get(2)?.id==='vendor-robot';
+}
 function repairVendor(variant){
  return variant===2&&activeCostumeArt.get(2)?.id==='vendor-repair';
+}
+function blueCyber(variant){
+ return variant===1&&activeCostumeArt.get(1)?.id==='blue-cyber';
 }
 function proGamer(variant){
  return variant===1&&activeCostumeArt.get(1)?.id==='blue-pro';
 }
+function redHero(variant){
+ return variant===0&&activeCostumeArt.get(0)?.id==='red-hero';
+}
 function festivalRed(variant){
  return variant===0&&activeCostumeArt.get(0)?.id==='red-festival';
+}
+function studyWizard(variant){
+ return variant===5&&activeCostumeArt.get(5)?.id==='student-wizard';
 }
 function sportsStudent(variant){
  return variant===5&&activeCostumeArt.get(5)?.id==='student-sports';
 }
+function fanManager(variant){
+ return variant===3&&activeCostumeArt.get(3)?.id==='fan-manager';
+}
 function concertFan(variant){
  return variant===3&&activeCostumeArt.get(3)?.id==='fan-concert';
 }
+function yogurtAgent(variant){
+ return variant===6&&activeCostumeArt.get(6)?.id==='yogurt-agent';
+}
 function marketVendor(variant){
  return variant===6&&activeCostumeArt.get(6)?.id==='yogurt-market';
+}
+function heroBoss(variant){
+ return variant===4&&activeCostumeArt.get(4)?.id==='boss-hero';
 }
 function vacationBoss(variant){
  return variant===4&&activeCostumeArt.get(4)?.id==='boss-vacation';
