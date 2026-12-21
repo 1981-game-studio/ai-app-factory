@@ -285,11 +285,20 @@ const TEAM_COMEDY=Object.freeze([
 ].map(x=>Object.freeze({...x,pair:Object.freeze(x.pair),props:Object.freeze(x.props)})));
 function teamComedy(pair){
  if(teamIndex(pair)<0)return null;
+ if(pair.includes(7)&&pair.includes(9)&&gymBuilder(9)){
+  return {pair:[7,9],name:'단백질 챔피언',line:'오늘은 닭가슴살도 금메달!',end:'번호표만 시상대에 올랐네!',props:[chickenMascot(7)?'egg':'prop','contestant']};
+ }
  if(pair.includes(7)&&pair.includes(9)&&chickenMascot(7)){
   return {pair:[7,9],name:'달걀 지킴이',line:'이 달걀은 먹는 거 아니에요!',end:'단백질 대신 솜이 한가득!',props:['egg','muscle']};
  }
+ if(pair.includes(2)&&pair.includes(8)&&expressCourier(8)){
+  return {pair:[2,8],name:'특급 출장 배송',line:'송장 붙이면 수리도 특급!',end:'기사님까지 배송 완료!',props:[repairVendor(2)?'screw':'prop','waybill']};
+ }
  if(pair.includes(2)&&pair.includes(8)&&repairVendor(2)){
   return {pair:[2,8],name:'출장 수리반',line:'나사 한 개도 당일 배송!',end:'케이블은 착불이요!',props:['screw','prop']};
+ }
+ if(pair.includes(0)&&pair.includes(10)&&nightShift(10)){
+  return {pair:[0,10],name:'새벽 교대조',line:'커피 한 잔에 한 시간 추가!',end:'알바가 먼저 로그아웃했네!',props:[festivalRed(0)?'fan':'prop','nightClock']};
  }
  if(pair.includes(0)&&pair.includes(10)&&festivalRed(0)){
   return {pair:[0,10],name:'축제 야식단',line:'부채로 라면 식히기!',end:'면발까지 날아갔다!',props:['fan','ramen']};
@@ -300,6 +309,9 @@ function teamComedy(pair){
  }
  if(pair.includes(3)&&pair.includes(1)&&concertFan(3)){
   return {pair:[3,1],name:'포카 교환회',line:'같은 카드 두 장! 교환할래?',end:'내 것도 중복이야!',props:['photocard','prop']};
+ }
+ if(pair.includes(6)&&pair.includes(11)&&onLeave(11)){
+  return {pair:[6,11],name:'휴가길 간식차',line:'기차 떠나기 전에 한 병 더!',end:'돌아가는 표였어요?',props:[marketVendor(6)?'cabbage':'prop','railPass']};
  }
  if(pair.includes(6)&&pair.includes(11)&&marketVendor(6)){
   return {pair:[6,11],name:'시장 보급대',line:'배추 보급 완료!',end:'대파도 챙겨!',props:['cabbage','whistle']};
@@ -538,7 +550,19 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+const COSTUME_ASSETS=Object.freeze({'boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+function onLeave(variant){
+ return variant===11&&activeCostumeArt.get(11)?.id==='reserve-leave';
+}
+function nightShift(variant){
+ return variant===10&&activeCostumeArt.get(10)?.id==='pc-night';
+}
+function gymBuilder(variant){
+ return variant===9&&activeCostumeArt.get(9)?.id==='gym-builder';
+}
+function expressCourier(variant){
+ return variant===8&&activeCostumeArt.get(8)?.id==='courier-express';
+}
 function chickenMascot(variant){
  return variant===7&&activeCostumeArt.get(7)?.id==='chicken-mascot';
 }
