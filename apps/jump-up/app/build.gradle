@@ -19,3 +19,30 @@ android {
 // Reuse Factory's isolated .adtest variant and test-only SDK/manifest.
 apply from: rootProject.file('../../packages/ads/android/banner.gradle')
 android.sourceSets.main.java.srcDir(providers.gradleProperty('factoryTestAds').orElse('false').get() == 'true' ? 'src/adtest/java' : 'src/adfree/java')
+
+// Dedicated playtest APK. Keep production assets, purchases and saves separate.
+if (providers.gradleProperty('factoryTestAds').orElse('false').get() == 'false') {
+    android.buildTypes.debug {
+        applicationIdSuffix '.allchars'
+        versionNameSuffix '-allchars'
+    }
+    def playtestAssets = layout.buildDirectory.dir('generated/allCharacters/assets')
+    def preparePlaytest = tasks.register('prepareAllCharacters', Sync) {
+        from('src/main/assets') { include 'ui.js' }
+        into playtestAssets
+        filteringCharset = 'UTF-8'
+        doLast {
+            if (!playtestAssets.get().file("ui.js").asFile.getText("UTF-8").contains("costumeOwned:COSTUMES.filter")) {
+                throw new GradleException("All-character playtest initialization missing")
+            }
+        }
+        filter { String line ->
+            line.replace('Object.assign(data,costumeState(saved));',
+                'Object.assign(data,costumeState({...saved,costumeOwned:COSTUMES.filter(c=>c.tier&&c.asset).map(c=>c.id)}));')
+        }
+    }
+    android.sourceSets.debug.assets.srcDir(playtestAssets)
+    tasks.matching { it.name == 'preDebugBuild' }.configureEach {
+        dependsOn preparePlaytest
+    }
+}
