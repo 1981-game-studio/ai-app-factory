@@ -44,7 +44,7 @@ const COSTUME_ENDINGS=Object.freeze({
  'red-hero':['방패가 왜 이렇게 무겁지?!','최애한테 깔렸다!','최애랑 정상 찍었다!'],
  'red-festival':['부채가 뒤집혔다!','머리띠만 신났네!','신기록 꽃비가 내린다!'],
  'student-wizard':['주문에 오타가 났어!','지우개가 주문까지 지웠어…','정답 별자리 완성!'],
- 'student-sports':['배번호가 등으로!','시험지가 몇 미터야?','개인 신기록! 전 과목 골인!'],
+ 'student-sports':['가방 지퍼가 열렸어!','교재가 머리에 쏟아졌어!','종 치기 전에 도착!'],
  'fan-manager':['잠깐, 이어폰 줄이…','무전기에서 왜 기상 알람이?!','정시 도착! 바로 무대 갑니다!'],
  'fan-concert':['티켓이 돌돌돌!','포카가 머리 위에!','신기록 기념 포카 찰칵!'],
  'yogurt-market':['대파가 먼저 퇴근!','배추야, 돌아와!','신기록 특가 완판!'],
@@ -573,7 +573,7 @@ const SELECT_GAGS=Object.freeze([
 const VACATION_GAG=Object.freeze(['오리 튜브 로켓','바람 빠지기 전에 출발!','prep','success','✧','#ffe881']);
 const MARKET_GAG=Object.freeze(['장바구니 묘기','대파 한 단 더요!','prep','success','✦','#97ee91']);
 const CONCERT_GAG=Object.freeze(['포카 캐치','응원봉 위에 최애가!','prep','success','♥','#ff93ce']);
-const SPORTS_GAG=Object.freeze(['교재 허들','시험지도 결승선도 한 번에!','prep','success','★','#8de2bb']);
+const SPORTS_GAG=Object.freeze(['지각 위기','식빵 물고 전력 질주!','air','fail','★','#8de2bb']);
 const FESTIVAL_GAG=Object.freeze(['꽃부채 축제','종이꽃을 받아라!','prep','success','✿','#ff9eb9']);
 const PRO_GAG=Object.freeze(['헤드셋 부스터','마이크 테스트, 하나 둘!','prep','success','⚡','#5ceaff']);
 const REPAIR_GAG=Object.freeze(['드라이버 프로펠러','나사 하나만 더 조이면 돼요!','prep','success','⚙','#ffb062']);

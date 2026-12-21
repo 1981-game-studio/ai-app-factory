@@ -341,11 +341,11 @@ function teamComedy(pair){
   return {pair:[4,5],name:'마법 결재단',line:'암기 주문도 결재해 주세요!',end:'오타까지 승인됐어!',props:[heroBoss(4)?'heroPin':vacationBoss(4)?'duck':'wig','spellbook']};
  }
  if(pair.includes(5)&&pair.includes(4)&&heroBoss(4)){
-  return {pair:[4,5],name:'등교 구조대',line:'지각할 땐 망토 특급!',end:'가발만 먼저 등교했네!',props:['heroPin',sportsStudent(5)?'bib':'paper']};
+  return {pair:[4,5],name:'등교 구조대',line:'지각할 땐 망토 특급!',end:'가발만 먼저 등교했네!',props:['heroPin',sportsStudent(5)?'toast':'paper']};
  }
  if(pair.includes(5)&&pair.includes(4)&&sportsStudent(5)){
   const vacation=vacationBoss(4);
-  return {pair:[4,5],name:'시험지 계주',line:vacation?'튜브 대신 교재를 넘겨요!':'결재판 대신 교재를 넘겨요!',end:vacation?'튜브가 결승선에!':'가발이 먼저 골인!',props:[vacation?'duck':'wig','bib']};
+  return {pair:[4,5],name:'지각 위기',line:vacation?'방학은 내일부터야!':'등교와 출근은 속도전!',end:'교재가 먼저 등교했네!',props:[vacation?'duck':'wig','toast']};
  }
  if(pair.includes(5)&&pair.includes(4)&&vacationBoss(4)){
   return {pair:[4,5],name:'방학과 휴가',line:'튜브 타고 방학으로!',end:'튜브도 방학 끝!',props:['duck','paper']};
@@ -391,8 +391,9 @@ function studentAbsorptionFrame(progress,quiet){
  if(quiet)return CLIPS.fall[0];
  return progress<.45?poses[Math.min(poses.length-1,Math.floor(progress/.45*poses.length))]:clipFrame('fall',(progress-.45)/.55,false,STUDENT_CHARACTER);
 }
+const LATE_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,5],success:[35,5],fail:[40,8]});
 const NINJA_CLIPS=Object.freeze({...COURIER_QA_CLIPS,land:[32,5],success:[37,7]});
-function clipFrame(name,progress,loop=false,variant=0){const clips=ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
+function clipFrame(name,progress,loop=false,variant=0){const clips=sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
 // v0.9.9: replay midair poses on long flights; keep the takeoff/fall endpoints.
 function neighborhoodAir(p,duration,variant){
  const legs=1+2*Math.min(3,Math.floor(Math.max(0,duration-.9)/(variant===4?1.25:.9)));
@@ -407,6 +408,7 @@ function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1
  if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68){
   const p=(u-.31)/.37;
   if(superJump&&!quiet&&(vacationBoss(variant)||marketVendor(variant)))return frame('success',p);
+  if(sportsStudent(variant))return frame('air',p);
   if(student&&!quiet&&studentCue==='super')return frame(studyWizard(variant)?'air':'success',p);
   if(student){
    const poses=(!quiet&&STUDENT_AIR_POSES[studentCue])||STUDENT_AIR_POSES.normal;
@@ -415,7 +417,7 @@ function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1
   return frame('air',local?neighborhoodAir(p,duration,variant):p);
  }return frame('fall',(u-.68)/.32)}
  if(student&&last==='miss'&&age>=0&&age<760)return frame('fail',quiet?1:age/760);
- if(student&&!quiet&&studentCue==='super'&&age>=300&&age<940)return frame('success',(age-300)/640);
+ if(student&&last!=='miss'&&!quiet&&studentCue==='super'&&age>=300&&age<940)return frame('success',(age-300)/640);
  if(age>=0&&last==='miss'&&age<430)return frame('fail',age/430);
  if(age>=0&&age<480)return frame('land',age/480);
  if(last==='perfect'&&combo>0&&combo%5===0&&age>=480&&age<940)return frame('success',(age-480)/460);
