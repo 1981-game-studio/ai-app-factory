@@ -122,15 +122,63 @@ console.log('PASS: 12 unique selection gags, bounded two-stage atlas animation, 
 
 const nativeBack=read('./app/src/main/java/com/factory/jumpup/MainActivity.java');assert.match(nativeBack,/Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK/);assert.match(nativeBack,/event.isTracking\(\) && !event.isCanceled\(\)/);assert.doesNotMatch(nativeBack,/void onBackPressed\(/);assert.match(read('./app/src/main/AndroidManifest.xml'),/android:enableOnBackInvokedCallback="true"/);console.log('PASS: native API 33+ callback and legacy tracked back key');
 
-const tg=new Function(game+';return {makeGame,flight,flightFor,windowFor,timingQuality,timingGauge,tap,advance}')();
+const tg=new Function(game+';return {makeGame,flight,flightFor,windowFor,timingQuality,timingGauge,tap,advance,gaugeHazard}')();
 for(const height of [3,80,400,12000,100000,150000])for(const jumps of [0,10,40,80,120]){
  const g=tg.makeGame();g.height=height;g.jumps=jumps;const f=tg.flightFor(g),w=tg.windowFor(g),v=tg.timingGauge(g);
  assert.equal(v.cursor,0);assert(v.goodStart<v.perfectStart&&v.perfectStart<v.landing&&v.landing<v.perfectEnd&&v.perfectEnd<v.goodEnd&&v.goodEnd<1);
- let prev=-1;for(let j=0;j<=400;j++){g.elapsed=(f+.36)*j/400;const x=tg.timingGauge(g);assert(x.cursor>=prev);prev=x.cursor;assert.equal(x.quality,tg.timingQuality(g));assert.equal(tg.tap({...g}),x.quality);const z=x.cursor>=x.perfectStart&&x.cursor<=x.perfectEnd?'perfect':x.cursor>=x.goodStart&&x.cursor<=x.goodEnd?'good':'miss';assert.equal(x.quality,z)}
+ let prev=-1;for(let j=0;j<=400;j++){g.elapsed=(f+.36)*j/400;const x=tg.timingGauge(g);if(!tg.gaugeHazard(g))assert(x.cursor>=prev);else assert(x.cursor>=0&&x.cursor<=1);prev=x.cursor;assert.equal(x.quality,tg.timingQuality(g));assert.equal(tg.tap({...g}),x.quality);const z=x.cursor>=x.perfectStart&&x.cursor<=x.perfectEnd?'perfect':x.cursor>=x.goodStart&&x.cursor<=x.goodEnd?'good':'miss';assert.equal(x.quality,z)}
  for(const [e,q,key] of [[-w.good-.001,'miss',null],[-w.good,'good','goodStart'],[-w.perfect,'perfect','perfectStart'],[0,'perfect','landing'],[w.perfect,'perfect','perfectEnd'],[w.good,'good','goodEnd'],[w.good+.001,'miss',null]]){g.elapsed=f+e;const x=tg.timingGauge(g);assert.equal(x.quality,q);assert.equal(tg.tap({...g}),q);if(key)assert(Math.abs(x.cursor-x[key])<1e-8)}
  g.elapsed=f+w.good-.005;const before=g.impacts;tg.advance(g,.01);assert.equal(g.last,'miss');assert.equal(g.impacts,before+1);assert.equal(g.elapsed,0);assert.equal(tg.timingGauge(g).cursor,0);
 }
 assert(hud.indexOf('id="altitude"')<hud.indexOf('id="timingGauge"'));assert(hud.indexOf('id="timingGauge"')<hud.indexOf('id="flash"'));assert(hud.indexOf('id="prompt"')<hud.indexOf('class="bottom"'));assert.equal((html.match(/id="prompt"/g)||[]).length,1);assert.match(ui,/renderGauge\(\);renderJudgment\(\)/);assert.match(html,/\.timingGauge\{[^}]*pointer-events:none!important/);console.log('PASS: upper gauge, 30 flight/difficulty combinations, exact tap classification, automatic late miss and reset');
+
+
+// G12: environmental cursor gimmicks preserve timing regions and all physical landing edges.
+{
+ const q=new Function(game+';return {makeGame,makePracticeGame,gaugeHazard,gaugeElapsed,flightFor,windowFor,timingGauge,timingQuality,tap,advance,GAUGE_HAZARDS,MAX_HEIGHT}')();
+ const seen=new Set();
+ for(const [height,gateIndex] of [[250,1],[12000,1],[100000,2],[384400000,3],[1e12,4],[1e13,4]]){
+  for(let impacts=0;impacts<20;impacts++){
+   const g=Object.assign(q.makeGame(42,true),{height,gateIndex,impacts});
+   const h=q.gaugeHazard(g);if(!h)continue;seen.add(h.name);
+   const f=q.flightFor(g),w=q.windowFor(g),snapshot=JSON.stringify(g);
+   const first=q.timingGauge(g);let prev=-1,reverse=false,hold=false,changed=false;
+   for(let k=0;k<=600;k++){
+    g.elapsed=(f+.36)*k/600;
+    const m=q.timingGauge(g),effective=q.gaugeElapsed(g);
+    assert(Number.isFinite(m.cursor)&&m.cursor>=0&&m.cursor<=1);
+    assert.equal(q.gaugeHazard(g),h);
+    assert.equal(q.flightFor(g),f);
+    assert.deepEqual(q.windowFor(g),w);
+    assert.equal(m.goodStart,first.goodStart);assert.equal(m.perfectStart,first.perfectStart);
+    assert.equal(m.perfectEnd,first.perfectEnd);assert.equal(m.goodEnd,first.goodEnd);
+    assert.equal(m.quality,q.timingQuality(g));assert.equal(q.tap({...g}),m.quality);
+    assert.equal(m.quality,m.cursor>=m.perfectStart&&m.cursor<=m.perfectEnd?'perfect':m.cursor>=m.goodStart&&m.cursor<=m.goodEnd?'good':'miss');
+    if(m.cursor<prev-1e-7)reverse=true;
+    if(Math.abs(m.cursor-prev)<1e-9&&m.cursor>0&&m.cursor<1&&g.elapsed<f-w.good-.02)hold=true;
+    if(Math.abs(effective-g.elapsed)>1e-5)changed=true;
+    prev=m.cursor;
+   }
+   assert(changed);
+   if(['돌풍','난기류','저중력','중력 왜곡'].includes(h.name))assert(reverse);
+   if(h.name==='무중력')assert(hold);
+   for(const [delta,expected] of [[-w.good,'good'],[-w.perfect,'perfect'],[0,'perfect'],[w.perfect,'perfect'],[w.good,'good']]){
+    g.elapsed=f+delta;assert.equal(q.timingGauge(g).quality,expected);assert.equal(q.tap({...g}),expected);
+   }
+   g.elapsed=0;assert.equal(JSON.stringify(g),snapshot);
+  }
+ }
+ assert.equal(seen.size,6);
+ for(let index=0;index<5;index++){
+  const g=q.makePracticeGame(index),regular=Object.assign(q.makeGame(),{height:g.height,gateIndex:index});
+  assert(q.gaugeHazard(g));assert.equal(q.gaugeHazard(g),q.gaugeHazard(regular));
+  g.gateAttempt=regular.gateAttempt=1;assert.equal(q.gaugeHazard(g),null);assert.equal(q.gaugeHazard(regular),null);
+ }
+ const novice=q.makeGame(42,true);assert.equal(q.gaugeHazard(novice),null);
+ novice.height=q.MAX_HEIGHT;novice.gateIndex=5;assert.equal(q.gaugeHazard(novice),null);
+ assert(ui.includes("hazard.name+' · 커서 교란'"));
+ console.log('PASS G12 six cursor hazard patterns, stable physical flight and visible timing boundaries, practice parity and onboarding');
+}
 
 const scene=new Function(game+effects+';return {playSceneLayout,cameraFrame,flight,boardMotion,deckY}')();
 let sceneSamples=0;
@@ -286,8 +334,8 @@ const wardrobeQA=new Function(game+';return {COSTUMES,costumeState,costumeAction
 assert.equal(wardrobeQA.COSTUMES.length,48);assert.equal(new Set(wardrobeQA.COSTUMES.map(c=>c.id)).size,48);
 assert.equal(wardrobeQA.COSTUMES.reduce((n,c)=>n+c.cost,0),111600);
 for(const c of wardrobeQA.COSTUMES){const d={...wardrobeQA.costumeState({}),mastery:Array(12).fill(1500),coins:10000},before=JSON.stringify(d);
- if(['boss-hero','yogurt-agent','fan-manager','student-wizard','red-hero','blue-cyber','vendor-robot','chicken-knight','courier-ninja'].includes(c.id)){
-  assert.equal(c.asset,'costume-'+c.id+'.png');assert.equal(c.character,{'boss-hero':4,'yogurt-agent':6,'fan-manager':3,'student-wizard':5,'red-hero':0,'blue-cyber':1,'vendor-robot':2,'chicken-knight':7,'courier-ninja':8}[c.id]);
+ if(['boss-hero','yogurt-agent','fan-manager','student-wizard','red-hero','blue-cyber','vendor-robot','chicken-knight','courier-ninja','gym-hero','pc-chef'].includes(c.id)){
+  assert.equal(c.asset,'costume-'+c.id+'.png');assert.equal(c.character,{'boss-hero':4,'yogurt-agent':6,'fan-manager':3,'student-wizard':5,'red-hero':0,'blue-cyber':1,'vendor-robot':2,'chicken-knight':7,'courier-ninja':8,'gym-hero':9,'pc-chef':10}[c.id]);
   assert.equal(c.required,100);assert.equal(c.cost,2500);
   d.mastery[c.character]=99;
   assert.equal(wardrobeQA.costumeAction(d,c.id,true),'locked');
@@ -492,7 +540,7 @@ runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),
 console.log('PASS: renewed idol fan atlas detail gate');
 runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(new URL('./app/src/main/assets/anim-student-renewal.png',import.meta.url))],{stdio:'pipe'});
 console.log('PASS: renewed student atlas detail gate');
-for(const [file,digest] of [['costume-courier-ninja.png','d89413ae7c283e96d17e80882f679dc03f4734a32897073eb99d36bc0eda3d97'],['costume-chicken-knight.png','3768135e2de93c43d4a27fc0416929a41c6104d01c5359a36154b76b8284bcd7'],['costume-vendor-robot.png','06a6700a4de97bf30d19186b9d5fd8a1c6740435aa742fd05f0ed55696758523'],['costume-blue-cyber.png','46b515c28cacbdda8febdf48c24ab7f553a2dcfdf43eb4520cbd5b206d5f5b2b'],['costume-red-hero.png','8b8ec74353d0459a1948ed20fedcdb763ddc27a90873f9e516d58e963658ce83'],['costume-student-wizard.png','0f426ff665775dac8954895cc3f4b1318b0b1562781c922be1ae76f1a4215226'],['costume-fan-manager.png','a67c89ef7d0cd60dddfc3dd7a49bd48a0809f0623b0c2ebeb500278d0dff8354'],['costume-yogurt-agent.png','4a8adaf629039980a58ccea4283af45b0a4f92589b3dd91fbe99583afed0660e'],['costume-boss-hero.png','e5eade6a4f2f9fe5c22bb64db6967d1b868c22a36984adf8d76143b23b84822f'],['costume-reserve-leave.png','319920273a4cc9e2974fb60798983dc468f8c5c1698724b8cc83f54aa8377815'],['costume-pc-night.png','e76f650854e2bf7ff298584c0de37ec2ee5a5c2e58ba067b8e2f746e118f2810'],['costume-gym-builder.png','54fb13589d1904bed6d4d7e88f9b4e3b84a18b238215d04afb2a933d15b0b1e9'],['costume-courier-express.png','475a7c78011dc24cb70b117dafddd34f15a7832cbd605359ac310be8060b1e1b'],['costume-chicken-mascot.png','d44d0d2e89a028ac9c864f5dbcdd1fef8e7a97416a316bec33ad3b6612d9903f'],['costume-vendor-repair.png','f635ad879820396656a309d82f8e2edb6d0fa642320799df39b062fa5ea89b1e'],['costume-blue-pro.png','d3d667cf03b1d1b12d1047ce216bd128204f56f2d1ef10703839672b2367bb01'],['costume-red-festival.png','bb744ffed711c1828713e15db530999fbb55763098124a68031452731d0895f3'],['costume-student-sports.png','375f8625c985bcc8115da4e8e39458f0d9bf3a8399469f5a48627324fb3337a9'],['costume-fan-concert.png','10eb5921ab2cfdafc6a1ed55630171daf4d723f90d1444ee245ffdedebf1294a'],['costume-yogurt-market.png','7927d6c41ad211f851eb889e469a39532d05612432f710c76afeabe59e448c41'],['costume-boss-vacation.png','5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a'],['anim-blue-renewal.png','4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109'],['anim-red-renewal.png','879eaed4d5fd918f8dcca8250fb068076da4fd29122e0fdfc4221e0c8ea7c4c2'],['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf'],['anim-reserve-renewal.png','49dbbdf2d7edc9566e77bdd56a04949fbbaf8379f98cabc6da116d0d1ffa2e7a']]){
+for(const [file,digest] of [['costume-pc-chef.png','67a59b008123fb52317e5dbd6f0a6fac906b2242e75c243e9709a3a2e4cbdd6a'],['costume-gym-hero.png','b2e5d2f89695752be4a6d1e58df85be8195aef2a48d48dacfccd7b10cbb62631'],['costume-courier-ninja.png','d89413ae7c283e96d17e80882f679dc03f4734a32897073eb99d36bc0eda3d97'],['costume-chicken-knight.png','3768135e2de93c43d4a27fc0416929a41c6104d01c5359a36154b76b8284bcd7'],['costume-vendor-robot.png','06a6700a4de97bf30d19186b9d5fd8a1c6740435aa742fd05f0ed55696758523'],['costume-blue-cyber.png','46b515c28cacbdda8febdf48c24ab7f553a2dcfdf43eb4520cbd5b206d5f5b2b'],['costume-red-hero.png','8b8ec74353d0459a1948ed20fedcdb763ddc27a90873f9e516d58e963658ce83'],['costume-student-wizard.png','0f426ff665775dac8954895cc3f4b1318b0b1562781c922be1ae76f1a4215226'],['costume-fan-manager.png','a67c89ef7d0cd60dddfc3dd7a49bd48a0809f0623b0c2ebeb500278d0dff8354'],['costume-yogurt-agent.png','4a8adaf629039980a58ccea4283af45b0a4f92589b3dd91fbe99583afed0660e'],['costume-boss-hero.png','e5eade6a4f2f9fe5c22bb64db6967d1b868c22a36984adf8d76143b23b84822f'],['costume-reserve-leave.png','319920273a4cc9e2974fb60798983dc468f8c5c1698724b8cc83f54aa8377815'],['costume-pc-night.png','e76f650854e2bf7ff298584c0de37ec2ee5a5c2e58ba067b8e2f746e118f2810'],['costume-gym-builder.png','54fb13589d1904bed6d4d7e88f9b4e3b84a18b238215d04afb2a933d15b0b1e9'],['costume-courier-express.png','475a7c78011dc24cb70b117dafddd34f15a7832cbd605359ac310be8060b1e1b'],['costume-chicken-mascot.png','d44d0d2e89a028ac9c864f5dbcdd1fef8e7a97416a316bec33ad3b6612d9903f'],['costume-vendor-repair.png','f635ad879820396656a309d82f8e2edb6d0fa642320799df39b062fa5ea89b1e'],['costume-blue-pro.png','d3d667cf03b1d1b12d1047ce216bd128204f56f2d1ef10703839672b2367bb01'],['costume-red-festival.png','bb744ffed711c1828713e15db530999fbb55763098124a68031452731d0895f3'],['costume-student-sports.png','375f8625c985bcc8115da4e8e39458f0d9bf3a8399469f5a48627324fb3337a9'],['costume-fan-concert.png','10eb5921ab2cfdafc6a1ed55630171daf4d723f90d1444ee245ffdedebf1294a'],['costume-yogurt-market.png','7927d6c41ad211f851eb889e469a39532d05612432f710c76afeabe59e448c41'],['costume-boss-vacation.png','5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a'],['anim-blue-renewal.png','4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109'],['anim-red-renewal.png','879eaed4d5fd918f8dcca8250fb068076da4fd29122e0fdfc4221e0c8ea7c4c2'],['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf'],['anim-reserve-renewal.png','49dbbdf2d7edc9566e77bdd56a04949fbbaf8379f98cabc6da116d0d1ffa2e7a']]){
  const url=new URL('./app/src/main/assets/'+file,import.meta.url);
  assert.equal(createHash('sha256').update(readFileSync(url)).digest('hex'),digest,'Renewed atlas must match uploaded original: '+file);
  runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(url)],{stdio:'pipe'});
@@ -2024,6 +2072,41 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
 }
 
 {
+ const chef=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,pcChef,nightShift,selectionGag,teamComedy,clipFrame,animationFrame,comicStorySprites}')(CostumeTestImage);
+ for(const pair of [[0,10],[10,0]]){
+  for(const [outfit,prop] of [['red-default','prop'],['red-festival','fan'],['red-hero','glowSword']]){
+   await chef.syncCostumeArt({costumeEquipped:{0:outfit,10:'pc-chef'}},pair);
+   assert(chef.pcChef(10)&&!chef.nightShift(10));
+   assert.match(chef.selectionGag(10)[0],/면발/);
+   assert.deepEqual(chef.teamComedy(pair).props,[prop,'wok']);
+  }
+  const fly=(superJump,quiet=false)=>chef.animationFrame({variant:10,flying:true,u:.5,superJump,quiet});
+  assert.equal(fly(true),35);assert.equal(fly(false),20);assert.equal(fly(true,true),20);
+  const burst=chef.comicStorySprites({canvas:{width:360,height:640}},{x:180,y:210,k:2,alpha:1},{u:.38},320,"super",10,pair[1]===10,100);
+  assert.equal(burst.length,3);assert(burst.every(p=>p.y>=104&&p.x>=3&&p.x+8*p.k<=357));
+  for(const [name,start,n] of [['land',29,4],['wok',33,5],['success',38,6],['fail',44,4]])for(let i=0;i<n;i++)assert.equal(chef.clipFrame(name,(i+.5)/n,false,10),start+i);
+  await chef.syncCostumeArt({costumeEquipped:{10:'pc-night'}},pair);
+  assert(chef.nightShift(10)&&!chef.pcChef(10));
+  assert.equal(chef.clipFrame('land',1,false,10),37);
+  await chef.syncCostumeArt({},pair);assert(!chef.pcChef(10));
+ }
+ const gym=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,gymHero,gymBuilder,selectionGag,teamComedy,clipFrame,animationFrame}')(CostumeTestImage);
+ for(const pair of [[7,9],[9,7]]){
+  for(const [outfit,prop] of [['chicken-default','prop'],['chicken-mascot','egg'],['chicken-knight','cloche']]){
+   await gym.syncCostumeArt({costumeEquipped:{7:outfit,9:'gym-hero'}},pair);
+   assert(gym.gymHero(9)&&!gym.gymBuilder(9));
+   assert.match(gym.selectionGag(9)[0],/새총/);
+   assert.deepEqual(gym.teamComedy(pair).props,[prop,'powerBand']);
+  }
+  assert.equal(gym.clipFrame('land',1,false,9),34);
+  const poses=(last,n,start,duration)=>Array.from({length:n},(_,i)=>gym.animationFrame({variant:9,last,combo:5,age:start+(i+.5)*duration/n}));
+  assert.deepEqual(poses('perfect',9,480,460),[35,36,37,38,39,40,41,42,43]);
+  assert.deepEqual(poses('miss',4,0,430),[44,45,46,47]);
+  await gym.syncCostumeArt({costumeEquipped:{9:'gym-builder'}},pair);
+  assert(gym.gymBuilder(9)&&!gym.gymHero(9));
+  assert.equal(gym.clipFrame('land',1,false,9),37);
+  await gym.syncCostumeArt({},pair);assert(!gym.gymHero(9));
+ }
  const ninja=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,ninjaCourier,expressCourier,selectionGag,teamComedy,clipFrame,drawParcelClones}')(CostumeTestImage);
  for(const pair of [[2,8],[8,2]]){
   for(const [outfit,prop] of [['vendor-default','prop'],['vendor-repair','screw'],['vendor-robot','miniBot']]){
