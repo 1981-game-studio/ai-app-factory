@@ -303,3 +303,5 @@ jump-up-concepts/chicken-mascot-atlas.png 및 chicken-mascot-preview.gif, 캐릭
 
 ## G12 고도별 게이지 커서 기믹 (2026-12-22 KST)
 [기획 및 검수 계약](gdd/GAUGE-HAZARDS.md). main #278 기준, 커서 접근 교란 6종과 경고, 보스/연습 및 고도별 시드 적용. 로컬 추출 소스로 G12, verify-boss, verify-pacing 검증 통과; 전체 저장소 CI 및 실기기는 별도 확인.
+
+- 수정 1: Factory CI의 기존 전체 게이지 흔들림 단언 실패. G12 돌풍은 흰색 바만 움직이는 요구사항에 맞춰 기존 검사에서는 전체 흔들림 없음 및 활성 돌풍 라벨을 검증하고, 유성우의 기존 장식 흔들림은 유지. 추출 소스 `verify-continue.mjs` 전부 통과. CI 재검증.
