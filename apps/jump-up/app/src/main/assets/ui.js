@@ -33,6 +33,7 @@ const COSTUME_ENDINGS=Object.freeze({
  'reserve-leave':['펴 보니 오늘 복귀잖아!','오늘이 복귀일이라고?!','휴가 열차 탑승 완료!'],
  'pc-night':['커피는 다 마셨는데…','딱 5분만 잘게요…','한 방울도 안 흘렸다!'],
  'gym-builder':['발바닥에도 오일을 발랐나?','번호표만 1등이네!','오늘의 주인공은 이두근!'],
+ 'pc-chef':['그릇이 미끄러졌어!','라면 가발에 달걀 추가요!','라면, 볶음밥, 핫도그 나왔습니다!'],
  'gym-hero':['밴드가 돌아온다!','볼 근육까지 운동 완료!','힘 한 번 주니 매듭이 풀렸어!'],
  'courier-ninja':['잠깐, 옆집이잖아?!','반송장이 발목을 잡았다!','우편함에 쏙! 배송 완료!'],
  'courier-express':['손에 송장이 붙었다!','저까지 배송됐어요!','특급 배송 완료!'],
@@ -595,7 +596,8 @@ const ROBOT_GAG=Object.freeze(['공중 조립','기계팔로 하늘을 저어라
 const KNIGHT_GAG=Object.freeze(['쟁반 활공','은쟁반 타고 바삭하게!','air','success','✦','#ff9f32']);
 const NINJA_GAG=Object.freeze(['상자 분신술','어느 쪽이 진짜 택배일까?','air','success','✦','#49eadc']);
 const GYM_HERO_GAG=Object.freeze(['밴드 새총','당겼다가 하늘까지!','prep','air','✦','#ff58aa']);
-function selectionGag(id){return gymHero(id)?GYM_HERO_GAG:ninjaCourier(id)?NINJA_GAG:chickenKnight(id)?KNIGHT_GAG:robotVendor(id)?ROBOT_GAG:blueCyber(id)?CYBER_GAG:redHero(id)?RED_HERO_GAG:studyWizard(id)?WIZARD_GAG:fanManager(id)?MANAGER_GAG:yogurtAgent(id)?AGENT_GAG:heroBoss(id)?HERO_GAG:onLeave(id)?LEAVE_GAG:nightShift(id)?NIGHT_GAG:gymBuilder(id)?BUILDER_GAG:expressCourier(id)?EXPRESS_GAG:chickenMascot(id)?MASCOT_GAG:repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
+const CHEF_GAG=Object.freeze(['면발 등반','한 가닥 잡고 정상까지!','air','wok','✦','#ffac39']);
+function selectionGag(id){return pcChef(id)?CHEF_GAG:gymHero(id)?GYM_HERO_GAG:ninjaCourier(id)?NINJA_GAG:chickenKnight(id)?KNIGHT_GAG:robotVendor(id)?ROBOT_GAG:blueCyber(id)?CYBER_GAG:redHero(id)?RED_HERO_GAG:studyWizard(id)?WIZARD_GAG:fanManager(id)?MANAGER_GAG:yogurtAgent(id)?AGENT_GAG:heroBoss(id)?HERO_GAG:onLeave(id)?LEAVE_GAG:nightShift(id)?NIGHT_GAG:gymBuilder(id)?BUILDER_GAG:expressCourier(id)?EXPRESS_GAG:chickenMascot(id)?MASCOT_GAG:repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
 const SELECT_REACTION_MS=1100;
 function selectionFrame(variant,t,age,quiet=false){
  const gag=selectionGag(variant),reacting=age>=0&&age<SELECT_REACTION_MS;
