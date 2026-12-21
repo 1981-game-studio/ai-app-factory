@@ -53,3 +53,5 @@ console.log('One Tile: initial state, locales, bundle and offline configuration 
 await import('./tests/solver.mjs');
 await import('./tests/core.mjs');
 await import('./tests/session.mjs');
+
+await import('./tests/reboot.mjs');
