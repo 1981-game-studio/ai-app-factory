@@ -14,9 +14,12 @@ if [[ "$(uname -s)" == Linux ]]; then
 fi
 "$engine" --headless --path . --script res://tests/smoke.gd
 "$engine" --headless --path . --script res://tests/smoke_settings.gd
+"$engine" --headless --path . --script res://tests/reboot_smoke.gd
+"$engine" --headless --path . --script res://tests/evac_smoke.gd
 
 if [[ "$(uname -s)" == Linux ]]; then
     for phase in write read defaults; do
         LK_TEST_PROFILE="$profile" "$engine" --headless --path . --script res://tests/restart.gd -- "$phase"
     done
 fi
+
