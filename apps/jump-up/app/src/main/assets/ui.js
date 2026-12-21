@@ -33,20 +33,29 @@ const COSTUME_ENDINGS=Object.freeze({
  'reserve-leave':['펴 보니 오늘 복귀잖아!','오늘이 복귀일이라고?!','휴가 열차 탑승 완료!'],
  'pc-night':['커피는 다 마셨는데…','딱 5분만 잘게요…','한 방울도 안 흘렸다!'],
  'gym-builder':['발바닥에도 오일을 발랐나?','번호표만 1등이네!','오늘의 주인공은 이두근!'],
+ 'courier-ninja':['잠깐, 옆집이잖아?!','반송장이 발목을 잡았다!','우편함에 쏙! 배송 완료!'],
  'courier-express':['손에 송장이 붙었다!','저까지 배송됐어요!','특급 배송 완료!'],
+ 'chicken-knight':['뚜껑이 흔들리는데?!','앞이 안 보여도 치킨은 안전해!','바삭한 한 접시 대령이오!'],
  'chicken-mascot':['꼬리 지퍼가 풀렸다!','수염에 솜 좀 떼 주세요!','달걀을 지켜냈다!'],
+ 'vendor-robot':['기계팔이 왜 날 잡지?!','포장 완료! 근데 왜 나야?!','공중 조립 성공!'],
  'vendor-repair':['나사 하나가 도망갔다!','케이블에 내가 묶였네!','수리 기록 경신!'],
  'blue-pro':['마이크가 코에!','화면 대신 헤드셋만 보여!','신기록 인터뷰 갑니다!'],
+ 'blue-cyber':['내 분신 어디 갔어?!','분신만 먼저 퇴근했다!','분신이랑 하이파이브!'],
+ 'red-hero':['방패가 왜 이렇게 무겁지?!','최애한테 깔렸다!','최애랑 정상 찍었다!'],
  'red-festival':['부채가 뒤집혔다!','머리띠만 신났네!','신기록 꽃비가 내린다!'],
+ 'student-wizard':['주문에 오타가 났어!','지우개가 주문까지 지웠어…','정답 별자리 완성!'],
  'student-sports':['배번호가 등으로!','시험지가 몇 미터야?','개인 신기록! 전 과목 골인!'],
+ 'fan-manager':['잠깐, 이어폰 줄이…','무전기에서 왜 기상 알람이?!','정시 도착! 바로 무대 갑니다!'],
  'fan-concert':['티켓이 돌돌돌!','포카가 머리 위에!','신기록 기념 포카 찰칵!'],
  'yogurt-market':['대파가 먼저 퇴근!','배추야, 돌아와!','신기록 특가 완판!'],
+ 'yogurt-agent':['눈썹에 성에가 꼈네!','장갑이 안 떨어져요!','한 병도 안 흔들렸어요!'],
+ 'boss-hero':['망토야, 앞이 안 보여!','가발은 날고 나는 돌돌…','오늘도 정시 퇴근을 지켰다!'],
  'boss-vacation':['오리 튜브가 푸슈우욱!','오리야, 바람 넣자!','오리 튜브 신기록!']
 });
 function nextEnding(v,side,costume){
  const key=costume??v,alternate=lastEnding.get(key)===false,lines=COSTUME_ENDINGS[costume];
  lastEnding.set(key,alternate);
- return {age:0,remaining:END_CONTINUE_MS,side,cue:'finish',alternate,
+ return {age:0,remaining:END_CONTINUE_MS,side,cue:'finish',failCue:costume==='fan-manager'?'radioAlarm':'fail'+v,alternate,
   line:lines?lines[Number(alternate)]:alternate?RETRY_GAGS[v]:END_GAGS[v],
   recordLine:lines?lines[2]:RECORD_GAGS[v]};
 }
@@ -62,7 +71,18 @@ function drawEndScene(){
  for(let i=0;i<2;i++){
   const v=pair[i],failed=i===endScene.side,progress=quiet?1:clamp((endScene.age-(failed?0:300))/850,0,1),x=cv.width*(i===0?.28:.72),foot=cv.height-12;
   const frame=failed||progress>0?clipFrame(endingClip(endScene,i),progress,false,v):clipFrame('idle',0,false,v);
+  const roll=failed&&!quiet&&heroBoss(v)&&frame===47;
+  if(roll){
+   const t=clamp((endScene.age-710)/(END_SCENE_MOTION_MS-710),0,1);
+   const turn=t*t*(3-2*t),dir=i===0?1:-1;
+   q.save();
+   q.translate(x+dir*32*turn,foot-52-9*Math.sin(Math.PI*t));
+   q.rotate(dir*2*Math.PI*turn);
+   q.translate(-x,52-foot);
+  }
+  if(blueCyber(v))drawCyberEcho(q,x,foot,1.35,i===1,frame,progress,quiet);
   sprite(q,x,foot,1.35,SKINS[data.skin].c[v],'stand',i===1,v,frame,true);
+  if(roll)q.restore();
  }
  drawEndProps(q,pair[endScene.side],endScene.side,endScene.age,cv.width,cv.height,quiet);
 }
@@ -311,7 +331,7 @@ function finish(){
  if(canContinue(g)){showContinueOffer();if(!endScene)audio.cue('finish')}else finalizeRun();
  if(endScene){
   const v=teamFor(data.team)[endScene.side],chemistry=teamComedy(teamFor(data.team));$('gameOverGag').textContent=CHAR_NAMES[v]+' · '+(endScene.record?endScene.recordLine:endScene.line)+(chemistry?' / '+chemistry.end:'');
-  renderEndSummary();drawEndScene();audio.cue('fail'+teamFor(data.team)[endScene.side]);}
+  renderEndSummary();drawEndScene();audio.cue(endScene.failCue);}
 }
 function finalizeRun(){const priorBest=g.continued?data.assistedBestScore:data.bestScore,scoreRecord=!g.continued&&g.score>priorBest,record=!g.continued&&runPeak>data.actualBest;if(!settleRun(g,data,runPeak))return;const dailyBonus=dailyRecord(data,g,runPeak,teamFor(data.team),dailyKey(),priorBest);const newTitles=recordMastery(data,g,teamFor(data.team));persist();rewardRun={amount:g.coins,pending:0,claimed:false};state='result';show('result');$('continuePanel').classList.add('hidden');for(const id of ['retry','toHome'])$(id).classList.remove('hidden');const resultCue=g.cleared?'clear':record||scoreRecord?'record':'finish';if(endScene)endScene.cue=resultCue;else audio.cue(resultCue);$('resultTitle').textContent=g.cleared?'GAME CLEAR!':scoreRecord?'NEW BEST SCORE!':record?'NEW RECORD!':'도전 종료';setResultDetails(false);$('resultDetails').classList.remove('hidden');$('resultMode').textContent=g.continued?'이어하기 · 별도 기록':'';$('clearStats').classList.toggle('hidden',!g.cleared);$('clearStats').textContent=g.cleared?'블랙홀 도달! · '+formatClearTime(g.playTime)+' / 최단 '+formatClearTime(g.continued?data.assistedBestClearTime:data.bestClearTime):'';$('spaceBonus').textContent='우주 도달 보너스 +'+formatScore(g.spaceBonus);$('resultScore').textContent=formatScore(g.score);$('resultBestScore').textContent=formatScore(g.continued?data.assistedBestScore:data.bestScore);$('resultHeight').textContent=formatHeight(runPeak);$('stats').textContent='PERFECT '+g.perfectCount+' · GOOD '+g.goodCount+' · MISS '+g.missCount;$('accuracy').textContent='PERFECT 정확도 '+(g.impacts?Math.round(g.perfectCount/g.impacts*100):0)+'%';$('timingSummary').textContent=timingSummary(g);$('gateSummary').textContent=gateSummary(g);$('resultCombo').textContent='최고 콤보 '+g.maxCombo;$('resultDiscovery').textContent=skyRun.newMask?'새 발견: '+SKY_OBJECTS.filter(o=>skyRun.newMask&o.bit).map(o=>o.name).join(', '):'';$('masteryResult').textContent=newTitles.length?'칭호 해금: '+newTitles.map(t=>t.title).join(' · '):'';$('dailyResult').textContent=dailyBonus?'오늘의 도전 보상 +'+formatScore(dailyBonus)+' 코인 (별도 지급)':'';$('eventResult').textContent=g.eventBonus?'돌발 미션 보너스 +'+formatScore(g.eventBonus)+' 코인':'';$('rewardLabel').textContent='획득 코인';$('reward').textContent='+'+formatScore(g.coins);renderResultTiming(true);renderResultGoals(true);renderResultSummary();renderAd()}
 function renderAd(note=''){const e=$('rewardAd');e.classList.toggle('hidden',!bridge()||!rewardRun?.amount);e.disabled=!!(rewardRun?.pending||rewardRun?.claimed);e.textContent=rewardRun?.claimed?'2배 보상 완료':rewardRun?.pending?'광고 준비 중…':'광고 보고 코인 × 2';$('rewardNote').textContent=note}
@@ -562,7 +582,16 @@ const EXPRESS_GAG=Object.freeze(['특급 배송','공중에서도 배송 완료!
 const BUILDER_GAG=Object.freeze(['심사 포즈','조명은 필요 없어, 근육이 빛나니까!','idle','success','★','#ffce54']);
 const NIGHT_GAG=Object.freeze(['야간 근무','커피 젓다가 아침이 됐네…','idle','success','☾','#80e7ec']);
 const LEAVE_GAG=Object.freeze(['휴가 열차','표도 챙겼고, 가방도 준비 끝!','idle','success','★','#ffc34e']);
-function selectionGag(id){return onLeave(id)?LEAVE_GAG:nightShift(id)?NIGHT_GAG:gymBuilder(id)?BUILDER_GAG:expressCourier(id)?EXPRESS_GAG:chickenMascot(id)?MASCOT_GAG:repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
+const HERO_GAG=Object.freeze(['망토 활공','퇴근길은 내가 지킨다!','rise','air','★','#59ead7']);
+const AGENT_GAG=Object.freeze(['냉기 분사','최적 온도 확인! 배송 출발!','air','success','❄','#82efff']);
+const MANAGER_GAG=Object.freeze(['일정표 계단','다음 무대까지 한 칸씩!','idle','success','★','#ff84b7']);
+const WIZARD_GAG=Object.freeze(['암기 주문','단어야, 머릿속에 쏙!','idle','success','★','#ce96ff']);
+const RED_HERO_GAG=Object.freeze(['응원검 돌진','응원봉 대검으로 길을 연다!','air','success','♥','#ff75b7']);
+const CYBER_GAG=Object.freeze(['분신 추월','잠깐, 본체는 나야!','air','success','+','#36efff']);
+const ROBOT_GAG=Object.freeze(['공중 조립','기계팔로 하늘을 저어라!','air','success','⚙','#ff9f32']);
+const KNIGHT_GAG=Object.freeze(['쟁반 활공','은쟁반 타고 바삭하게!','air','success','✦','#ff9f32']);
+const NINJA_GAG=Object.freeze(['상자 분신술','어느 쪽이 진짜 택배일까?','air','success','✦','#49eadc']);
+function selectionGag(id){return ninjaCourier(id)?NINJA_GAG:chickenKnight(id)?KNIGHT_GAG:robotVendor(id)?ROBOT_GAG:blueCyber(id)?CYBER_GAG:redHero(id)?RED_HERO_GAG:studyWizard(id)?WIZARD_GAG:fanManager(id)?MANAGER_GAG:yogurtAgent(id)?AGENT_GAG:heroBoss(id)?HERO_GAG:onLeave(id)?LEAVE_GAG:nightShift(id)?NIGHT_GAG:gymBuilder(id)?BUILDER_GAG:expressCourier(id)?EXPRESS_GAG:chickenMascot(id)?MASCOT_GAG:repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
 const SELECT_REACTION_MS=1100;
 function selectionFrame(variant,t,age,quiet=false){
  const gag=selectionGag(variant),reacting=age>=0&&age<SELECT_REACTION_MS;
@@ -705,8 +734,14 @@ const studentGameOver=variant===STUDENT_CHARACTER&&g.done&&!g.cleared&&g.last===
 const foot=y-(f&&!studentGameOver?frame.lift:0);
 if(foot>H+8||foot<-10)continue;
 const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,quiet):'',anim={flying:f,demo,u:frame.u,age,clock,last:g.last,combo:g.combo,variant,duration:flightFor(g),ready:gate.ready,quiet,studentCue,studentGameOver,superJump:g.superJump&&!activeBreakthrough(g)},introFrame=state==='play'?teamIntroPose(variant,gate.ready,quiet):null,id=introFrame??(gate.ready>0&&g.elapsed===0&&variant<4?clipFrame('prep',0,false,variant):animationFrame(anim)),body=introFrame===null&&variant>=4&&!studentGameOver?neighborhoodMotion(anim):null;const cheer=cheerLift(anim);
+if(blueCyber(variant)&&gate.ready===0)drawCyberEcho(ctx,x,foot-cheer,sc,i===1,id,f?frame.u:clamp(age/430,0,1),quiet,layout?.hudSafe??0);
 const stance=!f||gate.ready>0?stanceOffset(variant,id,sc):0;
 if(!demo&&f&&g.superJump&&!activeBreakthrough(g)){if(!quiet){if(state==='play'&&gate.ready===0)drawSuperBoost(ctx,W,H,x,foot-cheer,sc,frame.u,age,layout?.hudSafe??0,quiet);superAura(ctx,x,foot-cheer,sc,frame.u,clock,layout?.hudSafe??0);}drawFlightTrail(ctx,g,frame,x,foot-cheer,sc,variant,i===1,colors[variant],clock,layout?.hudSafe??0,quiet)}if(f&&!demo&&gate.ready===0)cosmeticDraw(ctx,data.cosmeticEquip,x,foot-cheer,sc,clock,frame.u,age,g.superJump&&!activeBreakthrough(g),layout?.hudSafe??0,quiet);sprite(ctx,x,foot-cheer+stance,sc,colors[variant],'stand',i===1,variant,id,true,body);
+if(f&&!quiet&&gate.ready===0&&ninjaCourier(variant))drawParcelClones(ctx,x,foot-cheer,sc,frame.u,i===1,layout?.hudSafe??0);
+if(f&&!quiet&&gate.ready===0&&chickenKnight(variant))drawTrayGlint(ctx,x,foot-cheer,sc,frame.u,i===1,layout?.hudSafe??0);
+if(f&&!quiet&&anim.superJump&&gate.ready===0&&redHero(variant))drawCapeWake(ctx,x,foot-cheer,sc,frame.u,i===1,layout?.hudSafe??0);
+if(f&&!quiet&&anim.superJump&&gate.ready===0&&fanManager(variant))drawScheduleSteps(ctx,x,foot-cheer,sc,frame.u,i===1,layout?.hudSafe??0);
+if(f&&yogurtAgent(variant))drawAgentBottle(ctx,x,foot-cheer,sc,id,frame.u,i===1,layout?.hudSafe??0,quiet);
 if(f||g.last==='miss'||studentCue==='super'||g.last==='perfect'&&g.combo%5===0)drawComicReaction(ctx,x,foot-cheer,sc,g,age,frame,variant,layout?.hudSafe??0,quiet,studentCue,f,i===1);
 if(state==='play'&&f&&gate.ready===0)drawBonusComic(ctx,g,frame,x,foot-cheer,sc,variant,i===1,layout?.hudSafe??0,quiet);
 if(!demo&&f&&Math.abs(timing(g))<=windowFor(g).good&&base<H){pixel(ctx,x-19,y+2,38,2,'#fff07a');pixel(ctx,x-21,y,2,5,'#fff07a');pixel(ctx,x+19,y,2,5,'#fff07a')}}

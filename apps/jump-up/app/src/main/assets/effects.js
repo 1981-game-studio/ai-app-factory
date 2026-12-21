@@ -333,6 +333,23 @@ const COMIC_PROPS=Object.freeze([
 // Each character has a distinct visual joke, not a shared floating-prop animation.
 // Small pixel panels remain optional, visual-only and bounded away from HUD.
 const COMIC_EXTRAS=Object.freeze({
+ miniBot:{colors:['#14283b','#ff9426','#62faff'],rows:['...33...','...11...','.222222.','21111112','21311312','21111112','.222222.','..1..1..']},
+ shadowBox:{colors:['#412653','#e79543','#fff1bd'],rows:['11111111','12233221','12233221','11111111','12233221','12222221','12223321','11111111']},
+ smokePuff:{colors:['#9776be','#d2bbef','#faf4ff'],rows:['...22...','..3322..','.233222.','23322221','23222221','.222211.','..1111..','........']},
+ cloche:{colors:['#4b3540','#9aa6c1','#fff4c5'],rows:['...33...','...11...','..1221..','.132221.','13222221','12222221','33333333','.111111.']},
+ cyberPad:{colors:['#092558','#1877fa','#6fffff'],rows:['.111111.','12233221','12233221','13333331','13333331','12233221','12233221','.111111.']},
+ glowSword:{colors:['#602047','#ff76ba','#fff6fc'],rows:['......22','.....232','....232.','...232..','.1232...','..12....','.1.1....','1.......']},
+ crest:{colors:['#622133','#ec4597','#ffeafa'],rows:['.111111.','13233231','12233221','13333331','12233221','.122221.','..1331..','...11...']},
+ spellbook:{colors:['#42214a','#c63c60','#fff3b3'],rows:['.111111.','.123221.','.133321.','.123221.','.122221.','.111111.','.133331.','.111111.']},
+ eraser:{colors:['#673852','#f596bb','#fffafa'],rows:['........','....111.','...12221','..122221','.133221.','133331..','13331...','.111....']},
+ typo:{colors:['#7c2446','#ff5b65','#fff1a4'],rows:['11....11','121..121','.121121.','..1221..','..1221..','.121121.','121..121','11....11']},
+ walkie:{colors:['#252035','#63567c','#ffcb51'],rows:['.1......','.1..11..','.111111.','.123321.','.111111.','.122221.','.131221.','.111111.']},
+ schedule:{colors:['#532243','#ff609b','#fff7df'],rows:['11111111','12222221','13333331','13231131','13333331','13231131','13333331','11111111']},
+ agentBottle:{colors:['#125050','#fff1ce','#ff7458'],rows:['..1111..','..1111..','.122221.','.122221.','.133331.','.132331.','.122221.','..1111..']},
+ coldPod:{colors:['#173750','#32c5dc','#f3ffff'],rows:['.111111.','13333331','11222211','12323221','12232221','12323221','11222211','.111111.']},
+ frostStar:{colors:['#17528e','#79e4ff','#ffffff'],rows:['...12...','.1.23.1.','..2332..','12333321','12333321','..2332..','.1.32.1.','...21...']},
+ heroPin:{colors:['#154451','#ffbd39','#fff6b1'],rows:['..1111..','.133221.','13233221','12333321','12233221','.122221.','..1221..','...11...']},
+ cape:{colors:['#163452','#008f93','#72fce1'],rows:['.....11.','...11321','11133221','13322221','1222121.','.121.1..','..1.....','........']},
  railPass:{colors:['#593948','#fff5d7','#ee6344'],rows:['........','11111111','12222131','.211213.','.222213.','12112131','11111111','........']},
  luggageWheel:{colors:['#30273e','#ff962f','#fff6bd'],rows:['..1111..','.122231.','12211321','12133121','13133121','12311221','.132221.','..1111..']},
  returnDate:{colors:['#542741','#ff5446','#fff8de'],rows:['.1....1.','11111111','12222221','13333331','13233231','13322331','13233231','11111111']},
@@ -385,6 +402,18 @@ const COMIC_STORIES=Object.freeze([
  {name:'키보드와 컵라면',miss:['prop','shake','button'],super:['prop','pulse','button'],cheer:['ramen','float'],fall:['ramen','swing']},
  {name:'예비군 퇴소 소동',miss:['prop','drop','boot'],super:['whistle','burst','prop'],cheer:['prop','wave'],fall:['boot','swing']}
 ].map(Object.freeze));
+const MANAGER_STORY=Object.freeze({
+ miss:['walkie','shake','spark'],super:['schedule','float','spark'],
+ cheer:['walkie','pulse','spark'],fall:['schedule','wave']
+});
+const AGENT_STORY=Object.freeze({
+ miss:['frostStar','scatter','frostStar'],super:['frostStar','pulse','frostStar'],
+ cheer:['coldPod','float','spark'],fall:['frostStar','wave']
+});
+const HERO_STORY=Object.freeze({
+ miss:['cape','swing','spark'],super:['heroPin','pulse','spark'],
+ cheer:['heroPin','float','spark'],fall:['cape','wave']
+});
 const VACATION_STORY=Object.freeze({
  miss:['drops','scatter'],super:['duck','burst','drops'],
  cheer:['duck','wave'],fall:['drops','drop']
@@ -417,6 +446,26 @@ const PRO_STORY=Object.freeze({
  miss:['headset','drop','button'],super:['thruster','pulse','thruster'],
  cheer:['headset','burst','spark'],fall:['button','swing']
 });
+const ROBOT_STORY=Object.freeze({
+ miss:['miniBot','shake','spark'],super:['miniBot','pulse','spark'],
+ cheer:['miniBot','wave','spark'],fall:['screw','float']
+});
+const NINJA_STORY=Object.freeze({
+ miss:['waybill','shake','spark'],super:['shadowBox','orbit','smokePuff'],
+ cheer:['shadowBox','wave','spark'],fall:['waybill','float']
+});
+const KNIGHT_STORY=Object.freeze({
+ miss:['cloche','shake','spark'],super:['cloche','pulse','spark'],
+ cheer:['cloche','wave','spark'],fall:['feather','float']
+});
+const CYBER_STORY=Object.freeze({
+ miss:['cyberPad','shake','spark'],super:['cyberPad','pulse','spark'],
+ cheer:['cyberPad','wave','spark'],fall:['spark','float']
+});
+const RED_HERO_STORY=Object.freeze({
+ miss:['crest','shake','spark'],super:['crest','pulse','spark'],
+ cheer:['glowSword','wave','spark'],fall:['spark','float']
+});
 const FESTIVAL_STORY=Object.freeze({
  miss:['fan','shake','blossom'],super:['fan','swing','blossom'],
  cheer:['blossom','juggle','fan'],fall:['fan','float']
@@ -430,7 +479,7 @@ const MARKET_STORY=Object.freeze({
  cheer:['cabbage','juggle'],fall:['leek','swing']
 });
 function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
- const story=onLeave(id)?LEAVE_STORY:nightShift(id)?NIGHT_STORY:gymBuilder(id)?BUILDER_STORY:expressCourier(id)?EXPRESS_STORY:chickenMascot(id)?MASCOT_STORY:repairVendor(id)?REPAIR_STORY:proGamer(id)?PRO_STORY:festivalRed(id)?FESTIVAL_STORY:concertFan(id)?CONCERT_STORY:marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
+ const story=ninjaCourier(id)?NINJA_STORY:chickenKnight(id)?KNIGHT_STORY:robotVendor(id)?ROBOT_STORY:blueCyber(id)?CYBER_STORY:redHero(id)?RED_HERO_STORY:fanManager(id)?MANAGER_STORY:yogurtAgent(id)?AGENT_STORY:heroBoss(id)?HERO_STORY:onLeave(id)?LEAVE_STORY:nightShift(id)?NIGHT_STORY:gymBuilder(id)?BUILDER_STORY:expressCourier(id)?EXPRESS_STORY:chickenMascot(id)?MASCOT_STORY:repairVendor(id)?REPAIR_STORY:proGamer(id)?PRO_STORY:festivalRed(id)?FESTIVAL_STORY:concertFan(id)?CONCERT_STORY:marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
  const t=mode==='miss'?clamp(age/420,0,1):mode==='cheer'?clamp((age-480)/460,0,1):mode==='super'?clamp((frame.u-.10)/.38,0,1):clamp((frame.u-.72)/.16,0,1);
  const dir=flip?-1:1, k=p.k, size=8*k,w=q.canvas.width,h=q.canvas.height;
  const wave=Math.sin(t*Math.PI),beat=Math.sin(t*4*Math.PI),curve=Math.sin(t*2*Math.PI);
@@ -451,7 +500,7 @@ function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
  }
  // Never move a boss prop across the face: the original wig-loss atlas remains the gag.
  const lift=mode==='super'?wave*k*2:0;
- if(mode==='super'&&proGamer(id)){
+ if(mode==='super'&&(proGamer(id)||yogurtAgent(id))){
   // Two staggered exhaust pulses, independent of flight length and physics.
   const pulse=Math.sin(age*.024);
   add(spec[0],p.x+dx,p.y+size+3*k*pulse,p.alpha*(.8+.2*pulse),k);
@@ -491,8 +540,150 @@ function comicPropPose(q,x,foot,scale,hudSafe,flip,age,frame,mode){
  if(px<3||px+size>w-3||py<hudSafe+4||py+size>h)return null;
  return {x:px,y:py,k,alpha:Math.min(1,t*5,(1-t)*5)*.9};
 }
+// The bottle leaves the glove on rise frame 18 and returns on fall frame 27.
+function drawAgentBottle(q,x,foot,scale,id,u,flip,hudSafe,quiet){
+ if(id<18||id>=27)return;
+ const start=.31*6/8,end=.68+.32*2/4;
+ const t=clamp((u-start)/(end-start),0,1),arc=quiet?0:4*t*(1-t);
+ const k=Math.max(1,Math.round(2*scale)),size=8*k;
+ const bx=Math.round(x+(flip?-1:1)*(38+13*arc)*scale-size/2);
+ const by=Math.round(foot-(52-12*t+33*arc)*scale-size/2);
+ if(bx<2||bx+size>q.canvas.width-2||by<hudSafe+4||by+size>q.canvas.height)return;
+ const bottle=COMIC_EXTRAS.agentBottle;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const digit=Number(bottle.rows[r][c]);
+  if(digit)pixel(q,bx+c*k,by+r*k,k,k,bottle.colors[digit-1]);
+ }
+}
+// Start at the trailing corner when the flag moves under the boots.
+function drawCyberEcho(q,x,foot,scale,flip,id,u,quiet,hud=0){
+ if(quiet||id<10||id>=28&&id<38)return;
+ const win=id>=38&&id<=43,fail=id>=44;
+ const t=clamp((u-.22)/.60,0,1);
+ const offset=win?78:fail?16+60*u:108*t-54;
+ const cx=x+(flip?-1:1)*offset*scale;
+ const lift=fail?48*u:win?0:14*Math.sin(Math.PI*t);
+ const y=foot-Math.min(lift*scale,Math.max(0,foot-hud-96*scale));
+ const alpha=win?.62:fail?.54*(1-u):.48*Math.sin(Math.PI*t);
+ if(alpha<.02||y-96*scale<hud||cx<40*scale||cx>q.canvas.width-40*scale)return;
+ q.save();
+ q.globalAlpha*=alpha;
+ sprite(q,cx,y,scale,undefined,'stand',win?!flip:flip,1,fail?21:id,true);
+ q.restore();
+}
+function drawParcelClones(q,x,foot,scale,u,flip,hudSafe){
+ if(u<.26||u>=.76)return;
+ const t=(u-.26)*2,k=Math.max(1,Math.round(2*scale)),dir=flip?1:-1;
+ for(let i=0;i<2;i++){
+  const p=t-i*.16;
+  if(p<=0||p>=.84)continue;
+  const cx=Math.round(x+dir*(23+46*p)*scale)-4*k;
+  const cy=Math.round(foot-(36+(i?1:-1)*18*Math.sin(p*Math.PI))*scale)-4*k;
+  if(cx<0||cx+8*k>q.canvas.width||cy<hudSafe+3||cy+8*k>q.canvas.height)continue;
+  const prop=p<.12||p>.62?COMIC_EXTRAS.smokePuff:COMIC_EXTRAS.shadowBox;
+  q.save();
+  q.globalAlpha*=Math.min(.9,p*10,(.84-p)*6);
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+   const ink=Number(prop.rows[r][c]);
+   if(ink)pixel(q,cx+c*k,cy+r*k,k,k,prop.colors[ink-1]);
+  }
+  q.restore();
+ }
+}
+function drawTrayGlint(q,x,foot,scale,u,flip,hudSafe){
+ if(u<.31||u>=.68)return;
+ const phase=(u-.31)/.37*4*Math.PI;
+ const cx=Math.round(x+(flip?-1:1)*(6+32*Math.sin(phase))*scale);
+ const cy=Math.round(foot+(-77+6*Math.cos(phase))*scale);
+ const k=Math.max(1,Math.round(scale*2));
+ if(cy-2*k<hudSafe||cy+3*k>q.canvas.height||cx-2*k<0||cx+3*k>q.canvas.width)return;
+ q.save();
+ q.globalAlpha*=.7+.3*Math.cos(phase);
+ pixel(q,cx-2*k,cy,5*k,k,'#fff194');
+ pixel(q,cx,cy-2*k,k,5*k,'#ffffff');
+ q.restore();
+}
+function drawCapeWake(q,x,foot,scale,u,flip,hudSafe){
+ if(u<.31||u>=.84)return;
+ const fade=Math.min(1,(u-.31)*16,(.84-u)*12),dir=flip?1:-1;
+ const k=Math.max(1,Math.round(2*scale));
+ q.save();
+ for(let i=0;i<7;i++){
+  const t=(i/7+(u-.31)*3)%1;
+  const px=Math.round(x+dir*(30+32*t)*scale);
+  const py=Math.round(foot+(-23+9*t+3*Math.sin(t*10))*scale);
+  if(px-2*k<2||px+3*k>q.canvas.width-2||py-k<hudSafe+4||py+2*k>q.canvas.height)continue;
+  q.globalAlpha=fade*(1-t);
+  pixel(q,px-2*k,py,5*k,k,'#ed3299');
+  pixel(q,px-k,py,3*k,k,'#ff99cb');
+  if(i%2===0)pixel(q,px,py-k,k,3*k,'#fff3ff');
+ }
+ q.restore();
+}
+// Schedule pages trail the rising foot. They never affect the landing surface.
+function drawScheduleSteps(q,x,foot,scale,u,flip,hudSafe){
+ if(u<=.1||u>=.68)return;
+ const k=Math.max(1,Math.round(2*scale)),dir=flip?1:-1;
+ const phase=(u-.1)*10,progress=phase%1;
+ q.save();
+ for(let i=0;i<3;i++){
+  const step=i+progress;
+  const left=Math.round(x+dir*step*11*k-5*k),top=Math.round(foot+(1+step*6)*k);
+  if(step>phase||left<2||left+10*k>q.canvas.width-2||top<hudSafe+4||top+5*k>q.canvas.height)continue;
+  q.globalAlpha=Math.min(1,step*4,3-step,(.68-u)*12);
+  pixel(q,left,top,10*k,5*k,'#532243');
+  pixel(q,left+k,top+k,8*k,3*k,'#fff7df');
+  pixel(q,left+k,top+k,8*k,k,'#ff609b');
+  pixel(q,left+2*k,top+3*k,4*k,k,'#685887');
+ }
+ q.restore();
+}
+const SPELL_LETTERS=[[2,5,7,5,5],[6,5,6,5,6],[7,4,4,4,7]];
+function drawStudySpell(q,x,foot,scale,u,age,flying,flip,hudSafe){
+ const k=Math.max(1,Math.round(scale*1.65)),dir=flip?-1:1;
+ const dot=(dx,dy,w,h,color)=>{
+  const left=Math.round(x+(dir>0?dx:-dx-w)*k),top=Math.round(foot+dy*k);
+  if(left>=2&&left+w*k<=q.canvas.width-2&&top>=hudSafe+4&&top+h*k<=q.canvas.height)
+   pixel(q,left,top,w*k,h*k,color);
+ };
+ if(flying){
+  if(u<.16||u>.78)return;
+  const t=clamp((u-.16)/.15,0,1)*clamp((.78-u)/.10,0,1);
+  q.save();q.globalAlpha=t;
+  dot(-13,-3,32,2,'#623966');dot(-13,-3,31,1,'#ffcb67');
+  for(let j=0;j<4;j++){
+   const length=j+1;
+   dot(-28-length,-5-j,17-4*j,1,'#d38341');
+   dot(-28-length,1+j,17-4*j,1,'#d38341');
+  }
+  dot(-13,-5,3,7,'#692954');dot(-12,-5,1,7,'#ffbe46');
+  for(let i=0;i<3;i++){
+   const dx=-28+i*5,dy=-5+Math.round((1-t)*(i-1)*7);
+   dot(dx-1,dy-1,5,7,'#573975');
+   SPELL_LETTERS[flip?2-i:i].forEach((bits,row)=>{
+    for(let col=0;col<3;col++)if(bits&(4>>col))
+     dot(dx+(flip?2-col:col),dy+row,1,1,'#fff29e');
+   });
+  }
+  q.restore();
+ }else if(age>=300&&age<940){
+  const stars=[[-17,-49],[-9,-54],[0,-50],[8,-56],[16,-51]];
+  const count=Math.min(5,1+Math.floor((age-300)/85));
+  for(let i=0;i<count;i++){
+   const [a,b]=stars[i];
+   if(i){
+    const [c,d]=stars[i-1];
+    for(let j=1;j<a-c;j++)dot(c+j,Math.round(d+(b-d)*j/(a-c)),1,1,'#9262c4');
+   }
+   dot(a-1,b,3,1,'#f19c27');dot(a,b-1,1,3,'#f19c27');dot(a,b,1,1,'#ffffca');
+  }
+ }
+}
 function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced,studentCue='',flying=false,flip=false){
  if(reduced||scale<=0)return;
+ if(studyWizard(variant)&&studentCue==='super'&&(flying||g.last!=='miss')){
+  drawStudySpell(q,x,foot,scale,frame.u,age,flying,flip,hudSafe);return;
+ }
  if(variant===STUDENT_CHARACTER){drawStudentStudyEffect(q,x,foot,scale,age,frame,hudSafe,studentCue,flying,flip);return}
  const mode=comicReactionState(g,age,frame,variant,flying);if(!mode)return;
  const p=comicPropPose(q,x,foot,scale,hudSafe,flip,age,frame,mode);if(!p||p.alpha<=0)return;
@@ -521,7 +712,7 @@ const END_PROP_STORIES=Object.freeze([
  ['prop','duck'],['prop','muscle'],['prop','button','ramen'],['prop','boot','whistle']
 ].map(Object.freeze));
 function endPropPoses(variant,side,age,w,h,quiet=false){
- const spec=onLeave(variant)?['railPass','returnDate','railPass']:nightShift(variant)?['sleepZ','nightClock','sleepZ']:expressCourier(variant)?['waybill','stamp','waybill']:chickenMascot(variant)?['fluff','feather','fluff']:repairVendor(variant)?['screw','cable','screw']:proGamer(variant)?['button','headset','button']:festivalRed(variant)?['blossom','fan','blossom']:sportsStudent(variant)?['bib','hurdle','paper']:concertFan(variant)?['ticket','photocard','heart']:marketVendor(variant)?['cabbage','leek','cabbage']:vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
+ const spec=ninjaCourier(variant)?['smokePuff','waybill','spark']:chickenKnight(variant)?['spark','cloche','spark']:robotVendor(variant)?['spark','miniBot','spark']:redHero(variant)?['spark','crest','spark']:studyWizard(variant)?['typo','eraser','spark']:fanManager(variant)?['spark','walkie','spark']:yogurtAgent(variant)?['frostStar','coldPod','frostStar']:heroBoss(variant)?['heroPin','cape','wig']:onLeave(variant)?['railPass','returnDate','railPass']:nightShift(variant)?['sleepZ','nightClock','sleepZ']:expressCourier(variant)?['waybill','stamp','waybill']:chickenMascot(variant)?['fluff','feather','fluff']:repairVendor(variant)?['screw','cable','screw']:proGamer(variant)?['button','headset','button']:festivalRed(variant)?['blossom','fan','blossom']:sportsStudent(variant)?['bib','hurdle','paper']:concertFan(variant)?['ticket','photocard','heart']:marketVendor(variant)?['cabbage','leek','cabbage']:vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
  const dir=side===0?-1:1,x=w*(side===0?.28:.72),k=Math.max(1,Math.min(3,Math.floor(w/120),Math.floor(h/54))),size=k*8;
  if(gymBuilder(variant)){
   // The contestant slips away. Only the bib reaches the top step.
@@ -537,8 +728,10 @@ function endPropPoses(variant,side,age,w,h,quiet=false){
  const out=[];
  for(let i=0;i<spec.length;i++){
   const key=spec[i],prop=key==='prop'?COMIC_PROPS[variant]:END_PROP_EXTRA[key]||COMIC_EXTRAS[key];if(!prop)continue;
-  const t=quiet?1:clamp((age-i*105)/900,0,1);
-  if(!quiet&&age<i*105)continue;
+  // Start after the detached wig in frame 43. Keep the other props clear of the hair.
+  const delay=heroBoss(variant)?[410,550,Math.ceil(850*2/6)][i]:i*105;
+  const t=quiet?1:clamp((age-delay)/900,0,1);
+  if(!quiet&&age<delay)continue;
   const travel=(22+i*15)*w/360,arc=Math.sin(t*Math.PI)*(25+i*6)*h/160;
   const px=clamp(Math.round(x+dir*(24*w/360+travel*t)-size/2),2,w-size-2);
   const py=clamp(Math.round(h*(.16+i*.06)+h*.48*t*t-arc),2,h-size-2);
@@ -637,7 +830,7 @@ function drawBonusEventFX(q,g,w,h,clock,top=0,reduced=false){
 const BONUS_STUDENT_PAPER=Object.freeze({rows:['.22222..','.23332..','.23232..','.23332..','.23232..','.23332..','.22222..','........'],colors:['#8495b4','#f5eedc','#9cb1ca']});
 function drawBonusComic(q,g,frame,x,foot,scale,variant,flip,top=0,reduced=false){
  const id=bonusEventVisual(g);if(reduced||id<0||g.superJump||!Number.isFinite(frame.u)||frame.u<.33||frame.u>.65||!Number.isFinite(scale)||scale<=0)return;
- const prop=onLeave(variant)?COMIC_EXTRAS.railPass:nightShift(variant)?COMIC_EXTRAS.nightClock:gymBuilder(variant)?COMIC_EXTRAS.contestant:expressCourier(variant)?COMIC_EXTRAS.stamp:chickenMascot(variant)?COMIC_EXTRAS.feather:repairVendor(variant)?COMIC_EXTRAS.screw:proGamer(variant)?COMIC_EXTRAS.headset:festivalRed(variant)?COMIC_EXTRAS.blossom:sportsStudent(variant)?COMIC_EXTRAS.bib:concertFan(variant)?COMIC_EXTRAS.photocard:marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
+ const prop=ninjaCourier(variant)?COMIC_EXTRAS.shadowBox:chickenKnight(variant)?COMIC_EXTRAS.cloche:robotVendor(variant)?COMIC_EXTRAS.miniBot:blueCyber(variant)?COMIC_EXTRAS.cyberPad:redHero(variant)?COMIC_EXTRAS.glowSword:studyWizard(variant)?COMIC_EXTRAS.spellbook:fanManager(variant)?COMIC_EXTRAS.walkie:yogurtAgent(variant)?COMIC_EXTRAS.coldPod:heroBoss(variant)?COMIC_EXTRAS.heroPin:onLeave(variant)?COMIC_EXTRAS.railPass:nightShift(variant)?COMIC_EXTRAS.nightClock:gymBuilder(variant)?COMIC_EXTRAS.contestant:expressCourier(variant)?COMIC_EXTRAS.stamp:chickenMascot(variant)?COMIC_EXTRAS.feather:repairVendor(variant)?COMIC_EXTRAS.screw:proGamer(variant)?COMIC_EXTRAS.headset:festivalRed(variant)?COMIC_EXTRAS.blossom:sportsStudent(variant)?COMIC_EXTRAS.bib:concertFan(variant)?COMIC_EXTRAS.photocard:marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
  const t=(frame.u-.33)/.32,w=q.canvas.width,h=q.canvas.height,k=scale>=1?2:1;
  // Pick one side for the entire arc so the prop never jumps across the face.
  const outward=flip?1:-1,room=flip?w-x:x;
