@@ -1,0 +1,3 @@
+# Android APK build — LK-QA-001
+
+Godot 4.4.1 stable, matching export templates, Java 17, Android SDK 35, standalone GitHub Actions workflow. Initial debug package ID com.studio1981.lockdownking and version 0.12.0 are provisional. Include JSON stage data. Run existing Godot smoke tests before export, verify APK signature and inspect manifest, upload artifact for seven days. CI and device verification pending. Debug key is ephemeral; uninstall previous debug APK if signatures differ (local saves may be lost). API 36 and stable signing are separate release tasks. Existing app pipelines unchanged.
