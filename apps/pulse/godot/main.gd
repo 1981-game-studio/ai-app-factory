@@ -31,15 +31,19 @@ var nodes: Array = chapter["nodes"]
 var edges: Array = chapter["edges"]
 const ORION_STAGE_STARS = [1,3,6,5,4,2,0,7]
 func _star_restored(index: int) -> bool:
+	if chapter_id=="Cas":
+		return cleared.has(index+1)
 	var stage=ORION_STAGE_STARS.find(index)+1
 	return stage>0 and cleared.has(stage)
 func _restored_star_count() -> int:
 	var count=0
-	for i in range(8):
+	for i in range(5 if chapter_id=="Cas" else 8):
 		if _star_restored(i):
 			count+=1
 	return count
 func _stage_title(stage: int) -> String:
+	if chapter_id=="Cas":
+		return Catalog.CASSIOPEIA_STARS[stage-1]["name"].to_upper()
 	if stage<=8:
 		return Catalog.ORION_STARS[ORION_STAGE_STARS[stage-1]]["name"].to_upper()
 	return "CONNECT THE STARS" if stage==9 else "AWAKEN ORION"
@@ -108,6 +112,10 @@ func _ready():
 	ui=layer
 	var config=ConfigFile.new()
 	if config.load("user://progress.cfg")==OK:
+		for id in config.get_section_keys("chapters") if config.has_section("chapters") else []:
+			var saved=config.get_value("chapters",id,{})
+			if saved is Dictionary:
+				chapter_records[id]=saved
 		var stored=config.get_value("chapters",chapter_id,{})
 		if stored is Dictionary:
 			chapter_records[chapter_id]=stored
@@ -119,6 +127,21 @@ func _ready():
 				cleared[i]=true
 				grades[i]=clampi(int(chapter_records.get(chapter_id,{}).get("grades",{}).get(i,config.get_value("grades",str(i),1))),1,3)
 	_show("home")
+func _select_chapter(id: String):
+	if not Catalog.is_playable(id):
+		return
+	_save_progress()
+	chapter_id=id
+	chapter=Catalog.chapter(id)
+	nodes=chapter["nodes"]
+	edges=chapter["edges"]
+	var record: Dictionary=chapter_records.get(id,{})
+	unlocked=clampi(int(record.get("unlocked",1)),1,stage_count())
+	cleared=record.get("cleared",{}).duplicate()
+	grades=record.get("grades",{}).duplicate()
+	level=unlocked
+	last_restored=0
+	_show("map")
 func _label(value: String, y: float, font_size: int):
 	var l=Label.new()
 	l.text=value
@@ -185,7 +208,7 @@ func _show(next: String):
 			_label("CELESTIAL SPHERE",12,24)
 			_label("DRAG TO EXPLORE",58,12)
 			_label(Catalog.MASTER.get(sky_selected,""),475,20)
-			var enter=_button("EXPLORE" if Catalog.is_playable(sky_selected) else "LOCKED",Vector2(90,520),Vector2(180,44),func(): _show("map"))
+			var enter=_button("EXPLORE" if Catalog.is_playable(sky_selected) else "LOCKED",Vector2(90,520),Vector2(180,44),func(): _select_chapter(sky_selected))
 			enter.disabled=not Catalog.is_playable(sky_selected)
 			_button("BACK",Vector2(110,580),Vector2(140,42),func(): _show("home"))
 		"settings":
@@ -201,7 +224,7 @@ func _show(next: String):
 			_button("BACK",Vector2(90,410),Vector2(180,48),func(): _show("home"))
 		"map","archive":
 			_label(chapter_name() if next=="map" else "STAR ARCHIVE",20,24)
-			_label("%d / 8 STARS  ·  %d / 10 STAGES"%[_restored_star_count(),cleared.size()],62,13)
+			_label("%d / %d STARS  ·  %d / %d STAGES"%[_restored_star_count(),5 if chapter_id=="Cas" else 8,cleared.size(),stage_count()],62,13)
 			if next=="map":
 				for i in range(stage_count()):
 					var n=nodes[i]+Vector2(0,90)
@@ -260,11 +283,12 @@ func _save_progress():
 	config.load("user://progress.cfg")
 	for id in chapter_records:
 		config.set_value("chapters",id,chapter_records[id])
-	config.set_value("progress","unlocked",unlocked)
-	for i in cleared:
-		config.set_value("progress","stage_%d"%i,true)
-	for i in grades:
-		config.set_value("grades",str(i),grades[i])
+	if chapter_id=="Ori":
+		config.set_value("progress","unlocked",unlocked)
+		for i in cleared:
+			config.set_value("progress","stage_%d"%i,true)
+		for i in grades:
+			config.set_value("grades",str(i),grades[i])
 	config.set_value("settings","vibration",vibration)
 	config.set_value("settings","reduced_motion",reduced_motion)
 	config.save("user://progress.cfg")
@@ -416,18 +440,29 @@ func _draw():
 	for i in range(stars.size()):
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
 	if screen=="sky_map":
+		var ori_record: Dictionary=cleared if chapter_id=="Ori" else chapter_records.get("Ori",{}).get("cleared",{})
+		var cas_record: Dictionary=cleared if chapter_id=="Cas" else chapter_records.get("Cas",{}).get("cleared",{})
+		var cas_positions: Array[Vector2]=[]
+		for star in Catalog.CASSIOPEIA_STARS:
+			cas_positions.append(_project_direction(Catalog.equatorial(star["ra"],star["dec"])))
+		for edge in Catalog.CASSIOPEIA_EDGES:
+			if Rect2(12,100,336,360).has_point(cas_positions[edge[0]]) and Rect2(12,100,336,360).has_point(cas_positions[edge[1]]):
+				draw_line(cas_positions[edge[0]],cas_positions[edge[1]],Color(0.6,0.8,1,0.8 if cas_record.has(edge[0]+1) and cas_record.has(edge[1]+1) else 0.08),1,true)
+		for i in range(cas_positions.size()):
+			if Rect2(12,100,336,360).has_point(cas_positions[i]):
+				draw_circle(cas_positions[i],3,Color(0.8,0.92,1,0.9 if cas_record.has(i+1) else 0.2))
 		var positions: Array[Vector2]=[]
 		var bounds=Rect2(12,100,336,360)
 		for star in Catalog.ORION_STARS:
 			positions.append(_project_direction(Catalog.equatorial(star["ra"],star["dec"])))
 		for edge in Catalog.ORION_SKY_EDGES:
 			if bounds.has_point(positions[edge[0]]) and bounds.has_point(positions[edge[1]]):
-				draw_line(positions[edge[0]],positions[edge[1]],Color(0.6,0.8,1,0.85 if cleared.has(9) and _star_restored(edge[0]) and _star_restored(edge[1]) else 0.08),1,true)
+				draw_line(positions[edge[0]],positions[edge[1]],Color(0.6,0.8,1,0.85 if ori_record.has(9) and ori_record.has(ORION_STAGE_STARS.find(edge[0])+1) and ori_record.has(ORION_STAGE_STARS.find(edge[1])+1) else 0.08),1,true)
 		for i in range(positions.size()):
 			if bounds.has_point(positions[i]):
 				var brightness=clampf(1.0-float(Catalog.ORION_STARS[i]["mag"])*0.15,0.3,1.0)
-				draw_circle(positions[i],2.0+brightness*2.0,Color(0.8,0.92,1,brightness if _star_restored(i) else brightness*0.22))
-				if cleared.has(10) and _star_restored(i):
+				draw_circle(positions[i],2.0+brightness*2.0,Color(0.8,0.92,1,brightness if ori_record.has(ORION_STAGE_STARS.find(i)+1) else brightness*0.22))
+				if ori_record.has(10) and ori_record.has(ORION_STAGE_STARS.find(i)+1):
 					draw_circle(positions[i],10,Color(0.5,0.8,1,0.12))
 		var ids=Catalog.MASTER.keys()
 		for i in range(ids.size()):
