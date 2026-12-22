@@ -18,8 +18,15 @@ var visual_time = 0.0
 var last_restored = 0
 var chapter_started = 0.0
 var chapter_pending = false
-const NODES = [Vector2(75,350),Vector2(110,265),Vector2(138,206),Vector2(166,194),Vector2(194,182),Vector2(246,326),Vector2(238,100),Vector2(160,65),Vector2(78,105),Vector2(280,48)]
-const EDGES = [[0,1],[1,2],[2,3],[3,4],[4,5],[4,6],[6,7],[7,8],[8,2],[6,9]]
+const Catalog = preload("res://constellations.gd")
+var chapter_id = "Ori"
+var chapter: Dictionary = Catalog.chapter(chapter_id)
+var nodes: Array = chapter["nodes"]
+var edges: Array = chapter["edges"]
+func stage_count() -> int:
+	return chapter["levels"].size()
+func chapter_name() -> String:
+	return chapter["name"]
 
 var chain_base = 0
 var seen_dead: Dictionary = {}
@@ -64,7 +71,7 @@ func _ready():
 	rng.seed=285
 	for i in range(240):
 		stars.append(Vector2(rng.randf_range(0,360),rng.randf_range(0,640)))
-	model.reset(level)
+	model.reset(chapter["levels"][level-1])
 	_sync_cores()
 	var layer=CanvasLayer.new()
 	add_child(layer)
@@ -81,10 +88,10 @@ func _ready():
 	ui=layer
 	var config=ConfigFile.new()
 	if config.load("user://progress.cfg")==OK:
-		unlocked=clampi(int(config.get_value("progress","unlocked",1)),1,10)
+		unlocked=clampi(int(config.get_value("progress","unlocked",1)),1,stage_count())
 		reduced_motion=config.get_value("settings","reduced_motion",false)==true
 		vibration=config.get_value("settings","vibration",true)==true
-		for i in range(1,11):
+		for i in range(1,stage_count()+1):
 			if config.get_value("progress","stage_%d"%i,false)==true:
 				cleared[i]=true
 				grades[i]=clampi(int(config.get_value("grades",str(i),1)),1,3)
@@ -130,8 +137,8 @@ func _show(next: String):
 		transition.tween_property(panel,"modulate:a",1.0,0.32)
 	hud.visible=next=="play"
 	combo.visible=next=="play"
-	for core in cores:
-		core.visible=next=="play"
+	for i in range(cores.size()):
+		cores[i].visible=next=="play" and i<model.balls.size() and model.balls[i].alive
 	if next!="play":
 		for fx in effects:
 			fx.queue_free()
@@ -139,7 +146,7 @@ func _show(next: String):
 	match next:
 		"chapter":
 			chapter_started=visual_time
-			_label("O R I O N",18,26)
+			_label(chapter_name(),18,26)
 			_label("CONSTELLATION RESTORED",460,15)
 			_button("CONTINUE",Vector2(90,550),Vector2(180,48),func(): _show("result"))
 		"home":
@@ -161,16 +168,16 @@ func _show(next: String):
 				_show("settings"))
 			_button("BACK",Vector2(90,410),Vector2(180,48),func(): _show("home"))
 		"map","archive":
-			_label("ORION" if next=="map" else "STAR ARCHIVE",20,24)
-			_label("%d / 10 STARS RESTORED"%cleared.size(),62,13)
+			_label(chapter_name() if next=="map" else "STAR ARCHIVE",20,24)
+			_label("%d / %d STARS RESTORED"%[cleared.size(),stage_count()],62,13)
 			if next=="map":
-				for i in range(10):
-					var n=NODES[i]+Vector2(0,90)
+				for i in range(stage_count()):
+					var n=nodes[i]+Vector2(0,90)
 					var button=_button(str(i+1),n-Vector2(20,20),Vector2(40,40),func(): _start(i+1))
 					button.disabled=i+1>unlocked
 					button.modulate=Color(0.65,0.95,1) if cleared.has(i+1) else Color.WHITE
 			else:
-				_label("ORION RESTORED" if cleared.size()==10 else "ORION · IN PROGRESS",480,16)
+				_label(chapter_name()+" RESTORED" if cleared.size()==stage_count() else chapter_name()+" · IN PROGRESS",480,16)
 			_button("BACK",Vector2(110,565),Vector2(140,48),func(): _show("home"))
 		"play":
 			_button("II",Vector2(302,46),Vector2(48,42),func(): _show("pause"))
@@ -180,17 +187,17 @@ func _show(next: String):
 			_button("RETRY",Vector2(90,340),Vector2(180,48),func(): _start(level))
 			_button("MAP",Vector2(90,400),Vector2(180,48),func(): _show("map"))
 		"result":
-			_label(("ORION COMPLETE" if cleared.size()==10 else "STAR RESTORED") if model.state=="CLEARED" else "TRY AGAIN",145,26)
+			_label((chapter_name()+" COMPLETE" if cleared.size()==stage_count() else "STAR RESTORED") if model.state=="CLEARED" else "TRY AGAIN",145,26)
 			_label("* ".repeat(_grade()).strip_edges(),190,28)
 			_label("%d / %d  ·  MAX CHAIN %d"%[model.score,model.target,max_chain],230,15)
-			if model.state=="CLEARED" and level<10:
+			if model.state=="CLEARED" and level<stage_count():
 				_button("NEXT STAR",Vector2(90,310),Vector2(180,48),func(): _start(level+1))
 			_button("RETRY",Vector2(90,370),Vector2(180,48),func(): _start(level))
 			_button("MAP",Vector2(90,430),Vector2(180,48),func(): _show("map"))
 	queue_redraw()
 func _start(stage: int):
 	level=clampi(stage,1,unlocked)
-	model.reset(level)
+	model.reset(chapter["levels"][level-1])
 	seen_dead.clear()
 	chain_base=0
 	max_chain=0
@@ -206,14 +213,14 @@ func _grade() -> int:
 		return 0
 	return 3 if model.score==model.balls.size() else (2 if model.taps>0 else 1)
 func _save_clear():
-	var was_complete=cleared.size()==10
+	var was_complete=cleared.size()==stage_count()
 	if not cleared.has(level):
 		last_restored=level
 		restored_at=visual_time
 	cleared[level]=true
 	grades[level]=maxi(int(grades.get(level,0)),_grade())
-	chapter_pending=not was_complete and cleared.size()==10
-	unlocked=maxi(unlocked,mini(10,level+1))
+	chapter_pending=not was_complete and cleared.size()==stage_count()
+	unlocked=maxi(unlocked,mini(stage_count(),level+1))
 	_save_progress()
 func _save_progress():
 	var config=ConfigFile.new()
@@ -305,7 +312,7 @@ func _physics_process(_delta):
 			seen_dead[i]=true
 			_burst(ball.p,ball.kind)
 	if is_instance_valid(hud):
-		hud.text="ORION  %02d     %d / %d     TAP %d" % [level,model.score,model.target,model.taps]
+		hud.text="%s  %02d     %d / %d     TAP %d" % [chapter_name(),level,model.score,model.target,model.taps]
 		var count=model.score-chain_base
 		combo.text="%d CHAIN" % count if count>=5 and model.state=="CHAIN" else ""
 	for i in range(model.balls.size()):
@@ -337,31 +344,31 @@ func _draw():
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
 	if screen=="chapter":
 		var elapsed=4.0 if reduced_motion else visual_time-chapter_started
-		for i in range(EDGES.size()):
-			var edge=EDGES[i]
+		for i in range(edges.size()):
+			var edge=edges[i]
 			var progress=clampf((elapsed-1.4-i*0.16)/0.45,0,1)
-			var a: Vector2=NODES[edge[0]]+Vector2(0,90)
-			var b: Vector2=NODES[edge[1]]+Vector2(0,90)
+			var a: Vector2=nodes[edge[0]]+Vector2(0,90)
+			var b: Vector2=nodes[edge[1]]+Vector2(0,90)
 			if progress>0:
 				draw_line(a,a.lerp(b,progress),Color(0.4,0.75,1,0.15),7,true)
 				draw_line(a,a.lerp(b,progress),Color(0.75,0.92,1,0.9),1.5,true)
-		for i in range(10):
+		for i in range(stage_count()):
 			var light=clampf((elapsed-i*0.14)/0.45,0,1)
-			var center: Vector2=NODES[i]+Vector2(0,90)
+			var center: Vector2=nodes[i]+Vector2(0,90)
 			for ring in range(4,0,-1):
 				draw_circle(center,ring*4,Color(0.5,0.8,1,light*0.045))
 			draw_circle(center,3,Color(0.85,0.95,1,light))
 	if screen=="map" or screen=="archive":
-		for edge in EDGES:
+		for edge in edges:
 			var lit=cleared.has(edge[0]+1) and cleared.has(edge[1]+1)
-			draw_line(NODES[edge[0]]+Vector2(0,90),NODES[edge[1]]+Vector2(0,90),Color(0.6,0.85,1,0.85 if lit else 0.12),1.5,true)
+			draw_line(nodes[edge[0]]+Vector2(0,90),nodes[edge[1]]+Vector2(0,90),Color(0.6,0.85,1,0.85 if lit else 0.12),1.5,true)
 		if screen=="archive":
-			for i in range(10):
-				draw_circle(NODES[i]+Vector2(0,90),3,Color(0.7,0.9,1,1 if cleared.has(i+1) else 0.15))
+			for i in range(stage_count()):
+				draw_circle(nodes[i]+Vector2(0,90),3,Color(0.7,0.9,1,1 if cleared.has(i+1) else 0.15))
 	if screen=="map" and last_restored>0 and not reduced_motion:
 		var age=visual_time-restored_at
 		if age<4.0:
-			var center=NODES[last_restored-1]+Vector2(0,90)
+			var center=nodes[last_restored-1]+Vector2(0,90)
 			var phase=fmod(age,1.0)
 			draw_arc(center,22+phase*28,0,TAU,48,Color(0.6,0.9,1,(1-phase)*0.7),1.5,true)
 	if screen!="play":
