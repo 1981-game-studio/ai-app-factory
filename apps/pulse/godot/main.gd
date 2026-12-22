@@ -23,14 +23,18 @@ var universe_pending=false
 var sky_yaw = -0.105
 var sky_pitch = 0.087
 var sky_dragging = false
+var sky_fov=85.0
+var sky_velocity=Vector2.ZERO
 var sky_drag_distance = 0.0
 var sky_selected = "Ori"
 var map_zoom=1.0
 var map_stage=1
+var map_pan=Vector2.ZERO
 func _map_point(index: int) -> Vector2:
-	return Vector2(180,320)+(Vector2(nodes[index])+Vector2(0,90)-Vector2(180,320))*map_zoom
+	return Vector2(180,275)+(Vector2(nodes[index])+Vector2(0,90)-Vector2(180,320))*0.72*map_zoom+map_pan
 func _map_step(delta: int):
 	map_stage=clampi(map_stage+delta,1,stage_count())
+	map_pan+=Vector2(180,275)-_map_point(map_stage-1)
 	_show("map")
 const Catalog = preload("res://constellations.gd")
 var chapter_id = "Ori"
@@ -167,6 +171,7 @@ func _select_chapter(id: String):
 	level=unlocked
 	map_stage=unlocked
 	map_zoom=1.0
+	map_pan=Vector2.ZERO
 	last_restored=0
 	_save_progress()
 	_show("map")
@@ -234,13 +239,15 @@ func _show(next: String):
 			_label("P U L S E",175,42)
 			_label("RESTORE THE STARS",229,13)
 			_label("%d / %d CONSTELLATIONS"%[_completed_count(),Catalog.MASTER.size()],275,12)
-			_button("START",Vector2(90,345),Vector2(180,52),func(): _start(unlocked))
+			_button("CONTINUE" if not cleared.is_empty() else "START",Vector2(90,345),Vector2(180,52),func(): _start(unlocked))
 			_button("CONSTELLATIONS",Vector2(90,410),Vector2(180,48),func(): _show("sky_map"))
 			_button("STAR ARCHIVE",Vector2(90,470),Vector2(180,48),func(): _show("archive"))
 			_button("SETTINGS",Vector2(90,530),Vector2(180,48),func(): _show("settings"))
 		"sky_map":
 			_label("CELESTIAL SPHERE",12,24)
-			_label("DRAG TO EXPLORE",58,12)
+			_label("DRAG TO EXPLORE  ·  ZOOM +/-",58,12)
+			_button("-",Vector2(12,465),Vector2(44,44),func(): sky_fov=minf(100,sky_fov+10); sky_velocity=Vector2.ZERO)
+			_button("+",Vector2(304,465),Vector2(44,44),func(): sky_fov=maxf(35,sky_fov-10); sky_velocity=Vector2.ZERO)
 			_label(Catalog.MASTER.get(sky_selected,""),475,20)
 			var enter=_button("EXPLORE" if Catalog.is_playable(sky_selected) else "LOCKED",Vector2(90,520),Vector2(180,44),func(): _select_chapter(sky_selected))
 			enter.disabled=not Catalog.is_playable(sky_selected)
@@ -264,9 +271,9 @@ func _show(next: String):
 					var n=_map_point(i)
 					if not Rect2(14,115,332,320).has_point(n):
 						continue
-					var button=_button(str(i+1),n-Vector2(12,12),Vector2(24,24),func(): map_stage=i+1; _show("map"))
+					var button=_button(str(i+1),n-Vector2(17,17),Vector2(34,34),func(): map_stage=i+1; _show("map"))
 					button.add_theme_font_size_override("font_size",10)
-					button.modulate=Color(0.65,0.95,1) if cleared.has(i+1) else Color.WHITE
+					button.modulate=Color(0.5,1,0.95) if map_stage==i+1 else (Color(0.65,0.95,1) if cleared.has(i+1) else (Color.WHITE if i+1<=unlocked else Color(0.55,0.55,0.65)))
 				_label("%02d / %02d  ·  %s"%[map_stage,stage_count(),_stage_title(map_stage)],435,12)
 				_button("-",Vector2(14,490),Vector2(38,38),func(): map_zoom=maxf(1.0,map_zoom-0.25); _show("map"))
 				_button("+",Vector2(58,490),Vector2(38,38),func(): map_zoom=minf(2.5,map_zoom+0.25); _show("map"))
@@ -286,11 +293,11 @@ func _show(next: String):
 			_button("MAP",Vector2(90,400),Vector2(180,48),func(): _show("map"))
 		"result":
 			_label((chapter_name()+" COMPLETE" if cleared.size()==stage_count() else _stage_title(level)+" RESTORED") if model.state=="CLEARED" else "TRY AGAIN",145,26)
-			_label("* ".repeat(_grade()).strip_edges(),190,28)
+			_label("* ".repeat(_grade()).strip_edges() if model.state=="CLEARED" else "ONE MORE PULSE",190,22)
 			_label("%d / %d  ·  MAX CHAIN %d"%[model.score,model.target,max_chain],230,15)
 			if model.state=="CLEARED" and level<stage_count():
 				_button("NEXT STAGE",Vector2(90,310),Vector2(180,48),func(): _start(level+1))
-			_button("RETRY",Vector2(90,370),Vector2(180,48),func(): _start(level))
+			_button("RETRY",Vector2(90,370 if model.state=="CLEARED" else 310),Vector2(180,48),func(): _start(level))
 			_button("MAP",Vector2(90,430),Vector2(180,48),func(): _show("map"))
 	queue_redraw()
 func _start(stage: int):
@@ -409,6 +416,11 @@ func _physics_process(_delta):
 	visual_time+=_delta
 	if is_instance_valid(sky_camera):
 		if screen=="sky_map":
+			if not sky_dragging and not reduced_motion:
+				sky_yaw-=sky_velocity.x*_delta
+				sky_pitch=clampf(sky_pitch-sky_velocity.y*_delta,-1.5,1.5)
+				sky_velocity*=exp(-7.0*_delta)
+			sky_camera.fov=sky_fov
 			sky_camera.rotation=Vector3(sky_pitch,sky_yaw,0)
 		elif not reduced_motion:
 			sky_camera.rotation.y+=0.00012
@@ -455,19 +467,23 @@ func _project_direction(direction: Vector3) -> Vector2:
 	var local=Basis.from_euler(Vector3(sky_pitch,sky_yaw,0)).inverse()*direction
 	if local.z>=-0.1:
 		return Vector2(-1000,-1000)
-	var focal=320.0/tan(deg_to_rad(85.0)*0.5)
+	var focal=320.0/tan(deg_to_rad(sky_fov)*0.5)
 	return Vector2(180,320)+Vector2(local.x,-local.y)*focal/-local.z
 func _sky_input(event):
 	if event is InputEventScreenDrag or (event is InputEventMouseMotion and sky_dragging):
 		sky_yaw-=event.relative.x*0.006
 		sky_pitch=clampf(sky_pitch-event.relative.y*0.006,-1.5,1.5)
 		sky_drag_distance+=event.relative.length()
+		sky_velocity=event.relative*0.25
 	elif event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT):
 		if event.pressed:
 			sky_dragging=true
+			sky_velocity=Vector2.ZERO
 			sky_drag_distance=0.0
 		else:
 			sky_dragging=false
+			if sky_drag_distance<12:
+				sky_velocity=Vector2.ZERO
 			if sky_drag_distance<12 and Rect2(12,100,336,360).has_point(event.position):
 				var ids=Catalog.MASTER.keys()
 				var best=28.0
@@ -563,7 +579,7 @@ func _draw():
 				draw_line(a,b,Color(0.6,0.85,1,0.85 if lit else 0.12),1.5,true)
 		if screen=="archive":
 			for i in range(stage_count()):
-				draw_circle(nodes[i]+Vector2(0,90),3,Color(0.7,0.9,1,1 if cleared.has(i+1) else 0.15))
+				draw_circle(_map_point(i) if screen=="map" else nodes[i]+Vector2(0,90),3,Color(0.7,0.9,1,1 if cleared.has(i+1) else 0.15))
 	if screen=="map" and last_restored>0 and not reduced_motion:
 		var age=visual_time-restored_at
 		if age<4.0:
