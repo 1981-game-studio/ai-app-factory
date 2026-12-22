@@ -136,3 +136,20 @@ const CASSIOPEIA_STARS = [
  {"name":"Segin","ra":1.9066,"dec":63.67,"mag":3.35}
 ]
 const CASSIOPEIA_EDGES = [[0,1],[1,2],[2,3],[3,4]]
+
+static func stars_for(id: String) -> Array:
+ return ORION_STARS if id=="Ori" else (CASSIOPEIA_STARS if id=="Cas" else [])
+static func edges_for(id: String) -> Array:
+ return ORION_SKY_EDGES if id=="Ori" else (CASSIOPEIA_EDGES if id=="Cas" else [])
+static func stage_stars(id: String) -> Array:
+ return [1,3,6,5,4,2,0,7] if id=="Ori" else ([0,1,2,3,4] if id=="Cas" else [])
+static func restored(id: String, index: int, cleared: Dictionary) -> bool:
+ var stage=stage_stars(id).find(index)+1
+ return stage>0 and cleared.has(stage)
+static func complete(id: String, cleared: Dictionary) -> bool:
+ if not is_playable(id):
+  return false
+ for stage in range(1,chapter(id)["levels"].size()+1):
+  if not cleared.has(stage):
+   return false
+ return true
