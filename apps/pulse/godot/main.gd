@@ -19,6 +19,11 @@ var visual_time = 0.0
 var last_restored = 0
 var chapter_started = 0.0
 var chapter_pending = false
+var sky_yaw = 0.0
+var sky_pitch = 0.0
+var sky_dragging = false
+var sky_drag_distance = 0.0
+var sky_selected = "Ori"
 const Catalog = preload("res://constellations.gd")
 var chapter_id = "Ori"
 var chapter: Dictionary = Catalog.chapter(chapter_id)
@@ -128,6 +133,7 @@ func _button(value: String, p: Vector2, dimensions: Vector2, action: Callable) -
 	button.mouse_exited.connect(func(): button.modulate=Color.WHITE)
 	return button
 func _show(next: String):
+	sky_dragging=false
 	screen=next
 	if is_instance_valid(panel):
 		panel.hide()
@@ -158,9 +164,16 @@ func _show(next: String):
 			_label("RESTORE THE STARS",229,13)
 			_label("%d / %d CONSTELLATIONS"%[1 if cleared.size()==stage_count() else 0,Catalog.TOTAL],275,12)
 			_button("START",Vector2(90,345),Vector2(180,52),func(): _start(unlocked))
-			_button("CONSTELLATIONS",Vector2(90,410),Vector2(180,48),func(): _show("map"))
+			_button("CONSTELLATIONS",Vector2(90,410),Vector2(180,48),func(): _show("sky_map"))
 			_button("STAR ARCHIVE",Vector2(90,470),Vector2(180,48),func(): _show("archive"))
 			_button("SETTINGS",Vector2(90,530),Vector2(180,48),func(): _show("settings"))
+		"sky_map":
+			_label("CELESTIAL SPHERE",12,24)
+			_label("DRAG TO EXPLORE",58,12)
+			_label(Catalog.MASTER.get(sky_selected,""),475,20)
+			var enter=_button("EXPLORE" if Catalog.is_playable(sky_selected) else "LOCKED",Vector2(90,520),Vector2(180,44),func(): _show("map"))
+			enter.disabled=not Catalog.is_playable(sky_selected)
+			_button("BACK",Vector2(110,580),Vector2(140,42),func(): _show("home"))
 		"settings":
 			_label("SETTINGS",140,28)
 			_button("MOTION: "+("REDUCED" if reduced_motion else "FULL"),Vector2(65,260),Vector2(230,52),func():
@@ -299,8 +312,11 @@ func _sync_cores():
 		sprite.material=material
 func _physics_process(_delta):
 	visual_time+=_delta
-	if is_instance_valid(sky_camera) and not reduced_motion:
-		sky_camera.rotation.y+=0.00012
+	if is_instance_valid(sky_camera):
+		if screen=="sky_map":
+			sky_camera.rotation=Vector3(sky_pitch,sky_yaw,0)
+		elif not reduced_motion:
+			sky_camera.rotation.y+=0.00012
 	if screen!="play":
 		queue_redraw()
 		return
@@ -336,7 +352,42 @@ func _physics_process(_delta):
 		else:
 			_show("result")
 	queue_redraw()
+func _sky_point(index: int) -> Vector2:
+	# Provisional directions, not astronomical coordinates.
+	var z=1.0-2.0*(index+0.5)/Catalog.TOTAL
+	var angle=index*2.39996323
+	var radius=sqrt(1.0-z*z)
+	var direction=Vector3(radius*cos(angle),z,radius*sin(angle))
+	var local=Basis.from_euler(Vector3(sky_pitch,sky_yaw,0)).inverse()*direction
+	if local.z>=-0.1:
+		return Vector2(-1000,-1000)
+	var focal=320.0/tan(deg_to_rad(85.0)*0.5)
+	return Vector2(180,320)+Vector2(local.x,-local.y)*focal/-local.z
+func _sky_input(event):
+	if event is InputEventScreenDrag or (event is InputEventMouseMotion and sky_dragging):
+		sky_yaw-=event.relative.x*0.006
+		sky_pitch=clampf(sky_pitch-event.relative.y*0.006,-1.5,1.5)
+		sky_drag_distance+=event.relative.length()
+	elif event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT):
+		if event.pressed:
+			sky_dragging=true
+			sky_drag_distance=0.0
+		else:
+			sky_dragging=false
+			if sky_drag_distance<12 and Rect2(12,100,336,360).has_point(event.position):
+				var ids=Catalog.MASTER.keys()
+				var best=28.0
+				for i in range(ids.size()):
+					var distance=_sky_point(i).distance_to(event.position)
+					if distance<best:
+						best=distance
+						sky_selected=ids[i]
+				if best<28.0:
+					_show("sky_map")
 func _unhandled_input(event):
+	if screen=="sky_map":
+		_sky_input(event)
+		return
 	var p = Vector2.ZERO
 	if event is InputEventScreenTouch and event.pressed:
 		p=event.position
@@ -351,6 +402,18 @@ func _unhandled_input(event):
 func _draw():
 	for i in range(stars.size()):
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
+	if screen=="sky_map":
+		var ids=Catalog.MASTER.keys()
+		for i in range(ids.size()):
+			var p=_sky_point(i)
+			if not Rect2(12,100,336,360).has_point(p):
+				continue
+			var active=ids[i]==sky_selected
+			var playable=Catalog.is_playable(ids[i])
+			draw_circle(p,9 if active else 4,Color(0.6,0.85,1,0.9 if playable or active else 0.35))
+			if active:
+				draw_arc(p,15,0,TAU,32,Color(0.7,0.9,1,0.8),1,true)
+			draw_string(ThemeDB.fallback_font,p+Vector2(8,-8),ids[i],HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color(0.8,0.9,1,0.8))
 	if screen=="chapter":
 		var elapsed=4.0 if reduced_motion else visual_time-chapter_started
 		for i in range(edges.size()):
