@@ -1,4 +1,7 @@
 import {createGame,tap,step} from './engine.mjs';
+import {setSound,unlockSound,playCore,pauseSound} from './audio.mjs';
+let sound=true;try{sound=localStorage.getItem('pulse-sound')!=='off';}catch{}
+setSound(sound);
 const $=id=>document.getElementById(id),c=$('field'),ctx=c.getContext('2d'),level=$('level');
 let unlocked=1;try{const n=Number(localStorage.getItem('pulse-unlocked'));if(Number.isInteger(n)&&n>=1&&n<=10)unlocked=n;}catch{}
 let g=createGame(),paused=false,aim={x:180,y:320},keyboard=false;
@@ -6,11 +9,13 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let sparks=[],visualTime=0,chainBase=0;
 function options(){level.replaceChildren();for(let i=1;i<=unlocked;i++){const o=document.createElement('option');o.value=i;o.textContent=i;level.append(o);}level.value=g.level;}
 function reset(n){g=createGame(n);sparks=[];visualTime=0;chainBase=0;paused=false;$('pause').textContent='일시정지';options();}
+function soundLabel(){$('sound').textContent=sound?'효과음 켜짐':'효과음 꺼짐';$('sound').setAttribute('aria-pressed',String(sound));}
+soundLabel();$('sound').onclick=()=>{sound=!sound;setSound(sound);if(sound&&!paused)unlockSound();try{localStorage.setItem('pulse-sound',sound?'on':'off');}catch{}soundLabel();};
 options();level.onchange=()=>reset(Number(level.value));$('restart').onclick=()=>reset(g.level);$('next').onclick=()=>{if(g.state==='CLEARED'&&g.level<10)reset(g.level+1);};
-$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'계속':'일시정지';};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){paused=true;$('pause').textContent='계속';}});
-c.addEventListener('pointerdown',e=>{keyboard=false;if(paused)return;const r=c.getBoundingClientRect();if(tap(g,(e.clientX-r.left-c.clientLeft)*360/c.clientWidth,(e.clientY-r.top-c.clientTop)*640/c.clientHeight))chainBase=g.score;});
-c.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key))return;e.preventDefault();keyboard=true;if(e.key==='Enter'||e.key===' '){if(!paused&&!e.repeat&&tap(g,aim.x,aim.y))chainBase=g.score;return;}aim.x=Math.max(0,Math.min(360,aim.x+(e.key==='ArrowRight'?12:e.key==='ArrowLeft'?-12:0)));aim.y=Math.max(0,Math.min(640,aim.y+(e.key==='ArrowDown'?12:e.key==='ArrowUp'?-12:0)));});
+$('pause').onclick=()=>{paused=!paused;if(paused)pauseSound();else unlockSound();$('pause').textContent=paused?'계속':'일시정지';};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){paused=true;pauseSound();$('pause').textContent='계속';}});
+c.addEventListener('pointerdown',e=>{keyboard=false;if(paused)return;unlockSound();const r=c.getBoundingClientRect();if(tap(g,(e.clientX-r.left-c.clientLeft)*360/c.clientWidth,(e.clientY-r.top-c.clientTop)*640/c.clientHeight))chainBase=g.score;});
+c.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key))return;e.preventDefault();keyboard=true;if(e.key==='Enter'||e.key===' '){if(!paused&&!e.repeat){unlockSound();if(tap(g,aim.x,aim.y))chainBase=g.score;}return;}aim.x=Math.max(0,Math.min(360,aim.x+(e.key==='ArrowRight'?12:e.key==='ArrowLeft'?-12:0)));aim.y=Math.max(0,Math.min(640,aim.y+(e.key==='ArrowDown'?12:e.key==='ArrowUp'?-12:0)));});
 const coreColors=['#39ffe1','#ff9b43','#ad79ff','#ff56b1'];
 function polygon(n,r,angle=-Math.PI/2){ctx.beginPath();for(let i=0;i<n;i++){const a=angle+i*Math.PI*2/n;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}
 function drawCore(b,t){
@@ -39,6 +44,7 @@ function drawCore(b,t){
 function advanceVisuals(){
  const alive=g.balls.filter(b=>b.alive);
  step(g);visualTime+=1000/60;
+ for(const b of alive)if(!b.alive)playCore(b.type,g.score-chainBase);
  if(!reducedMotion.matches){
  for(const b of alive){if(b.alive)continue;for(let k=0;k<(g.score-chainBase>=5?24:16);k++){
  const a=k*2.39996+b.x, speed=(b.type===1?55:25)+(k%4)*18;
