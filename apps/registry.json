@@ -885,6 +885,38 @@
         "dataCollected": [],
         "notes": "Offline bundled assets only. No data collection."
       }
+    },
+    {
+      "appId": "project-dusk",
+      "appName": "Project Dusk",
+      "description": "Offline one-thumb pixel-art action RPG combat prototype.",
+      "platform": "android",
+      "applicationId": "com.factory.projectdusk",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "category": "game",
+      "status": "development",
+      "supportedLanguages": [
+        "ko"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false
+      },
+      "buildConfiguration": {
+        "path": "apps/project-dusk",
+        "testFile": "test.mjs",
+        "sharedPackages": []
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Offline combat prototype; no account, network, ads, analytics or persistent run data."
+      }
     }
   ]
 }

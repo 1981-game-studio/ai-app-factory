@@ -2,7 +2,7 @@
 document_id: PROJECT-DUSK-QA
 app_id: project-dusk
 document_type: QA
-version: 1.0.0
+version: 1.1.0
 status: DRAFT
 owner: ChatGPT
 reviewer: Codex
@@ -22,4 +22,6 @@ updated_at: 2026-12-22
 | QA-008 | 5명 초보 조작 4명 이상 60초 내 학습, 안전/위험 분기 이해, 6~10분 플레이 시간 목표, 색/모션/음향 설정 | 관찰 및 피드백 |
 | QA-009 | asset 출처/프레임/텔레그래프 검수, 음향 동기 | 리소스 manifest/시각 검수 |
 | QA-010 | 등록 후 Factory test/build --verify-only, required checks exact SHA, 기존 앱 영향 없음 | CI |
-현재 증거: 정책/코드/registry/문서 검사 스크립트 읽기. 신규 앱 대상 runtime test/build, device, score, APK는 미실시/해당 없음. scripts/validate-docs.mjs는 기존 one-tile/jump-up/stack-up/lockdown-king 경로만 검증하므로 신규 문서 검사로 과대해석 금지. docs-only PR의 앱 runtime matrix는 제외될 예상이며 Factory required checks와 documents workflow는 PR 결과로 별도 확인. 증거는 PR에서 head/CI/repair(최대3회) 상태 확인. [품질](QUALITY-STANDARD.md).
+P0 범위: QA-003의 기초 전투/회피/경계, QA-004 입력/고정 tick/일시정지 일부를 Node 및 대표 UI 검사로 검증한다. QA-006은 manifest/asset 보안 정적 검토, QA-010은 CI exact head로 검증한다. QA-002의 6방, QA-005의 영구 저장, QA-007/008/009의 기기 및 아트 평가, QA-003 보스 패턴은 후속이다. 기기 성능은 앱의 프레임 지표를 제공하되 PSS 및 10분 실측은 아직 미실시. docs validator는 기존 4개 게임만 검사하며 PR 별도 scope 검증을 유지한다. [P0 작업 범위](work-order/P0-PROTOTYPE.md), [품질](QUALITY-STANDARD.md). PR의 exact head와 CI 결과를 근거로 한다.
+
+P0 로컬 증거: Node 17개 통과(시드 1,000×2, 일반 방 100개 terminal, 고정 tick/회피/충돌/입력 및 Android 로컬 자산 정적 계약). 전체 registry 메타데이터와 신규 앱 파일 검사 통과. 로컬 Gradle/Android SDK 미설치로 Android 검증은 CI 위임. 실제 Chromium 실행 파일 부재로 브라우저 실구동은 미확인.
