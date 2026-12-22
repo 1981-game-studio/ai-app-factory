@@ -885,6 +885,38 @@
         "dataCollected": [],
         "notes": "Offline bundled assets only. No data collection."
       }
+    },
+    {
+      "appId": "pulse",
+      "appName": "PULSE",
+      "description": "One-touch constellation restoration chain reaction game.",
+      "platform": "android",
+      "applicationId": "com.factory.pulse",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "category": "game",
+      "status": "development",
+      "supportedLanguages": [
+        "ko"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false
+      },
+      "buildConfiguration": {
+        "path": "apps/pulse",
+        "testFile": "test.mjs",
+        "sharedPackages": []
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Offline game; records and settings stored locally."
+      }
     }
   ]
 }
