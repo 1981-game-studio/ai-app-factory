@@ -10,7 +10,7 @@ export function createGame(level=1){
  }
  return {level,balls,waves:[],holes:[],score:0,target:spec[4],taps:2,state:'READY'};
 }
-function wave(g,x,y,max){g.waves.push({x,y,max,age:0});}
+function wave(g,x,y,max,type=0){g.waves.push({x,y,max,age:0,type});}
 export function tap(g,x,y){
  if(g.state!=='READY'||g.taps<=0||!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>W||y<0||y>H)return false;
  g.taps--;g.state='CHAIN';wave(g,x,y,64);return true;
@@ -24,15 +24,15 @@ export function step(g){
  if(b.y<R||b.y>H-R){b.y=Math.max(R,Math.min(H-R,b.y));b.vy=b.y===R?Math.abs(b.vy):-Math.abs(b.vy);}
  }
  if(g.state!=='CHAIN')return;
- for(const h of g.holes){h.age+=DT;if(h.age>=.6)wave(g,h.x,h.y,64);}
+ for(const h of g.holes){h.age+=DT;if(h.age>=.6)wave(g,h.x,h.y,64,3);}
  g.holes=g.holes.filter(h=>h.age<.6);
  const active=g.waves.slice();
  for(const w of active){w.age+=DT;const radius=w.max*Math.min(1,w.age/.35);
  for(const b of g.balls){if(!b.alive||Math.hypot(b.x-w.x,b.y-w.y)>radius+R)continue;
  b.alive=false;g.score++;
  if(b.type===3)g.holes.push({x:b.x,y:b.y,age:0});
- else if(b.type===2){for(let i=0;i<3;i++){const a=i*Math.PI*2/3;wave(g,b.x+20*Math.cos(a),b.y+20*Math.sin(a),32);}}
- else wave(g,b.x,b.y,b.type===1?96:48);
+ else if(b.type===2){for(let i=0;i<3;i++){const a=i*Math.PI*2/3;wave(g,b.x+20*Math.cos(a),b.y+20*Math.sin(a),32,2);}}
+ else wave(g,b.x,b.y,b.type===1?96:48,b.type);
  }}
  g.waves=g.waves.filter(w=>w.age<.8);
  if(!g.waves.length&&!g.holes.length)g.state=g.score>=g.target?'CLEARED':g.taps?'READY':'FAILED';
