@@ -220,7 +220,9 @@ func _button(value: String, p: Vector2, dimensions: Vector2, action: Callable) -
 	button.add_theme_font_size_override("font_size",16)
 	var normal=StyleBoxFlat.new()
 	normal.bg_color=Color(0.035,0.055,0.10,0.42)
-	normal.set_corner_radius_all(6)
+	normal.set_corner_radius_all(10)
+	normal.set_border_width_all(1)
+	normal.border_color=Color(0.32,0.45,0.62,0.32)
 	button.add_theme_color_override("font_color",Color(0.86,0.92,1))
 	button.add_theme_color_override("font_disabled_color",Color(0.42,0.48,0.60))
 	button.add_theme_stylebox_override("normal",normal)
@@ -232,6 +234,15 @@ func _button(value: String, p: Vector2, dimensions: Vector2, action: Callable) -
 	button.pressed.connect(action)
 	
 	return button
+func _primary(button: Button):
+	var style=StyleBoxFlat.new()
+	style.bg_color=Color(0.12,0.35,0.42,0.92)
+	style.set_corner_radius_all(10)
+	style.set_border_width_all(1)
+	style.border_color=Color(0.40,0.85,0.92,0.8)
+	button.add_theme_stylebox_override("normal",style)
+	button.add_theme_color_override("font_color",Color.WHITE)
+
 func _show(next: String):
 	sky_dragging=false
 	if next!="sky_map":
@@ -248,7 +259,7 @@ func _show(next: String):
 	panel=Control.new()
 	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.add_child(panel)
-	if not reduced_motion:
+	if not reduced_motion and next!="map" and next!="sky_map":
 		panel.modulate.a=0.0
 		var transition=panel.create_tween()
 		transition.tween_property(panel,"modulate:a",1.0,0.32)
@@ -272,13 +283,13 @@ func _show(next: String):
 			_label("88 / 88 CONSTELLATIONS RESTORED",470,14)
 			_button("RETURN TO THE SKY",Vector2(65,550),Vector2(230,48),func(): _show("sky_map"))
 		"home":
-			_label("P U L S E",150,46)
-			_label("RESTORE THE STARS",207,13)
-			_label("%d / %d CONSTELLATIONS RESTORED"%[_completed_count(),Catalog.MASTER.size()],260,12)
-			_button("CONTINUE" if not cleared.is_empty() else "START",Vector2(90,345),Vector2(180,52),func(): _start(unlocked))
-			_button("CONSTELLATIONS",Vector2(90,410),Vector2(180,48),func(): _show("sky_map"))
-			_button("STAR ARCHIVE",Vector2(90,470),Vector2(180,48),func(): _show("archive"))
-			_button("SETTINGS",Vector2(90,530),Vector2(180,48),func(): _show("settings"))
+			_label("P U L S E",112,48)
+			_label("RESTORE THE STARS",170,13)
+			_label("%02d / %02d  ·  CONSTELLATIONS RESTORED"%[_completed_count(),Catalog.MASTER.size()],252,12)
+			_primary(_button("CONTINUE" if not cleared.is_empty() else "START",Vector2(48,335),Vector2(264,56),func(): _start(unlocked)))
+			_button("CONSTELLATIONS",Vector2(48,406),Vector2(264,50),func(): _show("sky_map"))
+			_button("ARCHIVE",Vector2(48,468),Vector2(128,48),func(): _show("archive"))
+			_button("SETTINGS",Vector2(184,468),Vector2(128,48),func(): _show("settings"))
 		"sky_map":
 			_label("CELESTIAL SPHERE",12,24)
 			_label("DRAG TO EXPLORE  ·  ZOOM +/-",58,12)
@@ -287,6 +298,7 @@ func _show(next: String):
 			_label(Catalog.MASTER.get(sky_selected,""),475,20)
 			var enter=_button("EXPLORE" if Catalog.is_playable(sky_selected) else "LOCKED",Vector2(90,520),Vector2(180,44),func(): _select_chapter(sky_selected))
 			enter.disabled=not Catalog.is_playable(sky_selected)
+			_primary(enter)
 			_button("BACK",Vector2(110,580),Vector2(140,42),func(): _show("home"))
 		"settings":
 			_label("SETTINGS",140,28)
@@ -311,12 +323,13 @@ func _show(next: String):
 					button.add_theme_font_size_override("font_size",10)
 					button.modulate=Color(0.5,1,0.95) if map_stage==i+1 else (Color(0.65,0.95,1) if cleared.has(i+1) else (Color.WHITE if i+1<=unlocked else Color(0.55,0.55,0.65)))
 				_label("%02d / %02d  ·  %s"%[map_stage,stage_count(),_stage_title(map_stage)],435,12)
-				_button("-",Vector2(14,490),Vector2(38,38),func(): map_zoom=maxf(1.0,map_zoom-0.25); _show("map"))
-				_button("+",Vector2(58,490),Vector2(38,38),func(): map_zoom=minf(2.5,map_zoom+0.25); _show("map"))
-				_button("<",Vector2(110,490),Vector2(38,38),func(): _map_step(-1))
-				_button(">",Vector2(154,490),Vector2(38,38),func(): _map_step(1))
-				var play_button=_button("PLAY" if map_stage<=unlocked else "LOCKED",Vector2(206,490),Vector2(140,38),func(): _start(map_stage))
+				_button("-",Vector2(12,490),Vector2(44,44),func(): map_zoom=maxf(1.0,map_zoom-0.25); _show("map"))
+				_button("+",Vector2(60,490),Vector2(44,44),func(): map_zoom=minf(2.5,map_zoom+0.25); _show("map"))
+				_button("<",Vector2(108,490),Vector2(44,44),func(): _map_step(-1))
+				_button(">",Vector2(156,490),Vector2(44,44),func(): _map_step(1))
+				var play_button=_button("PLAY" if map_stage<=unlocked else "LOCKED",Vector2(208,490),Vector2(140,44),func(): _start(map_stage))
 				play_button.disabled=map_stage>unlocked
+				_primary(play_button)
 			else:
 				_label(chapter_name()+" RESTORED" if cleared.size()==stage_count() else chapter_name()+" · IN PROGRESS",480,16)
 			_button("BACK",Vector2(110,565),Vector2(140,48),func(): _show("sky_map" if next=="map" else "home"))
@@ -330,10 +343,10 @@ func _show(next: String):
 			_button("MAP",Vector2(90,400),Vector2(180,48),func(): _show("map"))
 		"result":
 			_label((chapter_name()+" COMPLETE" if cleared.size()==stage_count() else _stage_title(level)+" RESTORED") if model.state=="CLEARED" else "TRY AGAIN",145,26)
-			_label("* ".repeat(_grade()).strip_edges() if model.state=="CLEARED" else "ONE MORE PULSE",190,22)
+			_label("%d / 3  ·  GRADE"%_grade() if model.state=="CLEARED" else "ONE MORE PULSE",190,18)
 			_label("%d / %d  ·  MAX CHAIN %d"%[model.score,model.target,max_chain],230,15)
 			if model.state=="CLEARED" and level<stage_count():
-				_button("NEXT STAGE",Vector2(90,310),Vector2(180,48),func(): _start(level+1))
+				_primary(_button("NEXT STAGE",Vector2(48,310),Vector2(264,52),func(): _start(level+1)))
 			_button("RETRY",Vector2(90,370 if model.state=="CLEARED" else 310),Vector2(180,48),func(): _start(level))
 			_button("MAP",Vector2(90,430),Vector2(180,48),func(): _show("map"))
 	queue_redraw()
