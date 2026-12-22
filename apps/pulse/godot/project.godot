@@ -1,0 +1,13 @@
+config_version=5
+[application]
+config/name="PULSE"
+run/main_scene="res://main.tscn"
+[display]
+window/size/viewport_width=360
+window/size/viewport_height=640
+window/stretch/mode="canvas_items"
+window/handheld/orientation=1
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+environment/defaults/default_clear_color=Color(0.015,0.022,0.065,1)
