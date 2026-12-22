@@ -184,4 +184,7 @@ test('Android P0 packages only the local modules and declares no permissions or 
     assert(existsSync(new URL('./app/src/main/assets/'+file,import.meta.url)),`Missing ${file}`);
   }
   assert.match(activity,/text\/javascript/);
+  assert.match(activity,/getOnBackInvokedDispatcher\(\)/);
+  assert.match(activity,/onKeyUp\(int keyCode, KeyEvent event\)/);
+  assert.doesNotMatch(activity,/void onBackPressed\(/);
 });

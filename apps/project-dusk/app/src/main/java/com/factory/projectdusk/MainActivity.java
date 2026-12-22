@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.KeyEvent;
 import android.view.WindowInsets;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -175,8 +176,23 @@ public final class MainActivity extends Activity {
         });
     }
 
-    @SuppressWarnings("deprecation")
-    @Override public void onBackPressed() { handleBack(); }
+    // API 24–32: track the hardware/system Back key, respecting canceled gestures.
+    // API 33+ uses the OnBackInvokedDispatcher registered above instead.
+    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.getRepeatCount() == 0) event.startTracking();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (Build.VERSION.SDK_INT < 33 && keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.isTracking() && !event.isCanceled()) handleBack();
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
+    }
 
     @Override protected void onPause() {
         pauseGame();
