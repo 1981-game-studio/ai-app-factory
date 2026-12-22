@@ -4,6 +4,7 @@ var model = EngineModel.new()
 var level = 1
 var screen = "home"
 var unlocked = 1
+var chapter_records: Dictionary = {}
 var cleared: Dictionary = {}
 var grades: Dictionary = {}
 var vibration = true
@@ -88,13 +89,16 @@ func _ready():
 	ui=layer
 	var config=ConfigFile.new()
 	if config.load("user://progress.cfg")==OK:
-		unlocked=clampi(int(config.get_value("progress","unlocked",1)),1,stage_count())
+		var stored=config.get_value("chapters",chapter_id,{})
+		if stored is Dictionary:
+			chapter_records[chapter_id]=stored
+		unlocked=clampi(int(chapter_records.get(chapter_id,{}).get("unlocked",config.get_value("progress","unlocked",1))),1,stage_count())
 		reduced_motion=config.get_value("settings","reduced_motion",false)==true
 		vibration=config.get_value("settings","vibration",true)==true
 		for i in range(1,stage_count()+1):
-			if config.get_value("progress","stage_%d"%i,false)==true:
+			if chapter_records.get(chapter_id,{}).get("cleared",{}).get(i,config.get_value("progress","stage_%d"%i,false))==true:
 				cleared[i]=true
-				grades[i]=clampi(int(config.get_value("grades",str(i),1)),1,3)
+				grades[i]=clampi(int(chapter_records.get(chapter_id,{}).get("grades",{}).get(i,config.get_value("grades",str(i),1))),1,3)
 	_show("home")
 func _label(value: String, y: float, font_size: int):
 	var l=Label.new()
@@ -152,6 +156,7 @@ func _show(next: String):
 		"home":
 			_label("P U L S E",175,42)
 			_label("RESTORE THE STARS",229,13)
+			_label("%d / %d CONSTELLATIONS"%[1 if cleared.size()==stage_count() else 0,Catalog.TOTAL],275,12)
 			_button("START",Vector2(90,345),Vector2(180,52),func(): _start(unlocked))
 			_button("CONSTELLATIONS",Vector2(90,410),Vector2(180,48),func(): _show("map"))
 			_button("STAR ARCHIVE",Vector2(90,470),Vector2(180,48),func(): _show("archive"))
@@ -223,7 +228,11 @@ func _save_clear():
 	unlocked=maxi(unlocked,mini(stage_count(),level+1))
 	_save_progress()
 func _save_progress():
+	chapter_records[chapter_id]={"unlocked":unlocked,"cleared":cleared.duplicate(),"grades":grades.duplicate()}
 	var config=ConfigFile.new()
+	config.load("user://progress.cfg")
+	for id in chapter_records:
+		config.set_value("chapters",id,chapter_records[id])
 	config.set_value("progress","unlocked",unlocked)
 	for i in cleared:
 		config.set_value("progress","stage_%d"%i,true)
