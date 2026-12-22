@@ -190,6 +190,8 @@ func _label(value: String, y: float, font_size: int) -> Label:
 	l.size=Vector2(336,48)
 	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size",font_size)
+	l.add_theme_color_override("font_color",Color(0.88,0.93,1))
+	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	panel.add_child(l)
 	return l
 func _button(value: String, p: Vector2, dimensions: Vector2, action: Callable) -> Button:
@@ -199,17 +201,18 @@ func _button(value: String, p: Vector2, dimensions: Vector2, action: Callable) -
 	button.size=dimensions
 	button.add_theme_font_size_override("font_size",16)
 	var normal=StyleBoxFlat.new()
-	normal.bg_color=Color(0.05,0.09,0.18,0.55)
-	normal.set_corner_radius_all(10)
+	normal.bg_color=Color(0.035,0.055,0.10,0.42)
+	normal.set_corner_radius_all(6)
+	button.add_theme_color_override("font_color",Color(0.86,0.92,1))
+	button.add_theme_color_override("font_disabled_color",Color(0.42,0.48,0.60))
 	button.add_theme_stylebox_override("normal",normal)
 	var hover=normal.duplicate()
-	hover.bg_color=Color(0.15,0.25,0.4,0.8)
+	hover.bg_color=Color(0.10,0.17,0.28,0.72)
 	button.add_theme_stylebox_override("hover",hover)
 	button.add_theme_stylebox_override("pressed",hover)
 	panel.add_child(button)
 	button.pressed.connect(action)
-	button.mouse_entered.connect(func(): button.modulate=Color(0.8,0.92,1))
-	button.mouse_exited.connect(func(): button.modulate=Color.WHITE)
+	
 	return button
 func _show(next: String):
 	sky_dragging=false
@@ -250,9 +253,9 @@ func _show(next: String):
 			_label("88 / 88 CONSTELLATIONS RESTORED",470,14)
 			_button("RETURN TO THE SKY",Vector2(65,550),Vector2(230,48),func(): _show("sky_map"))
 		"home":
-			_label("P U L S E",175,42)
-			_label("RESTORE THE STARS",229,13)
-			_label("%d / %d CONSTELLATIONS"%[_completed_count(),Catalog.MASTER.size()],275,12)
+			_label("P U L S E",150,46)
+			_label("RESTORE THE STARS",207,13)
+			_label("%d / %d CONSTELLATIONS RESTORED"%[_completed_count(),Catalog.MASTER.size()],260,12)
 			_button("CONTINUE" if not cleared.is_empty() else "START",Vector2(90,345),Vector2(180,52),func(): _start(unlocked))
 			_button("CONSTELLATIONS",Vector2(90,410),Vector2(180,48),func(): _show("sky_map"))
 			_button("STAR ARCHIVE",Vector2(90,470),Vector2(180,48),func(): _show("archive"))
@@ -577,7 +580,7 @@ func _unhandled_input(event):
 		if vibration:
 			Input.vibrate_handheld(15)
 func _draw():
-	for i in range(stars.size()):
+	for i in range(stars.size()) if screen!="home" and screen!="sky_map" else []:
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
 	if screen=="sky_map":
 		var bounds=Rect2(12,100,336,360)
