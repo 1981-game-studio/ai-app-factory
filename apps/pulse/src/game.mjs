@@ -12,13 +12,26 @@ function saveRecord(stars){const old=records[g.level]||{stars:0,score:0,chain:0}
 let g=createGame(),paused=false,aim={x:180,y:320},keyboard=false;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let sparks=[],visualTime=0,chainBase=0,maxChain=0,finishedAt=null;
+const nodes=[[75,350],[110,265],[138,206],[166,194],[194,182],[246,326],[238,100],[160,65],[78,105],[280,48]],edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[4,6],[6,7],[7,8],[8,2],[6,9]];
+let selected=1,mapOpen=true;
+function renderMap(){
+ const root=$('star-nodes'),svg=$('star-lines');root.replaceChildren();svg.replaceChildren();
+ const ns='http://www.w3.org/2000/svg',cleared=nodes.filter((_,i)=>(records[i+1]?.stars||0)>0).length;
+ $('restoration').textContent='복원율 '+cleared*10+'%'+(cleared===10?' · ORION 복원 완료':'');
+ for(let i=0;i<65;i++){const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',String(5+i*73%310));dot.setAttribute('cy',String(5+i*127%410));dot.setAttribute('r',i%9===0?'1.2':'.55');dot.setAttribute('fill','#8195b0');dot.setAttribute('opacity','.4');svg.append(dot);}
+ for(const [a,b] of edges){const lit=records[a+1]?.stars>0&&records[b+1]?.stars>0;if(!lit&&(a+1>unlocked||b+1>unlocked))continue;const line=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1:nodes[a][0],y1:nodes[a][1],x2:nodes[b][0],y2:nodes[b][1],stroke:lit?'#65ffe0':'#41516c','stroke-width':lit?2:1}))line.setAttribute(k,String(v));svg.append(line);}
+ nodes.forEach(([x,y],i)=>{const n=i+1,stars=records[n]?.stars||0,btn=document.createElement('button');btn.className='star-node'+(!stars&&n===unlocked?' available':'');btn.style.left=x/320*100+'%';btn.style.top=y/420*100+'%';btn.dataset.stars=stars;btn.disabled=n>unlocked;btn.setAttribute('aria-pressed',String(n===selected));btn.setAttribute('aria-label','스테이지 '+n+', 별 '+stars+'개'+(btn.disabled?', 잠김':''));const glyph=document.createElement('span');glyph.textContent='✦';btn.append(glyph,document.createTextNode(String(n).padStart(2,'0')));btn.onclick=()=>{selected=n;renderMap();$('star-nodes').children[i]?.focus();};root.append(btn);});
+ const best=records[selected];$('map-detail').textContent='STAGE '+selected+(best?' · 최고 '+best.score+' · '+best.chain+' CHAIN':' · 미도전');$('map-play').disabled=selected>unlocked;
+}
+function showMap(){mapOpen=true;selected=g.level;pauseSound();stopBuzz();$('star-map').hidden=false;$('play-area').hidden=true;$('map-open').hidden=true;renderMap();}
+$('map-open').onclick=showMap;$('map-play').onclick=()=>{mapOpen=false;$('star-map').hidden=true;$('play-area').hidden=false;$('map-open').hidden=false;reset(selected);c.focus();};
 function options(){level.replaceChildren();for(let i=1;i<=unlocked;i++){const o=document.createElement('option');o.value=i;o.textContent='STAGE '+i+' · '+'★'.repeat(records[i]?.stars||0)+'☆'.repeat(3-(records[i]?.stars||0));level.append(o);}level.value=g.level;const best=records[g.level];$('best').textContent=best?'최고 기록 '+best.score+' · '+best.chain+' CHAIN':'아직 기록 없음';}
 function reset(n){stopBuzz();lastBuzz=-1000;g=createGame(n);sparks=[];visualTime=0;chainBase=0;maxChain=0;finishedAt=null;$('summary').hidden=true;$('summary').classList.remove('clear');paused=false;$('pause').textContent='일시정지';options();}
 function soundLabel(){$('sound').textContent=sound?'효과음 켜짐':'효과음 꺼짐';$('sound').setAttribute('aria-pressed',String(sound));}
 function hapticLabel(){$('haptic').textContent=haptic?'진동 켜짐':'진동 꺼짐';$('haptic').setAttribute('aria-pressed',String(haptic));}
 hapticLabel();$('haptic').onclick=()=>{haptic=!haptic;if(!haptic)stopBuzz();try{localStorage.setItem('pulse-haptic',haptic?'on':'off');}catch{}hapticLabel();};
 soundLabel();$('sound').onclick=()=>{sound=!sound;setSound(sound);if(sound&&!paused)unlockSound();try{localStorage.setItem('pulse-sound',sound?'on':'off');}catch{}soundLabel();};
-options();level.onchange=()=>reset(Number(level.value));$('restart').onclick=()=>reset(g.level);$('next').onclick=()=>{if(g.state==='CLEARED'&&g.level<10)reset(g.level+1);};
+options();renderMap();$('map-open').hidden=true;level.onchange=()=>reset(Number(level.value));$('restart').onclick=()=>reset(g.level);$('next').onclick=()=>{if(g.state==='CLEARED'&&g.level<10)reset(g.level+1);};
 $('pause').onclick=()=>{paused=!paused;if(paused){pauseSound();stopBuzz();}else unlockSound();$('pause').textContent=paused?'계속':'일시정지';};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){paused=true;pauseSound();stopBuzz();$('pause').textContent='계속';}});
 c.addEventListener('pointerdown',e=>{keyboard=false;if(paused)return;unlockSound();const r=c.getBoundingClientRect();if(tap(g,(e.clientX-r.left-c.clientLeft)*360/c.clientWidth,(e.clientY-r.top-c.clientTop)*640/c.clientHeight))chainBase=g.score;});
@@ -98,8 +111,8 @@ function drawEffects(){
  if(g.state==='CHAIN'&&combo>=5){ctx.save();ctx.fillStyle='#c9fff9';ctx.font=g.score-chainBase>=30?'bold 26px system-ui':'bold 18px system-ui';ctx.textAlign='center';ctx.fillText(combo+' CHAIN',180,27);ctx.restore();}
 }
 let last=0,acc=0;
-function frame(t){acc+=Math.min(.1,(t-(last||t))/1000);last=t;while(acc>=1/60){if(!paused)advanceVisuals();acc-=1/60;}
-if(g.state==='CLEARED'&&g.level<10&&unlocked<=g.level){unlocked=g.level+1;try{localStorage.setItem('pulse-unlocked',String(unlocked));}catch{}options();}
+function frame(t){acc+=Math.min(.1,(t-(last||t))/1000);last=t;while(acc>=1/60){if(!paused&&!mapOpen)advanceVisuals();acc-=1/60;}
+if(!mapOpen&&g.state==='CLEARED'&&g.level<10&&unlocked<=g.level){unlocked=g.level+1;try{localStorage.setItem('pulse-unlocked',String(unlocked));}catch{}options();}
 const hud='목표 '+g.score+'/'+g.target+' · 터치 '+g.taps;if($('hud').textContent!==hud)$('hud').textContent=hud;
 const result=paused?'일시정지':g.state==='CLEARED'?'성공!':g.state==='FAILED'?'다시 도전하세요':g.state==='CHAIN'?'연쇄 폭발 중':'터치하여 폭발시키세요';if($('result').textContent!==result)$('result').textContent=result;
 $('next').disabled=g.state!=='CLEARED'||g.level===10;
