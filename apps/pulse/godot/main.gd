@@ -5,6 +5,8 @@ var level = 1
 var screen = "home"
 var unlocked = 1
 var cleared: Dictionary = {}
+var grades: Dictionary = {}
+var vibration = true
 var ui: CanvasLayer
 var panel: Control
 var max_chain = 0
@@ -77,9 +79,11 @@ func _ready():
 	if config.load("user://progress.cfg")==OK:
 		unlocked=clampi(int(config.get_value("progress","unlocked",1)),1,10)
 		reduced_motion=config.get_value("settings","reduced_motion",false)==true
+		vibration=config.get_value("settings","vibration",true)==true
 		for i in range(1,11):
 			if config.get_value("progress","stage_%d"%i,false)==true:
 				cleared[i]=true
+				grades[i]=clampi(int(config.get_value("grades",str(i),1)),1,3)
 	_show("home")
 func _label(value: String, y: float, font_size: int):
 	var l=Label.new()
@@ -142,6 +146,10 @@ func _show(next: String):
 				reduced_motion=not reduced_motion
 				_save_progress()
 				_show("settings"))
+			_button("VIBRATION: "+("ON" if vibration else "OFF"),Vector2(65,325),Vector2(230,52),func():
+				vibration=not vibration
+				_save_progress()
+				_show("settings"))
 			_button("BACK",Vector2(90,410),Vector2(180,48),func(): _show("home"))
 		"map","archive":
 			_label("ORION" if next=="map" else "STAR ARCHIVE",20,24)
@@ -163,7 +171,8 @@ func _show(next: String):
 			_button("RETRY",Vector2(90,340),Vector2(180,48),func(): _start(level))
 			_button("MAP",Vector2(90,400),Vector2(180,48),func(): _show("map"))
 		"result":
-			_label("STAR RESTORED" if model.state=="CLEARED" else "TRY AGAIN",170,28)
+			_label(("ORION COMPLETE" if cleared.size()==10 else "STAR RESTORED") if model.state=="CLEARED" else "TRY AGAIN",145,26)
+			_label("* ".repeat(_grade()).strip_edges(),190,28)
 			_label("%d / %d  ·  MAX CHAIN %d"%[model.score,model.target,max_chain],230,15)
 			if model.state=="CLEARED" and level<10:
 				_button("NEXT STAR",Vector2(90,310),Vector2(180,48),func(): _start(level+1))
@@ -181,11 +190,16 @@ func _start(stage: int):
 	effects.clear()
 	_sync_cores()
 	_show("play")
+func _grade() -> int:
+	if model.state!="CLEARED":
+		return 0
+	return 3 if model.score==model.balls.size() else (2 if model.taps>0 else 1)
 func _save_clear():
 	if not cleared.has(level):
 		last_restored=level
 		restored_at=visual_time
 	cleared[level]=true
+	grades[level]=maxi(int(grades.get(level,0)),_grade())
 	unlocked=maxi(unlocked,mini(10,level+1))
 	_save_progress()
 func _save_progress():
@@ -193,6 +207,9 @@ func _save_progress():
 	config.set_value("progress","unlocked",unlocked)
 	for i in cleared:
 		config.set_value("progress","stage_%d"%i,true)
+	for i in grades:
+		config.set_value("grades",str(i),grades[i])
+	config.set_value("settings","vibration",vibration)
 	config.set_value("settings","reduced_motion",reduced_motion)
 	config.save("user://progress.cfg")
 func _burst(p: Vector2, kind: int):
@@ -287,6 +304,8 @@ func _unhandled_input(event):
 		return
 	if screen=="play" and model.tap(p):
 		chain_base=model.score
+		if vibration:
+			Input.vibrate_handheld(15)
 func _draw():
 	for i in range(stars.size()):
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
