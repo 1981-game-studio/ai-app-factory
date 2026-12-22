@@ -83,6 +83,7 @@ var hud_key: Array = []
 var effect_pool: Array[GPUParticles2D] = []
 var sky_viewport: SubViewport
 var hud: Label
+var stage_hud: Label
 var combo: Label
 var sky_camera: Camera3D
 var cores: Array[Sprite2D] = []
@@ -129,9 +130,20 @@ func _ready():
 	var layer=CanvasLayer.new()
 	add_child(layer)
 	hud=Label.new()
-	hud.position=Vector2(14,12)
-	hud.add_theme_font_size_override("font_size",16)
+	hud.position=Vector2(0,27)
+	hud.size=Vector2(360,40)
+	hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hud.add_theme_font_size_override("font_size",30)
 	layer.add_child(hud)
+	stage_hud=Label.new()
+	stage_hud.position=Vector2(0,8)
+	stage_hud.size=Vector2(360,20)
+	stage_hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	stage_hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	stage_hud.add_theme_font_size_override("font_size",12)
+	stage_hud.modulate=Color(0.72,0.82,0.95)
+	layer.add_child(stage_hud)
 	combo=Label.new()
 	combo.position=Vector2(0,76)
 	combo.size=Vector2(360,42)
@@ -241,6 +253,7 @@ func _show(next: String):
 		var transition=panel.create_tween()
 		transition.tween_property(panel,"modulate:a",1.0,0.32)
 	hud.visible=next=="play"
+	stage_hud.visible=next=="play"
 	combo.visible=next=="play"
 	for i in range(cores.size()):
 		cores[i].visible=next=="play" and i<model.balls.size() and model.balls[i].alive
@@ -308,8 +321,8 @@ func _show(next: String):
 				_label(chapter_name()+" RESTORED" if cleared.size()==stage_count() else chapter_name()+" · IN PROGRESS",480,16)
 			_button("BACK",Vector2(110,565),Vector2(140,48),func(): _show("sky_map" if next=="map" else "home"))
 		"play":
-			tutorial_hint=_label("",565,14)
-			_button("II",Vector2(302,46),Vector2(48,42),func(): _show("pause"))
+			tutorial_hint=_label("",570,12)
+			_button("II",Vector2(306,8),Vector2(44,44),func(): _show("pause"))
 		"pause":
 			_label("PAUSED",200,30)
 			_button("RESUME",Vector2(90,280),Vector2(180,48),func(): _show("play"))
@@ -503,7 +516,8 @@ func _physics_process(_delta):
 	var next_hud_key: Array=[chapter_id,level,model.score,model.target,model.taps,model.state,chain_base]
 	if is_instance_valid(hud) and hud_key!=next_hud_key:
 		hud_key=next_hud_key
-		var hud_text="%s  %02d     %d / %d     TAP %d" % [chapter_name(),level,model.score,model.target,model.taps]
+		stage_hud.text="%s  ·  %02d" % [chapter_name().to_upper(),level]
+		var hud_text="%d / %d" % [model.score,model.target]
 		if hud.text!=hud_text:
 			hud.text=hud_text
 		var count=model.score-chain_base
@@ -695,8 +709,14 @@ func _draw():
 			draw_arc(center,22+phase*28,0,TAU,24,Color(0.6,0.9,1,(1-phase)*0.7),1.5,true)
 	if screen!="play":
 		return
-	draw_rect(Rect2(14,38,280,3),Color(0.25,0.35,0.5,0.35))
-	draw_rect(Rect2(14,38,280*clampf(hud_progress,0,1),3),Color(0.5,0.9,1,0.9))
+	draw_rect(Rect2(40,70,280,3),Color(0.25,0.35,0.5,0.35))
+	draw_rect(Rect2(40,70,280*clampf(hud_progress,0,1),3),Color(0.5,0.9,1,0.9))
+	for i in range(2):
+		var center=Vector2(168+i*24,624)
+		if i<model.taps:
+			draw_circle(center,5,Color(0.5,0.95,1))
+		else:
+			draw_arc(center,5,0,TAU,20,Color(0.5,0.65,0.8,0.6),1.5,true)
 	if not reduced_motion:
 		var tap_age=visual_time-tap_feedback_at
 		if tap_age<0.28:
@@ -704,7 +724,7 @@ func _draw():
 			draw_arc(tap_feedback_pos,8+24*t,0,TAU,24,Color(0.85,0.98,1,1-t),2,true)
 		if goal_reached_at>=0 and visual_time-goal_reached_at<0.7:
 			var glow=1.0-(visual_time-goal_reached_at)/0.7
-			draw_rect(Rect2(14,35,280,9),Color(0.55,1,0.85,glow*0.4))
+			draw_rect(Rect2(40,67,280,9),Color(0.55,1,0.85,glow*0.4))
 		for i in trails:
 			var trail: Array=trails[i]
 			var c: Color=COLORS[model.balls[i].kind]
