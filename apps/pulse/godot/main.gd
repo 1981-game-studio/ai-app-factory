@@ -85,7 +85,7 @@ var cores: Array[Sprite2D] = []
 var core_texture: ImageTexture
 var core_shader = preload("res://plasma.gdshader")
 var stars: Array[Vector2] = []
-const COLORS = [Color(0.2,0.95,1),Color(1,0.5,0.15),Color(0.7,0.4,1),Color(1,0.25,0.65)]
+const COLORS = [Color(0.2,0.95,1),Color(1,0.5,0.15),Color(0.7,0.4,1),Color(1,0.25,0.65),Color(0.35,0.75,1),Color(1,0.78,0.35)]
 func _ready():
 	var viewport = SubViewport.new()
 	viewport.size=Vector2i(360,640)
@@ -467,7 +467,7 @@ func _physics_process(_delta):
 		if not ball.alive and not seen_dead.has(i):
 			seen_dead[i]=true
 			_burst(ball.p,ball.kind)
-			haptic=maxi(haptic,[9,24,14,28][ball.kind])
+			haptic=maxi(haptic,[9,24,14,28,18,20][ball.kind])
 	if vibration and haptic>0 and visual_time-last_haptic_at>=0.09:
 		Input.vibrate_handheld(haptic)
 		last_haptic_at=visual_time
@@ -480,6 +480,8 @@ func _physics_process(_delta):
 	for i in range(model.balls.size()):
 		cores[i].position=model.balls[i].p
 		cores[i].visible=model.balls[i].alive
+		if model.balls[i].kind==5:
+			cores[i].material.set_shader_parameter("shield",model.balls[i].get("shield",true))
 	if model.state=="CLEARED" or model.state=="FAILED":
 		if model.state=="CLEARED":
 			_save_clear()
@@ -677,7 +679,8 @@ func _draw():
 		var c: Color=COLORS[w.kind]
 		var radius: float=maxf(1,w.max*minf(1,w.age/0.35))
 		var alpha: float=maxf(0,1-w.age/0.8)
-		draw_arc(w.p,radius,0,TAU,64,Color(c,alpha*0.15),9,true)
+		if w.kind!=4:
+			draw_arc(w.p,radius,0,TAU,64,Color(c,alpha*0.15),9,true)
 		match w.kind:
 			0:
 				draw_arc(w.p,radius,0,TAU,64,Color(c,alpha),2,true)
@@ -694,6 +697,12 @@ func _draw():
 					for i in range(4):
 						points.append(w.p+Vector2.from_angle(i*TAU/3+w.age*direction*3)*radius)
 					draw_polyline(points,Color(c,alpha*0.8),2,true)
+			4:
+				var axis: Vector2=w.direction*radius
+				draw_line(w.p-axis,w.p+axis,Color(c,alpha*0.22),18,true)
+				draw_line(w.p-axis,w.p+axis,Color(c,alpha),2,true)
+			5:
+				draw_arc(w.p,radius,0,TAU,6,Color(c,alpha),2,true)
 			3:
 				for arm in range(3):
 					var points=PackedVector2Array()
