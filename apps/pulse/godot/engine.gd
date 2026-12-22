@@ -12,14 +12,14 @@ var seed_value = 1
 func random_value() -> float:
 	seed_value = (seed_value * 1664525 + 1013904223) & 0xffffffff
 	return float(seed_value)/4294967296.0
-func reset(level: int):
+func reset(level: int, stage_seed: int=0):
 	balls.clear()
 	waves.clear()
 	holes.clear()
 	score = 0
 	taps = 2
 	state = "READY"
-	seed_value = level
+	seed_value = level if stage_seed==0 else stage_seed
 	var spec = LEVELS[level-1]
 	target = spec[4]
 	for kind in range(4):
