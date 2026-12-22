@@ -122,21 +122,35 @@ func _ready():
 	layer.add_child(combo)
 	ui=layer
 	var config=ConfigFile.new()
-	if config.load("user://progress.cfg")==OK:
-		for id in config.get_section_keys("chapters") if config.has_section("chapters") else []:
-			var saved=config.get_value("chapters",id,{})
-			if saved is Dictionary:
-				chapter_records[id]=saved
-		var stored=config.get_value("chapters",chapter_id,{})
-		if stored is Dictionary:
-			chapter_records[chapter_id]=stored
-		unlocked=clampi(int(chapter_records.get(chapter_id,{}).get("unlocked",config.get_value("progress","unlocked",1))),1,stage_count())
-		reduced_motion=config.get_value("settings","reduced_motion",false)==true
-		vibration=config.get_value("settings","vibration",true)==true
-		for i in range(1,stage_count()+1):
-			if chapter_records.get(chapter_id,{}).get("cleared",{}).get(i,config.get_value("progress","stage_%d"%i,false))==true:
-				cleared[i]=true
-				grades[i]=clampi(int(chapter_records.get(chapter_id,{}).get("grades",{}).get(i,config.get_value("grades",str(i),1))),1,3)
+	if config.load("user://progress.cfg")!=OK:
+		config=ConfigFile.new()
+		config.load("user://progress.backup.cfg")
+	for id in Catalog.MASTER:
+		var saved=config.get_value("chapters",id,{})
+		if id=="Ori" and (not saved is Dictionary or saved.is_empty()):
+			var legacy={}
+			var legacy_grades={}
+			for i in range(1,Catalog.chapter(id)["levels"].size()+1):
+				if config.get_value("progress","stage_%d"%i,false)==true:
+					legacy[i]=true
+					legacy_grades[i]=config.get_value("grades",str(i),1)
+			saved={"cleared":legacy,"grades":legacy_grades}
+		chapter_records[id]=_sanitize_record(id,saved)
+	var selected=config.get_value("settings","chapter","Ori")
+	if selected is String and Catalog.is_playable(selected):
+		chapter_id=selected
+	chapter=Catalog.chapter(chapter_id)
+	nodes=chapter["nodes"]
+	edges=chapter["edges"]
+	var record=chapter_records[chapter_id]
+	unlocked=record["unlocked"]
+	cleared=record["cleared"].duplicate()
+	grades=record["grades"].duplicate()
+	level=unlocked
+	map_stage=unlocked
+	reduced_motion=config.get_value("settings","reduced_motion",false)==true
+	vibration=config.get_value("settings","vibration",true)==true
+
 	_show("home")
 func _select_chapter(id: String):
 	if not Catalog.is_playable(id):
@@ -154,6 +168,7 @@ func _select_chapter(id: String):
 	map_stage=unlocked
 	map_zoom=1.0
 	last_restored=0
+	_save_progress()
 	_show("map")
 func _label(value: String, y: float, font_size: int):
 	var l=Label.new()
@@ -320,7 +335,20 @@ func _save_progress():
 			config.set_value("grades",str(i),grades[i])
 	config.set_value("settings","vibration",vibration)
 	config.set_value("settings","reduced_motion",reduced_motion)
-	config.save("user://progress.cfg")
+	config.set_value("settings","chapter",chapter_id)
+	var err=config.save("user://progress.tmp.cfg")
+	if err!=OK:
+		push_warning("Progress temporary save failed: %s"%err)
+		return
+	var old=ConfigFile.new()
+	if old.load("user://progress.cfg")==OK:
+		err=old.save("user://progress.backup.cfg")
+		if err!=OK:
+			push_warning("Progress backup failed: %s"%err)
+			return
+	err=DirAccess.rename_absolute("user://progress.tmp.cfg","user://progress.cfg")
+	if err!=OK:
+		push_warning("Progress replacement failed: %s"%err)
 func _burst(p: Vector2, kind: int):
 	if reduced_motion or effects.size()>=48:
 		return
@@ -593,3 +621,21 @@ func _stage_seed() -> int:
 	if chapter_id=="Ori" or chapter_id=="Cas":
 		return 0
 	return (Catalog.MASTER.keys().find(chapter_id)+1)*1000+level
+
+func _sanitize_record(id: String, raw: Variant) -> Dictionary:
+	var clean={}
+	var clean_grades={}
+	var count=Catalog.chapter(id)["levels"].size()
+	if raw is Dictionary:
+		var stages=raw.get("cleared",{})
+		var ratings=raw.get("grades",{})
+		if stages is Dictionary:
+			for i in range(1,count+1):
+				if stages.get(i,false)==true:
+					clean[i]=true
+					var rating=ratings.get(i,1) if ratings is Dictionary else 1
+					clean_grades[i]=clampi(int(rating),1,3) if rating is int or rating is float else 1
+	var next=1
+	while next<count and clean.has(next):
+		next+=1
+	return {"unlocked":next,"cleared":clean,"grades":clean_grades}
