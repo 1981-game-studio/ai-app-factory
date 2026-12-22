@@ -63,8 +63,9 @@ func tick():
 			continue
 		for h in holes:
 			var delta: Vector2 = h.p-b.p
-			var d = delta.length()
-			if d>0 and d<100:
+			var d2 = delta.length_squared()
+			if d2>0 and d2<10000:
+				var d=sqrt(d2)
 				b.p+=delta/d*minf(d,120*DT)
 		b.p+=b.v*DT
 		if b.p.x<5 or b.p.x>355:
@@ -84,7 +85,10 @@ func tick():
 	for b in balls:
 		if b.alive:
 			active_balls.append(b)
-	for w in waves.duplicate():
+	var live_balls=balls.filter(func(b): return b.alive)
+	var active_wave_count=waves.size()
+	for wi in range(active_wave_count):
+		var w=waves[wi]
 		w.age+=DT
 		var radius: float=w.max*minf(1,w.age/0.35)
 		for b in active_balls:
