@@ -1,6 +1,7 @@
 extends RefCounted
 const TOTAL = 88
 const CHAPTERS = {
+ "Cas": {"name":"CASSIOPEIA","nodes":[Vector2(48,140),Vector2(112,265),Vector2(180,175),Vector2(248,265),Vector2(312,125)],"edges":[[0,1],[1,2],[2,3],[3,4]],"levels":[4,5,5,7,9]},
  "Ori": {"name":"ORION","nodes":[Vector2(75,350),Vector2(110,265),Vector2(138,206),Vector2(166,194),Vector2(194,182),Vector2(246,326),Vector2(238,100),Vector2(160,65),Vector2(78,105),Vector2(280,48)],"edges":[[0,1],[1,2],[2,3],[3,4],[4,5],[4,6],[6,7],[7,8],[8,2],[6,9]],"levels":[1,2,3,4,5,6,7,8,9,10]}
 }
 static func chapter(id: String) -> Dictionary:
@@ -126,3 +127,12 @@ static func equatorial(ra_hours: float, dec_degrees: float) -> Vector3:
  var ra=deg_to_rad(ra_hours*15.0)
  var dec=deg_to_rad(dec_degrees)
  return Vector3(cos(dec)*cos(ra),sin(dec),-cos(dec)*sin(ra))
+
+const CASSIOPEIA_STARS = [
+ {"name":"Caph","ra":0.1529,"dec":59.15,"mag":2.27},
+ {"name":"Schedar","ra":0.6751,"dec":56.54,"mag":2.23},
+ {"name":"Gamma Cassiopeiae","ra":0.9451,"dec":60.72,"mag":2.47},
+ {"name":"Ruchbah","ra":1.4303,"dec":60.24,"mag":2.68},
+ {"name":"Segin","ra":1.9066,"dec":63.67,"mag":3.35}
+]
+const CASSIOPEIA_EDGES = [[0,1],[1,2],[2,3],[3,4]]
