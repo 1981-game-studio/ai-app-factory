@@ -100,11 +100,29 @@ static func is_playable(id: String) -> bool:
  return CHAPTERS.has(id)
 
 # Approximate representative directions (RA hours, Dec degrees), not IAU boundaries.
-const ANCHORS = {"UMi":Vector2(15,77.7),"Cep":Vector2(2.544,71.01),"Cam":Vector2(8.856,69.38),"Dra":Vector2(15.144,67.01),"Cas":Vector2(1.319,62.18),"UMa":Vector2(11.313,50.72),"Lyn":Vector2(7.992,47.47),"Lac":Vector2(22.461,46.04),"Per":Vector2(3.175,45.01),"Cyg":Vector2(20.588,44.55),"Aur":Vector2(6.074,42.03),"CVn":Vector2(13.116,40.10),"Cir":Vector2(14.576,-63.03),"Sge":Vector2(19.651,18.86),"Equ":Vector2(21.188,7.76),"Cru":Vector2(12.45,-60.19)}
+const ANCHORS = {"Ori":Vector2(5.6,5.0),"UMi":Vector2(15,77.7),"Cep":Vector2(2.544,71.01),"Cam":Vector2(8.856,69.38),"Dra":Vector2(15.144,67.01),"Cas":Vector2(1.319,62.18),"UMa":Vector2(11.313,50.72),"Lyn":Vector2(7.992,47.47),"Lac":Vector2(22.461,46.04),"Per":Vector2(3.175,45.01),"Cyg":Vector2(20.588,44.55),"Aur":Vector2(6.074,42.03),"CVn":Vector2(13.116,40.10),"Cir":Vector2(14.576,-63.03),"Sge":Vector2(19.651,18.86),"Equ":Vector2(21.188,7.76),"Cru":Vector2(12.45,-60.19)}
 static func direction(id: String) -> Vector3:
  if not ANCHORS.has(id):
   return Vector3.ZERO
  var coord: Vector2=ANCHORS[id]
  var ra=deg_to_rad(coord.x*15.0)
  var dec=deg_to_rad(coord.y)
+ return Vector3(cos(dec)*cos(ra),sin(dec),-cos(dec)*sin(ra))
+
+# Rounded J2000 stellar coordinates for initial Orion visual prototype.
+# Verify catalog identifiers, epoch, photometry and redistribution before release.
+const ORION_STARS = [
+ {"name":"Betelgeuse","ra":5.9195,"dec":7.407,"mag":0.5},
+ {"name":"Rigel","ra":5.2423,"dec":-8.202,"mag":0.13},
+ {"name":"Bellatrix","ra":5.4189,"dec":6.350,"mag":1.64},
+ {"name":"Saiph","ra":5.7959,"dec":-9.670,"mag":2.06},
+ {"name":"Alnitak","ra":5.6793,"dec":-1.943,"mag":1.74},
+ {"name":"Alnilam","ra":5.6036,"dec":-1.202,"mag":1.69},
+ {"name":"Mintaka","ra":5.5334,"dec":-0.299,"mag":2.23},
+ {"name":"Meissa","ra":5.5856,"dec":9.934,"mag":3.39}
+]
+const ORION_SKY_EDGES = [[7,0],[7,2],[0,4],[2,6],[4,5],[5,6],[4,3],[6,1]]
+static func equatorial(ra_hours: float, dec_degrees: float) -> Vector3:
+ var ra=deg_to_rad(ra_hours*15.0)
+ var dec=deg_to_rad(dec_degrees)
  return Vector3(cos(dec)*cos(ra),sin(dec),-cos(dec)*sin(ra))
