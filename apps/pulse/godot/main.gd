@@ -19,6 +19,7 @@ var visual_time = 0.0
 var last_restored = 0
 var chapter_started = 0.0
 var chapter_pending = false
+var universe_pending=false
 var sky_yaw = -0.105
 var sky_pitch = 0.087
 var sky_dragging = false
@@ -207,7 +208,13 @@ func _show(next: String):
 			chapter_started=visual_time
 			_label(chapter_name(),18,26)
 			_label("CONSTELLATION RESTORED",460,15)
-			_button("CONTINUE",Vector2(90,550),Vector2(180,48),func(): _show("result"))
+			_button("CONTINUE",Vector2(90,550),Vector2(180,48),func(): _show("universe" if universe_pending else "result"))
+		"universe":
+			universe_pending=false
+			chapter_started=visual_time
+			_label("THE SKY AWAKENS",24,25)
+			_label("88 / 88 CONSTELLATIONS RESTORED",470,14)
+			_button("RETURN TO THE SKY",Vector2(65,550),Vector2(230,48),func(): _show("sky_map"))
 		"home":
 			_label("P U L S E",175,42)
 			_label("RESTORE THE STARS",229,13)
@@ -296,6 +303,7 @@ func _save_clear():
 	cleared[level]=true
 	grades[level]=maxi(int(grades.get(level,0)),_grade())
 	chapter_pending=not was_complete and cleared.size()==stage_count()
+	universe_pending=chapter_pending and _completed_count()==Catalog.TOTAL
 	unlocked=maxi(unlocked,mini(stage_count(),level+1))
 	_save_progress()
 func _save_progress():
@@ -490,6 +498,18 @@ func _draw():
 			if active:
 				draw_arc(p,15,0,TAU,32,Color(0.7,0.9,1,0.8),1,true)
 			draw_string(ThemeDB.fallback_font,p+Vector2(8,-8),ids[i],HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color(0.8,0.9,1,0.8))
+	if screen=="universe":
+		var elapsed=10.0 if reduced_motion else visual_time-chapter_started
+		var index=0
+		for id in Catalog.MASTER:
+			var v=Catalog.direction(id)
+			var longitude=atan2(-v.z,v.x)
+			var latitude=asin(clampf(v.y,-1.0,1.0))
+			var center=Vector2(180+longitude/PI*155,300-latitude/(PI/2)*155)
+			var light=clampf((elapsed-index*0.06)/0.8,0,1)
+			draw_circle(center,9,Color(0.5,0.8,1,light*0.09))
+			draw_circle(center,2.5,Color(0.85,0.95,1,light))
+			index+=1
 	if screen=="chapter":
 		var elapsed=4.0 if reduced_motion else visual_time-chapter_started
 		for i in range(edges.size()):
