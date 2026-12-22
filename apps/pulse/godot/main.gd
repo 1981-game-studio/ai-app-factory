@@ -78,6 +78,8 @@ var tutorial_hint: Label
 var goal_reached_at=-100.0
 var seen_dead: Dictionary = {}
 var effects: Array[GPUParticles2D] = []
+var core_materials: Dictionary = {}
+var hud_key: Array = []
 var effect_pool: Array[GPUParticles2D] = []
 var sky_viewport: SubViewport
 var hud: Label
@@ -437,6 +439,7 @@ func _burst(p: Vector2, kind: int):
 		return
 
 func _sync_cores():
+	hud_key.clear()
 	while cores.size()<model.balls.size():
 		var sprite=Sprite2D.new()
 		sprite.texture=core_texture
@@ -449,11 +452,14 @@ func _sync_cores():
 		if not sprite.visible:
 			continue
 		var b=model.balls[i]
-		var material=ShaderMaterial.new()
-		material.shader=core_shader
-		material.set_shader_parameter("tint",COLORS[b.kind])
-		material.set_shader_parameter("kind",b.kind)
-		sprite.material=material
+		var key: int=b.kind
+		if not core_materials.has(key):
+			var material=ShaderMaterial.new()
+			material.shader=core_shader
+			material.set_shader_parameter("tint",COLORS[key])
+			material.set_shader_parameter("kind",key)
+			core_materials[key]=material
+		sprite.material=core_materials[key].duplicate() if key==5 else core_materials[key]
 func _physics_process(_delta):
 	visual_time+=_delta
 	if is_instance_valid(sky_camera):
@@ -494,13 +500,17 @@ func _physics_process(_delta):
 		last_haptic_at=visual_time
 	if is_instance_valid(tutorial_hint):
 		tutorial_hint.text="TARGET REACHED" if model.score>=model.target else ("TAP NEAR A GROUP OF CORES" if chapter_id=="Ori" and level==1 and model.taps==2 else ("WAIT FOR THE CHAIN" if model.state=="CHAIN" else ("ONE TAP LEFT" if model.taps==1 else "")))
-	if is_instance_valid(hud):
+	var next_hud_key: Array=[chapter_id,level,model.score,model.target,model.taps,model.state,chain_base]
+	if is_instance_valid(hud) and hud_key!=next_hud_key:
+		hud_key=next_hud_key
 		hud.text="%s  %02d     %d / %d     TAP %d" % [chapter_name(),level,model.score,model.target,model.taps]
 		var count=model.score-chain_base
 		combo.text="%d CHAIN" % count if count>=5 and model.state=="CHAIN" else ""
 	for i in range(model.balls.size()):
-		cores[i].position=model.balls[i].p
 		cores[i].visible=model.balls[i].alive
+		if not model.balls[i].alive:
+			continue
+		cores[i].position=model.balls[i].p
 		if model.balls[i].kind==5:
 			cores[i].material.set_shader_parameter("shield",model.balls[i].get("shield",true))
 	if model.state=="CLEARED" or model.state=="FAILED":
