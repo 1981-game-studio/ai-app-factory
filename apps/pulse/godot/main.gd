@@ -78,6 +78,8 @@ var tutorial_hint: Label
 var goal_reached_at=-100.0
 var seen_dead: Dictionary = {}
 var effects: Array[GPUParticles2D] = []
+var effect_pool: Array[GPUParticles2D] = []
+var sky_viewport: SubViewport
 var hud: Label
 var combo: Label
 var sky_camera: Camera3D
@@ -88,6 +90,7 @@ var stars: Array[Vector2] = []
 const COLORS = [Color(0.2,0.95,1),Color(1,0.5,0.15),Color(0.7,0.4,1),Color(1,0.25,0.65),Color(0.35,0.75,1),Color(1,0.78,0.35)]
 func _ready():
 	var viewport = SubViewport.new()
+	sky_viewport=viewport
 	viewport.size=Vector2i(360,640)
 	viewport.own_world_3d=true
 	viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
@@ -114,6 +117,7 @@ func _ready():
 	var img=Image.create(32,32,false,Image.FORMAT_RGBA8)
 	img.fill(Color.WHITE)
 	core_texture=ImageTexture.create_from_image(img)
+	_init_effect_pool()
 	var rng = RandomNumberGenerator.new()
 	rng.seed=285
 	for i in range(240):
@@ -222,6 +226,8 @@ func _show(next: String):
 	if next!="map":
 		map_dragging=false
 	screen=next
+	if is_instance_valid(sky_viewport):
+		sky_viewport.render_target_update_mode=SubViewport.UPDATE_ONCE if next=="play" else SubViewport.UPDATE_ALWAYS
 	if is_instance_valid(panel):
 		panel.hide()
 		panel.queue_free()
@@ -237,9 +243,7 @@ func _show(next: String):
 	for i in range(cores.size()):
 		cores[i].visible=next=="play" and i<model.balls.size() and model.balls[i].alive
 	if next!="play":
-		for fx in effects:
-			fx.queue_free()
-		effects.clear()
+		_clear_effects()
 	match next:
 		"chapter":
 			chapter_started=visual_time
@@ -329,9 +333,7 @@ func _start(stage: int):
 	tap_feedback_at=-100.0
 	goal_reached_at=-100.0
 	last_haptic_at=-100.0
-	for fx in effects:
-		fx.queue_free()
-	effects.clear()
+	_clear_effects()
 	_sync_cores()
 	_show("play")
 func _grade() -> int:
@@ -377,44 +379,63 @@ func _save_progress():
 	err=DirAccess.rename_absolute("user://progress.tmp.cfg","user://progress.cfg")
 	if err!=OK:
 		push_warning("Progress replacement failed: %s"%err)
-func _burst(p: Vector2, kind: int):
-	if reduced_motion or effects.size()>=48:
-		return
-	var fx=GPUParticles2D.new()
-	fx.position=p
-	fx.amount=24 if kind==0 else 48
-	fx.lifetime=0.65
-	fx.one_shot=true
-	fx.explosiveness=1.0
-	fx.emitting=false
-	var mat=ParticleProcessMaterial.new()
-	mat.particle_flag_disable_z=true
-	mat.direction=Vector3(1,0,0)
-	mat.spread=180
-	mat.gravity=Vector3.ZERO
-	mat.initial_velocity_min=35
-	mat.initial_velocity_max=145 if kind==1 else 100
-	mat.scale_min=0.5
-	mat.scale_max=1.8
-	mat.color=COLORS[kind]
+func _init_effect_pool():
+	var image=Image.create(3,3,false,Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var texture=ImageTexture.create_from_image(image)
+	var blend=CanvasItemMaterial.new()
+	blend.blend_mode=CanvasItemMaterial.BLEND_MODE_ADD
 	var ramp=Gradient.new()
 	ramp.set_color(0,Color.WHITE)
 	ramp.set_color(1,Color(1,1,1,0))
 	var tex=GradientTexture1D.new()
 	tex.gradient=ramp
-	mat.color_ramp=tex
-	fx.process_material=mat
-	var image=Image.create(3,3,false,Image.FORMAT_RGBA8)
-	image.fill(Color.WHITE)
-	fx.texture=ImageTexture.create_from_image(image)
-	var blend=CanvasItemMaterial.new()
-	blend.blend_mode=CanvasItemMaterial.BLEND_MODE_ADD
-	fx.material=blend
-	fx.z_index=2
-	add_child(fx)
-	effects.append(fx)
-	fx.finished.connect(func(): effects.erase(fx); fx.queue_free())
-	fx.emitting=true
+	for i in range(12):
+		var fx=GPUParticles2D.new()
+		fx.emitting=false
+		fx.amount=16
+		fx.lifetime=0.45
+		fx.one_shot=true
+		fx.explosiveness=1.0
+		var mat=ParticleProcessMaterial.new()
+		mat.particle_flag_disable_z=true
+		mat.direction=Vector3(1,0,0)
+		mat.spread=180
+		mat.gravity=Vector3.ZERO
+		mat.initial_velocity_min=35
+		mat.initial_velocity_max=100
+		mat.scale_min=0.5
+		mat.scale_max=1.5
+		mat.color_ramp=tex
+		fx.process_material=mat
+		fx.texture=texture
+		fx.material=blend
+		fx.z_index=2
+		fx.hide()
+		add_child(fx)
+		effect_pool.append(fx)
+		fx.finished.connect(func(): effects.erase(fx); fx.hide())
+
+func _clear_effects():
+	for fx in effects:
+		fx.emitting=false
+		fx.hide()
+	effects.clear()
+
+func _burst(p: Vector2, kind: int):
+	if reduced_motion or effects.size()>=effect_pool.size():
+		return
+	for fx in effect_pool:
+		if effects.has(fx):
+			continue
+		fx.position=p
+		fx.process_material.color=COLORS[kind]
+		fx.show()
+		effects.append(fx)
+		fx.restart()
+		fx.emitting=true
+		return
+
 func _sync_cores():
 	while cores.size()<model.balls.size():
 		var sprite=Sprite2D.new()
@@ -443,7 +464,7 @@ func _physics_process(_delta):
 				sky_velocity*=exp(-7.0*_delta)
 			sky_camera.fov=sky_fov
 			sky_camera.rotation=Vector3(sky_pitch,sky_yaw,0)
-		elif not reduced_motion:
+		elif not reduced_motion and screen!="play":
 			sky_camera.rotation.y+=0.00012
 	if screen!="play":
 		queue_redraw()
@@ -460,7 +481,7 @@ func _physics_process(_delta):
 			if not trails.has(i):
 				trails[i]=[]
 			trails[i].append(ball.p)
-			if trails[i].size()>8:
+			if trails[i].size()>4:
 				trails[i].pop_front()
 		else:
 			trails.erase(i)
@@ -657,7 +678,7 @@ func _draw():
 		if age<4.0:
 			var center=_map_point(last_restored-1)
 			var phase=fmod(age,1.0)
-			draw_arc(center,22+phase*28,0,TAU,48,Color(0.6,0.9,1,(1-phase)*0.7),1.5,true)
+			draw_arc(center,22+phase*28,0,TAU,24,Color(0.6,0.9,1,(1-phase)*0.7),1.5,true)
 	if screen!="play":
 		return
 	draw_rect(Rect2(14,38,280,3),Color(0.25,0.35,0.5,0.35))
@@ -666,7 +687,7 @@ func _draw():
 		var tap_age=visual_time-tap_feedback_at
 		if tap_age<0.28:
 			var t=clampf(tap_age/0.28,0,1)
-			draw_arc(tap_feedback_pos,8+24*t,0,TAU,48,Color(0.85,0.98,1,1-t),2,true)
+			draw_arc(tap_feedback_pos,8+24*t,0,TAU,24,Color(0.85,0.98,1,1-t),2,true)
 		if goal_reached_at>=0 and visual_time-goal_reached_at<0.7:
 			var glow=1.0-(visual_time-goal_reached_at)/0.7
 			draw_rect(Rect2(14,35,280,9),Color(0.55,1,0.85,glow*0.4))
@@ -680,11 +701,11 @@ func _draw():
 		var radius: float=maxf(1,w.max*minf(1,w.age/0.35))
 		var alpha: float=maxf(0,1-w.age/0.8)
 		if w.kind!=4:
-			draw_arc(w.p,radius,0,TAU,64,Color(c,alpha*0.15),9,true)
+			draw_arc(w.p,radius,0,TAU,32,Color(c,alpha*0.15),9,true)
 		match w.kind:
 			0:
-				draw_arc(w.p,radius,0,TAU,64,Color(c,alpha),2,true)
-				draw_arc(w.p,radius*0.78,0,TAU,48,Color(c,alpha*0.5),1,true)
+				draw_arc(w.p,radius,0,TAU,32,Color(c,alpha),2,true)
+				draw_arc(w.p,radius*0.78,0,TAU,24,Color(c,alpha*0.5),1,true)
 			1:
 				var rays=PackedVector2Array()
 				for i in range(33):
@@ -706,16 +727,16 @@ func _draw():
 			3:
 				for arm in range(3):
 					var points=PackedVector2Array()
-					for i in range(32):
-						var t=i/31.0
+					for i in range(16):
+						var t=i/15.0
 						points.append(w.p+Vector2.from_angle(t*TAU+arm*TAU/3-w.age*7)*radius*t)
 					draw_polyline(points,Color(c,alpha),2,true)
 	for h in model.holes:
 		draw_circle(h.p,12,Color(0.02,0.01,0.04))
 		for arm in range(4):
 			var points=PackedVector2Array()
-			for i in range(28):
-				var t=i/27.0
+			for i in range(14):
+				var t=i/13.0
 				points.append(h.p+Vector2.from_angle(t*TAU+arm*TAU/4-h.age*9)*(12+t*40))
 			draw_polyline(points,Color(COLORS[3],0.7*(1-h.age/0.6)),1.5,true)
 
