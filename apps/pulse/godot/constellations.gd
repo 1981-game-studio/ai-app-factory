@@ -98,3 +98,13 @@ const MASTER = {
 }
 static func is_playable(id: String) -> bool:
  return CHAPTERS.has(id)
+
+# Approximate representative directions (RA hours, Dec degrees), not IAU boundaries.
+const ANCHORS = {"UMi":Vector2(15,77.7),"Cep":Vector2(2.544,71.01),"Cam":Vector2(8.856,69.38),"Dra":Vector2(15.144,67.01),"Cas":Vector2(1.319,62.18),"UMa":Vector2(11.313,50.72),"Lyn":Vector2(7.992,47.47),"Lac":Vector2(22.461,46.04),"Per":Vector2(3.175,45.01),"Cyg":Vector2(20.588,44.55),"Aur":Vector2(6.074,42.03),"CVn":Vector2(13.116,40.10),"Cir":Vector2(14.576,-63.03),"Sge":Vector2(19.651,18.86),"Equ":Vector2(21.188,7.76),"Cru":Vector2(12.45,-60.19)}
+static func direction(id: String) -> Vector3:
+ if not ANCHORS.has(id):
+  return Vector3.ZERO
+ var coord: Vector2=ANCHORS[id]
+ var ra=deg_to_rad(coord.x*15.0)
+ var dec=deg_to_rad(coord.y)
+ return Vector3(cos(dec)*cos(ra),sin(dec),-cos(dec)*sin(ra))
