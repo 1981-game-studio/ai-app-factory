@@ -19,8 +19,8 @@ var visual_time = 0.0
 var last_restored = 0
 var chapter_started = 0.0
 var chapter_pending = false
-var sky_yaw = 0.0
-var sky_pitch = 0.0
+var sky_yaw = -0.105
+var sky_pitch = 0.087
 var sky_dragging = false
 var sky_drag_distance = 0.0
 var sky_selected = "Ori"
@@ -353,11 +353,8 @@ func _physics_process(_delta):
 			_show("result")
 	queue_redraw()
 func _sky_point(index: int) -> Vector2:
-	# Provisional directions, not astronomical coordinates.
-	var z=1.0-2.0*(index+0.5)/Catalog.TOTAL
-	var angle=index*2.39996323
-	var radius=sqrt(1.0-z*z)
-	var direction=Catalog.direction(Catalog.MASTER.keys()[index])
+	return _project_direction(Catalog.direction(Catalog.MASTER.keys()[index]))
+func _project_direction(direction: Vector3) -> Vector2:
 	if direction==Vector3.ZERO:
 		return Vector2(-1000,-1000)
 	var local=Basis.from_euler(Vector3(sky_pitch,sky_yaw,0)).inverse()*direction
@@ -405,6 +402,17 @@ func _draw():
 	for i in range(stars.size()):
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
 	if screen=="sky_map":
+		var positions: Array[Vector2]=[]
+		var bounds=Rect2(12,100,336,360)
+		for star in Catalog.ORION_STARS:
+			positions.append(_project_direction(Catalog.equatorial(star["ra"],star["dec"])))
+		for edge in Catalog.ORION_SKY_EDGES:
+			if bounds.has_point(positions[edge[0]]) and bounds.has_point(positions[edge[1]]):
+				draw_line(positions[edge[0]],positions[edge[1]],Color(0.6,0.8,1,0.35),1,true)
+		for i in range(positions.size()):
+			if bounds.has_point(positions[i]):
+				var brightness=clampf(1.0-float(Catalog.ORION_STARS[i]["mag"])*0.15,0.3,1.0)
+				draw_circle(positions[i],2.0+brightness*2.0,Color(0.8,0.92,1,brightness))
 		var ids=Catalog.MASTER.keys()
 		for i in range(ids.size()):
 			var p=_sky_point(i)
