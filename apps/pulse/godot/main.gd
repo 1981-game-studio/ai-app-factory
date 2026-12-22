@@ -180,7 +180,7 @@ func _select_chapter(id: String):
 	last_restored=0
 	_save_progress()
 	_show("map")
-func _label(value: String, y: float, font_size: int):
+func _label(value: String, y: float, font_size: int) -> Label:
 	var l=Label.new()
 	l.text=value
 	l.position=Vector2(12,y)
@@ -188,6 +188,7 @@ func _label(value: String, y: float, font_size: int):
 	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size",font_size)
 	panel.add_child(l)
+	return l
 func _button(value: String, p: Vector2, dimensions: Vector2, action: Callable) -> Button:
 	var button=Button.new()
 	button.text=value
