@@ -8,7 +8,10 @@ var cleared: Dictionary = {}
 var ui: CanvasLayer
 var panel: Control
 var max_chain = 0
-var paused = false
+var reduced_motion = false
+var restored_at = -100.0
+var visual_time = 0.0
+var last_restored = 0
 const NODES = [Vector2(75,350),Vector2(110,265),Vector2(138,206),Vector2(166,194),Vector2(194,182),Vector2(246,326),Vector2(238,100),Vector2(160,65),Vector2(78,105),Vector2(280,48)]
 const EDGES = [[0,1],[1,2],[2,3],[3,4],[4,5],[4,6],[6,7],[7,8],[8,2],[6,9]]
 
@@ -73,6 +76,7 @@ func _ready():
 	var config=ConfigFile.new()
 	if config.load("user://progress.cfg")==OK:
 		unlocked=clampi(int(config.get_value("progress","unlocked",1)),1,10)
+		reduced_motion=config.get_value("settings","reduced_motion",false)==true
 		for i in range(1,11):
 			if config.get_value("progress","stage_%d"%i,false)==true:
 				cleared[i]=true
@@ -101,6 +105,8 @@ func _button(value: String, p: Vector2, dimensions: Vector2, action: Callable) -
 	button.add_theme_stylebox_override("pressed",hover)
 	panel.add_child(button)
 	button.pressed.connect(action)
+	button.mouse_entered.connect(func(): button.modulate=Color(0.8,0.92,1))
+	button.mouse_exited.connect(func(): button.modulate=Color.WHITE)
 	return button
 func _show(next: String):
 	screen=next
@@ -110,6 +116,10 @@ func _show(next: String):
 	panel=Control.new()
 	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.add_child(panel)
+	if not reduced_motion:
+		panel.modulate.a=0.0
+		var transition=panel.create_tween()
+		transition.tween_property(panel,"modulate:a",1.0,0.32)
 	hud.visible=next=="play"
 	combo.visible=next=="play"
 	for core in cores:
@@ -125,6 +135,14 @@ func _show(next: String):
 			_button("START",Vector2(90,345),Vector2(180,52),func(): _start(unlocked))
 			_button("CONSTELLATIONS",Vector2(90,410),Vector2(180,48),func(): _show("map"))
 			_button("STAR ARCHIVE",Vector2(90,470),Vector2(180,48),func(): _show("archive"))
+			_button("SETTINGS",Vector2(90,530),Vector2(180,48),func(): _show("settings"))
+		"settings":
+			_label("SETTINGS",140,28)
+			_button("MOTION: "+("REDUCED" if reduced_motion else "FULL"),Vector2(65,260),Vector2(230,52),func():
+				reduced_motion=not reduced_motion
+				_save_progress()
+				_show("settings"))
+			_button("BACK",Vector2(90,410),Vector2(180,48),func(): _show("home"))
 		"map","archive":
 			_label("ORION" if next=="map" else "STAR ARCHIVE",20,24)
 			_label("%d / 10 STARS RESTORED"%cleared.size(),62,13)
@@ -164,15 +182,21 @@ func _start(stage: int):
 	_sync_cores()
 	_show("play")
 func _save_clear():
+	if not cleared.has(level):
+		last_restored=level
+		restored_at=visual_time
 	cleared[level]=true
 	unlocked=maxi(unlocked,mini(10,level+1))
+	_save_progress()
+func _save_progress():
 	var config=ConfigFile.new()
 	config.set_value("progress","unlocked",unlocked)
 	for i in cleared:
 		config.set_value("progress","stage_%d"%i,true)
+	config.set_value("settings","reduced_motion",reduced_motion)
 	config.save("user://progress.cfg")
 func _burst(p: Vector2, kind: int):
-	if effects.size()>=48:
+	if reduced_motion or effects.size()>=48:
 		return
 	var fx=GPUParticles2D.new()
 	fx.position=p
@@ -228,7 +252,8 @@ func _sync_cores():
 		material.set_shader_parameter("kind",b.kind)
 		sprite.material=material
 func _physics_process(_delta):
-	if is_instance_valid(sky_camera):
+	visual_time+=_delta
+	if is_instance_valid(sky_camera) and not reduced_motion:
 		sky_camera.rotation.y+=0.00012
 	if screen!="play":
 		queue_redraw()
@@ -272,6 +297,12 @@ func _draw():
 		if screen=="archive":
 			for i in range(10):
 				draw_circle(NODES[i]+Vector2(0,90),3,Color(0.7,0.9,1,1 if cleared.has(i+1) else 0.15))
+	if screen=="map" and last_restored>0 and not reduced_motion:
+		var age=visual_time-restored_at
+		if age<4.0:
+			var center=NODES[last_restored-1]+Vector2(0,90)
+			var phase=fmod(age,1.0)
+			draw_arc(center,22+phase*28,0,TAU,48,Color(0.6,0.9,1,(1-phase)*0.7),1.5,true)
 	if screen!="play":
 		return
 	for w in model.waves:
