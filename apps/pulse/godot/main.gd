@@ -30,6 +30,9 @@ var sky_selected = "Ori"
 var map_zoom=1.0
 var map_stage=1
 var map_pan=Vector2.ZERO
+var sky_touches: Dictionary={}
+var sky_pinched=false
+var map_dragging=false
 func _map_point(index: int) -> Vector2:
 	return Vector2(180,275)+(Vector2(nodes[index])+Vector2(0,90)-Vector2(180,320))*0.72*map_zoom+map_pan
 func _map_step(delta: int):
@@ -210,6 +213,11 @@ func _button(value: String, p: Vector2, dimensions: Vector2, action: Callable) -
 	return button
 func _show(next: String):
 	sky_dragging=false
+	if next!="sky_map":
+		sky_touches.clear()
+		sky_pinched=false
+	if next!="map":
+		map_dragging=false
 	screen=next
 	if is_instance_valid(panel):
 		panel.hide()
@@ -489,6 +497,36 @@ func _project_direction(direction: Vector3) -> Vector2:
 	var focal=320.0/tan(deg_to_rad(sky_fov)*0.5)
 	return Vector2(180,320)+Vector2(local.x,-local.y)*focal/-local.z
 func _sky_input(event):
+	if event is InputEventMagnifyGesture:
+		sky_fov=clampf(sky_fov/event.factor,35,100)
+		sky_velocity=Vector2.ZERO
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if sky_touches.is_empty():
+				sky_pinched=false
+			sky_touches[event.index]=event.position
+			if sky_touches.size()>1:
+				sky_pinched=true
+				sky_velocity=Vector2.ZERO
+				return
+		else:
+			sky_touches.erase(event.index)
+			if sky_pinched:
+				sky_dragging=false
+				return
+	if event is InputEventScreenDrag and sky_touches.has(event.index):
+		if sky_touches.size()==2:
+			var keys=sky_touches.keys()
+			var other=sky_touches[keys[1] if keys[0]==event.index else keys[0]]
+			var before=Vector2(sky_touches[event.index]).distance_to(other)
+			var after=event.position.distance_to(other)
+			sky_fov=clampf(sky_fov*before/maxf(after,1),35,100)
+			sky_touches[event.index]=event.position
+			return
+		sky_touches[event.index]=event.position
+		if sky_pinched:
+			return
 	if event is InputEventScreenDrag or (event is InputEventMouseMotion and sky_dragging):
 		sky_yaw-=event.relative.x*0.006
 		sky_pitch=clampf(sky_pitch-event.relative.y*0.006,-1.5,1.5)
@@ -514,6 +552,13 @@ func _sky_input(event):
 				if best<28.0:
 					_show("sky_map")
 func _unhandled_input(event):
+	if screen=="map":
+		if event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT):
+			map_dragging=event.pressed and Rect2(14,115,332,320).has_point(event.position)
+		elif map_dragging and (event is InputEventScreenDrag or event is InputEventMouseMotion):
+			map_pan=(map_pan+event.relative).clamp(Vector2(-300,-300),Vector2(300,300))
+			_show("map")
+		return
 	if screen=="sky_map":
 		_sky_input(event)
 		return
@@ -577,17 +622,17 @@ func _draw():
 			draw_circle(center,2.5,Color(0.85,0.95,1,light))
 			index+=1
 	if screen=="chapter":
-		var elapsed=4.0 if reduced_motion else visual_time-chapter_started
+		var elapsed=100.0 if reduced_motion else visual_time-chapter_started
 		for i in range(edges.size()):
 			var edge=edges[i]
-			var progress=clampf((elapsed-1.4-i*0.16)/0.45,0,1)
+			var progress=clampf((elapsed-1.2-float(i)/maxi(1,edges.size())*1.8)/0.55,0,1)
 			var a: Vector2=nodes[edge[0]]+Vector2(0,90)
 			var b: Vector2=nodes[edge[1]]+Vector2(0,90)
 			if progress>0:
 				draw_line(a,a.lerp(b,progress),Color(0.4,0.75,1,0.15),7,true)
 				draw_line(a,a.lerp(b,progress),Color(0.75,0.92,1,0.9),1.5,true)
 		for i in range(stage_count()):
-			var light=clampf((elapsed-i*0.14)/0.45,0,1)
+			var light=clampf((elapsed-float(i)/maxi(1,stage_count())*1.2)/0.45,0,1)
 			var center: Vector2=nodes[i]+Vector2(0,90)
 			for ring in range(4,0,-1):
 				draw_circle(center,ring*4,Color(0.5,0.8,1,light*0.045))
