@@ -106,7 +106,7 @@ func _ready():
 	rng.seed=285
 	for i in range(240):
 		stars.append(Vector2(rng.randf_range(0,360),rng.randf_range(0,640)))
-	model.reset(chapter["levels"][level-1])
+	model.reset(chapter["levels"][level-1], _stage_seed())
 	_sync_cores()
 	var layer=CanvasLayer.new()
 	add_child(layer)
@@ -218,7 +218,7 @@ func _show(next: String):
 		"home":
 			_label("P U L S E",175,42)
 			_label("RESTORE THE STARS",229,13)
-			_label("%d / %d CONSTELLATIONS"%[_completed_count(),Catalog.TOTAL],275,12)
+			_label("%d / %d CONSTELLATIONS"%[_completed_count(),Catalog.MASTER.size()],275,12)
 			_button("START",Vector2(90,345),Vector2(180,52),func(): _start(unlocked))
 			_button("CONSTELLATIONS",Vector2(90,410),Vector2(180,48),func(): _show("sky_map"))
 			_button("STAR ARCHIVE",Vector2(90,470),Vector2(180,48),func(): _show("archive"))
@@ -280,7 +280,7 @@ func _show(next: String):
 	queue_redraw()
 func _start(stage: int):
 	level=clampi(stage,1,unlocked)
-	model.reset(chapter["levels"][level-1])
+	model.reset(chapter["levels"][level-1], _stage_seed())
 	seen_dead.clear()
 	chain_base=0
 	max_chain=0
@@ -303,7 +303,7 @@ func _save_clear():
 	cleared[level]=true
 	grades[level]=maxi(int(grades.get(level,0)),_grade())
 	chapter_pending=not was_complete and cleared.size()==stage_count()
-	universe_pending=chapter_pending and _completed_count()==Catalog.TOTAL
+	universe_pending=chapter_pending and _completed_count()==Catalog.MASTER.size()
 	unlocked=maxi(unlocked,mini(stage_count(),level+1))
 	_save_progress()
 func _save_progress():
@@ -588,3 +588,8 @@ func _draw():
 				var t=i/27.0
 				points.append(h.p+Vector2.from_angle(t*TAU+arm*TAU/4-h.age*9)*(12+t*40))
 			draw_polyline(points,Color(COLORS[3],0.7*(1-h.age/0.6)),1.5,true)
+
+func _stage_seed() -> int:
+	if chapter_id=="Ori" or chapter_id=="Cas":
+		return 0
+	return (Catalog.MASTER.keys().find(chapter_id)+1)*1000+level
