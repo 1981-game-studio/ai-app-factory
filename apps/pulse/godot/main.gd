@@ -158,12 +158,40 @@ func _draw():
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
 	for w in model.waves:
 		var c: Color=COLORS[w.kind]
-		var radius: float=w.max*minf(1,w.age/0.35)
-		draw_arc(w.p,maxf(1,radius),0,TAU,64,Color(c,0.2),7,true)
-		draw_arc(w.p,maxf(1,radius),0,TAU,64,Color(c,maxf(0,1-w.age/0.8)),2,true)
+		var radius: float=maxf(1,w.max*minf(1,w.age/0.35))
+		var alpha: float=maxf(0,1-w.age/0.8)
+		draw_arc(w.p,radius,0,TAU,64,Color(c,alpha*0.15),9,true)
+		match w.kind:
+			0:
+				draw_arc(w.p,radius,0,TAU,64,Color(c,alpha),2,true)
+				draw_arc(w.p,radius*0.78,0,TAU,48,Color(c,alpha*0.5),1,true)
+			1:
+				var rays=PackedVector2Array()
+				for i in range(33):
+					var angle=i*TAU/32
+					rays.append(w.p+Vector2.from_angle(angle)*radius*(1.0 if i%2==0 else 0.65))
+				draw_polyline(rays,Color(c,alpha),2,true)
+			2:
+				for direction in [-1,1]:
+					var points=PackedVector2Array()
+					for i in range(4):
+						points.append(w.p+Vector2.from_angle(i*TAU/3+w.age*direction*3)*radius)
+					draw_polyline(points,Color(c,alpha*0.8),2,true)
+			3:
+				for arm in range(3):
+					var points=PackedVector2Array()
+					for i in range(32):
+						var t=i/31.0
+						points.append(w.p+Vector2.from_angle(t*TAU+arm*TAU/3-w.age*7)*radius*t)
+					draw_polyline(points,Color(c,alpha),2,true)
 	for h in model.holes:
 		draw_circle(h.p,12,Color(0.02,0.01,0.04))
-		draw_arc(h.p,15,0,TAU,48,COLORS[3],2,true)
+		for arm in range(4):
+			var points=PackedVector2Array()
+			for i in range(28):
+				var t=i/27.0
+				points.append(h.p+Vector2.from_angle(t*TAU+arm*TAU/4-h.age*9)*(12+t*40))
+			draw_polyline(points,Color(COLORS[3],0.7*(1-h.age/0.6)),1.5,true)
 	var font=ThemeDB.fallback_font
 	if model.state=="CLEARED" or model.state=="FAILED":
 		draw_string(font,Vector2(100,320),model.state+" / TAP",HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color.WHITE)
