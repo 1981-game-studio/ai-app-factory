@@ -29,23 +29,26 @@ var chapter_id = "Ori"
 var chapter: Dictionary = Catalog.chapter(chapter_id)
 var nodes: Array = chapter["nodes"]
 var edges: Array = chapter["edges"]
-const ORION_STAGE_STARS = [1,3,6,5,4,2,0,7]
 func _star_restored(index: int) -> bool:
-	if chapter_id=="Cas":
-		return cleared.has(index+1)
-	var stage=ORION_STAGE_STARS.find(index)+1
-	return stage>0 and cleared.has(stage)
+	return Catalog.restored(chapter_id,index,cleared)
 func _restored_star_count() -> int:
 	var count=0
-	for i in range(5 if chapter_id=="Cas" else 8):
+	for i in range(Catalog.stars_for(chapter_id).size()):
 		if _star_restored(i):
 			count+=1
 	return count
+func _record_for(id: String) -> Dictionary:
+	return cleared if id==chapter_id else chapter_records.get(id,{}).get("cleared",{})
+func _completed_count() -> int:
+	var count=0
+	for id in Catalog.CHAPTERS:
+		if Catalog.complete(id,_record_for(id)):
+			count+=1
+	return count
 func _stage_title(stage: int) -> String:
-	if chapter_id=="Cas":
-		return Catalog.CASSIOPEIA_STARS[stage-1]["name"].to_upper()
-	if stage<=8:
-		return Catalog.ORION_STARS[ORION_STAGE_STARS[stage-1]]["name"].to_upper()
+	var mapping=Catalog.stage_stars(chapter_id)
+	if stage<=mapping.size():
+		return Catalog.stars_for(chapter_id)[mapping[stage-1]]["name"].to_upper()
 	return "CONNECT THE STARS" if stage==9 else "AWAKEN ORION"
 func stage_count() -> int:
 	return chapter["levels"].size()
@@ -199,7 +202,7 @@ func _show(next: String):
 		"home":
 			_label("P U L S E",175,42)
 			_label("RESTORE THE STARS",229,13)
-			_label("%d / %d CONSTELLATIONS"%[1 if cleared.size()==stage_count() else 0,Catalog.TOTAL],275,12)
+			_label("%d / %d CONSTELLATIONS"%[_completed_count(),Catalog.TOTAL],275,12)
 			_button("START",Vector2(90,345),Vector2(180,52),func(): _start(unlocked))
 			_button("CONSTELLATIONS",Vector2(90,410),Vector2(180,48),func(): _show("sky_map"))
 			_button("STAR ARCHIVE",Vector2(90,470),Vector2(180,48),func(): _show("archive"))
@@ -224,7 +227,7 @@ func _show(next: String):
 			_button("BACK",Vector2(90,410),Vector2(180,48),func(): _show("home"))
 		"map","archive":
 			_label(chapter_name() if next=="map" else "STAR ARCHIVE",20,24)
-			_label("%d / %d STARS  ·  %d / %d STAGES"%[_restored_star_count(),5 if chapter_id=="Cas" else 8,cleared.size(),stage_count()],62,13)
+			_label("%d / %d STARS  ·  %d / %d STAGES"%[_restored_star_count(),Catalog.stars_for(chapter_id).size(),cleared.size(),stage_count()],62,13)
 			if next=="map":
 				for i in range(stage_count()):
 					var n=nodes[i]+Vector2(0,90)
@@ -440,30 +443,24 @@ func _draw():
 	for i in range(stars.size()):
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
 	if screen=="sky_map":
-		var ori_record: Dictionary=cleared if chapter_id=="Ori" else chapter_records.get("Ori",{}).get("cleared",{})
-		var cas_record: Dictionary=cleared if chapter_id=="Cas" else chapter_records.get("Cas",{}).get("cleared",{})
-		var cas_positions: Array[Vector2]=[]
-		for star in Catalog.CASSIOPEIA_STARS:
-			cas_positions.append(_project_direction(Catalog.equatorial(star["ra"],star["dec"])))
-		for edge in Catalog.CASSIOPEIA_EDGES:
-			if Rect2(12,100,336,360).has_point(cas_positions[edge[0]]) and Rect2(12,100,336,360).has_point(cas_positions[edge[1]]):
-				draw_line(cas_positions[edge[0]],cas_positions[edge[1]],Color(0.6,0.8,1,0.8 if cas_record.has(edge[0]+1) and cas_record.has(edge[1]+1) else 0.08),1,true)
-		for i in range(cas_positions.size()):
-			if Rect2(12,100,336,360).has_point(cas_positions[i]):
-				draw_circle(cas_positions[i],3,Color(0.8,0.92,1,0.9 if cas_record.has(i+1) else 0.2))
-		var positions: Array[Vector2]=[]
 		var bounds=Rect2(12,100,336,360)
-		for star in Catalog.ORION_STARS:
-			positions.append(_project_direction(Catalog.equatorial(star["ra"],star["dec"])))
-		for edge in Catalog.ORION_SKY_EDGES:
-			if bounds.has_point(positions[edge[0]]) and bounds.has_point(positions[edge[1]]):
-				draw_line(positions[edge[0]],positions[edge[1]],Color(0.6,0.8,1,0.85 if ori_record.has(9) and ori_record.has(ORION_STAGE_STARS.find(edge[0])+1) and ori_record.has(ORION_STAGE_STARS.find(edge[1])+1) else 0.08),1,true)
-		for i in range(positions.size()):
-			if bounds.has_point(positions[i]):
-				var brightness=clampf(1.0-float(Catalog.ORION_STARS[i]["mag"])*0.15,0.3,1.0)
-				draw_circle(positions[i],2.0+brightness*2.0,Color(0.8,0.92,1,brightness if ori_record.has(ORION_STAGE_STARS.find(i)+1) else brightness*0.22))
-				if ori_record.has(10) and ori_record.has(ORION_STAGE_STARS.find(i)+1):
-					draw_circle(positions[i],10,Color(0.5,0.8,1,0.12))
+		for id in Catalog.CHAPTERS:
+			var record=_record_for(id)
+			var stellar_data=Catalog.stars_for(id)
+			var positions: Array[Vector2]=[]
+			for star in stellar_data:
+				positions.append(_project_direction(Catalog.equatorial(star["ra"],star["dec"])))
+			for edge in Catalog.edges_for(id):
+				if bounds.has_point(positions[edge[0]]) and bounds.has_point(positions[edge[1]]):
+					var lit=Catalog.restored(id,edge[0],record) and Catalog.restored(id,edge[1],record) and (id!="Ori" or record.has(9))
+					draw_line(positions[edge[0]],positions[edge[1]],Color(0.6,0.8,1,0.85 if lit else 0.08),1,true)
+			for i in range(positions.size()):
+				if bounds.has_point(positions[i]):
+					var brightness=clampf(1.0-float(stellar_data[i]["mag"])*0.15,0.3,1.0)
+					var lit=Catalog.restored(id,i,record)
+					draw_circle(positions[i],2.0+brightness*2.0,Color(0.8,0.92,1,brightness if lit else brightness*0.22))
+					if lit and Catalog.complete(id,record):
+						draw_circle(positions[i],10,Color(0.5,0.8,1,0.12))
 		var ids=Catalog.MASTER.keys()
 		for i in range(ids.size()):
 			var p=_sky_point(i)
