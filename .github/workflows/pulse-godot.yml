@@ -32,3 +32,10 @@ jobs:
         timeout-minutes: 15
         if: always()
         run: Godot_v4.5.1-stable_linux.x86_64 --headless --path apps/pulse/godot --script res://test_balance.gd
+      - name: Progress roundtrip regression
+        if: always()
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          Godot_v4.5.1-stable_linux.x86_64 --headless --path apps/pulse/godot --script res://test_progress.gd 2>&1 | tee /tmp/pulse-progress.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" /tmp/pulse-progress.log; then exit 1; fi
