@@ -11,10 +11,21 @@ static func chapter(id: String) -> Dictionary:
   return {}
  var data=EXTRA[id]
  var nodes=[]
- var count=data["stars"].size()
- var columns=5
- for i in range(count):
-  nodes.append(Vector2(48+(i%columns)*66,35+float(i/columns)*minf(48.0,390.0/maxf(1.0,ceil(float(count)/columns)))))
+ var center=direction(id)
+ var right=Vector3.UP.cross(center).normalized()
+ if right.length()<0.01:
+  right=Vector3.RIGHT
+ var up=center.cross(right).normalized()
+ var projected=[]
+ var extent=Vector2.ZERO
+ for star in data["stars"]:
+  var v=equatorial(star["ra"],star["dec"])
+  var point=Vector2(v.dot(right),-v.dot(up))
+  projected.append(point)
+  extent=Vector2(maxf(extent.x,absf(point.x)),maxf(extent.y,absf(point.y)))
+ var scale_factor=minf(135.0/maxf(extent.x,0.001),185.0/maxf(extent.y,0.001))
+ for point in projected:
+  nodes.append(Vector2(180,230)+point*scale_factor)
  return {"name":MASTER[id].to_upper(),"nodes":nodes,"edges":data["edges"],"levels":data["levels"]}
 
 const MASTER = {
