@@ -16,6 +16,8 @@ var reduced_motion = false
 var restored_at = -100.0
 var visual_time = 0.0
 var last_restored = 0
+var chapter_started = 0.0
+var chapter_pending = false
 const NODES = [Vector2(75,350),Vector2(110,265),Vector2(138,206),Vector2(166,194),Vector2(194,182),Vector2(246,326),Vector2(238,100),Vector2(160,65),Vector2(78,105),Vector2(280,48)]
 const EDGES = [[0,1],[1,2],[2,3],[3,4],[4,5],[4,6],[6,7],[7,8],[8,2],[6,9]]
 
@@ -135,6 +137,11 @@ func _show(next: String):
 			fx.queue_free()
 		effects.clear()
 	match next:
+		"chapter":
+			chapter_started=visual_time
+			_label("O R I O N",18,26)
+			_label("CONSTELLATION RESTORED",460,15)
+			_button("CONTINUE",Vector2(90,550),Vector2(180,48),func(): _show("result"))
 		"home":
 			_label("P U L S E",175,42)
 			_label("RESTORE THE STARS",229,13)
@@ -199,11 +206,13 @@ func _grade() -> int:
 		return 0
 	return 3 if model.score==model.balls.size() else (2 if model.taps>0 else 1)
 func _save_clear():
+	var was_complete=cleared.size()==10
 	if not cleared.has(level):
 		last_restored=level
 		restored_at=visual_time
 	cleared[level]=true
 	grades[level]=maxi(int(grades.get(level,0)),_grade())
+	chapter_pending=not was_complete and cleared.size()==10
 	unlocked=maxi(unlocked,mini(10,level+1))
 	_save_progress()
 func _save_progress():
@@ -305,7 +314,11 @@ func _physics_process(_delta):
 	if model.state=="CLEARED" or model.state=="FAILED":
 		if model.state=="CLEARED":
 			_save_clear()
-		_show("result")
+		if chapter_pending:
+			chapter_pending=false
+			_show("chapter")
+		else:
+			_show("result")
 	queue_redraw()
 func _unhandled_input(event):
 	var p = Vector2.ZERO
@@ -322,6 +335,22 @@ func _unhandled_input(event):
 func _draw():
 	for i in range(stars.size()):
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
+	if screen=="chapter":
+		var elapsed=4.0 if reduced_motion else visual_time-chapter_started
+		for i in range(EDGES.size()):
+			var edge=EDGES[i]
+			var progress=clampf((elapsed-1.4-i*0.16)/0.45,0,1)
+			var a: Vector2=NODES[edge[0]]+Vector2(0,90)
+			var b: Vector2=NODES[edge[1]]+Vector2(0,90)
+			if progress>0:
+				draw_line(a,a.lerp(b,progress),Color(0.4,0.75,1,0.15),7,true)
+				draw_line(a,a.lerp(b,progress),Color(0.75,0.92,1,0.9),1.5,true)
+		for i in range(10):
+			var light=clampf((elapsed-i*0.14)/0.45,0,1)
+			var center: Vector2=NODES[i]+Vector2(0,90)
+			for ring in range(4,0,-1):
+				draw_circle(center,ring*4,Color(0.5,0.8,1,light*0.045))
+			draw_circle(center,3,Color(0.85,0.95,1,light))
 	if screen=="map" or screen=="archive":
 		for edge in EDGES:
 			var lit=cleared.has(edge[0]+1) and cleared.has(edge[1]+1)
