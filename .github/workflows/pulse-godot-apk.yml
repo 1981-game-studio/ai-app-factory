@@ -43,7 +43,10 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
           /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --verbose --headless --path apps/pulse/godot --export-debug Android build/pulse-debug.apk
           test -s apps/pulse/godot/build/pulse-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify apps/pulse/godot/build/pulse-debug.apk
+          apk=apps/pulse/godot/build/pulse-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 4 "$apk" /tmp/pulse-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$apk" /tmp/pulse-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
       - uses: actions/upload-artifact@v4
         with:
           name: pulse-godot-debug-apk
