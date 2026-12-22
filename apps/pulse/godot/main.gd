@@ -68,6 +68,11 @@ func chapter_name() -> String:
 	return chapter["name"]
 
 var chain_base = 0
+var tap_feedback_at=-100.0
+var tap_feedback_pos=Vector2.ZERO
+var last_haptic_at=-100.0
+var tutorial_hint: Label
+var goal_reached_at=-100.0
 var seen_dead: Dictionary = {}
 var effects: Array[GPUParticles2D] = []
 var hud: Label
@@ -285,6 +290,7 @@ func _show(next: String):
 				_label(chapter_name()+" RESTORED" if cleared.size()==stage_count() else chapter_name()+" · IN PROGRESS",480,16)
 			_button("BACK",Vector2(110,565),Vector2(140,48),func(): _show("sky_map" if next=="map" else "home"))
 		"play":
+			tutorial_hint=_label("",565,14)
 			_button("II",Vector2(302,46),Vector2(48,42),func(): _show("pause"))
 		"pause":
 			_label("PAUSED",200,30)
@@ -308,6 +314,9 @@ func _start(stage: int):
 	max_chain=0
 	trails.clear()
 	hud_progress=0.0
+	tap_feedback_at=-100.0
+	goal_reached_at=-100.0
+	last_haptic_at=-100.0
 	for fx in effects:
 		fx.queue_free()
 	effects.clear()
@@ -428,6 +437,9 @@ func _physics_process(_delta):
 		queue_redraw()
 		return
 	model.tick()
+	if model.score>=model.target and goal_reached_at<0:
+		goal_reached_at=visual_time
+	var haptic=0
 	hud_progress=lerpf(hud_progress,float(model.score)/maxi(1,model.target),0.15)
 	max_chain=maxi(max_chain,model.score-chain_base)
 	for i in range(model.balls.size()):
@@ -443,6 +455,12 @@ func _physics_process(_delta):
 		if not ball.alive and not seen_dead.has(i):
 			seen_dead[i]=true
 			_burst(ball.p,ball.kind)
+			haptic=maxi(haptic,[9,24,14,28][ball.kind])
+	if vibration and haptic>0 and visual_time-last_haptic_at>=0.09:
+		Input.vibrate_handheld(haptic)
+		last_haptic_at=visual_time
+	if is_instance_valid(tutorial_hint):
+		tutorial_hint.text="TARGET REACHED" if model.score>=model.target else ("TAP NEAR A GROUP OF CORES" if chapter_id=="Ori" and level==1 and model.taps==2 else ("WAIT FOR THE CHAIN" if model.state=="CHAIN" else ("ONE TAP LEFT" if model.taps==1 else "")))
 	if is_instance_valid(hud):
 		hud.text="%s  %02d     %d / %d     TAP %d" % [chapter_name(),level,model.score,model.target,model.taps]
 		var count=model.score-chain_base
@@ -507,6 +525,9 @@ func _unhandled_input(event):
 		return
 	if screen=="play" and model.tap(p):
 		chain_base=model.score
+		tap_feedback_at=visual_time
+		tap_feedback_pos=p
+		last_haptic_at=visual_time
 		if vibration:
 			Input.vibrate_handheld(15)
 func _draw():
@@ -591,6 +612,13 @@ func _draw():
 	draw_rect(Rect2(14,38,280,3),Color(0.25,0.35,0.5,0.35))
 	draw_rect(Rect2(14,38,280*clampf(hud_progress,0,1),3),Color(0.5,0.9,1,0.9))
 	if not reduced_motion:
+		var tap_age=visual_time-tap_feedback_at
+		if tap_age<0.28:
+			var t=clampf(tap_age/0.28,0,1)
+			draw_arc(tap_feedback_pos,8+24*t,0,TAU,48,Color(0.85,0.98,1,1-t),2,true)
+		if goal_reached_at>=0 and visual_time-goal_reached_at<0.7:
+			var glow=1.0-(visual_time-goal_reached_at)/0.7
+			draw_rect(Rect2(14,35,280,9),Color(0.55,1,0.85,glow*0.4))
 		for i in trails:
 			var trail: Array=trails[i]
 			var c: Color=COLORS[model.balls[i].kind]
