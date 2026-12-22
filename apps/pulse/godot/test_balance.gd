@@ -11,7 +11,7 @@ func _initialize():
    total+=1
    var seed_id=0 if id=="Ori" or id=="Cas" else (Catalog.MASTER.keys().find(id)+1)*1000+i+1
    var solved=false
-   for attempt in range(12):
+   for attempt in range(96):
     var model=Model.new()
     model.reset(levels[i],seed_id)
     for frame in range(attempt*13):
@@ -26,8 +26,8 @@ func _initialize():
        continue
       var weight=0
       for other in model.balls:
-       if other.alive and ball.p.distance_to(other.p)<85:
-        weight+=2 if other.kind==1 else 1
+       if other.alive and ball.p.distance_to(other.p)<(85 if attempt<12 else 55+25*(attempt%4)):
+        weight+=2+(attempt%3) if other.kind==1 else 1
       if weight>best_score:
        best_score=weight
        best=ball.p
@@ -46,4 +46,4 @@ func _initialize():
     unsolved+=1
     print("UNSOLVED ",id,"/",i+1," preset=",levels[i]," seed=",seed_id)
  print("BALANCE total=",total," solved=",total-unsolved," unsolved=",unsolved," engine_failures=",failures)
- quit(1 if failures or total!=754 else 0)
+ quit(1 if failures or total!=754 or unsolved else 0)
