@@ -4,7 +4,7 @@ func _initialize():
  var failures=0
  if Catalog.MASTER.size()!=88:
   failures+=1
- for id in Catalog.CHAPTERS:
+ for id in Catalog.MASTER:
   var chapter=Catalog.chapter(id)
   var stars=Catalog.stars_for(id)
   var mapping=Catalog.stage_stars(id)
