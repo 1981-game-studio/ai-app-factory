@@ -10,6 +10,8 @@ var vibration = true
 var ui: CanvasLayer
 var panel: Control
 var max_chain = 0
+var trails: Dictionary = {}
+var hud_progress = 0.0
 var reduced_motion = false
 var restored_at = -100.0
 var visual_time = 0.0
@@ -185,6 +187,8 @@ func _start(stage: int):
 	seen_dead.clear()
 	chain_base=0
 	max_chain=0
+	trails.clear()
+	hud_progress=0.0
 	for fx in effects:
 		fx.queue_free()
 	effects.clear()
@@ -276,9 +280,18 @@ func _physics_process(_delta):
 		queue_redraw()
 		return
 	model.tick()
+	hud_progress=lerpf(hud_progress,float(model.score)/maxi(1,model.target),0.15)
 	max_chain=maxi(max_chain,model.score-chain_base)
 	for i in range(model.balls.size()):
 		var ball=model.balls[i]
+		if ball.alive and not reduced_motion:
+			if not trails.has(i):
+				trails[i]=[]
+			trails[i].append(ball.p)
+			if trails[i].size()>8:
+				trails[i].pop_front()
+		else:
+			trails.erase(i)
 		if not ball.alive and not seen_dead.has(i):
 			seen_dead[i]=true
 			_burst(ball.p,ball.kind)
@@ -324,6 +337,14 @@ func _draw():
 			draw_arc(center,22+phase*28,0,TAU,48,Color(0.6,0.9,1,(1-phase)*0.7),1.5,true)
 	if screen!="play":
 		return
+	draw_rect(Rect2(14,38,280,3),Color(0.25,0.35,0.5,0.35))
+	draw_rect(Rect2(14,38,280*clampf(hud_progress,0,1),3),Color(0.5,0.9,1,0.9))
+	if not reduced_motion:
+		for i in trails:
+			var trail: Array=trails[i]
+			var c: Color=COLORS[model.balls[i].kind]
+			for j in range(1,trail.size()):
+				draw_line(trail[j-1],trail[j],Color(c,0.22*float(j)/trail.size()),1.5,true)
 	for w in model.waves:
 		var c: Color=COLORS[w.kind]
 		var radius: float=maxf(1,w.max*minf(1,w.age/0.35))
