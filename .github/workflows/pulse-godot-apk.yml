@@ -18,7 +18,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-35 platforms;android-36 build-tools;35.0.0 build-tools;36.0.0'
       - name: Install Godot and export templates
         run: |
           base=https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable
@@ -36,7 +36,12 @@ jobs:
           set -o pipefail
           mkdir -p apps/pulse/godot/build
           /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path apps/pulse/godot --editor --import
-          /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path apps/pulse/godot --export-debug Android build/pulse-debug.apk
+          ls -l "$HOME/.local/share/godot/export_templates/4.5.1.stable"
+          ls -l "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --verbose --headless --path apps/pulse/godot --export-debug Android build/pulse-debug.apk
           test -s apps/pulse/godot/build/pulse-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify apps/pulse/godot/build/pulse-debug.apk
       - uses: actions/upload-artifact@v4
