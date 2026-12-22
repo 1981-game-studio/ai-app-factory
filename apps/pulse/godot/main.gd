@@ -29,6 +29,20 @@ var chapter_id = "Ori"
 var chapter: Dictionary = Catalog.chapter(chapter_id)
 var nodes: Array = chapter["nodes"]
 var edges: Array = chapter["edges"]
+const ORION_STAGE_STARS = [1,3,6,5,4,2,0,7]
+func _star_restored(index: int) -> bool:
+	var stage=ORION_STAGE_STARS.find(index)+1
+	return stage>0 and cleared.has(stage)
+func _restored_star_count() -> int:
+	var count=0
+	for i in range(8):
+		if _star_restored(i):
+			count+=1
+	return count
+func _stage_title(stage: int) -> String:
+	if stage<=8:
+		return Catalog.ORION_STARS[ORION_STAGE_STARS[stage-1]]["name"].to_upper()
+	return "CONNECT THE STARS" if stage==9 else "AWAKEN ORION"
 func stage_count() -> int:
 	return chapter["levels"].size()
 func chapter_name() -> String:
@@ -187,16 +201,16 @@ func _show(next: String):
 			_button("BACK",Vector2(90,410),Vector2(180,48),func(): _show("home"))
 		"map","archive":
 			_label(chapter_name() if next=="map" else "STAR ARCHIVE",20,24)
-			_label("%d / %d STARS RESTORED"%[cleared.size(),stage_count()],62,13)
+			_label("%d / 8 STARS  ·  %d / 10 STAGES"%[_restored_star_count(),cleared.size()],62,13)
 			if next=="map":
 				for i in range(stage_count()):
 					var n=nodes[i]+Vector2(0,90)
-					var button=_button(str(i+1),n-Vector2(20,20),Vector2(40,40),func(): _start(i+1))
+					var button=_button(str(i+1),n-Vector2(12,12),Vector2(24,24),func(): _start(i+1))
 					button.disabled=i+1>unlocked
 					button.modulate=Color(0.65,0.95,1) if cleared.has(i+1) else Color.WHITE
 			else:
 				_label(chapter_name()+" RESTORED" if cleared.size()==stage_count() else chapter_name()+" · IN PROGRESS",480,16)
-			_button("BACK",Vector2(110,565),Vector2(140,48),func(): _show("home"))
+			_button("BACK",Vector2(110,565),Vector2(140,48),func(): _show("sky_map" if next=="map" else "home"))
 		"play":
 			_button("II",Vector2(302,46),Vector2(48,42),func(): _show("pause"))
 		"pause":
@@ -205,11 +219,11 @@ func _show(next: String):
 			_button("RETRY",Vector2(90,340),Vector2(180,48),func(): _start(level))
 			_button("MAP",Vector2(90,400),Vector2(180,48),func(): _show("map"))
 		"result":
-			_label((chapter_name()+" COMPLETE" if cleared.size()==stage_count() else "STAR RESTORED") if model.state=="CLEARED" else "TRY AGAIN",145,26)
+			_label((chapter_name()+" COMPLETE" if cleared.size()==stage_count() else _stage_title(level)+" RESTORED") if model.state=="CLEARED" else "TRY AGAIN",145,26)
 			_label("* ".repeat(_grade()).strip_edges(),190,28)
 			_label("%d / %d  ·  MAX CHAIN %d"%[model.score,model.target,max_chain],230,15)
 			if model.state=="CLEARED" and level<stage_count():
-				_button("NEXT STAR",Vector2(90,310),Vector2(180,48),func(): _start(level+1))
+				_button("NEXT STAGE",Vector2(90,310),Vector2(180,48),func(): _start(level+1))
 			_button("RETRY",Vector2(90,370),Vector2(180,48),func(): _start(level))
 			_button("MAP",Vector2(90,430),Vector2(180,48),func(): _show("map"))
 	queue_redraw()
@@ -408,11 +422,13 @@ func _draw():
 			positions.append(_project_direction(Catalog.equatorial(star["ra"],star["dec"])))
 		for edge in Catalog.ORION_SKY_EDGES:
 			if bounds.has_point(positions[edge[0]]) and bounds.has_point(positions[edge[1]]):
-				draw_line(positions[edge[0]],positions[edge[1]],Color(0.6,0.8,1,0.35),1,true)
+				draw_line(positions[edge[0]],positions[edge[1]],Color(0.6,0.8,1,0.85 if cleared.has(9) and _star_restored(edge[0]) and _star_restored(edge[1]) else 0.08),1,true)
 		for i in range(positions.size()):
 			if bounds.has_point(positions[i]):
 				var brightness=clampf(1.0-float(Catalog.ORION_STARS[i]["mag"])*0.15,0.3,1.0)
-				draw_circle(positions[i],2.0+brightness*2.0,Color(0.8,0.92,1,brightness))
+				draw_circle(positions[i],2.0+brightness*2.0,Color(0.8,0.92,1,brightness if _star_restored(i) else brightness*0.22))
+				if cleared.has(10) and _star_restored(i):
+					draw_circle(positions[i],10,Color(0.5,0.8,1,0.12))
 		var ids=Catalog.MASTER.keys()
 		for i in range(ids.size()):
 			var p=_sky_point(i)
