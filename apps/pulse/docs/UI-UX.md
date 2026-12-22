@@ -86,3 +86,11 @@ Godot 폴리싱: 320ms 화면 페이드, 모션 감소 설정, 복원 노드 파
 
 ## Godot UX 현행 기준 (기존 HTML 기록보다 우선)
 천구 35~100도 시야각, 드래그 관성, 핀치 확대, 별 지도 이동 및 선택 강조, 이어하기, 첫 터치 안내, 코어별 햅틱(9/24/14/28ms, 90ms 간격), 목표 발광, 순차 복원 연출, 저채도 천구 셰이더 및 반투명 UI를 구현했다. 실제 기기 조작, 렌더링, 접근성, 한국어 현지화 및 사운드는 미검증 또는 보류. 최신 CI 결과 확인 필요.
+
+
+## Godot mobile UX and performance refinement (2026-12-22)
+
+- Preserve the celestial observation concept; gameplay uses crisp geometric neon cores and separate stage, score, progress and remaining-pulse indicators.
+- Use clear primary actions, consistent navigation, stage selection labels and result score/grade hierarchy.
+- Reuse 12 particle emitters with 16 particles each, share textures, freeze the gameplay sky viewport, simplify trails and wave geometry, and skip dead collision candidates without changing simulation order.
+- Target 60 FPS (16.67 ms/frame) during dense chains. Actual device frame timing, touch usability, font glyph coverage and visual quality remain release verification gates. Headless CI is not a rendering benchmark.
