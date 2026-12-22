@@ -24,6 +24,13 @@ var sky_pitch = 0.087
 var sky_dragging = false
 var sky_drag_distance = 0.0
 var sky_selected = "Ori"
+var map_zoom=1.0
+var map_stage=1
+func _map_point(index: int) -> Vector2:
+	return Vector2(180,320)+(Vector2(nodes[index])+Vector2(0,90)-Vector2(180,320))*map_zoom
+func _map_step(delta: int):
+	map_stage=clampi(map_stage+delta,1,stage_count())
+	_show("map")
 const Catalog = preload("res://constellations.gd")
 var chapter_id = "Ori"
 var chapter: Dictionary = Catalog.chapter(chapter_id)
@@ -143,6 +150,8 @@ func _select_chapter(id: String):
 	cleared=record.get("cleared",{}).duplicate()
 	grades=record.get("grades",{}).duplicate()
 	level=unlocked
+	map_stage=unlocked
+	map_zoom=1.0
 	last_restored=0
 	_show("map")
 func _label(value: String, y: float, font_size: int):
@@ -230,10 +239,19 @@ func _show(next: String):
 			_label("%d / %d STARS  ·  %d / %d STAGES"%[_restored_star_count(),Catalog.stars_for(chapter_id).size(),cleared.size(),stage_count()],62,13)
 			if next=="map":
 				for i in range(stage_count()):
-					var n=nodes[i]+Vector2(0,90)
-					var button=_button(str(i+1),n-Vector2(12,12),Vector2(24,24),func(): _start(i+1))
-					button.disabled=i+1>unlocked
+					var n=_map_point(i)
+					if not Rect2(14,115,332,320).has_point(n):
+						continue
+					var button=_button(str(i+1),n-Vector2(12,12),Vector2(24,24),func(): map_stage=i+1; _show("map"))
+					button.add_theme_font_size_override("font_size",10)
 					button.modulate=Color(0.65,0.95,1) if cleared.has(i+1) else Color.WHITE
+				_label("%02d / %02d  ·  %s"%[map_stage,stage_count(),_stage_title(map_stage)],435,12)
+				_button("-",Vector2(14,490),Vector2(38,38),func(): map_zoom=maxf(1.0,map_zoom-0.25); _show("map"))
+				_button("+",Vector2(58,490),Vector2(38,38),func(): map_zoom=minf(2.5,map_zoom+0.25); _show("map"))
+				_button("<",Vector2(110,490),Vector2(38,38),func(): _map_step(-1))
+				_button(">",Vector2(154,490),Vector2(38,38),func(): _map_step(1))
+				var play_button=_button("PLAY" if map_stage<=unlocked else "LOCKED",Vector2(206,490),Vector2(140,38),func(): _start(map_stage))
+				play_button.disabled=map_stage>unlocked
 			else:
 				_label(chapter_name()+" RESTORED" if cleared.size()==stage_count() else chapter_name()+" · IN PROGRESS",480,16)
 			_button("BACK",Vector2(110,565),Vector2(140,48),func(): _show("sky_map" if next=="map" else "home"))
@@ -491,14 +509,17 @@ func _draw():
 	if screen=="map" or screen=="archive":
 		for edge in edges:
 			var lit=cleared.has(edge[0]+1) and cleared.has(edge[1]+1)
-			draw_line(nodes[edge[0]]+Vector2(0,90),nodes[edge[1]]+Vector2(0,90),Color(0.6,0.85,1,0.85 if lit else 0.12),1.5,true)
+			var a: Vector2=_map_point(edge[0]) if screen=="map" else nodes[edge[0]]+Vector2(0,90)
+			var b: Vector2=_map_point(edge[1]) if screen=="map" else nodes[edge[1]]+Vector2(0,90)
+			if screen=="archive" or (Rect2(14,115,332,320).has_point(a) and Rect2(14,115,332,320).has_point(b)):
+				draw_line(a,b,Color(0.6,0.85,1,0.85 if lit else 0.12),1.5,true)
 		if screen=="archive":
 			for i in range(stage_count()):
 				draw_circle(nodes[i]+Vector2(0,90),3,Color(0.7,0.9,1,1 if cleared.has(i+1) else 0.15))
 	if screen=="map" and last_restored>0 and not reduced_motion:
 		var age=visual_time-restored_at
 		if age<4.0:
-			var center=nodes[last_restored-1]+Vector2(0,90)
+			var center=_map_point(last_restored-1)
 			var phase=fmod(age,1.0)
 			draw_arc(center,22+phase*28,0,TAU,48,Color(0.6,0.9,1,(1-phase)*0.7),1.5,true)
 	if screen!="play":
