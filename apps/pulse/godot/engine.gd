@@ -41,8 +41,13 @@ func reset(level: int, stage_seed: int=0):
 			var angle = random_value()*TAU
 			var speed = 35+random_value()*45
 			balls.append({"p":p,"v":Vector2.from_angle(angle)*speed,"kind":kind,"alive":true})
-func wave(p: Vector2, radius: float, kind: int=0):
-	waves.append({"p":p,"max":radius,"age":0.0,"kind":kind})
+func wave(p: Vector2, radius: float, kind: int=0, direction: Vector2=Vector2.UP):
+	waves.append({"p":p,"max":radius,"age":0.0,"kind":kind,"direction":direction.normalized(),"shield_hits":[]})
+func _wave_hits(w: Dictionary, p: Vector2, radius: float) -> bool:
+	if w.kind==4:
+		var offset: Vector2=p-w.p
+		return absf(offset.dot(w.direction))<=radius+5 and absf(offset.cross(w.direction))<=12
+	return p.distance_to(w.p)<=radius+5
 func tap(p: Vector2) -> bool:
 	if state!="READY" or taps<=0 or not p.is_finite() or not Rect2(0,0,360,640).has_point(p):
 		return false
@@ -79,11 +84,19 @@ func tick():
 		w.age+=DT
 		var radius: float=w.max*minf(1,w.age/0.35)
 		for b in balls:
-			if not b.alive or b.p.distance_to(w.p)>radius+5:
+			if not b.alive or not _wave_hits(w,b.p,radius):
 				continue
+			if b.kind==5:
+				if w.shield_hits.has(b):
+					continue
+				if b.get("shield",true):
+					b.shield=false
+					w.shield_hits.append(b)
+					continue
 			b.alive=false
 			score+=1
 			match b.kind:
+				4: wave(b.p,150,4,Vector2(b.v).normalized() if Vector2(b.v).length_squared()>0 else Vector2.UP)
 				3: holes.append({"p":b.p,"age":0.0})
 				2:
 					for i in range(3):
