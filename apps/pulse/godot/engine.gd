@@ -47,7 +47,7 @@ func _wave_hits(w: Dictionary, p: Vector2, radius: float) -> bool:
 	if w.kind==4:
 		var offset: Vector2=p-w.p
 		return absf(offset.dot(w.direction))<=radius+5 and absf(offset.cross(w.direction))<=12
-	return p.distance_to(w.p)<=radius+5
+	return p.distance_squared_to(w.p)<=(radius+5)*(radius+5)
 func tap(p: Vector2) -> bool:
 	if state!="READY" or taps<=0 or not p.is_finite() or not Rect2(0,0,360,640).has_point(p):
 		return false
@@ -80,10 +80,14 @@ func tick():
 		if h.age>=0.6:
 			wave(h.p,64,3)
 	holes=holes.filter(func(h): return h.age<0.6)
+	var active_balls: Array = []
+	for b in balls:
+		if b.alive:
+			active_balls.append(b)
 	for w in waves.duplicate():
 		w.age+=DT
 		var radius: float=w.max*minf(1,w.age/0.35)
-		for b in balls:
+		for b in active_balls:
 			if not b.alive or not _wave_hits(w,b.p,radius):
 				continue
 			if b.kind==5:
