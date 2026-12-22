@@ -499,13 +499,17 @@ func _physics_process(_delta):
 		Input.vibrate_handheld(haptic)
 		last_haptic_at=visual_time
 	if is_instance_valid(tutorial_hint):
-		tutorial_hint.text="TARGET REACHED" if model.score>=model.target else ("TAP NEAR A GROUP OF CORES" if chapter_id=="Ori" and level==1 and model.taps==2 else ("WAIT FOR THE CHAIN" if model.state=="CHAIN" else ("ONE TAP LEFT" if model.taps==1 else "")))
+		var hint="TARGET REACHED" if model.score>=model.target else ("TAP NEAR A GROUP OF CORES" if chapter_id=="Ori" and level==1 and model.taps==2 else ("WAIT FOR THE CHAIN" if model.state=="CHAIN" else ("ONE TAP LEFT" if model.taps==1 else "")))
 	var next_hud_key: Array=[chapter_id,level,model.score,model.target,model.taps,model.state,chain_base]
 	if is_instance_valid(hud) and hud_key!=next_hud_key:
 		hud_key=next_hud_key
-		hud.text="%s  %02d     %d / %d     TAP %d" % [chapter_name(),level,model.score,model.target,model.taps]
+		var hud_text="%s  %02d     %d / %d     TAP %d" % [chapter_name(),level,model.score,model.target,model.taps]
+		if hud.text!=hud_text:
+			hud.text=hud_text
 		var count=model.score-chain_base
-		combo.text="%d CHAIN" % count if count>=5 and model.state=="CHAIN" else ""
+		var combo_text="%d CHAIN" % count if count>=5 and model.state=="CHAIN" else ""
+		if combo.text!=combo_text:
+			combo.text=combo_text
 	for i in range(model.balls.size()):
 		cores[i].visible=model.balls[i].alive
 		if not model.balls[i].alive:
@@ -613,7 +617,7 @@ func _unhandled_input(event):
 		if vibration:
 			Input.vibrate_handheld(15)
 func _draw():
-	for i in range(stars.size()) if screen!="home" and screen!="sky_map" else []:
+	for i in range(stars.size()) if screen!="home" and screen!="sky_map" and screen!="play" else []:
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
 	if screen=="sky_map":
 		var bounds=Rect2(12,100,336,360)
