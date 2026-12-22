@@ -7,7 +7,7 @@ float noise3(vec3 p){
 }
 void sky(){
  vec3 d=normalize(EYEDIR);
- float band=exp(-pow(abs(dot(d,normalize(vec3(0.65,0.3,0.7))))*5.0,2.0);
+ float band=exp(-pow(abs(dot(d,normalize(vec3(0.65,0.3,0.7))))*5.0,2.0));
  float cloud=noise3(d*9.0)*0.55+noise3(d*23.0)*0.3+noise3(d*57.0)*0.15;
  cloud=pow(cloud,1.8);
  vec3 cell=floor(d*220.0);
