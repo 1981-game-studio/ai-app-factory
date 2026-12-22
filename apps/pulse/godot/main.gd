@@ -2,6 +2,16 @@ extends Node2D
 const EngineModel = preload("res://engine.gd")
 var model = EngineModel.new()
 var level = 1
+var screen = "home"
+var unlocked = 1
+var cleared: Dictionary = {}
+var ui: CanvasLayer
+var panel: Control
+var max_chain = 0
+var paused = false
+const NODES = [Vector2(75,350),Vector2(110,265),Vector2(138,206),Vector2(166,194),Vector2(194,182),Vector2(246,326),Vector2(238,100),Vector2(160,65),Vector2(78,105),Vector2(280,48)]
+const EDGES = [[0,1],[1,2],[2,3],[3,4],[4,5],[4,6],[6,7],[7,8],[8,2],[6,9]]
+
 var chain_base = 0
 var seen_dead: Dictionary = {}
 var effects: Array[GPUParticles2D] = []
@@ -59,6 +69,108 @@ func _ready():
 	combo.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	combo.add_theme_font_size_override("font_size",28)
 	layer.add_child(combo)
+	ui=layer
+	var config=ConfigFile.new()
+	if config.load("user://progress.cfg")==OK:
+		unlocked=clampi(int(config.get_value("progress","unlocked",1)),1,10)
+		for i in range(1,11):
+			if config.get_value("progress","stage_%d"%i,false)==true:
+				cleared[i]=true
+	_show("home")
+func _label(value: String, y: float, font_size: int):
+	var l=Label.new()
+	l.text=value
+	l.position=Vector2(12,y)
+	l.size=Vector2(336,48)
+	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size",font_size)
+	panel.add_child(l)
+func _button(value: String, p: Vector2, dimensions: Vector2, action: Callable) -> Button:
+	var button=Button.new()
+	button.text=value
+	button.position=p
+	button.size=dimensions
+	button.add_theme_font_size_override("font_size",16)
+	var normal=StyleBoxFlat.new()
+	normal.bg_color=Color(0.05,0.09,0.18,0.55)
+	normal.set_corner_radius_all(10)
+	button.add_theme_stylebox_override("normal",normal)
+	var hover=normal.duplicate()
+	hover.bg_color=Color(0.15,0.25,0.4,0.8)
+	button.add_theme_stylebox_override("hover",hover)
+	button.add_theme_stylebox_override("pressed",hover)
+	panel.add_child(button)
+	button.pressed.connect(action)
+	return button
+func _show(next: String):
+	screen=next
+	if is_instance_valid(panel):
+		panel.hide()
+		panel.queue_free()
+	panel=Control.new()
+	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	ui.add_child(panel)
+	hud.visible=next=="play"
+	combo.visible=next=="play"
+	for core in cores:
+		core.visible=next=="play"
+	if next!="play":
+		for fx in effects:
+			fx.queue_free()
+		effects.clear()
+	match next:
+		"home":
+			_label("P U L S E",175,42)
+			_label("RESTORE THE STARS",229,13)
+			_button("START",Vector2(90,345),Vector2(180,52),func(): _start(unlocked))
+			_button("CONSTELLATIONS",Vector2(90,410),Vector2(180,48),func(): _show("map"))
+			_button("STAR ARCHIVE",Vector2(90,470),Vector2(180,48),func(): _show("archive"))
+		"map","archive":
+			_label("ORION" if next=="map" else "STAR ARCHIVE",20,24)
+			_label("%d / 10 STARS RESTORED"%cleared.size(),62,13)
+			if next=="map":
+				for i in range(10):
+					var n=NODES[i]+Vector2(0,90)
+					var button=_button(str(i+1),n-Vector2(20,20),Vector2(40,40),func(): _start(i+1))
+					button.disabled=i+1>unlocked
+					button.modulate=Color(0.65,0.95,1) if cleared.has(i+1) else Color.WHITE
+			else:
+				_label("ORION RESTORED" if cleared.size()==10 else "ORION · IN PROGRESS",480,16)
+			_button("BACK",Vector2(110,565),Vector2(140,48),func(): _show("home"))
+		"play":
+			_button("II",Vector2(302,46),Vector2(48,42),func(): _show("pause"))
+		"pause":
+			_label("PAUSED",200,30)
+			_button("RESUME",Vector2(90,280),Vector2(180,48),func(): _show("play"))
+			_button("RETRY",Vector2(90,340),Vector2(180,48),func(): _start(level))
+			_button("MAP",Vector2(90,400),Vector2(180,48),func(): _show("map"))
+		"result":
+			_label("STAR RESTORED" if model.state=="CLEARED" else "TRY AGAIN",170,28)
+			_label("%d / %d  ·  MAX CHAIN %d"%[model.score,model.target,max_chain],230,15)
+			if model.state=="CLEARED" and level<10:
+				_button("NEXT STAR",Vector2(90,310),Vector2(180,48),func(): _start(level+1))
+			_button("RETRY",Vector2(90,370),Vector2(180,48),func(): _start(level))
+			_button("MAP",Vector2(90,430),Vector2(180,48),func(): _show("map"))
+	queue_redraw()
+func _start(stage: int):
+	level=clampi(stage,1,unlocked)
+	model.reset(level)
+	seen_dead.clear()
+	chain_base=0
+	max_chain=0
+	for fx in effects:
+		fx.queue_free()
+	effects.clear()
+	_sync_cores()
+	_show("play")
+func _save_clear():
+	cleared[level]=true
+	unlocked=maxi(unlocked,mini(10,level+1))
+	var config=ConfigFile.new()
+	config.set_value("progress","unlocked",unlocked)
+	for i in cleared:
+		config.set_value("progress","stage_%d"%i,true)
+	config.save("user://progress.cfg")
 func _burst(p: Vector2, kind: int):
 	if effects.size()>=48:
 		return
@@ -116,7 +228,13 @@ func _sync_cores():
 		material.set_shader_parameter("kind",b.kind)
 		sprite.material=material
 func _physics_process(_delta):
+	if is_instance_valid(sky_camera):
+		sky_camera.rotation.y+=0.00012
+	if screen!="play":
+		queue_redraw()
+		return
 	model.tick()
+	max_chain=maxi(max_chain,model.score-chain_base)
 	for i in range(model.balls.size()):
 		var ball=model.balls[i]
 		if not ball.alive and not seen_dead.has(i):
@@ -129,8 +247,10 @@ func _physics_process(_delta):
 	for i in range(model.balls.size()):
 		cores[i].position=model.balls[i].p
 		cores[i].visible=model.balls[i].alive
-	if is_instance_valid(sky_camera):
-		sky_camera.rotation.y+=0.00012
+	if model.state=="CLEARED" or model.state=="FAILED":
+		if model.state=="CLEARED":
+			_save_clear()
+		_show("result")
 	queue_redraw()
 func _unhandled_input(event):
 	var p = Vector2.ZERO
@@ -140,22 +260,20 @@ func _unhandled_input(event):
 		p=event.position
 	else:
 		return
-	if model.state=="CLEARED" or model.state=="FAILED":
-		if model.state=="CLEARED":
-			level=mini(10,level+1)
-		model.reset(level)
-		seen_dead.clear()
-		chain_base=0
-		for fx in effects:
-			fx.queue_free()
-		effects.clear()
-		_sync_cores()
-	else:
-		if model.tap(p):
-			chain_base=model.score
+	if screen=="play" and model.tap(p):
+		chain_base=model.score
 func _draw():
 	for i in range(stars.size()):
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
+	if screen=="map" or screen=="archive":
+		for edge in EDGES:
+			var lit=cleared.has(edge[0]+1) and cleared.has(edge[1]+1)
+			draw_line(NODES[edge[0]]+Vector2(0,90),NODES[edge[1]]+Vector2(0,90),Color(0.6,0.85,1,0.85 if lit else 0.12),1.5,true)
+		if screen=="archive":
+			for i in range(10):
+				draw_circle(NODES[i]+Vector2(0,90),3,Color(0.7,0.9,1,1 if cleared.has(i+1) else 0.15))
+	if screen!="play":
+		return
 	for w in model.waves:
 		var c: Color=COLORS[w.kind]
 		var radius: float=maxf(1,w.max*minf(1,w.age/0.35))
@@ -192,6 +310,3 @@ func _draw():
 				var t=i/27.0
 				points.append(h.p+Vector2.from_angle(t*TAU+arm*TAU/4-h.age*9)*(12+t*40))
 			draw_polyline(points,Color(COLORS[3],0.7*(1-h.age/0.6)),1.5,true)
-	var font=ThemeDB.fallback_font
-	if model.state=="CLEARED" or model.state=="FAILED":
-		draw_string(font,Vector2(100,320),model.state+" / TAP",HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color.WHITE)
