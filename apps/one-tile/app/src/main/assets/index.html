@@ -6,10 +6,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>One Tile</title>
   <link rel="stylesheet" href="styles.css">
-  <script type="module" src="game/ui.mjs"></script>
+  <script type="module" src="game/reboot-ui.mjs"></script>
 </head>
 <body>
-  <main id="game">
+  <section id="reboot" aria-label="One Tile">
+    <div id="r-menu">
+      <h1>ONE TILE</h1>
+      <p id="r-intro"></p>
+      <div id="r-levels"></div>
+      <button id="r-legacy"></button>
+    </div>
+    <div id="r-play" hidden>
+      <div class="r-top"><button id="r-home"></button><h1 id="r-title"></h1><button id="r-retry"></button></div>
+      <div class="r-stats"><span id="r-mode"></span><strong id="r-moves"></strong></div>
+      <p id="r-tip"></p>
+      <div id="r-board" role="group"></div>
+      <div id="r-route" aria-hidden="true"><span>🚑</span><span>🏁</span></div>
+      <p id="r-status" role="status" aria-live="polite"></p>
+      <div id="r-directions">
+        <button data-dir="left">←</button><button data-dir="up">↑</button><button data-dir="down">↓</button><button data-dir="right">→</button>
+      </div>
+      <button id="r-cancel"></button>
+    </div>
+  </section>
+  <main id="game" hidden>
     <header>
       <div class="heading"><b id="stage"></b><h1 id="name"></h1></div>
       <div class="stats">
@@ -42,6 +62,7 @@
       <p id="summary"></p>
       <div id="levels" hidden></div>
       <button id="audio" hidden></button>
+      <button id="r-return" hidden></button>
       <div id="actions">
         <button id="resume" data-label="resume"></button>
         <button id="play" data-label="play"></button>

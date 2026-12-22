@@ -39,7 +39,7 @@ assert.doesNotMatch(activity, /addJavascriptInterface|setWebContentsDebuggingEna
 const html = read(main + 'assets/index.html');
 assert.match(html, /Content-Security-Policy/);
 assert.match(html, /<canvas/);
-assert.match(html, /game\/ui\.mjs/);
+assert.match(html, /game\/reboot-ui\.mjs/);
 assert.ok(read(main + 'assets/styles.css').length);
 for (const file of readdirSync(main + 'assets/game')) {
   assert.match(file, /^[a-z-]+\.mjs$/);
@@ -55,3 +55,4 @@ await import('./tests/core.mjs');
 await import('./tests/session.mjs');
 
 await import('./tests/reboot.mjs');
+await import('./tests/reboot-levels.mjs');
