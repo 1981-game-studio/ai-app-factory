@@ -357,7 +357,9 @@ func _sky_point(index: int) -> Vector2:
 	var z=1.0-2.0*(index+0.5)/Catalog.TOTAL
 	var angle=index*2.39996323
 	var radius=sqrt(1.0-z*z)
-	var direction=Vector3(radius*cos(angle),z,radius*sin(angle))
+	var direction=Catalog.direction(Catalog.MASTER.keys()[index])
+	if direction==Vector3.ZERO:
+		return Vector2(-1000,-1000)
 	var local=Basis.from_euler(Vector3(sky_pitch,sky_yaw,0)).inverse()*direction
 	if local.z>=-0.1:
 		return Vector2(-1000,-1000)
