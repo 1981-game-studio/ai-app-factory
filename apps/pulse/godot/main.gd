@@ -41,7 +41,7 @@ func _record_for(id: String) -> Dictionary:
 	return cleared if id==chapter_id else chapter_records.get(id,{}).get("cleared",{})
 func _completed_count() -> int:
 	var count=0
-	for id in Catalog.CHAPTERS:
+	for id in Catalog.MASTER:
 		if Catalog.complete(id,_record_for(id)):
 			count+=1
 	return count
@@ -444,7 +444,7 @@ func _draw():
 		draw_circle(stars[i],0.5+float(i%3)*0.25,Color(0.6,0.75,1,0.18+float(i%5)*0.1))
 	if screen=="sky_map":
 		var bounds=Rect2(12,100,336,360)
-		for id in Catalog.CHAPTERS:
+		for id in Catalog.MASTER:
 			var record=_record_for(id)
 			var stellar_data=Catalog.stars_for(id)
 			var positions: Array[Vector2]=[]
