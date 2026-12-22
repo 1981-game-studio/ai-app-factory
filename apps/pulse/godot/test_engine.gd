@@ -21,5 +21,25 @@ func _initialize():
 				dead += 1
 		if a.state == "CHAIN" or a.score != dead or a.taps != 1:
 			failures += 1
+	var special=Model.new()
+	special.reset(1)
+	special.balls=[{"p":Vector2(180,320),"v":Vector2.ZERO,"kind":5,"alive":true,"shield":true}]
+	special.tap(Vector2(180,320))
+	for frame in range(60):
+		special.tick()
+	if special.score!=0 or special.balls[0].shield or not special.balls[0].alive:
+		failures+=1
+	special.tap(Vector2(180,320))
+	for frame in range(60):
+		special.tick()
+	if special.score!=1 or special.balls[0].alive:
+		failures+=1
+	special.reset(1)
+	special.balls=[{"p":Vector2(180,320),"v":Vector2.ZERO,"kind":4,"alive":true},{"p":Vector2(180,450),"v":Vector2.ZERO,"kind":0,"alive":true},{"p":Vector2(310,320),"v":Vector2.ZERO,"kind":0,"alive":true}]
+	special.tap(Vector2(180,320))
+	for frame in range(180):
+		special.tick()
+	if special.score!=2 or not special.balls[2].alive:
+		failures+=1
 	print("PULSE Godot regression failures: ",failures)
 	quit(1 if failures else 0)
