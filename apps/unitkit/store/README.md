@@ -14,3 +14,13 @@ node scripts/generate-store-assets.mjs unitkit \
 ```
 
 리소스가 달라지면 기존 산출물을 검토하고 백업한 뒤 교체하세요. 생성기는 동일한 파일로 반복 실행할 수 있습니다. 리뷰와 Play Console에서의 최종 등록은 담당자가 수행합니다.
+
+## UnitKit 1.2 (3) 광고 빌드
+
+- 기본 debug: 오프라인 변환, 광고 SDK 미포함.
+- `gradle -PfactoryTestAds=true :app:assembleDebug :app:lintDebug`: `com.unitkit.converter.adtest`, Google 테스트 광고, release 생성 불가.
+- 기본 release: 승인된 UnitKit AdMob ID, 하단 적응형 배너, UMP 및 개인정보 옵션, 별도 분석 SDK 없음. UMP 오류/광고 요청 불가/광고 로드 실패 시 배너 미표시. 변환 WebView의 네트워크 차단 유지.
+- 기존 공통 BannerActivity의 기본 테스트 동작은 그대로 두고 UnitKit에서 release 구성만 재사용합니다.
+- 표준 빌드: 저장소 루트에서 `node scripts/test-app.mjs unitkit`, `node scripts/build-app.mjs unitkit`. 일반 릴리스는 광고를 포함하며 개발용 AAB는 서명되지 않습니다. 일반 debug 검증에는 release lint도 포함합니다.
+- 서명 전용 워크플로에서는 앱 unitkit을 선택하고 passport-ads는 선택하지 않습니다. Play 업로드 자동화는 여전히 비활성화되어 있습니다.
+- [데이터 보안 검토](data-safety-review.md), [개인정보처리방침 검토본](privacy-policy-draft.md)을 확인한 뒤 공개 정책을 갱신하고 AdMob/Play 설정을 완료하세요. 실기기에서는 테스트 광고만 사용하고 동의 확인, 거부/오류, 개인정보 옵션, 키보드, 회전, 오프라인 변환을 검증하세요.
