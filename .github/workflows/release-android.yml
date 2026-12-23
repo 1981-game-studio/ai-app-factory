@@ -19,6 +19,10 @@ on:
         description: Check UnitKit Google authentication only (main, internal, no upload)
         type: boolean
         default: false
+      check-unitkit-play:
+        description: Read UnitKit device tier configs to check Play API access (main, internal, no upload)
+        type: boolean
+        default: false
       publish:
         description: Upload to Google Play
         type: boolean
@@ -48,7 +52,7 @@ jobs:
           APP: ${{ inputs.app }}
           TRACK: ${{ inputs.track }}
           ROLLOUT: ${{ inputs.rollout }}
-          CHECK_AUTH: ${{ inputs.check-unitkit-auth }}
+          CHECK_AUTH: ${{ inputs.check-unitkit-auth || inputs.check-unitkit-play }}
           PUBLISH: ${{ inputs.publish }}
           PRODUCTION_APPROVED: ${{ inputs.production-approved }}
           ENABLED: ${{ vars.FACTORY_ENABLE_PLAY_PUBLISH }}
@@ -81,7 +85,7 @@ jobs:
           node scripts/deploy-app.mjs "$APP" "${args[@]}"
   check-unitkit-auth:
     needs: plan
-    if: inputs.check-unitkit-auth && !inputs.publish && github.ref == 'refs/heads/main' && inputs.app == 'unitkit' && inputs.track == 'internal'
+    if: (inputs.check-unitkit-auth || inputs.check-unitkit-play) && !inputs.publish && github.ref == 'refs/heads/main' && inputs.app == 'unitkit' && inputs.track == 'internal'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: play-internal
@@ -107,15 +111,26 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
           create_credentials_file: false
           export_environment_variables: false
-      - name: Confirm token issuance without calling Play
+      - name: Confirm token issuance
         env:
           ISSUED: ${{ steps.google.outputs.access_token != '' }}
         run: |
           test "$ISSUED" = true
-          echo "Google token issued. Play permissions and publishing were not tested." >> "$GITHUB_STEP_SUMMARY"
+          echo "Google token issued. Publishing was not tested." >> "$GITHUB_STEP_SUMMARY"
+      - name: Check UnitKit Play read access
+        if: inputs.check-unitkit-play
+        env:
+          TOKEN: ${{ steps.google.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          status=$(printf 'Authorization: Bearer %s\n' "$TOKEN" |
+            curl -q --silent --show-error --max-time 30 --header @- --output /dev/null --write-out '%{http_code}' \
+              'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.unitkit.converter/deviceTierConfigs?pageSize=1&fields=nextPageToken')
+          echo "UnitKit deviceTierConfigs GET returned HTTP $status" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$status" = 200
   publish:
     needs: plan
-    if: inputs.publish && !inputs.check-unitkit-auth && github.ref == 'refs/heads/main'
+    if: inputs.publish && !inputs.check-unitkit-auth && !inputs.check-unitkit-play && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: play-${{ inputs.track }}
