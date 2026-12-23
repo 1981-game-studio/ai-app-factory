@@ -172,6 +172,9 @@
   <details>
     <summary id="privacy-title"></summary>
     <p id="privacy-data"></p>
+    <p id="privacy-ads"></p>
+    <p id="privacy-consent"></p>
+    <p id="privacy-google"></p>
     <p id="privacy-settings"></p>
     <p id="privacy-copy"></p>
     <p id="privacy-contact"></p>
@@ -241,12 +244,15 @@ const labels = {
     nextLanguage: 'English', theme: '어두운 테마', categories: '변환 범주', converter: '단위 변환',
     amount: '입력값', from: '변환할 단위', to: '결과 단위', swap: '단위 바꾸기',
     result: '변환 결과', copy: '복사', all: '전체 단위 변환',
-    footer: '오프라인 · 입력값을 전송하지 않음',
+    footer: '단위 변환은 오프라인 · 광고는 인터넷 연결 필요',
     privacyTitle: '개인정보처리방침',
-    privacyData: 'UnitKit 1.1은 계정 없이 오프라인으로 작동합니다. 개인정보를 수집하거나 제3자에게 제공하지 않으며 광고나 분석 도구를 사용하지 않습니다. 입력값과 결과는 기기에서만 계산하며 변환 기록을 저장하거나 전송하지 않습니다.',
+    privacyData: 'UnitKit 1.2.1은 계정 없이 단위 변환을 이용할 수 있습니다. 변환 입력값과 결과는 기기에서만 처리하며 변환 기록을 저장하거나 서버 또는 광고 SDK에 전송하지 않습니다. 인터넷 없이도 변환할 수 있습니다.',
+    privacyAds: '출시 버전에는 Google AdMob의 하단 배너 광고와 User Messaging Platform(UMP)이 포함됩니다. Google SDK는 광고 제공·측정·분석 및 부정행위 방지 등의 목적으로 IP 주소(대략적인 위치 추정 가능), 앱 및 광고 상호작용, 충돌 로그와 진단 정보, 기기 또는 계정 관련 식별자를 수집·공유할 수 있습니다. Android 광고 ID 권한은 제거되어 있지만 다른 식별자가 처리될 수 있습니다. 별도의 앱 분석 SDK는 사용하지 않습니다.',
+    privacyConsent: 'UMP는 적용 지역의 개인정보 선택 요구 여부 및 동의 상태를 Google과 통신하여 확인하고 필요한 동의 양식을 표시합니다. 광고 요청이 허용되지 않거나 동의 확인에 오류가 발생하면 광고를 요청하지 않습니다. 필요한 경우 표시되는 앱의 개인정보 옵션 버튼에서 선택을 변경할 수 있습니다. 허용된 광고는 개인정보 선택 및 Google 설정에 따라 달라질 수 있습니다.',
+    privacyGoogle: '광고 SDK 데이터는 전송 중 TLS로 암호화됩니다. Google에 제공된 데이터의 처리, 보관, 삭제 및 권리 행사에 관해서는 Google 개인정보처리방침(https://policies.google.com/privacy?hl=ko)과 광고 기술 안내(https://policies.google.com/technologies/ads?hl=ko)를 참고하세요. 앱 데이터 삭제나 앱 제거는 기기 내 설정 및 저장된 개인정보 선택에 영향을 주지만 Google이 이미 보유한 데이터를 삭제하는 것은 아닙니다.',
     privacySettings: '다음 사용을 위해 언어, 테마, 마지막 변환 범주와 범주별 단위 선택을 기기에 저장합니다. 이 설정은 변경하거나 삭제할 때까지 유지됩니다. 모두 삭제하려면 Android 설정에서 앱 → UnitKit → 저장공간 → 데이터 삭제를 선택하거나 앱을 제거하세요.',
     privacyCopy: '결과를 복사하면 시스템 클립보드에 저장됩니다. 다른 앱에 붙여넣을 수 있으며, 클립보드 내용은 앱 데이터와 별도로 Android에서 관리합니다.',
-    privacyContact: '개인정보 관련 문의는 sdchoi1981@gmail.com 주소로 보내 주세요.',
+    privacyContact: '운영자: 1981 Game Studio. 개인정보 관련 문의는 sdchoi1981@gmail.com 주소로 보내 주세요. 이메일 주소와 문의 내용은 답변 및 문제 확인에 필요한 범위에서 사용하며, 문의 처리에 필요한 기간 또는 법령상 요구되는 기간 동안 보관합니다. 문의 기록의 열람, 정정 또는 삭제를 요청할 수 있습니다.',
     input: '유효한 숫자를 입력하세요.', absolute: '절대영도보다 낮을 수 없습니다.',
     range: '결과가 표시할 수 있는 범위를 벗어났습니다.',
     copied: '복사 완료', copyFailed: '결과를 길게 눌러 복사하세요.'
@@ -255,12 +261,15 @@ const labels = {
     nextLanguage: '한국어', theme: 'Dark theme', categories: 'Conversion categories', converter: 'Unit conversion',
     amount: 'Amount', from: 'From', to: 'To', swap: 'Swap units',
     result: 'Result', copy: 'Copy', all: 'All conversions',
-    footer: 'Offline · Your input stays on your device',
+    footer: 'Offline conversions · Ads require internet access',
     privacyTitle: 'Privacy policy',
-    privacyData: 'UnitKit 1.1 works offline without an account. It does not collect or share personal data or use ads or analytics. It converts values on your device without saving a conversion history or sending inputs or results to a server.',
+    privacyData: 'UnitKit 1.2.1 provides unit conversion without an account. Conversion inputs and results are processed only on your device; conversion history is not saved and inputs and results are not sent to a server or to the advertising SDK. Conversions work without internet access.',
+    privacyAds: 'The release includes a Google AdMob bottom banner and the User Messaging Platform (UMP). Google SDKs may collect and share IP addresses (which may indicate approximate location), app and ad interactions, crash logs and other diagnostics, and device or account identifiers for purposes such as ad delivery, measurement, analytics and fraud prevention. The Android advertising ID permission is removed, but other identifiers may still be processed. No separate app analytics SDK is used.',
+    privacyConsent: 'UMP communicates with Google to check region-specific privacy requirements and consent status and displays a consent form when required. The app does not request ads if ad requests are not permitted or the consent check fails. Where required, the in-app Privacy options button lets you change your choices. Permitted advertising may vary depending on your privacy choices and Google settings.',
+    privacyGoogle: 'Advertising SDK data is encrypted in transit using TLS. For processing, retention, deletion and privacy rights regarding data provided to Google, see the Google Privacy Policy (https://policies.google.com/privacy) and Advertising technologies (https://policies.google.com/technologies/ads). Clearing app data or uninstalling affects local settings and stored privacy choices, but does not delete data already held by Google.',
     privacySettings: 'UnitKit saves your language, theme, last category and unit choices for each category on this device until you change or remove them. To delete all preferences, open Android Settings → Apps → UnitKit → Storage → Clear storage, or uninstall UnitKit.',
     privacyCopy: 'When you copy a result, it goes to the system clipboard so you can paste it into other apps. Android manages the clipboard separately from app storage.',
-    privacyContact: 'For privacy questions, email sdchoi1981@gmail.com.',
+    privacyContact: 'Operator: 1981 Game Studio. For privacy questions, email sdchoi1981@gmail.com. We use your email address and message as needed to respond and investigate, retaining them for as long as needed to handle your inquiry or as required by law. You may request access, correction or deletion of your correspondence.',
     input: 'Enter a valid number.', absolute: 'Below absolute zero.',
     range: 'The result is out of range.',
     copied: 'Copied', copyFailed: 'Long press the result to copy.'
@@ -385,6 +394,9 @@ function renderLabels() {
   $('footer').textContent = text.footer;
   $('privacy-title').textContent = text.privacyTitle;
   $('privacy-data').textContent = text.privacyData;
+  $('privacy-ads').textContent = text.privacyAds;
+  $('privacy-consent').textContent = text.privacyConsent;
+  $('privacy-google').textContent = text.privacyGoogle;
   $('privacy-settings').textContent = text.privacySettings;
   $('privacy-copy').textContent = text.privacyCopy;
   $('privacy-contact').textContent = text.privacyContact;

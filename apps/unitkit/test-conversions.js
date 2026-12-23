@@ -70,3 +70,30 @@ assert.match(adapter,/BuildConfig\.UNITKIT_LIVE_ADS \? BuildConfig\.UNITKIT_BANN
 assert.match(shared,/granted=error==null&&consent\.canRequestAds\(\)/);
 assert.match(shared,/if\(!active\|\|!allowed\(\)/);
 console.log('UnitKit advertising configuration checks passed');
+
+
+// In-app policy is rendered for both supported locales, using textContent (no external WebView requests).
+const labelsSource=html.slice(html.indexOf('const labels ='), html.indexOf('const own ='));
+const policyLabels=vm.runInNewContext(labelsSource+';labels');
+for(const lang of ['ko','en']){
+  const p=policyLabels[lang];
+  assert.match(p.privacyData,/1\.2\.1/);
+  assert.match(p.privacyAds,/AdMob/);
+  assert.match(p.privacyAds,/UMP/);
+  assert.match(p.privacyAds,/IP/);
+  assert.match(p.privacyConsent,/Google/);
+  assert.match(p.privacyGoogle,/TLS/);
+  assert.match(p.privacyGoogle,/https:\/\/policies\.google\.com\/privacy/);
+  assert.match(p.privacyContact,/1981 Game Studio/);
+  assert.match(p.privacyContact,/sdchoi1981@gmail\.com/);
+  assert.doesNotMatch(p.privacyData,/1\.1|광고나 분석 도구를 사용하지 않습니다|does not collect or share personal data/i);
+}
+for(const [label,id] of [['privacyData','privacy-data'],['privacyAds','privacy-ads'],['privacyConsent','privacy-consent'],['privacyGoogle','privacy-google'],['privacySettings','privacy-settings'],['privacyCopy','privacy-copy'],['privacyContact','privacy-contact']]){
+  assert.ok(html.includes('id="'+id+'"'));
+  assert.ok(html.includes("$('"+id+"').textContent = text."+label+";"));
+}
+assert.equal(registry.versionName,'1.2.1');
+assert.equal(registry.versionCode,4);
+assert.match(gradle,/versionName '1\.2\.1'/);
+assert.match(gradle,/versionCode 4\b/);
+console.log('UnitKit bilingual privacy policy checks passed');
