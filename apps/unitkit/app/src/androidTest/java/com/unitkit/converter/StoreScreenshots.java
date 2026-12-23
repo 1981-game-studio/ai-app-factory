@@ -91,7 +91,19 @@ public final class StoreScreenshots extends Instrumentation {
             if (SystemClock.elapsedRealtime() > deadline) throw new IllegalStateException(name);
             SystemClock.sleep(200);
         }
+        // JS completion can precede the WebView compositor by several frames.
+        CompletableFuture<Void> painted = new CompletableFuture<>();
+        runOnMainSync(() -> {
+            WebView web = findWebView(activity.getWindow().getDecorView());
+            web.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+                @Override public void onComplete(long requestId) {
+                    web.postOnAnimation(() -> web.postOnAnimation(() -> painted.complete(null)));
+                }
+            });
+        });
+        painted.get(10, TimeUnit.SECONDS);
         getUiAutomation().waitForIdle(500, 10000);
+        SystemClock.sleep(1500);
         Bitmap screen = getUiAutomation().takeScreenshot();
         if (screen == null) throw new IllegalStateException("No screenshot for " + name);
         try (FileOutputStream out = getTargetContext().openFileOutput(name, 0)) {
