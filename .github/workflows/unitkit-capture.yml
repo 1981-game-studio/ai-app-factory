@@ -28,7 +28,13 @@ jobs:
         run: |
           set -euo pipefail
           sudo chown "$USER" /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n unitkit -k 'system-images;android-35;google_apis;x86_64'
+          ini=$(find "$RUNNER_TEMP/avd" "$HOME" -name unitkit.ini -print -quit)
+          test -f "$ini"
+          export ANDROID_AVD_HOME=$(dirname "$ini")
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx unitkit
           "$ANDROID_HOME/emulator/emulator" -avd unitkit -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 > /tmp/emulator.log 2>&1 &
           trap 'tail -40 /tmp/emulator.log' ERR
           timeout 240 adb wait-for-device
