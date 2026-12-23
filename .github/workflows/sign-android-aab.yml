@@ -76,7 +76,8 @@ jobs:
   sign:
     needs: build
     if: github.ref == 'refs/heads/main' && inputs.owner-approved
-    environment: signing-${{ needs.build.outputs.app }}
+    # Share only the upload credentials. Build paths and artifacts keep the validated app ID.
+    environment: signing-${{ needs.build.outputs.app == 'unitkit' && 'passportkit' || needs.build.outputs.app }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -106,7 +107,7 @@ jobs:
           umask 077
           temp="$(mktemp -d "$RUNNER_TEMP/key.XXXXXX")"
           trap 'rm -rf "$temp"' EXIT
-          : "${ANDROID_KEYSTORE_BASE64:?Configure app-specific environment secrets}"
+          : "${ANDROID_KEYSTORE_BASE64:?Configure upload key secrets in the selected signing environment}"
           export ANDROID_KEYSTORE_PATH="$temp/upload.p12"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
           unset ANDROID_KEYSTORE_BASE64
