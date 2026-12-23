@@ -6,6 +6,6 @@
 
 Preferences remain on device. Conversion inputs are not stored or transmitted.
 
-공개 정책 URL: 미설정
+공개 정책 URL: https://1981-game-studio.github.io/unitkit-privacy.html
 
 배포 전에 운영자 연락처, 보관 및 삭제 정책, 아동 대상 여부, 적용 지역의 의무와 최신 SDK 동작을 검토하세요.

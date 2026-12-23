@@ -65,7 +65,7 @@
         "enabled": false,
         "defaultTrack": "internal"
       },
-      "privacyPolicyUrl": null,
+      "privacyPolicyUrl": "https://1981-game-studio.github.io/unitkit-privacy.html",
       "privacy": {
         "dataCollected": [],
         "notes": "Preferences remain on device. Conversion inputs are not stored or transmitted."
