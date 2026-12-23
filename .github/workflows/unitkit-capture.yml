@@ -1,0 +1,41 @@
+name: UnitKit emulator capture
+on:
+  push:
+    branches: [release/unitkit-1-1-2]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-read-only: true
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 emulator system-images;android-35;google_apis;x86_64'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Capture on Android 15
+        run: |
+          set -euo pipefail
+          sudo chown "$USER" /dev/kvm
+          echo no | avdmanager create avd -n unitkit -k 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd unitkit -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 > /tmp/emulator.log 2>&1 &
+          trap 'tail -40 /tmp/emulator.log' ERR
+          timeout 240 adb wait-for-device
+          timeout 300 bash -c 'until [[ $(adb shell getprop sys.boot_completed) == 1 ]]; do sleep 2; done'
+          bash apps/unitkit/store/capture.sh screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unitkit-captures
+          path: screenshots/
+          if-no-files-found: error
