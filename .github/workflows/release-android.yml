@@ -15,6 +15,10 @@ on:
         description: Optional production rollout fraction (for example, 0.1)
         type: string
         default: ''
+      check-unitkit-auth:
+        description: Check UnitKit Google authentication only (main, internal, no upload)
+        type: boolean
+        default: false
       publish:
         description: Upload to Google Play
         type: boolean
@@ -44,11 +48,18 @@ jobs:
           APP: ${{ inputs.app }}
           TRACK: ${{ inputs.track }}
           ROLLOUT: ${{ inputs.rollout }}
+          CHECK_AUTH: ${{ inputs.check-unitkit-auth }}
           PUBLISH: ${{ inputs.publish }}
           PRODUCTION_APPROVED: ${{ inputs.production-approved }}
           ENABLED: ${{ vars.FACTORY_ENABLE_PLAY_PUBLISH }}
         run: |
           set -euo pipefail
+          if [[ "$CHECK_AUTH" == true ]]; then
+            if [[ "$GITHUB_REF" != refs/heads/main || "$APP" != unitkit || "$TRACK" != internal || "$PUBLISH" != false || "$PRODUCTION_APPROVED" != false || -n "$ROLLOUT" ]]; then
+              echo 'Authentication check requires main, unitkit, internal, no rollout or publish flags.' >&2
+              exit 1
+            fi
+          fi
           if [[ "$APP" == "all" ]]; then
             echo 'Choose one Android app.' >&2
             exit 1
@@ -68,9 +79,43 @@ jobs:
           args=(--track "$TRACK")
           if [[ -n "$ROLLOUT" ]]; then args+=(--rollout "$ROLLOUT"); fi
           node scripts/deploy-app.mjs "$APP" "${args[@]}"
+  check-unitkit-auth:
+    needs: plan
+    if: inputs.check-unitkit-auth && !inputs.publish && github.ref == 'refs/heads/main' && inputs.app == 'unitkit' && inputs.track == 'internal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: play-internal
+    permissions:
+      id-token: write
+    steps:
+      - name: Check UnitKit configuration
+        env:
+          PROVIDER: ${{ vars.UNITKIT_GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          ACCOUNT: ${{ vars.UNITKIT_GOOGLE_PLAY_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          [[ "$PROVIDER" =~ ^projects/[0-9]+/locations/global/workloadIdentityPools/unitkit-play-internal/providers/github-release$ ]] || { echo 'Check UNITKIT_GOOGLE_WORKLOAD_IDENTITY_PROVIDER'; exit 1; }
+          [[ "$ACCOUNT" =~ ^unitkit-play-ci@[a-z0-9-]+\.iam\.gserviceaccount\.com$ ]] || { echo 'Check UNITKIT_GOOGLE_PLAY_SERVICE_ACCOUNT'; exit 1; }
+      - name: Request short-lived Google access token
+        id: google
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.UNITKIT_GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.UNITKIT_GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 300s
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Confirm token issuance without calling Play
+        env:
+          ISSUED: ${{ steps.google.outputs.access_token != '' }}
+        run: |
+          test "$ISSUED" = true
+          echo "Google token issued. Play permissions and publishing were not tested." >> "$GITHUB_STEP_SUMMARY"
   publish:
     needs: plan
-    if: inputs.publish && github.ref == 'refs/heads/main'
+    if: inputs.publish && !inputs.check-unitkit-auth && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: play-${{ inputs.track }}
