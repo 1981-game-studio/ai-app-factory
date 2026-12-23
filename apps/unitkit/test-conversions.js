@@ -46,3 +46,27 @@ for (const value of [Number.MAX_VALUE, -Number.MAX_VALUE]) {
 n += 5;
 
 console.log(n + ' tests passed');
+
+// Verify source-level ads profile isolation; Android release compilation/lint is handled by Gradle.
+const gradle=fs.readFileSync('app/build.gradle','utf8');
+const manifest=fs.readFileSync('app/src/ad-enabled/AndroidManifest.xml','utf8');
+const adapter=fs.readFileSync('app/src/ad-enabled/java/com/unitkit/converter/UnitKitBannerActivity.java','utf8');
+const shared=fs.readFileSync('../../packages/ads/android/banner-test/java/factory/ads/BannerActivity.java','utf8');
+const registry=JSON.parse(fs.readFileSync('../registry.json','utf8')).apps.find(a=>a.appId==='unitkit');
+assert.equal(registry.monetization.ads,true);
+assert.equal(registry.releaseConfiguration.androidProfile,'unitkit-ads');
+assert.equal(registry.releaseConfiguration.enabled,false);
+assert.match(gradle,/debug\.java\.srcDirs.*banner-off\/java/);
+assert.match(gradle,/releaseImplementation 'com\.google\.android\.gms:play-services-ads:/);
+assert.match(gradle,/releaseImplementation 'com\.google\.android\.ump:user-messaging-platform:/);
+const liveApp=manifest.match(/ca-app-pub-(\d{16})~(\d{10})/);
+const liveUnit=gradle.match(/ca-app-pub-(\d{16})\/(\d{10})/);
+assert.ok(liveApp&&liveUnit);
+assert.equal(liveApp[1],liveUnit[1]);
+assert.notEqual(liveApp[1],'3940256099942544');
+assert.match(manifest,/com\.google\.android\.gms\.permission\.AD_ID" tools:node="remove"/);
+assert.match(manifest,/DELAY_APP_MEASUREMENT_INIT" android:value="true"/);
+assert.match(adapter,/BuildConfig\.UNITKIT_LIVE_ADS \? BuildConfig\.UNITKIT_BANNER_ID : super\.bannerUnitId\(\)/);
+assert.match(shared,/granted=error==null&&consent\.canRequestAds\(\)/);
+assert.match(shared,/if\(!active\|\|!allowed\(\)/);
+console.log('UnitKit advertising configuration checks passed');
