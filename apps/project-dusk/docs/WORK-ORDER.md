@@ -2,7 +2,7 @@
 document_id: PROJECT-DUSK-WORK-ORDER
 app_id: project-dusk
 document_type: WORK-ORDER
-version: 1.0.0
+version: 1.1.0
 status: DRAFT
 owner: ChatGPT
 reviewer: Codex
@@ -11,7 +11,7 @@ updated_at: 2026-12-22
 # 작업 지시
 
 ## 범위
-이번 작업: 신규 app docs 12종 및 상세 문서, 브랜치·PR. 기존 앱·공용 코드·registry·워크플로 변경 금지. 다음 로드맵은 승인 후 실시하며 미구현/미검증.
+기획 PR #288 병합 후 사용자 P0 구현 승인. 이번 작업 TASK-002: 기존 docs 보존, 앱 독립 scaffold 및 registry에 신규 항목 1개 추가, 단일 방 기본 전투/조작/벤치. 기존 앱·공용 코드·워크플로 변경 금지. APK 생성·서명·출시는 제외. [P0 작업 범위](work-order/P0-PROTOTYPE.md).
 | ID | 우선 | 단계 | 선행 | 담당 |
 |---|---|---|---|---|
 | TASK-001 | P0 | 기획/엔진 검토 및 승인 | 이번 PR | 사용자/ChatGPT |
