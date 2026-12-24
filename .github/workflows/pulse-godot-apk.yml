@@ -1,0 +1,55 @@
+name: PULSE Godot debug APK
+on:
+  pull_request:
+    paths:
+      - 'apps/pulse/godot/**'
+      - '.github/workflows/pulse-godot-apk.yml'
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 platforms;android-36 build-tools;35.0.0 build-tools;36.0.0'
+      - name: Install Godot and export templates
+        run: |
+          base=https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable
+          curl -fL --retry 3 "$base/Godot_v4.5.1-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          curl -fL --retry 3 "$base/Godot_v4.5.1-stable_export_templates.tpz" -o /tmp/templates.zip
+          unzip -q /tmp/templates.zip -d /tmp/templates
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/templates/templates "$HOME/.local/share/godot/export_templates/4.5.1.stable"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.5.tres"
+      - name: Export native APK
+        run: |
+          set -o pipefail
+          mkdir -p apps/pulse/godot/build
+          /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path apps/pulse/godot --editor --import
+          ls -l "$HOME/.local/share/godot/export_templates/4.5.1.stable"
+          ls -l "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --verbose --headless --path apps/pulse/godot --export-debug Android build/pulse-debug.apk
+          test -s apps/pulse/godot/build/pulse-debug.apk
+          apk=apps/pulse/godot/build/pulse-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 4 "$apk" /tmp/pulse-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$apk" /tmp/pulse-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulse-godot-debug-apk
+          path: apps/pulse/godot/build/pulse-debug.apk
+          if-no-files-found: error
+          retention-days: 7
