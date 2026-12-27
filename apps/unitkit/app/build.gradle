@@ -58,9 +58,25 @@ if (testAds == 'true') {
         releaseImplementation 'androidx.activity:activity:1.12.4'
         releaseImplementation 'androidx.fragment:fragment:1.8.9'
     }
-    // Factory gate runs lintDebug; require the actual R8 release bundle as well.
+    // Verify actual obfuscation, not just the presence of minifyEnabled in the source.
+    tasks.register('verifyUnitKitReleaseOptimization') {
+        dependsOn 'bundleRelease'
+        doLast {
+            def mapping = layout.buildDirectory.file('outputs/mapping/release/mapping.txt').get().asFile
+            if (!mapping.isFile() || !mapping.length()) {
+                throw new GradleException('UnitKit release R8 mapping missing or empty')
+            }
+            def renamed = mapping.readLines('UTF-8').any { line ->
+                def match = line =~ /^(\S+) -> (\S+):$/
+                match.matches() && match[0][1] != match[0][2]
+            }
+            if (!renamed) throw new GradleException('UnitKit release R8 mapping has no renamed classes')
+            logger.lifecycle('UnitKit release R8 mapping verified (renamed classes present)')
+        }
+    }
+    // Factory gate runs lintDebug; require lint and real release obfuscation as well.
     tasks.matching { it.name == 'lintDebug' }.configureEach {
-        dependsOn 'lintRelease', 'bundleRelease'
+        dependsOn 'lintRelease', 'verifyUnitKitReleaseOptimization'
     }
 }
 
