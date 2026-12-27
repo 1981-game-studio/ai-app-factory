@@ -51,7 +51,6 @@ console.log(n + ' tests passed');
 const gradle=fs.readFileSync('app/build.gradle','utf8');
 const manifest=fs.readFileSync('app/src/ad-enabled/AndroidManifest.xml','utf8');
 const adapter=fs.readFileSync('app/src/ad-enabled/java/com/unitkit/converter/UnitKitBannerActivity.java','utf8');
-const shared=fs.readFileSync('../../packages/ads/android/banner-test/java/factory/ads/BannerActivity.java','utf8');
 const registry=JSON.parse(fs.readFileSync('../registry.json','utf8')).apps.find(a=>a.appId==='unitkit');
 assert.equal(registry.monetization.ads,true);
 assert.equal(registry.releaseConfiguration.androidProfile,'unitkit-ads');
@@ -66,9 +65,9 @@ assert.equal(liveApp[1],liveUnit[1]);
 assert.notEqual(liveApp[1],'3940256099942544');
 assert.match(manifest,/com\.google\.android\.gms\.permission\.AD_ID" tools:node="remove"/);
 assert.match(manifest,/DELAY_APP_MEASUREMENT_INIT" android:value="true"/);
-assert.match(adapter,/BuildConfig\.UNITKIT_LIVE_ADS \? BuildConfig\.UNITKIT_BANNER_ID : super\.bannerUnitId\(\)/);
-assert.match(shared,/granted=error==null&&consent\.canRequestAds\(\)/);
-assert.match(shared,/if\(!active\|\|!allowed\(\)/);
+assert.match(adapter,/BuildConfig\.UNITKIT_LIVE_ADS \? BuildConfig\.UNITKIT_BANNER_ID : TEST_BANNER/);
+assert.match(adapter,/granted=error==null&&consent\.canRequestAds\(\)/);
+assert.match(adapter,/if\(!active\|\|!allowed\(\)/);
 console.log('UnitKit advertising configuration checks passed');
 
 
@@ -77,7 +76,7 @@ const labelsSource=html.slice(html.indexOf('const labels ='), html.indexOf('cons
 const policyLabels=vm.runInNewContext(labelsSource+';labels');
 for(const lang of ['ko','en']){
   const p=policyLabels[lang];
-  assert.match(p.privacyData,/1\.2\.1/);
+  assert.match(p.privacyData,/1\.2\.2/);
   assert.match(p.privacyAds,/AdMob/);
   assert.match(p.privacyAds,/UMP/);
   assert.match(p.privacyAds,/IP/);
@@ -92,8 +91,20 @@ for(const [label,id] of [['privacyData','privacy-data'],['privacyAds','privacy-a
   assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes("$('"+id+"').textContent = text."+label+";"));
 }
-assert.equal(registry.versionName,'1.2.1');
-assert.equal(registry.versionCode,4);
-assert.match(gradle,/versionName '1\.2\.1'/);
-assert.match(gradle,/versionCode 4\b/);
+assert.equal(registry.versionName,'1.2.2');
+assert.equal(registry.versionCode,5);
+assert.match(gradle,/versionName '1\.2\.2'/);
+assert.match(gradle,/versionCode 5\b/);
 console.log('UnitKit bilingual privacy policy checks passed');
+
+// UnitKit's release is actually minified in the required gate; debug is not.
+assert.match(gradle,/release\s*\{\s*minifyEnabled true\s*shrinkResources true/);
+assert.match(gradle,/proguard-android-optimize\.txt/);
+assert.match(gradle,/dependsOn 'lintRelease', 'verifyUnitKitReleaseOptimization'/);
+assert.match(gradle,/androidx\.activity:activity:1\.12\.4/);
+assert.match(gradle,/androidx\.fragment:fragment:1\.8\.9/);
+assert.match(adapter,/UnitKitWindowInsets\.attach\(root, visible ->/);
+assert.match(adapter,/active&&!keyboard&&loaded&&allowed\(\)/);
+assert.match(adapter,/getPackageName\(\)\.endsWith\("\.adtest"\)/);
+assert.doesNotMatch(adapter,/setDecorFitsSystemWindows/);
+console.log('UnitKit R8 and ads-enabled edge-to-edge configuration checks passed');

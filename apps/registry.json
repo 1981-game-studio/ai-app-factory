@@ -41,8 +41,8 @@
       "description": "Offline unit converter for 12 measurement categories.",
       "platform": "android",
       "applicationId": "com.unitkit.converter",
-      "versionName": "1.2.1",
-      "versionCode": 4,
+      "versionName": "1.2.2",
+      "versionCode": 5,
       "category": "tools",
       "status": "testing",
       "supportedLanguages": [
