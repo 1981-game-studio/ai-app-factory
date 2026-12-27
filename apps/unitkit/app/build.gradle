@@ -6,8 +6,8 @@ android {
         applicationId 'com.unitkit.converter'
         minSdk 24
         targetSdk 36
-        versionCode 4
-        versionName '1.2.1'
+        versionCode 5
+        versionName '1.2.2'
         testInstrumentationRunner 'com.unitkit.converter.StoreScreenshots'
     }
     buildFeatures { buildConfig true }
@@ -28,16 +28,24 @@ if (!(testAds in ['true','false'])) throw new GradleException('Invalid factoryTe
 def adsRoot = rootProject.file('../../packages/ads/android')
 if (testAds == 'true') {
     apply from: rootProject.file('../../packages/ads/android/banner.gradle')
-    android.sourceSets.main.java.srcDir 'src/ad-enabled/java'
+    // The UnitKit host replaces the shared test host; keep the shared test manifest/SDKs.
+    android.sourceSets.main.java.setSrcDirs(['src/main/java', 'src/ad-enabled/java'])
+    dependencies {
+        implementation 'androidx.activity:activity:1.12.4'
+        implementation 'androidx.fragment:fragment:1.8.9'
+    }
 } else {
     android {
         sourceSets {
             debug.java.srcDirs += [new File(adsRoot, 'banner-off/java'), 'src/offline/java']
-            release.java.srcDirs += [new File(adsRoot, 'banner-test/java'), 'src/ad-enabled/java']
+            release.java.srcDirs += ['src/ad-enabled/java']
             release.manifest.srcFile 'src/ad-enabled/AndroidManifest.xml'
         }
         buildTypes {
             release {
+                minifyEnabled true
+                shrinkResources true
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                 buildConfigField 'boolean', 'UNITKIT_LIVE_ADS', 'true'
                 buildConfigField 'String', 'UNITKIT_BANNER_ID', '"ca-app-pub-5463928766941402/4595032618"'
             }
@@ -46,10 +54,15 @@ if (testAds == 'true') {
     dependencies {
         releaseImplementation 'com.google.android.gms:play-services-ads:25.4.0'
         releaseImplementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+        // Override obsolete transitive SDK versions with stable SDK 36-compatible releases.
+        releaseImplementation 'androidx.activity:activity:1.12.4'
+        releaseImplementation 'androidx.fragment:fragment:1.8.9'
     }
-    // Existing factory gate runs lintDebug; also compile and lint the ads-enabled release.
+    // Factory gate runs lintDebug; require the actual R8 release bundle as well.
     tasks.matching { it.name == 'lintDebug' }.configureEach {
-        dependsOn 'lintRelease'
+        dependsOn 'lintRelease', 'bundleRelease'
     }
 }
 
+// WindowCompat is used by both offline and ads-enabled activities.
+dependencies { implementation 'androidx.core:core:1.17.0' }

@@ -1,4 +1,4 @@
-# UnitKit 개인정보처리방침 / Privacy Policy (1.2.1 / 4)
+# UnitKit 개인정보처리방침 / Privacy Policy (1.2.2 / 5)
 
 공개 URL: https://1981-game-studio.github.io/unitkit-privacy.html
 
@@ -8,7 +8,7 @@
 
 ### 정보 수집 및 이용
 
-UnitKit 1.2.1은 계정 없이 단위 변환을 이용할 수 있습니다. 변환 입력값과 결과는 기기에서만 처리하며 변환 기록을 저장하거나 서버 또는 광고 SDK에 전송하지 않습니다. 인터넷 없이도 변환할 수 있습니다.
+UnitKit 1.2.2은 계정 없이 단위 변환을 이용할 수 있습니다. 변환 입력값과 결과는 기기에서만 처리하며 변환 기록을 저장하거나 서버 또는 광고 SDK에 전송하지 않습니다. 인터넷 없이도 변환할 수 있습니다.
 
 ### 광고 및 SDK 데이터
 
@@ -38,7 +38,7 @@ UMP는 적용 지역의 개인정보 선택 요구 여부 및 동의 상태를 G
 
 ### Data collection and use
 
-UnitKit 1.2.1 provides unit conversion without an account. Conversion inputs and results are processed only on your device; conversion history is not saved and inputs and results are not sent to a server or to the advertising SDK. Conversions work without internet access.
+UnitKit 1.2.2 provides unit conversion without an account. Conversion inputs and results are processed only on your device; conversion history is not saved and inputs and results are not sent to a server or to the advertising SDK. Conversions work without internet access.
 
 ### Advertising and SDK data
 
