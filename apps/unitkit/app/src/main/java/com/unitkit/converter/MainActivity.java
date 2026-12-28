@@ -1,11 +1,7 @@
 package com.unitkit.converter;
 
-import android.app.Activity;
 import android.graphics.Color;
-import android.graphics.Insets;
-import android.os.Build;
 import android.os.Bundle;
-import android.view.WindowInsets;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -16,7 +12,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
 
-public final class MainActivity extends factory.ads.BannerActivity {
+public final class MainActivity extends UnitKitBannerActivity {
     private static final String LOCAL_URL = "https://appassets.androidplatform.net/assets/index.html";
     private WebView view;
     @Override public void onCreate(Bundle state) {
@@ -25,18 +21,7 @@ public final class MainActivity extends factory.ads.BannerActivity {
         root.setBackgroundColor(Color.rgb(241, 245, 249));
         view = new WebView(this);
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
-        root.setOnApplyWindowInsetsListener((v, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
-                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
-                return WindowInsets.CONSUMED;
-            }
-            return insets;
-        });
         setContentView(root);
-        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        root.requestApplyInsets();
         WebSettings s = view.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);

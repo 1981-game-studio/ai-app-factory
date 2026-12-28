@@ -386,6 +386,14 @@ const COMIC_EXTRAS=Object.freeze({
  muscle:{colors:['#923f36','#eaa36e','#ffddb0'],rows:['..111...','.13321..','.13221..','.132111.','..12221.','.1233221','12322221','.111111.']},
  ramen:{colors:['#6a3043','#e66349','#fff0b5'],rows:['..3..3..','.3.3.3..','11111111','13333331','.122221.','.123321.','..1221..','..1111..']},
  boot:{colors:['#392d35','#725b46','#b6a27c'],rows:['..111...','..1321..','..1321..','..1321..','..12211.','..122221','.1111111','........']},
+ ringPlanet:{colors:['#5b3479','#ffb744','#ffed99'],rows:['........','...11...','..1331.1','.1322113','.1211331','113311..','..111...','........']},
+ starMic:{colors:['#51204f','#ff4da7','#fff198'],rows:['....111.','...12321','...13331','...12321','..12111.','.121....','121.....','.1......']},
+ ember:{colors:['#b32918','#ff7926','#fff690'],rows:['....1...','...12...','.1.121..','.212221.','12223221','12233221','.123321.','..1111..']},
+ pixelHalo:{colors:['#2854ad','#4beaff','#fff495'],rows:['........','..1111..','.133331.','12....21','12....21','.122221.','..1111..','........']},
+ goldRemote:{colors:['#673213','#ffb627','#fff392'],rows:['..1111..','..1331..','..1221..','..1311..','..1131..','..1221..','..1331..','..1111..']},
+ banknote:{colors:['#184637','#65bc65','#e1ff91'],rows:['........','11111111','13222231','12233221','12233221','13222231','11111111','........']},
+ vault:{colors:['#824216','#efa72a','#fff395'],rows:['11111111','13333321','13111121','13123121','13132121','13111121','12222221','11....11']},
+ marchNote:{colors:['#734025','#ffbd28','#ffffab'],rows:['......11','...11121','...12231','...12111','...121..','.11221..','132221..','.1111...']},
  whistle:{colors:['#4b465e','#b9cfdd','#f8f2d9'],rows:['........','..11111.','.133321.','1232111.','1221....','.11.....','........','........']}
 });
 // The four modes map to a readable joke specific to each individual.
@@ -456,6 +464,38 @@ const CHEF_STORY=Object.freeze({
  miss:['ramen','drop','egg'],super:['wok','burst','egg'],
  cheer:['ramen','wave','spark'],fall:['egg','float']
 });
+const SPACE_YOGURT_STORY=Object.freeze({
+ miss:['coldPod','drop','ringPlanet'],super:['spark','burst','coldPod'],
+ cheer:['coldPod','wave','spark'],fall:['ringPlanet','float']
+});
+const WORLD_STAR_STORY=Object.freeze({
+ miss:['marchNote','drop','starMic'],super:['spark','burst','marchNote'],
+ cheer:['marchNote','wave','spark'],fall:['starMic','float']
+});
+const RESEARCH_STORY=Object.freeze({
+ miss:['spark','drop','ringPlanet'],super:['ringPlanet','burst','spark'],
+ cheer:['spark','wave','spark'],fall:['ringPlanet','float']
+});
+const RED_DEMON_STORY=Object.freeze({
+ miss:['smokePuff','drop','ember'],super:['ember','burst','spark'],
+ cheer:['ember','wave','spark'],fall:['ember','float']
+});
+const BLUE_GOD_STORY=Object.freeze({
+ miss:['ringPlanet','drop','pixelHalo'],super:['pixelHalo','burst','spark'],
+ cheer:['pixelHalo','wave','spark'],fall:['pixelHalo','float']
+});
+const EMPEROR_STORY=Object.freeze({
+ miss:['miniBot','drop','goldRemote'],super:['goldRemote','burst','spark'],
+ cheer:['goldRemote','wave','spark'],fall:['goldRemote','float']
+});
+const GOLD_STORY=Object.freeze({
+ miss:['vault','drop','banknote'],super:['banknote','burst','spark'],
+ cheer:['vault','wave','spark'],fall:['banknote','float']
+});
+const TRAINER_STORY=Object.freeze({
+ miss:['spark','drop','whistle'],super:['whistle','burst','marchNote'],
+ cheer:['spark','wave','spark'],fall:['whistle','float']
+});
 const GYM_HERO_STORY=Object.freeze({
  miss:['powerBand','shake','spark'],super:['powerBand','swing','spark'],
  cheer:['powerBand','burst','spark'],fall:['powerBand','float']
@@ -488,8 +528,18 @@ const MARKET_STORY=Object.freeze({
  miss:['cabbage','drop','leek'],super:['leek','orbit','cabbage'],
  cheer:['cabbage','juggle'],fall:['leek','swing']
 });
+const LEGEND_PROPS=Object.freeze({
+ 'chicken-gold':['cloche','crumb','spark'],
+ 'courier-galaxy':['waybill','ringPlanet','stamp'],
+ 'gym-god':['powerBand','podium','spark'],
+ 'pc-master':['cyberPad','pixelHalo','nightClock'],
+ 'reserve-space':['ringPlanet','sleepZ','thruster']
+});
+const LEGEND_STORIES=Object.fromEntries(Object.entries(LEGEND_PROPS).map(([id,[main,extra,accent]])=>[id,{
+ miss:[main,'drop',extra],super:[main,'orbit',accent],cheer:[accent,'burst',main],fall:[extra,'float']
+}]));
 function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
- const story=pcChef(id)?CHEF_STORY:gymHero(id)?GYM_HERO_STORY:ninjaCourier(id)?NINJA_STORY:chickenKnight(id)?KNIGHT_STORY:robotVendor(id)?ROBOT_STORY:blueCyber(id)?CYBER_STORY:redHero(id)?RED_HERO_STORY:fanManager(id)?MANAGER_STORY:yogurtAgent(id)?AGENT_STORY:heroBoss(id)?HERO_STORY:onLeave(id)?LEAVE_STORY:nightShift(id)?NIGHT_STORY:gymBuilder(id)?BUILDER_STORY:expressCourier(id)?EXPRESS_STORY:chickenMascot(id)?MASCOT_STORY:repairVendor(id)?REPAIR_STORY:proGamer(id)?PRO_STORY:festivalRed(id)?FESTIVAL_STORY:concertFan(id)?CONCERT_STORY:marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id],spec=story&&story[mode];if(!spec)return [];
+ const story=LEGEND_STORIES[legendOutfit(id)]??(spaceYogurt(id)?SPACE_YOGURT_STORY:worldStar(id)?WORLD_STAR_STORY:researchStudent(id)?RESEARCH_STORY:redDemon(id)?RED_DEMON_STORY:blueGod(id)?BLUE_GOD_STORY:vendorEmperor(id)?EMPEROR_STORY:goldBoss(id)?GOLD_STORY:drillTrainer(id)?TRAINER_STORY:pcChef(id)?CHEF_STORY:gymHero(id)?GYM_HERO_STORY:ninjaCourier(id)?NINJA_STORY:chickenKnight(id)?KNIGHT_STORY:robotVendor(id)?ROBOT_STORY:blueCyber(id)?CYBER_STORY:redHero(id)?RED_HERO_STORY:fanManager(id)?MANAGER_STORY:yogurtAgent(id)?AGENT_STORY:heroBoss(id)?HERO_STORY:onLeave(id)?LEAVE_STORY:nightShift(id)?NIGHT_STORY:gymBuilder(id)?BUILDER_STORY:expressCourier(id)?EXPRESS_STORY:chickenMascot(id)?MASCOT_STORY:repairVendor(id)?REPAIR_STORY:proGamer(id)?PRO_STORY:festivalRed(id)?FESTIVAL_STORY:concertFan(id)?CONCERT_STORY:marketVendor(id)?MARKET_STORY:vacationBoss(id)?VACATION_STORY:COMIC_STORIES[id]),spec=story&&story[mode];if(!spec)return [];
  const t=mode==='miss'?clamp(age/420,0,1):mode==='cheer'?clamp((age-480)/460,0,1):mode==='super'?clamp((frame.u-.10)/.38,0,1):clamp((frame.u-.72)/.16,0,1);
  const dir=flip?-1:1, k=p.k, size=8*k,w=q.canvas.width,h=q.canvas.height;
  const wave=Math.sin(t*Math.PI),beat=Math.sin(t*4*Math.PI),curve=Math.sin(t*2*Math.PI);
@@ -517,6 +567,20 @@ function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
   }
   return out;
  }
+ if(mode==='super'&&goldBoss(id)){
+  const unit=Math.max(1,k-1);
+  for(let i=-2;i<=2;i++){
+   add('banknote',p.x+dir*i*(size*.6+wave*10),p.y+size-(32-i*i*6)*wave,p.alpha,unit);
+  }
+  return out;
+ }
+ if(mode==='super'&&drillTrainer(id)){
+  const unit=Math.max(1,k-1);
+  for(const [i,key] of ['marchNote','whistle','marchNote'].entries()){
+   add(key,p.x+dir*(i-1)*(size+wave*12),p.y+size-(11+i*4)*wave,p.alpha,unit);
+  }
+  return out;
+ }
  if(mode==='super'&&(proGamer(id)||yogurtAgent(id))){
   // Two staggered exhaust pulses, independent of flight length and physics.
   const pulse=Math.sin(age*.024);
@@ -539,7 +603,7 @@ function comicStorySprites(q,p,frame,age,mode,id,flip,hudSafe){
 }
 
 function comicReactionState(g,age,frame,variant,flying=false){
- if(!COMIC_PROPS[variant]||!Number.isFinite(age)||!Number.isFinite(frame.u)||g.ending)return '';
+ if((!COMIC_PROPS[variant]&&!researchStudent(variant))||!Number.isFinite(age)||!Number.isFinite(frame.u)||g.ending)return '';
  // Miss is shown on the landed character, never duplicated on both.
  if(g.last==='miss'&&age>=0&&age<420&&!flying)return 'miss';
  if(flying&&g.superJump&&g.last==='perfect'&&frame.u>.10&&frame.u<.48)return 'super';
@@ -701,7 +765,7 @@ function drawComicReaction(q,x,foot,scale,g,age,frame,variant,hudSafe,reduced,st
  if(studyWizard(variant)&&studentCue==='super'&&(flying||g.last!=='miss')){
   drawStudySpell(q,x,foot,scale,frame.u,age,flying,flip,hudSafe);return;
  }
- if(variant===STUDENT_CHARACTER){drawStudentStudyEffect(q,x,foot,scale,age,frame,hudSafe,studentCue,flying,flip);return}
+ if(variant===STUDENT_CHARACTER&&!researchStudent(variant)){drawStudentStudyEffect(q,x,foot,scale,age,frame,hudSafe,studentCue,flying,flip);return}
  const mode=comicReactionState(g,age,frame,variant,flying);if(!mode)return;
  const p=comicPropPose(q,x,foot,scale,hudSafe,flip,age,frame,mode);if(!p||p.alpha<=0)return;
  for(const part of comicStorySprites(q,p,frame,age,mode,variant,flip,hudSafe)){
@@ -729,7 +793,7 @@ const END_PROP_STORIES=Object.freeze([
  ['prop','duck'],['prop','muscle'],['prop','button','ramen'],['prop','boot','whistle']
 ].map(Object.freeze));
 function endPropPoses(variant,side,age,w,h,quiet=false){
- const spec=pcChef(variant)?['egg','ramen','spark']:gymHero(variant)?['spark','powerBand','spark']:ninjaCourier(variant)?['smokePuff','waybill','spark']:chickenKnight(variant)?['spark','cloche','spark']:robotVendor(variant)?['spark','miniBot','spark']:redHero(variant)?['spark','crest','spark']:studyWizard(variant)?['typo','eraser','spark']:fanManager(variant)?['spark','walkie','spark']:yogurtAgent(variant)?['frostStar','coldPod','frostStar']:heroBoss(variant)?['heroPin','cape','wig']:onLeave(variant)?['railPass','returnDate','railPass']:nightShift(variant)?['sleepZ','nightClock','sleepZ']:expressCourier(variant)?['waybill','stamp','waybill']:chickenMascot(variant)?['fluff','feather','fluff']:repairVendor(variant)?['screw','cable','screw']:proGamer(variant)?['button','headset','button']:festivalRed(variant)?['blossom','fan','blossom']:sportsStudent(variant)?['toast','hurdle','paper']:concertFan(variant)?['ticket','photocard','heart']:marketVendor(variant)?['cabbage','leek','cabbage']:vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant];if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
+ const spec=LEGEND_PROPS[legendOutfit(variant)]??(spaceYogurt(variant)?['ringPlanet','coldPod','spark']:worldStar(variant)?['starMic','marchNote','spark']:researchStudent(variant)?['ringPlanet','spark','ringPlanet']:redDemon(variant)?['ember','smokePuff','spark']:blueGod(variant)?['pixelHalo','ringPlanet','spark']:vendorEmperor(variant)?['goldRemote','miniBot','spark']:goldBoss(variant)?['banknote','vault','spark']:drillTrainer(variant)?['whistle','spark','marchNote']:pcChef(variant)?['egg','ramen','spark']:gymHero(variant)?['spark','powerBand','spark']:ninjaCourier(variant)?['smokePuff','waybill','spark']:chickenKnight(variant)?['spark','cloche','spark']:robotVendor(variant)?['spark','miniBot','spark']:redHero(variant)?['spark','crest','spark']:studyWizard(variant)?['typo','eraser','spark']:fanManager(variant)?['spark','walkie','spark']:yogurtAgent(variant)?['frostStar','coldPod','frostStar']:heroBoss(variant)?['heroPin','cape','wig']:onLeave(variant)?['railPass','returnDate','railPass']:nightShift(variant)?['sleepZ','nightClock','sleepZ']:expressCourier(variant)?['waybill','stamp','waybill']:chickenMascot(variant)?['fluff','feather','fluff']:repairVendor(variant)?['screw','cable','screw']:proGamer(variant)?['button','headset','button']:festivalRed(variant)?['blossom','fan','blossom']:sportsStudent(variant)?['toast','hurdle','paper']:concertFan(variant)?['ticket','photocard','heart']:marketVendor(variant)?['cabbage','leek','cabbage']:vacationBoss(variant)?['drops','duck','drops']:END_PROP_STORIES[variant]);if(!spec||!Number.isFinite(age)||w<64||h<64)return [];
  const dir=side===0?-1:1,x=w*(side===0?.28:.72),k=Math.max(1,Math.min(3,Math.floor(w/120),Math.floor(h/54))),size=k*8;
  if(gymBuilder(variant)){
   // The contestant slips away. Only the bib reaches the top step.
@@ -847,7 +911,7 @@ function drawBonusEventFX(q,g,w,h,clock,top=0,reduced=false){
 const BONUS_STUDENT_PAPER=Object.freeze({rows:['.22222..','.23332..','.23232..','.23332..','.23232..','.23332..','.22222..','........'],colors:['#8495b4','#f5eedc','#9cb1ca']});
 function drawBonusComic(q,g,frame,x,foot,scale,variant,flip,top=0,reduced=false){
  const id=bonusEventVisual(g);if(reduced||id<0||g.superJump||!Number.isFinite(frame.u)||frame.u<.33||frame.u>.65||!Number.isFinite(scale)||scale<=0)return;
- const prop=pcChef(variant)?COMIC_EXTRAS.wok:gymHero(variant)?COMIC_EXTRAS.powerBand:ninjaCourier(variant)?COMIC_EXTRAS.shadowBox:chickenKnight(variant)?COMIC_EXTRAS.cloche:robotVendor(variant)?COMIC_EXTRAS.miniBot:blueCyber(variant)?COMIC_EXTRAS.cyberPad:redHero(variant)?COMIC_EXTRAS.glowSword:studyWizard(variant)?COMIC_EXTRAS.spellbook:fanManager(variant)?COMIC_EXTRAS.walkie:yogurtAgent(variant)?COMIC_EXTRAS.coldPod:heroBoss(variant)?COMIC_EXTRAS.heroPin:onLeave(variant)?COMIC_EXTRAS.railPass:nightShift(variant)?COMIC_EXTRAS.nightClock:gymBuilder(variant)?COMIC_EXTRAS.contestant:expressCourier(variant)?COMIC_EXTRAS.stamp:chickenMascot(variant)?COMIC_EXTRAS.feather:repairVendor(variant)?COMIC_EXTRAS.screw:proGamer(variant)?COMIC_EXTRAS.headset:festivalRed(variant)?COMIC_EXTRAS.blossom:sportsStudent(variant)?COMIC_EXTRAS.toast:concertFan(variant)?COMIC_EXTRAS.photocard:marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant];if(!prop)return;
+ const prop=COMIC_EXTRAS[LEGEND_PROPS[legendOutfit(variant)]?.[0]]??(spaceYogurt(variant)?COMIC_EXTRAS.ringPlanet:worldStar(variant)?COMIC_EXTRAS.starMic:researchStudent(variant)?COMIC_EXTRAS.ringPlanet:redDemon(variant)?COMIC_EXTRAS.ember:blueGod(variant)?COMIC_EXTRAS.pixelHalo:vendorEmperor(variant)?COMIC_EXTRAS.goldRemote:goldBoss(variant)?COMIC_EXTRAS.vault:drillTrainer(variant)?COMIC_EXTRAS.whistle:pcChef(variant)?COMIC_EXTRAS.wok:gymHero(variant)?COMIC_EXTRAS.powerBand:ninjaCourier(variant)?COMIC_EXTRAS.shadowBox:chickenKnight(variant)?COMIC_EXTRAS.cloche:robotVendor(variant)?COMIC_EXTRAS.miniBot:blueCyber(variant)?COMIC_EXTRAS.cyberPad:redHero(variant)?COMIC_EXTRAS.glowSword:studyWizard(variant)?COMIC_EXTRAS.spellbook:fanManager(variant)?COMIC_EXTRAS.walkie:yogurtAgent(variant)?COMIC_EXTRAS.coldPod:heroBoss(variant)?COMIC_EXTRAS.heroPin:onLeave(variant)?COMIC_EXTRAS.railPass:nightShift(variant)?COMIC_EXTRAS.nightClock:gymBuilder(variant)?COMIC_EXTRAS.contestant:expressCourier(variant)?COMIC_EXTRAS.stamp:chickenMascot(variant)?COMIC_EXTRAS.feather:repairVendor(variant)?COMIC_EXTRAS.screw:proGamer(variant)?COMIC_EXTRAS.headset:festivalRed(variant)?COMIC_EXTRAS.blossom:sportsStudent(variant)?COMIC_EXTRAS.toast:concertFan(variant)?COMIC_EXTRAS.photocard:marketVendor(variant)?COMIC_EXTRAS.cabbage:vacationBoss(variant)?COMIC_EXTRAS.duck:variant===STUDENT_CHARACTER?BONUS_STUDENT_PAPER:COMIC_PROPS[variant]);if(!prop)return;
  const t=(frame.u-.33)/.32,w=q.canvas.width,h=q.canvas.height,k=scale>=1?2:1;
  // Pick one side for the entire arc so the prop never jumps across the face.
  const outward=flip?1:-1,room=flip?w-x:x;

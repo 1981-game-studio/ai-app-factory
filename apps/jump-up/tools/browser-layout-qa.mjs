@@ -144,6 +144,22 @@ async function runCase([name,w,h,footer,inset]){
   await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Chicken knight mastery gate');
   await click('wardrobeChar10');await click('wardrobeTier2');
   await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Cafe chef mastery gate');
+  await click('wardrobeChar6');await click('wardrobeTier3');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Space yogurt mastery gate');
+  await click('wardrobeChar3');await click('wardrobeTier3');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'World star mastery gate');
+  await click('wardrobeChar5');await click('wardrobeTier3');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Space researcher mastery gate');
+  await click('wardrobeChar0');await click('wardrobeTier3');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Flame king mastery gate');
+  await click('wardrobeChar1');await click('wardrobeTier3');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Gaming deity mastery gate');
+  await click('wardrobeChar2');await click('wardrobeTier3');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Electronics emperor mastery gate');
+  await click('wardrobeChar4');await click('wardrobeTier3');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Gold chairman mastery gate');
+  await click('wardrobeChar11');await click('wardrobeTier2');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Drill instructor mastery gate');
   await click('wardrobeChar9');await click('wardrobeTier2');
   await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Muscle hero mastery gate');
   await click('wardrobeChar8');await click('wardrobeTier2');
@@ -159,8 +175,10 @@ async function runCase([name,w,h,footer,inset]){
   await click('wardrobeChar11');await click('wardrobeTier1');
   await wait("document.getElementById('wardrobeAction')?.dataset.state==='poor'",'Published costume loads');
   await truth("document.getElementById('wardrobeAction').disabled&&data.coins===249",'Costume balance protection');
-  await click('wardrobeTier2');
-  await truth("document.getElementById('wardrobeAction').disabled&&document.getElementById('wardrobeAction').dataset.state==='planned'&&data.coins===249",'Planned costume protection');
+  for(let id=7;id<12;id++){
+   await click('wardrobeChar'+id);await click('wardrobeTier3');
+   await wait("document.getElementById('wardrobeAction').disabled&&document.getElementById('wardrobeAction').dataset.state==='locked'&&data.coins===249",'Legend mastery gate '+id);
+  }
   await bounds('wardrobeAction',{hit:false});
   await back();
  });

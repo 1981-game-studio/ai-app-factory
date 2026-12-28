@@ -137,6 +137,7 @@ function dialog(phase, title, summary, actions) {
   text('heading', title);
   text('summary', summary);
   el('levels').hidden = phase !== 'HOME';
+  el('r-return').hidden = phase !== 'HOME';
   el('audio').hidden = phase !== 'PAUSED' || !window.AudioContext;
   text('audio', audio ? copy.audioOn : copy.audioOff);
   el('stars').hidden = phase !== 'RESULT';
@@ -209,7 +210,7 @@ function start() {
 }
 
 function pause() {
-  if (!['RUNNING', 'PREVIEW', 'PAUSED'].includes(run.phase)) return;
+  if (document.body.dataset.screen !== 'legacy' || !['RUNNING', 'PREVIEW', 'PAUSED'].includes(run.phase)) return;
   cancel();
   run.pause();
   dialog('PAUSED', copy.paused, copy.rule, ['resume', 'menu']);
@@ -261,7 +262,7 @@ function advance(now) {
 }
 
 function frame(now) {
-  advance(now);
+  if (document.body.dataset.screen === 'legacy') advance(now);
   requestAnimationFrame(frame);
 }
 
@@ -272,6 +273,7 @@ el('play').onclick = () => { index = best.indexOf(0); start(); };
 for (const id of ['retry', 'again']) el(id).onclick = start;
 for (const id of ['home', 'menu']) el(id).onclick = home;
 window.addEventListener('resize', () => {
+  if (document.body.dataset.screen !== 'legacy') return;
   run.pending = null;
   cancel();
   paint(performance.now());
@@ -282,6 +284,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 window.addEventListener('keydown', e => { if (e.key === 'Escape') pause(); });
 window.addEventListener('gamepause', pause);
 window.addEventListener('gameback', () => {
+  if (document.body.dataset.screen !== 'legacy') return;
   if (run.phase === 'PAUSED' || run.phase === 'RESULT') home();
   else pause();
 });

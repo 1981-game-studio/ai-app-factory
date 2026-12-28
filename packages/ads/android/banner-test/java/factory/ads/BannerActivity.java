@@ -22,6 +22,12 @@ public abstract class BannerActivity extends Activity {
     private int generation;
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private String text(String ko,String en){return getResources().getConfiguration().getLocales().get(0).getLanguage().equals("ko")?ko:en;}
+    // Default hooks preserve the existing isolated test-only behavior for every consumer.
+    protected boolean isBannerEnabled(){return getPackageName().endsWith(".adtest");}
+    protected String bannerUnitId(){return TEST_BANNER;}
+    protected String bannerLabel(){return text("테스트 광고 · 수익 없음","Test advertisement · no revenue");}
+    protected int bannerLabelTopPaddingDp(){return 8;}
+    protected int bannerWidthDp(View parent){return Math.round(parent.getWidth()/getResources().getDisplayMetrics().density);}
     @Override public void setContentView(View view){
         if(slot!=null)throw new IllegalStateException("Content already attached");
         LinearLayout root=new LinearLayout(this);
@@ -30,8 +36,8 @@ public abstract class BannerActivity extends Activity {
         privacy=new Button(this);privacy.setText(text("개인정보 옵션","Privacy options"));
         privacy.setVisibility(View.GONE);privacy.setOnClickListener(v->changePrivacy());
         root.addView(privacy,new LinearLayout.LayoutParams(-1,-2));
-        label=new TextView(this);label.setText(text("테스트 광고 · 수익 없음","Test advertisement · no revenue"));
-        label.setGravity(android.view.Gravity.CENTER);label.setPadding(0,dp(8),0,dp(8));label.setVisibility(View.GONE);
+        label=new TextView(this);label.setText(bannerLabel());
+        label.setGravity(android.view.Gravity.CENTER);label.setPadding(0,dp(bannerLabelTopPaddingDp()),0,dp(8));label.setVisibility(View.GONE);
         root.addView(label,new LinearLayout.LayoutParams(-1,-2));
         slot=new LinearLayout(this);slot.setGravity(android.view.Gravity.CENTER);slot.setVisibility(View.GONE);
         root.addView(slot,new LinearLayout.LayoutParams(-1,-2));
@@ -45,7 +51,7 @@ public abstract class BannerActivity extends Activity {
             });
             root.requestApplyInsets();
         }
-        if(!getPackageName().endsWith(".adtest"))return;
+        if(!isBannerEnabled())return;
         try{consent=UserMessagingPlatform.getConsentInformation(this);}catch(RuntimeException e){consent=null;}
     }
     private boolean valid(){return !dead&&!isFinishing()&&!isDestroyed();}
@@ -90,11 +96,11 @@ public abstract class BannerActivity extends Activity {
         slot.post(()->{
             if(!active||!allowed()||ad!=null)return;
             try{
-                int width=Math.round(((View)slot.getParent()).getWidth()/getResources().getDisplayMetrics().density);
+                int width=bannerWidthDp((View)slot.getParent());
                 if(width<=0)width=getResources().getConfiguration().screenWidthDp-32;
                 if(width<120)return;
                 AdView next=new AdView(this);
-                next.setAdUnitId(TEST_BANNER);
+                next.setAdUnitId(bannerUnitId());
                 next.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this,width));
                 ad=next;slot.addView(next,new LinearLayout.LayoutParams(-2,-2));
                 next.setAdListener(new AdListener(){

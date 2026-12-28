@@ -329,6 +329,9 @@ function teamComedy(pair){
  if(pair.includes(7)&&pair.includes(9)&&chickenMascot(7)){
   return {pair:[7,9],name:'달걀 지킴이',line:'이 달걀은 먹는 거 아니에요!',end:'단백질 대신 솜이 한가득!',props:['egg','muscle']};
  }
+ if(pair.includes(2)&&pair.includes(8)&&vendorEmperor(2)){
+  return {pair:[2,8],name:'황실 배송단',line:'전원 켜면 바로 출발합니다!',end:'건전지만 따로 배송됐어요!',props:['goldRemote',ninjaCourier(8)?'shadowBox':expressCourier(8)?'waybill':'prop']};
+ }
  if(pair.includes(2)&&pair.includes(8)&&ninjaCourier(8)){
   return {pair:[2,8],name:'은밀 배송단',line:'연막 속에서도 주소는 정확히!',end:'분신까지 전부 반송됐어요!',props:[robotVendor(2)?'miniBot':repairVendor(2)?'screw':'prop','shadowBox']};
  }
@@ -341,6 +344,9 @@ function teamComedy(pair){
  if(pair.includes(2)&&pair.includes(8)&&repairVendor(2)){
   return {pair:[2,8],name:'출장 수리반',line:'나사 한 개도 당일 배송!',end:'케이블은 착불이요!',props:['screw','prop']};
  }
+ if(pair.includes(0)&&pair.includes(10)&&redDemon(0)){
+  return {pair:[0,10],name:'불맛 원정대',line:'야식에 불맛 좀 내 볼까?',end:'볶음밥은 멀쩡한데 왜 나만 탔지?!',props:['ember',pcChef(10)?'wok':nightShift(10)?'nightClock':'ramen']};
+ }
  if(pair.includes(0)&&pair.includes(10)&&pcChef(10)){
   return {pair:[0,10],name:'심야 식당',line:'최애 보면서 볶음밥 한 판!',end:'라면은 왜 머리에 서빙해요?!',props:[redHero(0)?'glowSword':festivalRed(0)?'fan':'prop','wok']};
  }
@@ -352,6 +358,9 @@ function teamComedy(pair){
  }
  if(pair.includes(0)&&pair.includes(10)&&festivalRed(0)){
   return {pair:[0,10],name:'축제 야식단',line:'부채로 라면 식히기!',end:'면발까지 날아갔다!',props:['fan','ramen']};
+ }
+ if(pair.includes(3)&&pair.includes(1)&&blueGod(1)){
+  return {pair:[3,1],name:'신의 앞자리',line:'오늘은 왕좌에서 직관한다!',end:'그 의자에선 무대가 안 보여!',props:[worldStar(3)?'starMic':fanManager(3)?'walkie':concertFan(3)?'photocard':'prop','pixelHalo']};
  }
  if(pair.includes(3)&&pair.includes(1)&&blueCyber(1)){
   return {pair:[3,1],name:'홀로그램 듀오',line:'분신까지 맨 앞줄!',end:'분신만 앙코르 갔어!',props:[fanManager(3)?'walkie':concertFan(3)?'photocard':'prop','cyberPad']};
@@ -429,11 +438,26 @@ function studentAbsorptionFrame(progress,quiet){
  if(quiet)return CLIPS.fall[0];
  return progress<.45?poses[Math.min(poses.length-1,Math.floor(progress/.45*poses.length))]:clipFrame('fall',(progress-.45)/.55,false,STUDENT_CHARACTER);
 }
+// These five costumes share frame boundaries, including the five-frame super jump.
+const LEGEND_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],super:[33,5],success:[38,6],fail:[44,4]});
+const LEGEND_IDS=Object.freeze({7:'chicken-gold',8:'courier-galaxy',9:'gym-god',10:'pc-master',11:'reserve-space'});
+function legendOutfit(variant){
+ const id=LEGEND_IDS[variant];
+ return id&&activeCostumeArt.get(variant)?.id===id?id:null;
+}
 const CHEF_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],wok:[33,5],success:[38,6],fail:[44,4]});
+const SPACE_YOGURT_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],meteor:[33,5],success:[38,6],fail:[44,4]});
+const WORLD_STAR_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],spotlight:[33,5],success:[38,6],fail:[44,4]});
+const RESEARCH_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],rocket:[33,5],success:[38,6],fail:[44,4]});
+const RED_DEMON_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],dragon:[33,5],success:[38,6],fail:[44,4]});
+const BLUE_GOD_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],orbit:[33,5],success:[38,6],fail:[44,4]});
+const EMPEROR_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],parade:[33,5],success:[38,6],fail:[44,4]});
+const GOLD_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],fountain:[33,5],success:[38,6],fail:[44,4]});
+const TRAINER_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],whistle:[33,5],success:[38,6],fail:[44,4]});
 const GYM_HERO_CLIPS=Object.freeze({...CLIPS,land:[30,5],success:[35,9]});
 const LATE_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,5],success:[35,5],fail:[40,8]});
 const NINJA_CLIPS=Object.freeze({...COURIER_QA_CLIPS,land:[32,5],success:[37,7]});
-function clipFrame(name,progress,loop=false,variant=0){const clips=pcChef(variant)?CHEF_CLIPS:gymHero(variant)?GYM_HERO_CLIPS:sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
+function clipFrame(name,progress,loop=false,variant=0){const clips=legendOutfit(variant)?LEGEND_CLIPS:spaceYogurt(variant)?SPACE_YOGURT_CLIPS:worldStar(variant)?WORLD_STAR_CLIPS:researchStudent(variant)?RESEARCH_CLIPS:redDemon(variant)?RED_DEMON_CLIPS:blueGod(variant)?BLUE_GOD_CLIPS:vendorEmperor(variant)?EMPEROR_CLIPS:goldBoss(variant)?GOLD_CLIPS:drillTrainer(variant)?TRAINER_CLIPS:pcChef(variant)?CHEF_CLIPS:gymHero(variant)?GYM_HERO_CLIPS:sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3&&clips===CLIPS?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
 // v0.9.9: replay midair poses on long flights; keep the takeoff/fall endpoints.
 function neighborhoodAir(p,duration,variant){
  const legs=1+2*Math.min(3,Math.floor(Math.max(0,duration-.9)/(variant===4?1.25:.9)));
@@ -448,8 +472,17 @@ function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1
  if(flying){if(u<.31)return frame('rise',u/.31);if(u<.68){
   const p=(u-.31)/.37;
   if(superJump&&!quiet&&(vacationBoss(variant)||marketVendor(variant)))return frame('success',p);
+  if(superJump&&!quiet&&legendOutfit(variant))return frame('super',p);
   if(superJump&&!quiet&&pcChef(variant))return frame('wok',p);
-  if(sportsStudent(variant))return frame('air',p);
+  if(superJump&&!quiet&&spaceYogurt(variant))return frame('meteor',p);
+  if(superJump&&!quiet&&worldStar(variant))return frame('spotlight',p);
+  if(superJump&&!quiet&&researchStudent(variant))return frame('rocket',p);
+  if(superJump&&!quiet&&redDemon(variant))return frame('dragon',p);
+  if(superJump&&!quiet&&blueGod(variant))return frame('orbit',p);
+  if(superJump&&!quiet&&vendorEmperor(variant))return frame('parade',p);
+  if(superJump&&!quiet&&goldBoss(variant))return frame('fountain',p);
+  if(superJump&&!quiet&&drillTrainer(variant))return frame('whistle',p);
+  if(researchStudent(variant)||sportsStudent(variant))return frame('air',p);
   if(student&&!quiet&&studentCue==='super')return frame(studyWizard(variant)?'air':'success',p);
   if(student){
    const poses=(!quiet&&STUDENT_AIR_POSES[studentCue])||STUDENT_AIR_POSES.normal;
@@ -621,7 +654,10 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'pc-chef':'costume-pc-chef.png','gym-hero':'costume-gym-hero.png','courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+const COSTUME_ASSETS=Object.freeze({'chicken-gold':'costume-chicken-gold.png','courier-galaxy':'costume-courier-galaxy.png','gym-god':'costume-gym-god.png','pc-master':'costume-pc-master.png','reserve-space':'costume-reserve-space.png','pc-chef':'costume-pc-chef.png','yogurt-space':'costume-yogurt-space.png','fan-star':'costume-fan-star.png','student-research':'costume-student-research.png','red-demon':'costume-red-demon.png','blue-god':'costume-blue-god.png','vendor-emperor':'costume-vendor-emperor.png','boss-gold':'costume-boss-gold.png','reserve-trainer':'costume-reserve-trainer.png','gym-hero':'costume-gym-hero.png','courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+function drillTrainer(variant){
+ return variant===11&&activeCostumeArt.get(11)?.id==='reserve-trainer';
+}
 function onLeave(variant){
  return variant===11&&activeCostumeArt.get(11)?.id==='reserve-leave';
 }
@@ -684,6 +720,27 @@ function yogurtAgent(variant){
 }
 function marketVendor(variant){
  return variant===6&&activeCostumeArt.get(6)?.id==='yogurt-market';
+}
+function spaceYogurt(variant){
+ return variant===6&&activeCostumeArt.get(6)?.id==='yogurt-space';
+}
+function worldStar(variant){
+ return variant===3&&activeCostumeArt.get(3)?.id==='fan-star';
+}
+function researchStudent(variant){
+ return variant===5&&activeCostumeArt.get(5)?.id==='student-research';
+}
+function redDemon(variant){
+ return variant===0&&activeCostumeArt.get(0)?.id==='red-demon';
+}
+function blueGod(variant){
+ return variant===1&&activeCostumeArt.get(1)?.id==='blue-god';
+}
+function vendorEmperor(variant){
+ return variant===2&&activeCostumeArt.get(2)?.id==='vendor-emperor';
+}
+function goldBoss(variant){
+ return variant===4&&activeCostumeArt.get(4)?.id==='boss-gold';
 }
 function heroBoss(variant){
  return variant===4&&activeCostumeArt.get(4)?.id==='boss-hero';
@@ -770,6 +827,13 @@ function cheerLift(anim){
  if(flying||demo||quiet||last!=='perfect'||combo<=0||combo%5!==0||age<480||age>=940)return 0;
  return Math.sin((age-480)/460*Math.PI)*8;
 }
+// Chalk marks in cell coordinates. Keep them readable when the actor faces left.
+const RESEARCH_CHALK=[
+ [[103,55,17,27],[136,56,19,28],[117,86,18,25]],
+ [[75,56,18,26],[103,52,24,38],[141,61,17,26],[124,79,17,24],[116,105,14,21],[141,103,17,24]],
+ [[34,46,21,33],[57,55,15,22],[74,45,20,32],[101,46,22,30],[138,46,19,27],
+  [31,81,16,24],[123,65,15,25],[106,77,16,21],[142,78,21,26],[30,108,14,21],[122,102,18,25],[144,108,18,25]]
+];
 function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true,body=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);if(body)q.scale(body.sx,body.sy);q.imageSmoothingEnabled=smooth;const costume=activeCostumeArt.get(side)?.image,skin=costume||side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';
 // Restore the toque silhouette behind the noodle-climbing frames.
 if(costume&&pcChef(side)&&id>=20&&id<=25){
@@ -790,7 +854,14 @@ if(costume&&pcChef(side)&&id>=20&&id<=25){
  q.stroke();
  q.restore();
 }
-q.drawImage(costume||art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
+q.drawImage(costume||art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);
+if(flip&&id>=45&&researchStudent(side)){
+ q.scale(-w/192,h/192);
+ for(const [cx,cy,cw,ch] of RESEARCH_CHALK[id-45]){
+  q.drawImage(costume,(id%8)*192+cx,5*192+cy,cw,ch,96-cx-cw,cy-186,cw,ch);
+ }
+}
+q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}
 function worldAltitude(y,h){return 18*Math.expm1(Math.max(0,y)/Math.max(1,h)*Math.LN2/.8)}

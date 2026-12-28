@@ -10,7 +10,7 @@ const sizes = [[320, 568], [360, 640], [390, 844], [412, 915],
   [673, 780], [780, 673], [640, 320], [320, 400], [320, 320]];
 const errors = [];
 
-async function openPage(browser, locale, controlled) {
+async function openPage(browser, locale, controlled, legacy = true) {
   const page = await browser.newPage({ locale, hasTouch: true, viewport: { width: 390, height: 844 } });
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', async route => {
@@ -28,6 +28,10 @@ async function openPage(browser, locale, controlled) {
     await page.clock.pauseAt(time + 10000);
   }
   await page.goto(origin + '/index.html');
+  if (legacy) {
+    await page.locator('#r-legacy').evaluate(node => node.click());
+    await page.locator('body[data-screen=legacy][data-phase=PREVIEW]').waitFor({state:'attached'});
+  }
   assert.deepEqual(errors, []);
   assert.equal(await page.locator('html').getAttribute('lang'), locale.split('-')[0]);
   return page;
@@ -270,10 +274,43 @@ async function retries(browser) {
   await page.close();
 }
 
+async function prototype(browser, locale) {
+  const page=await openPage(browser,locale,false,false);
+  for(let i=0;i<3;i++){
+    await page.locator('#r-level-'+i).click();
+    const expected=[3,3,6][i];
+    const count=()=>page.locator('#r-moves').innerText();
+    const tile=id=>page.locator('#r-board [data-tile="'+id+'"]');
+    const dir=d=>page.locator('#r-directions [data-dir="'+d+'"]');
+    await tile('A').click();
+    await dir('up').click();
+    // R03 can move up: retry restores the exact initial state.
+    await page.locator('#r-retry').click();
+    assert.ok((await count()).endsWith(expected+'/'+expected));
+    const moves=i===0?[['A','down']]:i===1?[['A','down'],['A','down']]:
+      [['A','right'],['A','right'],['A','down'],['B','down'],['C','down']];
+    for(const [id,d] of moves){await tile(id).click();await dir(d).click();}
+    assert.ok(await page.locator('#r-route').evaluate(node=>node.classList.contains('r-won')));
+    for(const [width,height] of [[320,568],[390,844],[673,780],[780,673],[640,320]]){
+      await page.setViewportSize({width,height});
+      const rect=await page.locator('.r-cell').first().boundingBox();
+      assert.ok(rect.width>=44&&rect.height>=44);
+    }
+    await page.locator('#r-home').click();
+    await page.setViewportSize({width:390,height:844});
+  }
+  await page.locator('#r-legacy').click();
+  await page.locator('body[data-screen=legacy]').waitFor({state:'attached'});
+  await page.locator('#home').click();
+  await page.locator('#r-return').click();
+  await page.locator('#r-level-0').waitFor();
+  await page.close();
+}
 async function main() {
   const browser = await chromium.launch({ executablePath: '/usr/bin/chromium' });
   try {
     for (const locale of ['ko-KR', 'en-US']) {
+      await prototype(browser,locale);
       const page = await openPage(browser, locale, true);
       let minTile = Infinity;
       for (const [width, height] of sizes) {

@@ -334,8 +334,21 @@ const wardrobeQA=new Function(game+';return {COSTUMES,costumeState,costumeAction
 assert.equal(wardrobeQA.COSTUMES.length,48);assert.equal(new Set(wardrobeQA.COSTUMES.map(c=>c.id)).size,48);
 assert.equal(wardrobeQA.COSTUMES.reduce((n,c)=>n+c.cost,0),111600);
 for(const c of wardrobeQA.COSTUMES){const d={...wardrobeQA.costumeState({}),mastery:Array(12).fill(1500),coins:10000},before=JSON.stringify(d);
- if(['boss-hero','yogurt-agent','fan-manager','student-wizard','red-hero','blue-cyber','vendor-robot','chicken-knight','courier-ninja','gym-hero','pc-chef'].includes(c.id)){
-  assert.equal(c.asset,'costume-'+c.id+'.png');assert.equal(c.character,{'boss-hero':4,'yogurt-agent':6,'fan-manager':3,'student-wizard':5,'red-hero':0,'blue-cyber':1,'vendor-robot':2,'chicken-knight':7,'courier-ninja':8,'gym-hero':9,'pc-chef':10}[c.id]);
+ if(['boss-gold','yogurt-space','fan-star','student-research','red-demon','blue-god','vendor-emperor','chicken-gold','courier-galaxy','gym-god','pc-master','reserve-space'].includes(c.id)){
+  assert.equal(c.character,{'boss-gold':4,'yogurt-space':6,'fan-star':3,'student-research':5,'red-demon':0,'blue-god':1,'vendor-emperor':2,'chicken-gold':7,'courier-galaxy':8,'gym-god':9,'pc-master':10,'reserve-space':11}[c.id]);assert.equal(c.asset,'costume-'+c.id+'.png');
+  assert.equal(c.required,1500);assert.equal(c.cost,6000);
+  d.mastery[c.character]=1499;
+  assert.equal(wardrobeQA.costumeAction(d,c.id,true),'locked');
+  d.mastery[c.character]=1500;d.coins=5999;
+  assert.equal(wardrobeQA.costumeAction(d,c.id,true),'poor');
+  assert.equal(d.coins,5999);assert.deepEqual(d.costumeOwned,[]);
+  d.coins=6000;assert.equal(wardrobeQA.costumeAction(d,c.id,true),'bought');assert.equal(d.coins,0);
+  assert.deepEqual(wardrobeQA.costumeState(JSON.parse(JSON.stringify(d))),{costumeOwned:[c.id],costumeEquipped:{[c.character]:c.id}});
+  assert.equal(wardrobeQA.costumeAction(d,c.id,true),'equipped');assert.equal(d.coins,0);
+  continue;
+ }
+ if(['boss-hero','yogurt-agent','fan-manager','student-wizard','red-hero','blue-cyber','vendor-robot','chicken-knight','courier-ninja','gym-hero','pc-chef','reserve-trainer'].includes(c.id)){
+  assert.equal(c.asset,'costume-'+c.id+'.png');assert.equal(c.character,{'boss-hero':4,'yogurt-agent':6,'fan-manager':3,'student-wizard':5,'red-hero':0,'blue-cyber':1,'vendor-robot':2,'chicken-knight':7,'courier-ninja':8,'gym-hero':9,'pc-chef':10,'reserve-trainer':11}[c.id]);
   assert.equal(c.required,100);assert.equal(c.cost,2500);
   d.mastery[c.character]=99;
   assert.equal(wardrobeQA.costumeAction(d,c.id,true),'locked');
@@ -364,6 +377,7 @@ for(const c of wardrobeQA.COSTUMES){const d={...wardrobeQA.costumeState({}),mast
  assert.equal(wardrobeQA.costumeAction(d,c.id,true),c.tier?'planned':'equipped');assert.equal(JSON.stringify(d),before);
  if(c.tier)assert.equal(await wardrobeQA.loadCostumeImage(c),null);
 }
+assert.equal(wardrobeQA.COSTUMES.filter(c=>c.tier&&c.asset).length,36);
 const published=wardrobeQA.COSTUMES;
 const w={...wardrobeQA.costumeState({},published),mastery:Array(12).fill(0),coins:3000};
 assert.equal(wardrobeQA.costumeAction(w,'boss-hero',true,published),'locked');w.mastery[4]=100;
@@ -540,7 +554,7 @@ runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),
 console.log('PASS: renewed idol fan atlas detail gate');
 runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(new URL('./app/src/main/assets/anim-student-renewal.png',import.meta.url))],{stdio:'pipe'});
 console.log('PASS: renewed student atlas detail gate');
-for(const [file,digest] of [['costume-pc-chef.png','67a59b008123fb52317e5dbd6f0a6fac906b2242e75c243e9709a3a2e4cbdd6a'],['costume-gym-hero.png','b2e5d2f89695752be4a6d1e58df85be8195aef2a48d48dacfccd7b10cbb62631'],['costume-courier-ninja.png','d89413ae7c283e96d17e80882f679dc03f4734a32897073eb99d36bc0eda3d97'],['costume-chicken-knight.png','3768135e2de93c43d4a27fc0416929a41c6104d01c5359a36154b76b8284bcd7'],['costume-vendor-robot.png','06a6700a4de97bf30d19186b9d5fd8a1c6740435aa742fd05f0ed55696758523'],['costume-blue-cyber.png','46b515c28cacbdda8febdf48c24ab7f553a2dcfdf43eb4520cbd5b206d5f5b2b'],['costume-red-hero.png','8b8ec74353d0459a1948ed20fedcdb763ddc27a90873f9e516d58e963658ce83'],['costume-student-wizard.png','0f426ff665775dac8954895cc3f4b1318b0b1562781c922be1ae76f1a4215226'],['costume-fan-manager.png','a67c89ef7d0cd60dddfc3dd7a49bd48a0809f0623b0c2ebeb500278d0dff8354'],['costume-yogurt-agent.png','4a8adaf629039980a58ccea4283af45b0a4f92589b3dd91fbe99583afed0660e'],['costume-boss-hero.png','e5eade6a4f2f9fe5c22bb64db6967d1b868c22a36984adf8d76143b23b84822f'],['costume-reserve-leave.png','319920273a4cc9e2974fb60798983dc468f8c5c1698724b8cc83f54aa8377815'],['costume-pc-night.png','e76f650854e2bf7ff298584c0de37ec2ee5a5c2e58ba067b8e2f746e118f2810'],['costume-gym-builder.png','54fb13589d1904bed6d4d7e88f9b4e3b84a18b238215d04afb2a933d15b0b1e9'],['costume-courier-express.png','475a7c78011dc24cb70b117dafddd34f15a7832cbd605359ac310be8060b1e1b'],['costume-chicken-mascot.png','d44d0d2e89a028ac9c864f5dbcdd1fef8e7a97416a316bec33ad3b6612d9903f'],['costume-vendor-repair.png','f635ad879820396656a309d82f8e2edb6d0fa642320799df39b062fa5ea89b1e'],['costume-blue-pro.png','d3d667cf03b1d1b12d1047ce216bd128204f56f2d1ef10703839672b2367bb01'],['costume-red-festival.png','bb744ffed711c1828713e15db530999fbb55763098124a68031452731d0895f3'],['costume-student-sports.png','375f8625c985bcc8115da4e8e39458f0d9bf3a8399469f5a48627324fb3337a9'],['costume-fan-concert.png','10eb5921ab2cfdafc6a1ed55630171daf4d723f90d1444ee245ffdedebf1294a'],['costume-yogurt-market.png','7927d6c41ad211f851eb889e469a39532d05612432f710c76afeabe59e448c41'],['costume-boss-vacation.png','5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a'],['anim-blue-renewal.png','4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109'],['anim-red-renewal.png','879eaed4d5fd918f8dcca8250fb068076da4fd29122e0fdfc4221e0c8ea7c4c2'],['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf'],['anim-reserve-renewal.png','49dbbdf2d7edc9566e77bdd56a04949fbbaf8379f98cabc6da116d0d1ffa2e7a']]){
+for(const [file,digest] of [['costume-chicken-gold.png','ad64ed05d4958a323a5da4c24cc7ee94821e1ae71c92e2a6ec284b05904109da'],['costume-courier-galaxy.png','e798cc0e0d74bdacd6fb8ca0cbc8d3e2af308ecdfb04930aa4ac0b2c820c4bf3'],['costume-gym-god.png','5cd7e3e2260dd81c2636597283a960e9cfa1d70637321253ab4cd4f1f72a38c8'],['costume-pc-master.png','bcc9e08346f88c9c9df30b77fec002c33bac73996ad9df2a31209e51b7efe3ef'],['costume-reserve-space.png','10a3993d28208479429ef006c1a8539fd3556eef6b1839f94b181d8cd9244f89'],['costume-yogurt-space.png','3fcda7a5c4494359d2ae35344591741bbe6bd7ba2af582c0ead70e30e1e0b417'],['costume-fan-star.png','1d01de9066104b6d23c6d0017079c660bee20fe28d61fa61db96a4dd0deed25e'],['costume-student-research.png','63ad980a1b7a0058aed6b105edefaa9dd8b1bb4e8b3b86702bae0e2a8ba7cfdd'],['costume-red-demon.png','f59c1e38d50e9069d708271d52bd05d8825b13c9bf0dce454d31bcfec78aad70'],['costume-blue-god.png','97f59bad81b2c7ac02939512cd58183afbb32c754b743ee0b427da1e273bd4e8'],['costume-vendor-emperor.png','5f5936b94eb460d1fbfee8a8cd2ee67e0c35eca45fcbe65e631d4bcaf3005cba'],['costume-boss-gold.png','32383f78c237d5e1a7bbed8c91aacca694aecb1b3bfca3178da3b938d952e11b'],['costume-reserve-trainer.png','3301fc17618cc3d473477bb1a2c34e25f731065afa3e80983fba364273d49a67'],['costume-pc-chef.png','67a59b008123fb52317e5dbd6f0a6fac906b2242e75c243e9709a3a2e4cbdd6a'],['costume-gym-hero.png','b2e5d2f89695752be4a6d1e58df85be8195aef2a48d48dacfccd7b10cbb62631'],['costume-courier-ninja.png','d89413ae7c283e96d17e80882f679dc03f4734a32897073eb99d36bc0eda3d97'],['costume-chicken-knight.png','3768135e2de93c43d4a27fc0416929a41c6104d01c5359a36154b76b8284bcd7'],['costume-vendor-robot.png','06a6700a4de97bf30d19186b9d5fd8a1c6740435aa742fd05f0ed55696758523'],['costume-blue-cyber.png','46b515c28cacbdda8febdf48c24ab7f553a2dcfdf43eb4520cbd5b206d5f5b2b'],['costume-red-hero.png','8b8ec74353d0459a1948ed20fedcdb763ddc27a90873f9e516d58e963658ce83'],['costume-student-wizard.png','0f426ff665775dac8954895cc3f4b1318b0b1562781c922be1ae76f1a4215226'],['costume-fan-manager.png','a67c89ef7d0cd60dddfc3dd7a49bd48a0809f0623b0c2ebeb500278d0dff8354'],['costume-yogurt-agent.png','4a8adaf629039980a58ccea4283af45b0a4f92589b3dd91fbe99583afed0660e'],['costume-boss-hero.png','e5eade6a4f2f9fe5c22bb64db6967d1b868c22a36984adf8d76143b23b84822f'],['costume-reserve-leave.png','319920273a4cc9e2974fb60798983dc468f8c5c1698724b8cc83f54aa8377815'],['costume-pc-night.png','e76f650854e2bf7ff298584c0de37ec2ee5a5c2e58ba067b8e2f746e118f2810'],['costume-gym-builder.png','54fb13589d1904bed6d4d7e88f9b4e3b84a18b238215d04afb2a933d15b0b1e9'],['costume-courier-express.png','475a7c78011dc24cb70b117dafddd34f15a7832cbd605359ac310be8060b1e1b'],['costume-chicken-mascot.png','d44d0d2e89a028ac9c864f5dbcdd1fef8e7a97416a316bec33ad3b6612d9903f'],['costume-vendor-repair.png','f635ad879820396656a309d82f8e2edb6d0fa642320799df39b062fa5ea89b1e'],['costume-blue-pro.png','d3d667cf03b1d1b12d1047ce216bd128204f56f2d1ef10703839672b2367bb01'],['costume-red-festival.png','bb744ffed711c1828713e15db530999fbb55763098124a68031452731d0895f3'],['costume-student-sports.png','375f8625c985bcc8115da4e8e39458f0d9bf3a8399469f5a48627324fb3337a9'],['costume-fan-concert.png','10eb5921ab2cfdafc6a1ed55630171daf4d723f90d1444ee245ffdedebf1294a'],['costume-yogurt-market.png','7927d6c41ad211f851eb889e469a39532d05612432f710c76afeabe59e448c41'],['costume-boss-vacation.png','5d2978d026aba4b025eb6b72696326766617169b14798b6c23bfd016d7b2506a'],['anim-blue-renewal.png','4dbfea928b63c68928de96cd799d8ead9c840644930f932deeba8239054bb109'],['anim-red-renewal.png','879eaed4d5fd918f8dcca8250fb068076da4fd29122e0fdfc4221e0c8ea7c4c2'],['anim-gym-renewal.png','4bdd0df0b582ecf5828c01c4fb58fe8b2b74aa6bb9ad25d6831dac12f316f248'],['anim-pc-renewal.png','3795c35e7c71f3763e4a342b6a4ffd64b3c0a0053906d98af196fc00373e4fbf'],['anim-reserve-renewal.png','49dbbdf2d7edc9566e77bdd56a04949fbbaf8379f98cabc6da116d0d1ffa2e7a']]){
  const url=new URL('./app/src/main/assets/'+file,import.meta.url);
  assert.equal(createHash('sha256').update(readFileSync(url)).digest('hex'),digest,'Renewed atlas must match uploaded original: '+file);
  runQa(process.execPath,[qaPath(new URL('./tools/atlas-qa.mjs',import.meta.url)),'--require-detail',qaPath(url)],{stdio:'pipe'});
@@ -2074,7 +2088,7 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
 {
  const chef=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,pcChef,nightShift,selectionGag,teamComedy,clipFrame,animationFrame,comicStorySprites}')(CostumeTestImage);
  for(const pair of [[0,10],[10,0]]){
-  for(const [outfit,prop] of [['red-default','prop'],['red-festival','fan'],['red-hero','glowSword']]){
+  for(const [outfit,prop] of [['red-default','prop'],['red-festival','fan'],['red-hero','glowSword'],['red-demon','ember']]){
    await chef.syncCostumeArt({costumeEquipped:{0:outfit,10:'pc-chef'}},pair);
    assert(chef.pcChef(10)&&!chef.nightShift(10));
    assert.match(chef.selectionGag(10)[0],/면발/);
@@ -2089,6 +2103,130 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
   assert(chef.nightShift(10)&&!chef.pcChef(10));
   assert.equal(chef.clipFrame('land',1,false,10),37);
   await chef.syncCostumeArt({},pair);assert(!chef.pcChef(10));
+ }
+ const space=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,spaceYogurt,yogurtAgent,selectionGag,teamComedy,clipFrame,animationFrame,comicStorySprites}')(CostumeTestImage);
+ for(const pair of [[0,6],[6,0]]){
+  await space.syncCostumeArt({costumeEquipped:{6:'yogurt-space'}},pair);
+  assert(space.spaceYogurt(6)&&!space.yogurtAgent(6));
+  assert.match(space.selectionGag(6)[0],/무중력/);
+  const fly=(superJump,quiet=false)=>space.animationFrame({variant:6,flying:true,u:.5,superJump,quiet});
+  assert.equal(fly(true),35);assert.equal(fly(false),20);assert.equal(fly(true,true),20);
+  for(const [name,start,n] of [['land',29,4],['meteor',33,5],['success',38,6],['fail',44,4]])for(let i=0;i<n;i++)assert.equal(space.clipFrame(name,(i+.5)/n,false,6),start+i);
+  await space.syncCostumeArt({costumeEquipped:{6:'yogurt-agent'}},pair);
+  assert(space.yogurtAgent(6)&&!space.spaceYogurt(6));
+  assert.equal(space.clipFrame('land',1,false,6),39);
+  await space.syncCostumeArt({},pair);assert(!space.spaceYogurt(6));
+ }
+ const star=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,worldStar,fanManager,selectionGag,teamComedy,clipFrame,animationFrame,comicStorySprites}')(CostumeTestImage);
+ for(const pair of [[0,3],[3,0]]){
+  await star.syncCostumeArt({costumeEquipped:{3:'fan-star'}},pair);
+  assert(star.worldStar(3)&&!star.fanManager(3));
+  assert.match(star.selectionGag(3)[0],/공중/);
+  const fly=(superJump,quiet=false)=>star.animationFrame({variant:3,flying:true,u:.5,superJump,quiet});
+  assert.equal(fly(true),35);assert.equal(fly(false),20);assert.equal(fly(true,true),20);
+  for(const [name,start,n] of [['land',29,4],['spotlight',33,5],['success',38,6],['fail',44,4]])for(let i=0;i<n;i++)assert.equal(star.clipFrame(name,(i+.5)/n,false,3),start+i);
+  await star.syncCostumeArt({costumeEquipped:{3:'fan-manager'}},pair);
+  assert(star.fanManager(3)&&!star.worldStar(3));
+  assert.equal(star.clipFrame('land',1,false,3),37);
+  await star.syncCostumeArt({},pair);assert(!star.worldStar(3));
+ }
+ const research=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,researchStudent,studyWizard,selectionGag,teamComedy,clipFrame,animationFrame,comicStorySprites}')(CostumeTestImage);
+ for(const pair of [[0,5],[5,0]]){
+  await research.syncCostumeArt({costumeEquipped:{5:'student-research'}},pair);
+  assert(research.researchStudent(5)&&!research.studyWizard(5));
+  assert.match(research.selectionGag(5)[0],/행성/);
+  const fly=(superJump,quiet=false)=>research.animationFrame({variant:5,flying:true,u:.5,superJump,quiet});
+  assert.equal(fly(true),35);assert.equal(fly(false),20);assert.equal(fly(true,true),20);
+  assert.equal(research.animationFrame({variant:5,studentGameOver:true}),47);
+  assert.equal(research.animationFrame({variant:5,flying:true,u:.5,superJump:true,studentCue:'super'}),35);
+  for(const [name,start,n] of [['land',29,4],['rocket',33,5],['success',38,6],['fail',44,4]])for(let i=0;i<n;i++)assert.equal(research.clipFrame(name,(i+.5)/n,false,5),start+i);
+  await research.syncCostumeArt({costumeEquipped:{5:'student-wizard'}},pair);
+  assert(research.studyWizard(5)&&!research.researchStudent(5));
+  assert.equal(research.clipFrame('land',1,false,5),37);
+  await research.syncCostumeArt({},pair);assert(!research.researchStudent(5));
+ }
+ const demon=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,redDemon,redHero,selectionGag,teamComedy,clipFrame,animationFrame,comicStorySprites}')(CostumeTestImage);
+ for(const pair of [[0,10],[10,0]]){
+  await demon.syncCostumeArt({costumeEquipped:{0:'red-demon'}},pair);
+  assert(demon.redDemon(0)&&!demon.redHero(0));
+  assert.match(demon.selectionGag(0)[0],/불꽃/);
+  assert.equal(demon.teamComedy(pair).props[0],'ember');
+  const fly=(superJump,quiet=false)=>demon.animationFrame({variant:0,flying:true,u:.5,superJump,quiet});
+  assert.equal(fly(true),35);assert.equal(fly(false),20);assert.equal(fly(true,true),20);
+  for(const [name,start,n] of [['land',29,4],['dragon',33,5],['success',38,6],['fail',44,4]])for(let i=0;i<n;i++)assert.equal(demon.clipFrame(name,(i+.5)/n,false,0),start+i);
+  await demon.syncCostumeArt({costumeEquipped:{0:'red-hero'}},pair);
+  assert(demon.redHero(0)&&!demon.redDemon(0));
+  assert.equal(demon.clipFrame('land',1,false,0),37);
+  await demon.syncCostumeArt({},pair);assert(!demon.redDemon(0));
+ }
+ const deity=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,blueGod,blueCyber,selectionGag,teamComedy,clipFrame,animationFrame,comicStorySprites}')(CostumeTestImage);
+ for(const pair of [[3,1],[1,3]]){
+  await deity.syncCostumeArt({costumeEquipped:{1:'blue-god'}},pair);
+  assert(deity.blueGod(1)&&!deity.blueCyber(1));
+  assert.match(deity.selectionGag(1)[0],/픽셀/);
+  assert.equal(deity.teamComedy(pair).props[1],'pixelHalo');
+  const fly=(superJump,quiet=false)=>deity.animationFrame({variant:1,flying:true,u:.5,superJump,quiet});
+  assert.equal(fly(true),35);assert.equal(fly(false),20);assert.equal(fly(true,true),20);
+  for(const [name,start,n] of [['land',29,4],['orbit',33,5],['success',38,6],['fail',44,4]])for(let i=0;i<n;i++)assert.equal(deity.clipFrame(name,(i+.5)/n,false,1),start+i);
+  await deity.syncCostumeArt({costumeEquipped:{1:'blue-cyber'}},pair);
+  assert(deity.blueCyber(1)&&!deity.blueGod(1));
+  assert.equal(deity.clipFrame('land',1,false,1),37);
+  await deity.syncCostumeArt({},pair);assert(!deity.blueGod(1));
+ }
+ const emperor=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,vendorEmperor,robotVendor,selectionGag,teamComedy,clipFrame,animationFrame,comicStorySprites}')(CostumeTestImage);
+ for(const pair of [[2,8],[8,2]]){
+  await emperor.syncCostumeArt({costumeEquipped:{2:'vendor-emperor'}},pair);
+  assert(emperor.vendorEmperor(2)&&!emperor.robotVendor(2));
+  assert.match(emperor.selectionGag(2)[0],/가전/);
+  assert.equal(emperor.teamComedy(pair).props[0],'goldRemote');
+  const fly=(superJump,quiet=false)=>emperor.animationFrame({variant:2,flying:true,u:.5,superJump,quiet});
+  assert.equal(fly(true),35);assert.equal(fly(false),20);assert.equal(fly(true,true),20);
+  for(const [name,start,n] of [['land',29,4],['parade',33,5],['success',38,6],['fail',44,4]])for(let i=0;i<n;i++)assert.equal(emperor.clipFrame(name,(i+.5)/n,false,2),start+i);
+  await emperor.syncCostumeArt({costumeEquipped:{2:'vendor-robot'}},pair);
+  assert(emperor.robotVendor(2)&&!emperor.vendorEmperor(2));
+  assert.equal(emperor.clipFrame('land',1,false,2),35);
+  await emperor.syncCostumeArt({},pair);assert(!emperor.vendorEmperor(2));
+ }
+ const legends=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,legendOutfit,selectionGag,animationFrame,clipFrame,LEGEND_PROPS,COMIC_EXTRAS}')(CostumeTestImage);
+ for(const c of published.filter(c=>c.tier===3&&c.character>=7)){
+  const v=c.character;
+  for(const pair of [[0,v],[v,0]]){
+   await legends.syncCostumeArt({costumeEquipped:{[v]:c.id}},pair);
+   assert.equal(legends.legendOutfit(v),c.id);
+   assert.equal(legends.selectionGag(v)[3],'super');
+   for(const prop of legends.LEGEND_PROPS[c.id])assert(legends.COMIC_EXTRAS[prop],prop);
+   for(const [superJump,quiet,expected] of [[true,false,35],[false,false,20],[true,true,20]])
+    assert.equal(legends.animationFrame({variant:v,flying:true,u:.5,superJump,quiet}),expected);
+   for(const [name,start,n] of [['land',29,4],['super',33,5],['success',38,6],['fail',44,4]])
+    for(let i=0;i<n;i++)assert.equal(legends.clipFrame(name,(i+.5)/n,false,v),start+i);
+   await legends.syncCostumeArt({},pair);assert.equal(legends.legendOutfit(v),null);
+  }
+ }
+ const gold=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,goldBoss,heroBoss,selectionGag,teamComedy,clipFrame,animationFrame,comicStorySprites}')(CostumeTestImage);
+ for(const pair of [[0,4],[4,0]]){
+  await gold.syncCostumeArt({costumeEquipped:{4:'boss-gold'}},pair);
+  assert(gold.goldBoss(4)&&!gold.heroBoss(4));
+  assert.match(gold.selectionGag(4)[0],/금고/);
+  const fly=(superJump,quiet=false)=>gold.animationFrame({variant:4,flying:true,u:.5,superJump,quiet});
+  assert.equal(fly(true),35);assert.equal(fly(false),20);assert.equal(fly(true,true),20);
+  for(const [name,start,n] of [['land',29,4],['fountain',33,5],['success',38,6],['fail',44,4]])for(let i=0;i<n;i++)assert.equal(gold.clipFrame(name,(i+.5)/n,false,4),start+i);
+  await gold.syncCostumeArt({costumeEquipped:{4:'boss-hero'}},pair);
+  assert(gold.heroBoss(4)&&!gold.goldBoss(4));
+  assert.equal(gold.clipFrame('land',1,false,4),35);
+  await gold.syncCostumeArt({},pair);assert(!gold.goldBoss(4));
+ }
+ const trainer=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,drillTrainer,onLeave,selectionGag,teamComedy,clipFrame,animationFrame,comicStorySprites}')(CostumeTestImage);
+ for(const pair of [[0,11],[11,0]]){
+  await trainer.syncCostumeArt({costumeEquipped:{11:'reserve-trainer'}},pair);
+  assert(trainer.drillTrainer(11)&&!trainer.onLeave(11));
+  assert.match(trainer.selectionGag(11)[0],/음표/);
+  const fly=(superJump,quiet=false)=>trainer.animationFrame({variant:11,flying:true,u:.5,superJump,quiet});
+  assert.equal(fly(true),35);assert.equal(fly(false),20);assert.equal(fly(true,true),20);
+  for(const [name,start,n] of [['land',29,4],['whistle',33,5],['success',38,6],['fail',44,4]])for(let i=0;i<n;i++)assert.equal(trainer.clipFrame(name,(i+.5)/n,false,11),start+i);
+  await trainer.syncCostumeArt({costumeEquipped:{11:'reserve-leave'}},pair);
+  assert(trainer.onLeave(11)&&!trainer.drillTrainer(11));
+  assert.equal(trainer.clipFrame('land',1,false,11),37);
+  await trainer.syncCostumeArt({},pair);assert(!trainer.drillTrainer(11));
  }
  const gym=new Function('Image',game+effects+selectGagSource+';return {syncCostumeArt,gymHero,gymBuilder,selectionGag,teamComedy,clipFrame,animationFrame}')(CostumeTestImage);
  for(const pair of [[7,9],[9,7]]){
