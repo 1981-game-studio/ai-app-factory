@@ -1073,7 +1073,10 @@ function flightComedy(g,u,quiet,ready){
  // Alternating players each get the three patterns once in six launches.
  const take=(Math.floor(g.impacts/2)+g.rhythmSeed%3)%3;
  const t=(u-.15)/.64,beat=Math.sin(Math.PI*t);
- return {take,t,beat,alpha:Math.min(1,beat*2.8),hit:Math.sin(Math.PI*clamp((t-.36)/.48,0,1))};
+ // Hold at the jumper, then send the prop back just above the partner's head.
+ const back=take===1?clamp((t-.51)/.30,0,1):0;
+ const duck=take===1?Math.sin(Math.PI*clamp((t-.67)/.33,0,1)):0;
+ return {take,t,beat,back,duck,alpha:Math.min(1,beat*2.8),hit:Math.sin(Math.PI*clamp((t-.36)/.48,0,1))};
 }
 function flightAct(v,{take,t,beat,hit}){
  const wave=Math.sin(t*Math.PI*6),arc=Math.sin(t*Math.PI),spin=t*Math.PI*2;
@@ -1121,11 +1124,40 @@ function drawFlightProp(q,x,foot,scale,flip,variant,beat,act,top,partnerX,partne
  const {t,take,alpha,hit}=beat,{x:dx,y,size,angle}=act;
  if(take===0)put(dx,y,size,angle,alpha);
  if(take===1){ // The partner tosses the prop into the flight path.
-  const p=Math.min(1,t/.5),rest=1-p;
-  const startX=(partnerX-x)*dir/scale-24,startY=(Math.min(partnerY,h)-foot)/scale-42;
-  put(startX*rest+dx*p,startY*rest+y*p-4*p*rest*34,size*(.65+.35*p),angle-rest*6.28,alpha);
+  const p=Math.min(1,t/.5)-beat.back,rest=1-p;
+  const startX=(partnerX-x)*dir/scale-24;
+  const startY=(Math.min(partnerY,h)-foot)/scale-42;
+  const rebound=beat.back*beat.back;
+  const spin=beat.back>0?beat.back*6.28:-rest*6.28;
+  put((startX+29*rebound)*rest+dx*p,
+      (startY-49*rebound-16*beat.duck)*rest+y*p-4*p*rest*34,
+      size*(.65+.35*p),angle+spin,alpha);
  }
  if(take===2){ // Overshoot, grow on impact, and ricochet toward the middle.
   put(dx+52*Math.max(0,(t-.56)/.44),y+18*Math.sin(t*Math.PI*2),size*(.76+.55*hit),angle+.68*Math.sin(t*Math.PI*3),alpha);
  }
+}
+
+// Each row has its own anticipation, hold, surprise and payoff timing.
+const BODY_GAGS=[
+ [5,.18,.54,.72], [1,.16,.48,.68], [10,.19,.41,.66],
+ [4,.18,.39,.72], [9,.17,.46,.67], [11,.30,.48,.71],
+ [0,.21,.42,.65], [2,.19,.44,.69], [3,.18,.46,.70],
+ [6,.24,.38,.67], [7,.17,.39,.72], [8,.20,.37,.68]
+];
+function bodyGagFrame(v,gag){
+ if(!gag||!art.bodyGags||(activeCostumeArt.has(v)&&!pcChef(v)))return null;
+ const row=BODY_GAGS.findIndex(entry=>entry[0]===v);
+ if(row<0)return null;
+ const [,a,b,c]=BODY_GAGS[row],t=gag.t;
+ return {row:pcChef(v)?BODY_GAGS.length:row,col:t<a?0:t<b?1:t<c?2:3};
+}
+function drawBodyGag(q,x,foot,scale,flip,{row,col}){
+ const size=104*scale;
+ q.save();
+ q.translate(Math.round(x),Math.round(foot));
+ if(flip)q.scale(-1,1);
+ q.imageSmoothingEnabled=true;
+ q.drawImage(art.bodyGags,col*192,row*192,192,192,-size/2,-size,size,size);
+ q.restore();
 }

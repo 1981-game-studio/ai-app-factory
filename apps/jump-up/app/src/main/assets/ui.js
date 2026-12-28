@@ -764,6 +764,7 @@ if(state==='play'&&gate.ready===0)drawTeamComedy(ctx,g,teamFor(data.team),age,W,
 if(state==='play'&&g.superJump&&g.last==='perfect')superLaunchFX(ctx,W,H,cx,base-7,age,layout?.hudSafe??0,quiet);
 if(base<H+40)paintBoard(ctx,cx,base,half,motion);
 const gag=state==='play'?flightComedy(g,frame.u,quiet,gate.ready):null;
+const skit=bodyGagFrame(teamFor(data.team)[turn],gag);
 for(let i=0;i<2;i++){const sign=i===0?-1:1,dx=sign*Math.min(half-12,W/2-52*sc-3),x=cx+dx+motion.shake,y=base-7+deckY(motion,dx,half),f=i===turn,variant=teamFor(data.team)[i];
 const studentGameOver=variant===STUDENT_CHARACTER&&g.done&&!g.cleared&&g.last==='miss'&&y>=0&&y<=H+8;
 const foot=y-(f&&!studentGameOver?frame.lift:0);
@@ -772,15 +773,19 @@ const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,quiet):'',anim={
 if(blueCyber(variant)&&gate.ready===0)drawCyberEcho(ctx,x,foot-cheer,sc,i===1,id,f?frame.u:clamp(age/430,0,1),quiet,layout?.hudSafe??0);
 const stance=!f||gate.ready>0?stanceOffset(variant,id,sc):0;
 if(!demo&&f&&g.superJump&&!activeBreakthrough(g)){if(!quiet){if(state==='play'&&gate.ready===0)drawSuperBoost(ctx,W,H,x,foot-cheer,sc,frame.u,age,layout?.hudSafe??0,quiet);superAura(ctx,x,foot-cheer,sc,frame.u,clock,layout?.hudSafe??0);}drawFlightTrail(ctx,g,frame,x,foot-cheer,sc,variant,i===1,colors[variant],clock,layout?.hudSafe??0,quiet)}if(f&&!demo&&gate.ready===0)cosmeticDraw(ctx,data.cosmeticEquip,x,foot-cheer,sc,clock,frame.u,age,g.superJump&&!activeBreakthrough(g),layout?.hudSafe??0,quiet);
+if(f&&skit){
+ drawBodyGag(ctx,x,foot,sc,i===1,skit);
+}else{
 const act=f&&gag?flightAct(variant,gag):null;
-const flinch=!f&&gag&&gag.hit>.25&&age>480&&g.last!=='miss'&&!cheer;
-const toss=!f&&gag?.take===1&&gag.t<.28&&g.last!=='miss'&&!cheer;
+const dodge=!skit&&!f&&gag&&gag.duck>0&&g.last!=='miss'&&!cheer;
+const flinch=!f&&gag&&gag.take!==1&&gag.hit>.25&&age>480&&g.last!=='miss'&&!cheer;
+const toss=!skit&&!f&&gag?.take===1&&gag.t<.28&&g.last!=='miss'&&!cheer;
 if(act&&act.behind)drawFlightProp(ctx,x,foot,sc,i===1,variant,gag,act,layout?.hudSafe??0,cx-dx+motion.shake,base-7+deckY(motion,-dx,half));
-const angle=act?act.tilt:flinch?-.16*gag.hit:toss ? .19*Math.sin(Math.PI*gag.t/.28):0;
+const angle=act?act.tilt:dodge?-.42*gag.duck:flinch?-.16*gag.hit:toss ? .19*Math.sin(Math.PI*gag.t/.28):0;
 if(angle){
  ctx.save();ctx.translate(x,foot-48*sc);ctx.rotate(-sign*angle);ctx.translate(-x,48*sc-foot);
 }
-const pose=flinch?clipFrame('prep',gag.hit,false,variant):
+const pose=dodge?clipFrame('prep',gag.duck,false,variant):flinch?clipFrame('prep',gag.hit,false,variant):
  act&&gag.take===2&&gag.hit>.75?clipFrame('fall',.45*gag.hit,false,variant):id;
 sprite(ctx,x,foot-cheer+stance,sc,colors[variant],'stand',i===1,variant,pose,true,body);
 if(angle)ctx.restore();
@@ -793,6 +798,7 @@ if(f&&!quiet&&anim.superJump&&gate.ready===0&&fanManager(variant))drawScheduleSt
 if(f&&yogurtAgent(variant))drawAgentBottle(ctx,x,foot-cheer,sc,id,frame.u,i===1,layout?.hudSafe??0,quiet);
 if(f||g.last==='miss'||studentCue==='super'||g.last==='perfect'&&g.combo%5===0)drawComicReaction(ctx,x,foot-cheer,sc,g,age,frame,variant,layout?.hudSafe??0,quiet,studentCue,f,i===1);
 if(state==='play'&&f&&gate.ready===0)drawBonusComic(ctx,g,frame,x,foot-cheer,sc,variant,i===1,layout?.hudSafe??0,quiet);
+}
 if(!demo&&f&&Math.abs(timing(g))<=windowFor(g).good&&base<H){pixel(ctx,x-19,y+2,38,2,'#fff07a');pixel(ctx,x-21,y,2,5,'#fff07a');pixel(ctx,x+19,y,2,5,'#fff07a')}}
 if(!demo&&base<H+30)impactFX(ctx,cx+(g.turn===0?1:-1)*Math.min(half-12,W/2-52*sc-3)+motion.shake,base-7+deckY(motion,(g.turn===0?1:-1)*Math.min(half-12,W/2-52*sc-3),half),age,g.last,g.impacts,g.combo,g.superJump,quiet,W,H,layout?.hudSafe??0)}
 function stepPlay(dt){if(state==='play'){gate=stepGate(gate,dt);if(gate.started)startTone();if(gate.playDt>0){clock+=gate.playDt*1000;const before=g.impacts,wasEnding=g.ending;advance(g,gate.playDt);if(!wasEnding&&g.ending){audio.cue('milestone');if(data.haptic&&audioForeground&&!document.hidden&&navigator.vibrate&&!reducedMotion())navigator.vibrate([30,60,40])}if(g.impacts!==before){impactAt=clock;feedback(g.last)}}refresh(gate.playDt);renderStartCue();if(g.done)finish()}}
