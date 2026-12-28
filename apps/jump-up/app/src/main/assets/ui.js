@@ -763,6 +763,7 @@ if(!demo&&!quiet)comboWind(ctx,W,H,clock,frame,g.combo,g.superJump,layout?.hudSa
 if(state==='play'&&gate.ready===0)drawTeamComedy(ctx,g,teamFor(data.team),age,W,H,layout?.hudSafe??0,quiet);
 if(state==='play'&&g.superJump&&g.last==='perfect')superLaunchFX(ctx,W,H,cx,base-7,age,layout?.hudSafe??0,quiet);
 if(base<H+40)paintBoard(ctx,cx,base,half,motion);
+const gag=state==='play'?flightComedy(g,frame.u,quiet,gate.ready):null;
 for(let i=0;i<2;i++){const sign=i===0?-1:1,dx=sign*Math.min(half-12,W/2-52*sc-3),x=cx+dx+motion.shake,y=base-7+deckY(motion,dx,half),f=i===turn,variant=teamFor(data.team)[i];
 const studentGameOver=variant===STUDENT_CHARACTER&&g.done&&!g.cleared&&g.last==='miss'&&y>=0&&y<=H+8;
 const foot=y-(f&&!studentGameOver?frame.lift:0);
@@ -770,7 +771,21 @@ if(foot>H+8||foot<-10)continue;
 const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,quiet):'',anim={flying:f,demo,u:frame.u,age,clock,last:g.last,combo:g.combo,variant,duration:flightFor(g),ready:gate.ready,quiet,studentCue,studentGameOver,superJump:g.superJump&&!activeBreakthrough(g)},introFrame=state==='play'?teamIntroPose(variant,gate.ready,quiet):null,id=introFrame??(gate.ready>0&&g.elapsed===0&&variant<4?clipFrame('prep',0,false,variant):animationFrame(anim)),body=introFrame===null&&variant>=4&&!studentGameOver?neighborhoodMotion(anim):null;const cheer=cheerLift(anim);
 if(blueCyber(variant)&&gate.ready===0)drawCyberEcho(ctx,x,foot-cheer,sc,i===1,id,f?frame.u:clamp(age/430,0,1),quiet,layout?.hudSafe??0);
 const stance=!f||gate.ready>0?stanceOffset(variant,id,sc):0;
-if(!demo&&f&&g.superJump&&!activeBreakthrough(g)){if(!quiet){if(state==='play'&&gate.ready===0)drawSuperBoost(ctx,W,H,x,foot-cheer,sc,frame.u,age,layout?.hudSafe??0,quiet);superAura(ctx,x,foot-cheer,sc,frame.u,clock,layout?.hudSafe??0);}drawFlightTrail(ctx,g,frame,x,foot-cheer,sc,variant,i===1,colors[variant],clock,layout?.hudSafe??0,quiet)}if(f&&!demo&&gate.ready===0)cosmeticDraw(ctx,data.cosmeticEquip,x,foot-cheer,sc,clock,frame.u,age,g.superJump&&!activeBreakthrough(g),layout?.hudSafe??0,quiet);sprite(ctx,x,foot-cheer+stance,sc,colors[variant],'stand',i===1,variant,id,true,body);
+if(!demo&&f&&g.superJump&&!activeBreakthrough(g)){if(!quiet){if(state==='play'&&gate.ready===0)drawSuperBoost(ctx,W,H,x,foot-cheer,sc,frame.u,age,layout?.hudSafe??0,quiet);superAura(ctx,x,foot-cheer,sc,frame.u,clock,layout?.hudSafe??0);}drawFlightTrail(ctx,g,frame,x,foot-cheer,sc,variant,i===1,colors[variant],clock,layout?.hudSafe??0,quiet)}if(f&&!demo&&gate.ready===0)cosmeticDraw(ctx,data.cosmeticEquip,x,foot-cheer,sc,clock,frame.u,age,g.superJump&&!activeBreakthrough(g),layout?.hudSafe??0,quiet);
+const act=f&&gag?flightAct(variant,gag):null;
+const flinch=!f&&gag&&gag.hit>.25&&age>480&&g.last!=='miss'&&!cheer;
+const toss=!f&&gag?.take===1&&gag.t<.28&&g.last!=='miss'&&!cheer;
+if(act&&act.behind)drawFlightProp(ctx,x,foot,sc,i===1,variant,gag,act,layout?.hudSafe??0,cx-dx+motion.shake,base-7+deckY(motion,-dx,half));
+const angle=act?act.tilt:flinch?-.16*gag.hit:toss ? .19*Math.sin(Math.PI*gag.t/.28):0;
+if(angle){
+ ctx.save();ctx.translate(x,foot-48*sc);ctx.rotate(-sign*angle);ctx.translate(-x,48*sc-foot);
+}
+const pose=flinch?clipFrame('prep',gag.hit,false,variant):
+ act&&gag.take===2&&gag.hit>.75?clipFrame('fall',.45*gag.hit,false,variant):id;
+sprite(ctx,x,foot-cheer+stance,sc,colors[variant],'stand',i===1,variant,pose,true,body);
+if(angle)ctx.restore();
+if(act&&!act.behind)drawFlightProp(ctx,x,foot,sc,i===1,variant,gag,act,layout?.hudSafe??0,cx-dx+motion.shake,base-7+deckY(motion,-dx,half));
+
 if(f&&!quiet&&gate.ready===0&&ninjaCourier(variant))drawParcelClones(ctx,x,foot-cheer,sc,frame.u,i===1,layout?.hudSafe??0);
 if(f&&!quiet&&gate.ready===0&&chickenKnight(variant))drawTrayGlint(ctx,x,foot-cheer,sc,frame.u,i===1,layout?.hudSafe??0);
 if(f&&!quiet&&anim.superJump&&gate.ready===0&&redHero(variant))drawCapeWake(ctx,x,foot-cheer,sc,frame.u,i===1,layout?.hudSafe??0);

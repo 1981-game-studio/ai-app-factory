@@ -2345,3 +2345,40 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
   assert(!qa.redHero(0));assert.deepEqual(qa.teamComedy(pair).props,['prop','ramen']);
  }
 }
+
+// Ordinary-flight comedy reads the same clock as the player and never changes a run.
+{
+ const qa=new Function(game+effects+';return {art,makeGame,flightComedy,flightAct,drawFlightProp}')();
+ const g=qa.makeGame(0),cue=(u=.5,quiet=false,ready=0)=>qa.flightComedy(g,u,quiet,ready);
+ assert.equal(cue(),null);
+ qa.art.jumpProps={};
+ for(const off of [cue(.15),cue(.79),cue(.5,true),cue(.5,false,1)])assert.equal(off,null);
+ for(const key of ['done','ending','superJump','practiceGate']){
+  const old=g[key];g[key]=true;assert.equal(cue(),null);g[key]=old;
+ }
+ for(let turn=0;turn<2;turn++){
+  const takes=new Set();
+  for(let n=0;n<3;n++){
+   g.impacts=2*n+turn;
+   const before=JSON.stringify(g);
+   takes.add(cue().take);
+   for(const u of [.16,.32,.51,.63,.78]){
+    const beat=cue(u);
+    for(let v=0;v<12;v++){
+     const act=qa.flightAct(v,beat);
+     let count=0;
+     const q={canvas:{width:320,height:520},globalAlpha:1,save(){},restore(){},scale(){},
+      rotate(a){assert(Number.isFinite(a))},
+      translate(x,y){const r=act.size*(beat.take===2?.76+.55*beat.hit:beat.take===1?.65+.35*Math.min(1,beat.t/.5):1)*Math.SQRT1_2;
+       assert(x>=r&&x<=320-r&&y>=184+r&&y<=520-r)},
+      drawImage(img,x,y,w,h){assert.equal(img,qa.art.jumpProps);assert.deepEqual([x,y,w,h],[v%4*128,(v>>2)*128,128,128]);count++}};
+     qa.drawFlightProp(q,turn?260:60,312,1,!!turn,v,beat,act,184,turn?60:260,455);
+     assert.equal(count,1);
+    }
+   }
+   assert.equal(JSON.stringify(g),before);
+  }
+  assert.equal(takes.size,3);
+ }
+ console.log('PASS ordinary flight comedy: 12 props, 3 takes, both slots, quiet/ready guards and immutable play state');
+}
