@@ -1137,3 +1137,25 @@ function drawFlightProp(q,x,foot,scale,flip,variant,beat,act,top,partnerX,partne
   put(dx+52*Math.max(0,(t-.56)/.44),y+18*Math.sin(t*Math.PI*2),size*(.76+.55*hit),angle+.68*Math.sin(t*Math.PI*3),alpha);
  }
 }
+
+// Each row has its own anticipation, hold, surprise and payoff timing.
+const BODY_GAGS=[
+ [5,.18,.54,.72], [1,.16,.48,.68], [10,.19,.41,.66],
+ [4,.18,.39,.72], [9,.17,.46,.67], [11,.30,.48,.71]
+];
+function bodyGagFrame(v,gag){
+ if(!gag||!art.bodyGags||(activeCostumeArt.has(v)&&!pcChef(v)))return null;
+ const row=BODY_GAGS.findIndex(entry=>entry[0]===v);
+ if(row<0)return null;
+ const [,a,b,c]=BODY_GAGS[row],t=gag.t;
+ return {row:pcChef(v)?6:row,col:t<a?0:t<b?1:t<c?2:3};
+}
+function drawBodyGag(q,x,foot,scale,flip,{row,col}){
+ const size=104*scale;
+ q.save();
+ q.translate(Math.round(x),Math.round(foot));
+ if(flip)q.scale(-1,1);
+ q.imageSmoothingEnabled=true;
+ q.drawImage(art.bodyGags,col*192,row*192,192,192,-size/2,-size,size,size);
+ q.restore();
+}

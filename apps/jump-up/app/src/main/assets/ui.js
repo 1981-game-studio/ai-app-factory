@@ -764,6 +764,7 @@ if(state==='play'&&gate.ready===0)drawTeamComedy(ctx,g,teamFor(data.team),age,W,
 if(state==='play'&&g.superJump&&g.last==='perfect')superLaunchFX(ctx,W,H,cx,base-7,age,layout?.hudSafe??0,quiet);
 if(base<H+40)paintBoard(ctx,cx,base,half,motion);
 const gag=state==='play'?flightComedy(g,frame.u,quiet,gate.ready):null;
+const skit=bodyGagFrame(teamFor(data.team)[turn],gag);
 for(let i=0;i<2;i++){const sign=i===0?-1:1,dx=sign*Math.min(half-12,W/2-52*sc-3),x=cx+dx+motion.shake,y=base-7+deckY(motion,dx,half),f=i===turn,variant=teamFor(data.team)[i];
 const studentGameOver=variant===STUDENT_CHARACTER&&g.done&&!g.cleared&&g.last==='miss'&&y>=0&&y<=H+8;
 const foot=y-(f&&!studentGameOver?frame.lift:0);
@@ -772,10 +773,14 @@ const studentCue=variant===STUDENT_CHARACTER?studentFlightCue(g,quiet):'',anim={
 if(blueCyber(variant)&&gate.ready===0)drawCyberEcho(ctx,x,foot-cheer,sc,i===1,id,f?frame.u:clamp(age/430,0,1),quiet,layout?.hudSafe??0);
 const stance=!f||gate.ready>0?stanceOffset(variant,id,sc):0;
 if(!demo&&f&&g.superJump&&!activeBreakthrough(g)){if(!quiet){if(state==='play'&&gate.ready===0)drawSuperBoost(ctx,W,H,x,foot-cheer,sc,frame.u,age,layout?.hudSafe??0,quiet);superAura(ctx,x,foot-cheer,sc,frame.u,clock,layout?.hudSafe??0);}drawFlightTrail(ctx,g,frame,x,foot-cheer,sc,variant,i===1,colors[variant],clock,layout?.hudSafe??0,quiet)}if(f&&!demo&&gate.ready===0)cosmeticDraw(ctx,data.cosmeticEquip,x,foot-cheer,sc,clock,frame.u,age,g.superJump&&!activeBreakthrough(g),layout?.hudSafe??0,quiet);
+if(f&&skit){
+ drawBodyGag(ctx,x,foot,sc,i===1,skit);
+ continue;
+}
 const act=f&&gag?flightAct(variant,gag):null;
-const dodge=!f&&gag&&gag.duck>0&&g.last!=='miss'&&!cheer;
+const dodge=!skit&&!f&&gag&&gag.duck>0&&g.last!=='miss'&&!cheer;
 const flinch=!f&&gag&&gag.take!==1&&gag.hit>.25&&age>480&&g.last!=='miss'&&!cheer;
-const toss=!f&&gag?.take===1&&gag.t<.28&&g.last!=='miss'&&!cheer;
+const toss=!skit&&!f&&gag?.take===1&&gag.t<.28&&g.last!=='miss'&&!cheer;
 if(act&&act.behind)drawFlightProp(ctx,x,foot,sc,i===1,variant,gag,act,layout?.hudSafe??0,cx-dx+motion.shake,base-7+deckY(motion,-dx,half));
 const angle=act?act.tilt:dodge?-.42*gag.duck:flinch?-.16*gag.hit:toss ? .19*Math.sin(Math.PI*gag.t/.28):0;
 if(angle){

@@ -2387,3 +2387,32 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
  }
  console.log('PASS ordinary flight comedy: 12 props, 3 takes, both slots, quiet/ready guards and immutable play state');
 }
+
+{
+ const qa=new Function(game+effects+';return {art,activeCostumeArt,bodyGagFrame,drawBodyGag}')();
+ const frame=(v,t)=>qa.bodyGagFrame(v,{t});
+ assert.equal(frame(5,.2),null);
+ const sheet=readFileSync(new URL('./app/src/main/assets/body-gags.png',import.meta.url));
+ assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[4*192,7*192]);
+ qa.art.bodyGags={};
+ assert.equal(qa.bodyGagFrame(5,null),null);
+ assert.equal(frame(0,.2),null);
+ for(const [row,v] of [5,1,10,4,9,11].entries()){
+  for(const [col,t] of [.05,.33,.6,.9].entries()){
+   assert.deepEqual(frame(v,t),{row,col});
+   for(const flip of [false,true]){
+    let mirrored=false,drawn=false;
+    qa.drawBodyGag({save(){},restore(){},translate(){},scale(x){mirrored=x===-1},
+     drawImage(img,x,y,w,h){drawn=true;assert.equal(img,qa.art.bodyGags);
+      assert.deepEqual([x,y,w,h],[col*192,row*192,192,192])}},60,240,1,flip,frame(v,t));
+    assert.equal(mirrored,flip);
+    assert(drawn);
+   }
+  }
+  qa.activeCostumeArt.set(v,{});
+  assert.equal(frame(v,.5),null);
+ }
+ qa.activeCostumeArt.set(10,{id:'pc-chef'});
+ assert.deepEqual(frame(10,.9),{row:6,col:3});
+ console.log('PASS six body gags, 24 poses, mirrored sides and costume fallback');
+}
