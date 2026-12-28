@@ -432,12 +432,13 @@ function studentAbsorptionFrame(progress,quiet){
 const CHEF_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],wok:[33,5],success:[38,6],fail:[44,4]});
 const SPACE_YOGURT_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],meteor:[33,5],success:[38,6],fail:[44,4]});
 const WORLD_STAR_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],spotlight:[33,5],success:[38,6],fail:[44,4]});
+const RESEARCH_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],rocket:[33,5],success:[38,6],fail:[44,4]});
 const GOLD_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],fountain:[33,5],success:[38,6],fail:[44,4]});
 const TRAINER_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],whistle:[33,5],success:[38,6],fail:[44,4]});
 const GYM_HERO_CLIPS=Object.freeze({...CLIPS,land:[30,5],success:[35,9]});
 const LATE_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,5],success:[35,5],fail:[40,8]});
 const NINJA_CLIPS=Object.freeze({...COURIER_QA_CLIPS,land:[32,5],success:[37,7]});
-function clipFrame(name,progress,loop=false,variant=0){const clips=spaceYogurt(variant)?SPACE_YOGURT_CLIPS:worldStar(variant)?WORLD_STAR_CLIPS:goldBoss(variant)?GOLD_CLIPS:drillTrainer(variant)?TRAINER_CLIPS:pcChef(variant)?CHEF_CLIPS:gymHero(variant)?GYM_HERO_CLIPS:sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3&&clips===CLIPS?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
+function clipFrame(name,progress,loop=false,variant=0){const clips=spaceYogurt(variant)?SPACE_YOGURT_CLIPS:worldStar(variant)?WORLD_STAR_CLIPS:researchStudent(variant)?RESEARCH_CLIPS:goldBoss(variant)?GOLD_CLIPS:drillTrainer(variant)?TRAINER_CLIPS:pcChef(variant)?CHEF_CLIPS:gymHero(variant)?GYM_HERO_CLIPS:sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3&&clips===CLIPS?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
 // v0.9.9: replay midair poses on long flights; keep the takeoff/fall endpoints.
 function neighborhoodAir(p,duration,variant){
  const legs=1+2*Math.min(3,Math.floor(Math.max(0,duration-.9)/(variant===4?1.25:.9)));
@@ -455,9 +456,10 @@ function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1
   if(superJump&&!quiet&&pcChef(variant))return frame('wok',p);
   if(superJump&&!quiet&&spaceYogurt(variant))return frame('meteor',p);
   if(superJump&&!quiet&&worldStar(variant))return frame('spotlight',p);
+  if(superJump&&!quiet&&researchStudent(variant))return frame('rocket',p);
   if(superJump&&!quiet&&goldBoss(variant))return frame('fountain',p);
   if(superJump&&!quiet&&drillTrainer(variant))return frame('whistle',p);
-  if(sportsStudent(variant))return frame('air',p);
+  if(researchStudent(variant)||sportsStudent(variant))return frame('air',p);
   if(student&&!quiet&&studentCue==='super')return frame(studyWizard(variant)?'air':'success',p);
   if(student){
    const poses=(!quiet&&STUDENT_AIR_POSES[studentCue])||STUDENT_AIR_POSES.normal;
@@ -629,7 +631,7 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'pc-chef':'costume-pc-chef.png','yogurt-space':'costume-yogurt-space.png','fan-star':'costume-fan-star.png','boss-gold':'costume-boss-gold.png','reserve-trainer':'costume-reserve-trainer.png','gym-hero':'costume-gym-hero.png','courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+const COSTUME_ASSETS=Object.freeze({'pc-chef':'costume-pc-chef.png','yogurt-space':'costume-yogurt-space.png','fan-star':'costume-fan-star.png','student-research':'costume-student-research.png','boss-gold':'costume-boss-gold.png','reserve-trainer':'costume-reserve-trainer.png','gym-hero':'costume-gym-hero.png','courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
 function drillTrainer(variant){
  return variant===11&&activeCostumeArt.get(11)?.id==='reserve-trainer';
 }
@@ -701,6 +703,9 @@ function spaceYogurt(variant){
 }
 function worldStar(variant){
  return variant===3&&activeCostumeArt.get(3)?.id==='fan-star';
+}
+function researchStudent(variant){
+ return variant===5&&activeCostumeArt.get(5)?.id==='student-research';
 }
 function goldBoss(variant){
  return variant===4&&activeCostumeArt.get(4)?.id==='boss-gold';
@@ -790,6 +795,13 @@ function cheerLift(anim){
  if(flying||demo||quiet||last!=='perfect'||combo<=0||combo%5!==0||age<480||age>=940)return 0;
  return Math.sin((age-480)/460*Math.PI)*8;
 }
+// Chalk marks in cell coordinates. Keep them readable when the actor faces left.
+const RESEARCH_CHALK=[
+ [[103,55,17,27],[136,56,19,28],[117,86,18,25]],
+ [[75,56,18,26],[103,52,24,38],[141,61,17,26],[124,79,17,24],[116,105,14,21],[141,103,17,24]],
+ [[34,46,21,33],[57,55,15,22],[74,45,20,32],[101,46,22,30],[138,46,19,27],
+  [31,81,16,24],[123,65,15,25],[106,77,16,21],[142,78,21,26],[30,108,14,21],[122,102,18,25],[144,108,18,25]]
+];
 function sprite(q,x,y,scale,color,pose='stand',flip=false,variant=flip?1:0,frame=null,smooth=true,body=null){if(!art.ready)return;const id=Number.isInteger(frame)?clamp(frame,0,47):clipFrame(({stand:'idle',fly:'rise',fall:'fall',squash:'land'})[pose]||'idle',0,false,variant),side=Number.isInteger(variant)&&variant>=0&&variant<CHAR_NAMES.length?variant:0,w=104*scale,h=104*scale;q.save();q.translate(Math.round(x),Math.round(y));if(flip)q.scale(-1,1);if(body)q.scale(body.sx,body.sy);q.imageSmoothingEnabled=smooth;const costume=activeCostumeArt.get(side)?.image,skin=costume||side>=2?0:SKINS.findIndex(s=>s.c[side]===color);if(skin>0)q.filter='hue-rotate('+[0,45,115,200][skin]+'deg)';
 // Restore the toque silhouette behind the noodle-climbing frames.
 if(costume&&pcChef(side)&&id>=20&&id<=25){
@@ -810,7 +822,14 @@ if(costume&&pcChef(side)&&id>=20&&id<=25){
  q.stroke();
  q.restore();
 }
-q.drawImage(costume||art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);q.restore()}
+q.drawImage(costume||art.atlas[side],(id%8)*192,Math.floor(id/8)*192,192,192,-w/2,-h+6/192*h,w,h);
+if(flip&&id>=45&&researchStudent(side)){
+ q.scale(-w/192,h/192);
+ for(const [cx,cy,cw,ch] of RESEARCH_CHALK[id-45]){
+  q.drawImage(costume,(id%8)*192+cx,5*192+cy,cw,ch,96-cx-cw,cy-186,cw,ch);
+ }
+}
+q.restore()}
 // Continuous arcade world coordinates: one vertical axis for all scenery and both jump directions.
 function worldHeight(m,h){return h*.8*Math.log2(1+Math.max(0,m)/18)}
 function worldAltitude(y,h){return 18*Math.expm1(Math.max(0,y)/Math.max(1,h)*Math.LN2/.8)}
