@@ -2416,3 +2416,38 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
  assert.deepEqual(frame(10,.9),{row:12,col:3});
  console.log('PASS 12 body gags, 48 base poses, mirrored sides and costume fallback');
 }
+
+{
+ const qa=new Function(game+effects+';return {art,COSTUMES,activeCostumeArt,bodyGagFrame,drawBodyGag}')();
+ const sheet=readFileSync(new URL('./app/src/main/assets/outfit-gags.png',import.meta.url));
+ assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[640,2080]);
+ const extraSheet=readFileSync(new URL('./app/src/main/assets/jump-costumes.png',import.meta.url));
+ assert.deepEqual([extraSheet.readUInt32BE(16),extraSheet.readUInt32BE(20)],[512,2816]);
+ const extraIds=qa.COSTUMES.filter(c=>[1,2].includes(c.tier)&&!['pc-chef','student-wizard'].includes(c.id))
+  .sort((a,b)=>a.tier-b.tier||a.character-b.character).map(c=>c.id);
+ assert.equal(extraIds.length,22);
+ const rows=new Set();
+ for(const {character:v,id,tier} of qa.COSTUMES.filter(c=>c.tier&&c.id!=='pc-chef')){
+  qa.activeCostumeArt.set(v,{id});
+  const extra=extraIds.includes(id),cell=extra?128:160;
+  const key=extra?'jumpCostumes':'outfitGags';
+  qa.art[key]=null;
+  assert.equal(qa.bodyGagFrame(v,{t:.5}),null);
+  qa.art[key]={};
+  for(const [col,t] of [.05,.33,.6,.9].entries()){
+   const pose=qa.bodyGagFrame(v,{t});
+   const row=extra?extraIds.indexOf(id):id==='student-research'?12:v;
+   rows.add(key+row);
+   assert.deepEqual(pose,extra?{row,col,extra:true}:{row,col,outfit:true});
+   for(const flip of [false,true]){
+    let drawn=false,mirror=false;
+    qa.drawBodyGag({save(){},translate(){},restore(){},scale(x){mirror=x===-1},
+     drawImage(img,...args){drawn=true;assert.equal(img,qa.art[key]);
+      assert.deepEqual(args.slice(0,4),[col*cell,row*cell,cell,cell])}},80,250,1,flip,pose);
+    assert(drawn&&mirror===flip);
+   }
+  }
+ }
+ assert.equal(rows.size,35);
+ console.log('PASS 35 non-chef outfit gags, both sides, optional image fallback');
+}

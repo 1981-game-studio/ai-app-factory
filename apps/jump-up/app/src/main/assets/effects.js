@@ -1145,19 +1145,41 @@ const BODY_GAGS=[
  [0,.21,.42,.65], [2,.19,.44,.69], [3,.18,.46,.70],
  [6,.24,.38,.67], [7,.17,.39,.72], [8,.20,.37,.68]
 ];
+// Rows 0–11 match character indices. The extra research outfit belongs to student 5.
+const OUTFIT_GAGS=['red-demon','blue-god','vendor-emperor','fan-star','boss-gold','student-wizard',
+ 'yogurt-space','chicken-gold','courier-galaxy','gym-god','pc-master','reserve-space','student-research'];
+// Atlas order: all rare outfits, then hero outfits except wizard and chef.
+const JUMP_COSTUMES=[
+ 'red-festival','blue-pro','vendor-repair','fan-concert','boss-vacation','student-sports',
+ 'yogurt-market','chicken-mascot','courier-express','gym-builder','pc-night','reserve-leave',
+ 'red-hero','blue-cyber','vendor-robot','fan-manager','boss-hero',
+ 'yogurt-agent','chicken-knight','courier-ninja','gym-hero','reserve-trainer'
+];
 function bodyGagFrame(v,gag){
- if(!gag||!art.bodyGags||(activeCostumeArt.has(v)&&!pcChef(v)))return null;
+ if(!gag)return null;
  const row=BODY_GAGS.findIndex(entry=>entry[0]===v);
  if(row<0)return null;
  const [,a,b,c]=BODY_GAGS[row],t=gag.t;
- return {row:pcChef(v)?BODY_GAGS.length:row,col:t<a?0:t<b?1:t<c?2:3};
+ const col=t<a?0:t<b?1:t<c?2:3;
+ if(activeCostumeArt.has(v)&&!pcChef(v)){
+  const id=activeCostumeArt.get(v).id;
+  const extra=JUMP_COSTUMES.indexOf(id);
+  if(extra>=0){
+   if(!art.jumpCostumes||!COSTUMES.some(c=>c.id===id&&c.character===v))return null;
+   return {row:extra,col,extra:true};
+  }
+  const outfit=OUTFIT_GAGS.indexOf(id);
+  return art.outfitGags&&outfit>=0&&(outfit===12?5:outfit)===v?{row:outfit,col,outfit:true}:null;
+ }
+ return art.bodyGags?{row:pcChef(v)?BODY_GAGS.length:row,col}:null;
 }
-function drawBodyGag(q,x,foot,scale,flip,{row,col}){
+function drawBodyGag(q,x,foot,scale,flip,{row,col,outfit,extra}){
  const size=104*scale;
  q.save();
  q.translate(Math.round(x),Math.round(foot));
  if(flip)q.scale(-1,1);
  q.imageSmoothingEnabled=true;
- q.drawImage(art.bodyGags,col*192,row*192,192,192,-size/2,-size,size,size);
+ const cell=extra?128:outfit?160:192;
+ q.drawImage(extra?art.jumpCostumes:outfit?art.outfitGags:art.bodyGags,col*cell,row*cell,cell,cell,-size/2,-size,size,size);
  q.restore();
 }
