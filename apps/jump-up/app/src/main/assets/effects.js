@@ -1141,14 +1141,16 @@ function drawFlightProp(q,x,foot,scale,flip,variant,beat,act,top,partnerX,partne
 // Each row has its own anticipation, hold, surprise and payoff timing.
 const BODY_GAGS=[
  [5,.18,.54,.72], [1,.16,.48,.68], [10,.19,.41,.66],
- [4,.18,.39,.72], [9,.17,.46,.67], [11,.30,.48,.71]
+ [4,.18,.39,.72], [9,.17,.46,.67], [11,.30,.48,.71],
+ [0,.21,.42,.65], [2,.19,.44,.69], [3,.18,.46,.70],
+ [6,.24,.38,.67], [7,.17,.39,.72], [8,.20,.37,.68]
 ];
 function bodyGagFrame(v,gag){
  if(!gag||!art.bodyGags||(activeCostumeArt.has(v)&&!pcChef(v)))return null;
  const row=BODY_GAGS.findIndex(entry=>entry[0]===v);
  if(row<0)return null;
  const [,a,b,c]=BODY_GAGS[row],t=gag.t;
- return {row:pcChef(v)?6:row,col:t<a?0:t<b?1:t<c?2:3};
+ return {row:pcChef(v)?BODY_GAGS.length:row,col:t<a?0:t<b?1:t<c?2:3};
 }
 function drawBodyGag(q,x,foot,scale,flip,{row,col}){
  const size=104*scale;
