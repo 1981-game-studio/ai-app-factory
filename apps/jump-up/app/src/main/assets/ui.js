@@ -33,6 +33,11 @@ const COSTUME_ENDINGS=Object.freeze({
  'reserve-leave':['펴 보니 오늘 복귀잖아!','오늘이 복귀일이라고?!','휴가 열차 탑승 완료!'],
  'pc-night':['커피는 다 마셨는데…','딱 5분만 잘게요…','한 방울도 안 흘렸다!'],
  'gym-builder':['발바닥에도 오일을 발랐나?','번호표만 1등이네!','오늘의 주인공은 이두근!'],
+ 'chicken-gold':['타이머가 왜 안 꺼져?!','치킨은 어디 가고 빵가루만…','황금 치킨 한 접시 나왔습니다!'],
+ 'courier-galaxy':['포털 입구가 바뀌었다!','우리 집에 나를 착불로 보냈네…','별자리로 서명해 주세요!'],
+ 'gym-god':['무릎이 떨린다…','오늘 포즈는 석상이 대신할게.','내 근육 그대로 조각했지!'],
+ 'pc-master':['레버가 뽑혔어!','의자만 만렙 찍었네…','네온 왕좌 펼치기 완료!'],
+ 'reserve-space':['함대가 거꾸로 간다!','전 함대… 낮잠 실시…','이 행성에 깃발 꽂았다!'],
  'pc-chef':['그릇이 미끄러졌어!','라면 가발에 달걀 추가요!','라면, 볶음밥, 핫도그 나왔습니다!'],
  'yogurt-space':['위성이 거꾸로 돈다!','토성아, 내 배달 가방 좀 놔 줘!','달님, 시원할 때 드세요!'],
  'fan-star':['앗, 음이탈!','잠깐! 아직 한 소절 남았는데!','앙코르! 다 같이 불러요!'],
@@ -613,7 +618,14 @@ const BLUE_GOD_GAG=Object.freeze(['픽셀 행성 공전','후광이 왜 허리�
 const EMPEROR_GAG=Object.freeze(['가전 행렬','리모컨 하나면 전부 내 명령을 듣지!','air','parade','★','#ffd047']);
 const GOLD_GAG=Object.freeze(['금고 로데오','왕관은 붙잡고 돈은 꽉 잠가!','air','fountain','₩','#ffd24a']);
 const TRAINER_GAG=Object.freeze(['음표 행진','왼발! 왼발! 박자 맞춰!','air','whistle','♫','#ffac39']);
-function selectionGag(id){return spaceYogurt(id)?SPACE_YOGURT_GAG:worldStar(id)?WORLD_STAR_GAG:researchStudent(id)?RESEARCH_GAG:redDemon(id)?RED_DEMON_GAG:blueGod(id)?BLUE_GOD_GAG:vendorEmperor(id)?EMPEROR_GAG:goldBoss(id)?GOLD_GAG:drillTrainer(id)?TRAINER_GAG:pcChef(id)?CHEF_GAG:gymHero(id)?GYM_HERO_GAG:ninjaCourier(id)?NINJA_GAG:chickenKnight(id)?KNIGHT_GAG:robotVendor(id)?ROBOT_GAG:blueCyber(id)?CYBER_GAG:redHero(id)?RED_HERO_GAG:studyWizard(id)?WIZARD_GAG:fanManager(id)?MANAGER_GAG:yogurtAgent(id)?AGENT_GAG:heroBoss(id)?HERO_GAG:onLeave(id)?LEAVE_GAG:nightShift(id)?NIGHT_GAG:gymBuilder(id)?BUILDER_GAG:expressCourier(id)?EXPRESS_GAG:chickenMascot(id)?MASCOT_GAG:repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
+const LEGEND_GAGS=Object.freeze({
+ 'chicken-gold':['날아간 닭다리','잠깐, 주문은 포장이었는데!','air','super','★','#ffb431'],
+ 'courier-galaxy':['포털 특송','반송 버튼은 누르지 마세요!','air','super','✦','#ae91ff'],
+ 'gym-god':['하늘 들기','오늘은 하늘로 한 세트!','air','super','◆','#ffda68'],
+ 'pc-master':['은하 회전','높이만 조절하려고 했는데!','air','super','✧','#75efff'],
+ 'reserve-space':['별빛 편대','전 함대, 내 뒤로 집합!','air','super','★','#9ecaff']
+});
+function selectionGag(id){const gag=LEGEND_GAGS[legendOutfit(id)];if(gag)return gag;return spaceYogurt(id)?SPACE_YOGURT_GAG:worldStar(id)?WORLD_STAR_GAG:researchStudent(id)?RESEARCH_GAG:redDemon(id)?RED_DEMON_GAG:blueGod(id)?BLUE_GOD_GAG:vendorEmperor(id)?EMPEROR_GAG:goldBoss(id)?GOLD_GAG:drillTrainer(id)?TRAINER_GAG:pcChef(id)?CHEF_GAG:gymHero(id)?GYM_HERO_GAG:ninjaCourier(id)?NINJA_GAG:chickenKnight(id)?KNIGHT_GAG:robotVendor(id)?ROBOT_GAG:blueCyber(id)?CYBER_GAG:redHero(id)?RED_HERO_GAG:studyWizard(id)?WIZARD_GAG:fanManager(id)?MANAGER_GAG:yogurtAgent(id)?AGENT_GAG:heroBoss(id)?HERO_GAG:onLeave(id)?LEAVE_GAG:nightShift(id)?NIGHT_GAG:gymBuilder(id)?BUILDER_GAG:expressCourier(id)?EXPRESS_GAG:chickenMascot(id)?MASCOT_GAG:repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
 const SELECT_REACTION_MS=1100;
 function selectionFrame(variant,t,age,quiet=false){
  const gag=selectionGag(variant),reacting=age>=0&&age<SELECT_REACTION_MS;

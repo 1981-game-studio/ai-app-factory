@@ -175,8 +175,10 @@ async function runCase([name,w,h,footer,inset]){
   await click('wardrobeChar11');await click('wardrobeTier1');
   await wait("document.getElementById('wardrobeAction')?.dataset.state==='poor'",'Published costume loads');
   await truth("document.getElementById('wardrobeAction').disabled&&data.coins===249",'Costume balance protection');
-  await click('wardrobeTier3');
-  await truth("document.getElementById('wardrobeAction').disabled&&document.getElementById('wardrobeAction').dataset.state==='planned'&&data.coins===249",'Planned costume protection');
+  for(let id=7;id<12;id++){
+   await click('wardrobeChar'+id);await click('wardrobeTier3');
+   await wait("document.getElementById('wardrobeAction').disabled&&document.getElementById('wardrobeAction').dataset.state==='locked'&&data.coins===249",'Legend mastery gate '+id);
+  }
   await bounds('wardrobeAction',{hit:false});
   await back();
  });
