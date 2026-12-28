@@ -39,6 +39,7 @@ const COSTUME_ENDINGS=Object.freeze({
  'student-research':['소수점이 도망갔어!','분명 한 점 차이였는데…','별에 정답 표시 완료!'],
  'red-demon':['어? 연기가 이쪽으로…','왕관만 멀쩡하네…','불꽃 왕관 점화!'],
  'blue-god':['어라, 후광이 기울었는데?','왕좌가 왜 목욕탕 의자야?!','황금 왕좌 소환 완료!'],
+ 'vendor-emperor':['어? 건전지가 빠졌네!','황제만 절전 모드…','전 가전제품, 전원 켜!'],
  'boss-gold':['금고 잠갔던가?','내 돈! 한 장만이라도 돌아와!','한 장도 안 놓쳤지!'],
  'reserve-trainer':['호각이 왜 딸꾹질을 하지?','거품 수염까지 완성!','전원 경례! 하나 둘!'],
  'gym-hero':['밴드가 돌아온다!','볼 근육까지 운동 완료!','힘 한 번 주니 매듭이 풀렸어!'],
@@ -609,9 +610,10 @@ const WORLD_STAR_GAG=Object.freeze(['공중 콘서트','맨 뒷줄도 들리죠?
 const RESEARCH_GAG=Object.freeze(['행성 추격','계산대로라면 여기서 한 바퀴!','air','rocket','★','#78eeff']);
 const RED_DEMON_GAG=Object.freeze(['불꽃 용 소환','응원봉에 불 좀 붙여 볼까?','air','dragon','★','#ff8844']);
 const BLUE_GOD_GAG=Object.freeze(['픽셀 행성 공전','후광이 왜 허리까지 내려오지?','air','orbit','★','#63eaff']);
+const EMPEROR_GAG=Object.freeze(['가전 행렬','리모컨 하나면 전부 내 명령을 듣지!','air','parade','★','#ffd047']);
 const GOLD_GAG=Object.freeze(['금고 로데오','왕관은 붙잡고 돈은 꽉 잠가!','air','fountain','₩','#ffd24a']);
 const TRAINER_GAG=Object.freeze(['음표 행진','왼발! 왼발! 박자 맞춰!','air','whistle','♫','#ffac39']);
-function selectionGag(id){return spaceYogurt(id)?SPACE_YOGURT_GAG:worldStar(id)?WORLD_STAR_GAG:researchStudent(id)?RESEARCH_GAG:redDemon(id)?RED_DEMON_GAG:blueGod(id)?BLUE_GOD_GAG:goldBoss(id)?GOLD_GAG:drillTrainer(id)?TRAINER_GAG:pcChef(id)?CHEF_GAG:gymHero(id)?GYM_HERO_GAG:ninjaCourier(id)?NINJA_GAG:chickenKnight(id)?KNIGHT_GAG:robotVendor(id)?ROBOT_GAG:blueCyber(id)?CYBER_GAG:redHero(id)?RED_HERO_GAG:studyWizard(id)?WIZARD_GAG:fanManager(id)?MANAGER_GAG:yogurtAgent(id)?AGENT_GAG:heroBoss(id)?HERO_GAG:onLeave(id)?LEAVE_GAG:nightShift(id)?NIGHT_GAG:gymBuilder(id)?BUILDER_GAG:expressCourier(id)?EXPRESS_GAG:chickenMascot(id)?MASCOT_GAG:repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
+function selectionGag(id){return spaceYogurt(id)?SPACE_YOGURT_GAG:worldStar(id)?WORLD_STAR_GAG:researchStudent(id)?RESEARCH_GAG:redDemon(id)?RED_DEMON_GAG:blueGod(id)?BLUE_GOD_GAG:vendorEmperor(id)?EMPEROR_GAG:goldBoss(id)?GOLD_GAG:drillTrainer(id)?TRAINER_GAG:pcChef(id)?CHEF_GAG:gymHero(id)?GYM_HERO_GAG:ninjaCourier(id)?NINJA_GAG:chickenKnight(id)?KNIGHT_GAG:robotVendor(id)?ROBOT_GAG:blueCyber(id)?CYBER_GAG:redHero(id)?RED_HERO_GAG:studyWizard(id)?WIZARD_GAG:fanManager(id)?MANAGER_GAG:yogurtAgent(id)?AGENT_GAG:heroBoss(id)?HERO_GAG:onLeave(id)?LEAVE_GAG:nightShift(id)?NIGHT_GAG:gymBuilder(id)?BUILDER_GAG:expressCourier(id)?EXPRESS_GAG:chickenMascot(id)?MASCOT_GAG:repairVendor(id)?REPAIR_GAG:proGamer(id)?PRO_GAG:festivalRed(id)?FESTIVAL_GAG:sportsStudent(id)?SPORTS_GAG:concertFan(id)?CONCERT_GAG:marketVendor(id)?MARKET_GAG:vacationBoss(id)?VACATION_GAG:SELECT_GAGS[id]}
 const SELECT_REACTION_MS=1100;
 function selectionFrame(variant,t,age,quiet=false){
  const gag=selectionGag(variant),reacting=age>=0&&age<SELECT_REACTION_MS;
