@@ -2393,11 +2393,11 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
  const frame=(v,t)=>qa.bodyGagFrame(v,{t});
  assert.equal(frame(5,.2),null);
  const sheet=readFileSync(new URL('./app/src/main/assets/body-gags.png',import.meta.url));
- assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[4*192,7*192]);
+ assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[4*192,13*192]);
  qa.art.bodyGags={};
  assert.equal(qa.bodyGagFrame(5,null),null);
- assert.equal(frame(0,.2),null);
- for(const [row,v] of [5,1,10,4,9,11].entries()){
+ assert.equal(frame(12,.2),null);
+ for(const [row,v] of [5,1,10,4,9,11,0,2,3,6,7,8].entries()){
   for(const [col,t] of [.05,.33,.6,.9].entries()){
    assert.deepEqual(frame(v,t),{row,col});
    for(const flip of [false,true]){
@@ -2413,6 +2413,6 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
   assert.equal(frame(v,.5),null);
  }
  qa.activeCostumeArt.set(10,{id:'pc-chef'});
- assert.deepEqual(frame(10,.9),{row:6,col:3});
- console.log('PASS six body gags, 24 poses, mirrored sides and costume fallback');
+ assert.deepEqual(frame(10,.9),{row:12,col:3});
+ console.log('PASS 12 body gags, 48 base poses, mirrored sides and costume fallback');
 }
