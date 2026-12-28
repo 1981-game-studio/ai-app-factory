@@ -773,14 +773,15 @@ if(blueCyber(variant)&&gate.ready===0)drawCyberEcho(ctx,x,foot-cheer,sc,i===1,id
 const stance=!f||gate.ready>0?stanceOffset(variant,id,sc):0;
 if(!demo&&f&&g.superJump&&!activeBreakthrough(g)){if(!quiet){if(state==='play'&&gate.ready===0)drawSuperBoost(ctx,W,H,x,foot-cheer,sc,frame.u,age,layout?.hudSafe??0,quiet);superAura(ctx,x,foot-cheer,sc,frame.u,clock,layout?.hudSafe??0);}drawFlightTrail(ctx,g,frame,x,foot-cheer,sc,variant,i===1,colors[variant],clock,layout?.hudSafe??0,quiet)}if(f&&!demo&&gate.ready===0)cosmeticDraw(ctx,data.cosmeticEquip,x,foot-cheer,sc,clock,frame.u,age,g.superJump&&!activeBreakthrough(g),layout?.hudSafe??0,quiet);
 const act=f&&gag?flightAct(variant,gag):null;
-const flinch=!f&&gag&&gag.hit>.25&&age>480&&g.last!=='miss'&&!cheer;
+const dodge=!f&&gag&&gag.duck>0&&g.last!=='miss'&&!cheer;
+const flinch=!f&&gag&&gag.take!==1&&gag.hit>.25&&age>480&&g.last!=='miss'&&!cheer;
 const toss=!f&&gag?.take===1&&gag.t<.28&&g.last!=='miss'&&!cheer;
 if(act&&act.behind)drawFlightProp(ctx,x,foot,sc,i===1,variant,gag,act,layout?.hudSafe??0,cx-dx+motion.shake,base-7+deckY(motion,-dx,half));
-const angle=act?act.tilt:flinch?-.16*gag.hit:toss ? .19*Math.sin(Math.PI*gag.t/.28):0;
+const angle=act?act.tilt:dodge?-.42*gag.duck:flinch?-.16*gag.hit:toss ? .19*Math.sin(Math.PI*gag.t/.28):0;
 if(angle){
  ctx.save();ctx.translate(x,foot-48*sc);ctx.rotate(-sign*angle);ctx.translate(-x,48*sc-foot);
 }
-const pose=flinch?clipFrame('prep',gag.hit,false,variant):
+const pose=dodge?clipFrame('prep',gag.duck,false,variant):flinch?clipFrame('prep',gag.hit,false,variant):
  act&&gag.take===2&&gag.hit>.75?clipFrame('fall',.45*gag.hit,false,variant):id;
 sprite(ctx,x,foot-cheer+stance,sc,colors[variant],'stand',i===1,variant,pose,true,body);
 if(angle)ctx.restore();

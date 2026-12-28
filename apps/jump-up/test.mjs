@@ -2364,12 +2364,17 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
    takes.add(cue().take);
    for(const u of [.16,.32,.51,.63,.78]){
     const beat=cue(u);
+    if(beat.take===1){
+     assert.equal(cue(.47).back,0);
+     assert.equal(cue(.69).back,1);
+     assert(cue(.69).duck>.99);
+    }else assert.equal(beat.duck,0);
     for(let v=0;v<12;v++){
      const act=qa.flightAct(v,beat);
      let count=0;
      const q={canvas:{width:320,height:520},globalAlpha:1,save(){},restore(){},scale(){},
       rotate(a){assert(Number.isFinite(a))},
-      translate(x,y){const r=act.size*(beat.take===2?.76+.55*beat.hit:beat.take===1?.65+.35*Math.min(1,beat.t/.5):1)*Math.SQRT1_2;
+      translate(x,y){const r=act.size*(beat.take===2 ? .76+.55*beat.hit : beat.take===1 ? .65+.35*(Math.min(1,beat.t/.5)-beat.back) : 1)*Math.SQRT1_2;
        assert(x>=r&&x<=320-r&&y>=184+r&&y<=520-r)},
       drawImage(img,x,y,w,h){assert.equal(img,qa.art.jumpProps);assert.deepEqual([x,y,w,h],[v%4*128,(v>>2)*128,128,128]);count++}};
      qa.drawFlightProp(q,turn?260:60,312,1,!!turn,v,beat,act,184,turn?60:260,455);
