@@ -1065,3 +1065,67 @@ function cosmeticDraw(q,e,x,foot,s,t,u,age,superJump,hudSafe=0,quiet=false){
  else if(e.super==='potburst'&&superJump&&age>=0&&age<650){const k=quiet?.5:age/650;q.globalAlpha=.9*(1-k);for(let j=0;j<(quiet?4:8);j++){const a=j*Math.PI*2/(quiet?4:8),r=31+k*46,xx=Math.cos(a)*r,yy=Math.sin(a)*r*.8;q.save();q.translate(xx,yy);q.rotate(a+k*2);pixel(q,-9,-3,18,4,'#899caf');pixel(q,-7,-5,14,2,'#e8edf5');pixel(q,-3,-8,6,3,'#e8a057');pixel(q,-10,1,20,2,'#536d89');q.restore();cosmeticStar(q,xx*.7,yy*.7,3,'#fff1d2')}}
  else if(e.super==='nova'&&superJump&&age>=0&&age<650){const k=quiet?.5:age/650;q.globalAlpha=.85*(1-k);for(let j=0;j<3;j++){q.strokeStyle=['#fff5bb','#ffce5c','#ff814a'][j];q.lineWidth=3-j*.5;q.beginPath();q.ellipse(0,15,25+k*65+j*9,18+k*46+j*7,0,0,Math.PI*2);q.stroke()}for(let j=0;j<12;j++){const a=j*Math.PI/6;cosmeticStar(q,Math.cos(a)*(27+k*70),Math.sin(a)*(24+k*45)+15,4,'#fff1ac')}}q.restore();
 }
+
+// Local coordinates face the partner. The original board and flight coordinates stay untouched.
+function flightComedy(g,u,quiet,ready){
+ if(quiet||ready||g.done||g.ending||g.superJump||g.practiceGate!==null||
+    activeBreakthrough(g)||bonusEventVisual(g)>=0||u<=.15||u>=.79||!art.jumpProps)return null;
+ // Alternating players each get the three patterns once in six launches.
+ const take=(Math.floor(g.impacts/2)+g.rhythmSeed%3)%3;
+ const t=(u-.15)/.64,beat=Math.sin(Math.PI*t);
+ return {take,t,beat,alpha:Math.min(1,beat*2.8),hit:Math.sin(Math.PI*clamp((t-.36)/.48,0,1))};
+}
+function flightAct(v,{take,t,beat,hit}){
+ const wave=Math.sin(t*Math.PI*6),arc=Math.sin(t*Math.PI),spin=t*Math.PI*2;
+ let x=36,y=-50,size=35,angle=0,tilt=0,behind=false;
+ switch(v){
+  case 0: // The collectible slips, tumbles, then gets caught.
+   x=25+44*arc;y=-39-36*arc+23*hit;angle=spin;tilt=.36*hit;break;
+  case 1: // The gaming chair ejects the player and drops away.
+   behind=true;size=68;x=24*hit;y=-32+60*t*t;angle=-.74*hit;tilt=-.32*hit;break;
+  case 2: // A runaway desk fan pushes its seller backwards.
+   x=73-28*hit;y=-46+8*wave;size=43;angle=.19*wave;tilt=-.32*hit;break;
+  case 3: // A giant light stick turns into a swinging pendulum.
+   angle=wave*1.1;x=40+16*Math.sin(angle);y=-51-17*arc;size=48;tilt=-angle*.22;break;
+  case 4: // Toupee flies off and lands sideways.
+   x=47*arc;y=-68-16*arc;size=45;angle=spin+.45*t;tilt=.32*arc;break;
+  case 5: // Exam paper sticks to the student's face, then peels away.
+   x=58*(1-hit);y=-38-27*hit;size=42;angle=.8*wave*(1-hit);tilt=.25*wave*hit;break;
+  case 6: // The bottle shakes violently before shooting up like a cork.
+   x=39+5*wave;y=-20-68*t*t;angle=.42*wave;tilt=-.28*hit;break;
+  case 7: // A hen drags the owner by the collar.
+   x=39-24*hit;y=-66-10*Math.abs(wave);size=43;angle=.22*wave;tilt=-.36*hit;break;
+  case 8: // A self-packing courier sinks into an open carton.
+   x=34*(1-hit);y=6-26*hit;size=65;angle=.2*wave;tilt=.19*wave;break;
+  case 9: // The dumbbell wins the tug of war.
+   x=37+12*arc;y=-66+62*hit;size=47;angle=.72*wave;tilt=.43*hit;break;
+  case 10: // Ramen flips and returns as a hat.
+   x=48*(1-t);y=-29-45*t-26*arc;size=42;angle=spin;tilt=-.28*hit;break;
+  case 11: // Midair nap, followed by a startled wake-up.
+   x=30-15*hit;y=-30-4*hit;size=44;angle=-.42*hit;tilt=.55*hit;break;
+ }
+ return {x,y,size,angle,tilt:tilt*beat,behind};
+}
+function drawFlightProp(q,x,foot,scale,flip,variant,beat,act,top,partnerX,partnerY){
+ if(scale<=0)return;
+ const dir=flip?-1:1,w=q.canvas.width,h=q.canvas.height;
+ const put=(dx,dy,size,angle,alpha)=>{
+  const width=size*scale,edge=width*.71+2;
+  if(h-top<edge*2||w<edge*2)return;
+  const px=clamp(x+dir*dx*scale,edge,w-edge),py=clamp(foot+dy*scale,top+edge,h-edge);
+  q.save();q.globalAlpha*=alpha;q.translate(px,py);q.rotate(angle*dir);
+  if(flip!==(variant===2))q.scale(-1,1);
+  q.drawImage(art.jumpProps,variant%4*128,Math.floor(variant/4)*128,128,128,-width/2,-width/2,width,width);
+  q.restore();
+ };
+ const {t,take,alpha,hit}=beat,{x:dx,y,size,angle}=act;
+ if(take===0)put(dx,y,size,angle,alpha);
+ if(take===1){ // The partner tosses the prop into the flight path.
+  const p=Math.min(1,t/.5),rest=1-p;
+  const startX=(partnerX-x)*dir/scale-24,startY=(Math.min(partnerY,h)-foot)/scale-42;
+  put(startX*rest+dx*p,startY*rest+y*p-4*p*rest*34,size*(.65+.35*p),angle-rest*6.28,alpha);
+ }
+ if(take===2){ // Overshoot, grow on impact, and ricochet toward the middle.
+  put(dx+52*Math.max(0,(t-.56)/.44),y+18*Math.sin(t*Math.PI*2),size*(.76+.55*hit),angle+.68*Math.sin(t*Math.PI*3),alpha);
+ }
+}
