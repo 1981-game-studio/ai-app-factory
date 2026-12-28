@@ -2416,3 +2416,32 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
  assert.deepEqual(frame(10,.9),{row:12,col:3});
  console.log('PASS 12 body gags, 48 base poses, mirrored sides and costume fallback');
 }
+
+{
+ const qa=new Function(game+effects+';return {art,COSTUMES,activeCostumeArt,bodyGagFrame,drawBodyGag}')();
+ const sheet=readFileSync(new URL('./app/src/main/assets/outfit-gags.png',import.meta.url));
+ assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[640,2080]);
+ const rows=new Set();
+ for(const {character:v,id,tier} of qa.COSTUMES.filter(c=>c.tier&&c.id!=='pc-chef')){
+  qa.activeCostumeArt.set(v,{id});
+  qa.art.outfitGags=null;
+  assert.equal(qa.bodyGagFrame(v,{t:.5}),null);
+  qa.art.outfitGags={};
+  for(const [col,t] of [.05,.33,.6,.9].entries()){
+   const pose=qa.bodyGagFrame(v,{t});
+   if(tier!==3&&id!=='student-wizard'){assert.equal(pose,null);continue}
+   const row=id==='student-research'?12:v;
+   rows.add(row);
+   assert.deepEqual(pose,{row,col,outfit:true});
+   for(const flip of [false,true]){
+    let drawn=false,mirror=false;
+    qa.drawBodyGag({save(){},translate(){},restore(){},scale(x){mirror=x===-1},
+     drawImage(img,...args){drawn=true;assert.equal(img,qa.art.outfitGags);
+      assert.deepEqual(args.slice(0,4),[col*160,row*160,160,160])}},80,250,1,flip,pose);
+    assert(drawn&&mirror===flip);
+   }
+  }
+ }
+ assert.equal(rows.size,13);
+ console.log('PASS 13 outfit gags, both sides, optional image fallback');
+}
