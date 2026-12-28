@@ -341,6 +341,9 @@ function teamComedy(pair){
  if(pair.includes(2)&&pair.includes(8)&&repairVendor(2)){
   return {pair:[2,8],name:'출장 수리반',line:'나사 한 개도 당일 배송!',end:'케이블은 착불이요!',props:['screw','prop']};
  }
+ if(pair.includes(0)&&pair.includes(10)&&redDemon(0)){
+  return {pair:[0,10],name:'불맛 원정대',line:'야식에 불맛 좀 내 볼까?',end:'볶음밥은 멀쩡한데 왜 나만 탔지?!',props:['ember',pcChef(10)?'wok':nightShift(10)?'nightClock':'ramen']};
+ }
  if(pair.includes(0)&&pair.includes(10)&&pcChef(10)){
   return {pair:[0,10],name:'심야 식당',line:'최애 보면서 볶음밥 한 판!',end:'라면은 왜 머리에 서빙해요?!',props:[redHero(0)?'glowSword':festivalRed(0)?'fan':'prop','wok']};
  }
@@ -433,12 +436,13 @@ const CHEF_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fal
 const SPACE_YOGURT_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],meteor:[33,5],success:[38,6],fail:[44,4]});
 const WORLD_STAR_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],spotlight:[33,5],success:[38,6],fail:[44,4]});
 const RESEARCH_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],rocket:[33,5],success:[38,6],fail:[44,4]});
+const RED_DEMON_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],dragon:[33,5],success:[38,6],fail:[44,4]});
 const GOLD_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],fountain:[33,5],success:[38,6],fail:[44,4]});
 const TRAINER_CLIPS=Object.freeze({idle:[0,8],prep:[8,3],rise:[11,5],air:[16,8],fall:[24,5],land:[29,4],whistle:[33,5],success:[38,6],fail:[44,4]});
 const GYM_HERO_CLIPS=Object.freeze({...CLIPS,land:[30,5],success:[35,9]});
 const LATE_CLIPS=Object.freeze({idle:[0,6],prep:[6,4],rise:[10,6],air:[16,8],fall:[24,6],land:[30,5],success:[35,5],fail:[40,8]});
 const NINJA_CLIPS=Object.freeze({...COURIER_QA_CLIPS,land:[32,5],success:[37,7]});
-function clipFrame(name,progress,loop=false,variant=0){const clips=spaceYogurt(variant)?SPACE_YOGURT_CLIPS:worldStar(variant)?WORLD_STAR_CLIPS:researchStudent(variant)?RESEARCH_CLIPS:goldBoss(variant)?GOLD_CLIPS:drillTrainer(variant)?TRAINER_CLIPS:pcChef(variant)?CHEF_CLIPS:gymHero(variant)?GYM_HERO_CLIPS:sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3&&clips===CLIPS?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
+function clipFrame(name,progress,loop=false,variant=0){const clips=spaceYogurt(variant)?SPACE_YOGURT_CLIPS:worldStar(variant)?WORLD_STAR_CLIPS:researchStudent(variant)?RESEARCH_CLIPS:redDemon(variant)?RED_DEMON_CLIPS:goldBoss(variant)?GOLD_CLIPS:drillTrainer(variant)?TRAINER_CLIPS:pcChef(variant)?CHEF_CLIPS:gymHero(variant)?GYM_HERO_CLIPS:sportsStudent(variant)?LATE_CLIPS:ninjaCourier(variant)?NINJA_CLIPS:variant===8?COURIER_QA_CLIPS:variant===7?CHICKEN_QA_CLIPS:variant===4?BOSS_QA_CLIPS:variant===6?YOGURT_CLIPS:variant===2?GUEST_CLIPS:CLIPS;const [first,count]=clips[name]||clips.idle;const t=Number.isFinite(progress)?progress:0;const p=loop?((t%1)+1)%1:clamp(t,0,1);const offset=Math.min(count-1,Math.floor(p*count));return variant===3&&clips===CLIPS?(FANGIRL_FRAMES[name]||FANGIRL_FRAMES.idle)[offset]:first+offset}
 // v0.9.9: replay midair poses on long flights; keep the takeoff/fall endpoints.
 function neighborhoodAir(p,duration,variant){
  const legs=1+2*Math.min(3,Math.floor(Math.max(0,duration-.9)/(variant===4?1.25:.9)));
@@ -457,6 +461,7 @@ function animationFrame({flying,demo,u,age,clock,last,combo,variant=0,duration=1
   if(superJump&&!quiet&&spaceYogurt(variant))return frame('meteor',p);
   if(superJump&&!quiet&&worldStar(variant))return frame('spotlight',p);
   if(superJump&&!quiet&&researchStudent(variant))return frame('rocket',p);
+  if(superJump&&!quiet&&redDemon(variant))return frame('dragon',p);
   if(superJump&&!quiet&&goldBoss(variant))return frame('fountain',p);
   if(superJump&&!quiet&&drillTrainer(variant))return frame('whistle',p);
   if(researchStudent(variant)||sportsStudent(variant))return frame('air',p);
@@ -631,7 +636,7 @@ function recordMastery(data,g,team){
  return unlocked;
 }
 // Stable catalog IDs are independent of character/team IDs. Publish only reviewed 48-frame atlases.
-const COSTUME_ASSETS=Object.freeze({'pc-chef':'costume-pc-chef.png','yogurt-space':'costume-yogurt-space.png','fan-star':'costume-fan-star.png','student-research':'costume-student-research.png','boss-gold':'costume-boss-gold.png','reserve-trainer':'costume-reserve-trainer.png','gym-hero':'costume-gym-hero.png','courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
+const COSTUME_ASSETS=Object.freeze({'pc-chef':'costume-pc-chef.png','yogurt-space':'costume-yogurt-space.png','fan-star':'costume-fan-star.png','student-research':'costume-student-research.png','red-demon':'costume-red-demon.png','boss-gold':'costume-boss-gold.png','reserve-trainer':'costume-reserve-trainer.png','gym-hero':'costume-gym-hero.png','courier-ninja':'costume-courier-ninja.png','chicken-knight':'costume-chicken-knight.png','vendor-robot':'costume-vendor-robot.png','blue-cyber':'costume-blue-cyber.png','red-hero':'costume-red-hero.png','student-wizard':'costume-student-wizard.png','fan-manager':'costume-fan-manager.png','yogurt-agent':'costume-yogurt-agent.png','boss-hero':'costume-boss-hero.png','boss-vacation':'costume-boss-vacation.png','yogurt-market':'costume-yogurt-market.png','fan-concert':'costume-fan-concert.png','student-sports':'costume-student-sports.png','red-festival':'costume-red-festival.png','blue-pro':'costume-blue-pro.png','reserve-leave':'costume-reserve-leave.png','pc-night':'costume-pc-night.png','gym-builder':'costume-gym-builder.png','courier-express':'costume-courier-express.png','chicken-mascot':'costume-chicken-mascot.png','vendor-repair':'costume-vendor-repair.png'});
 function drillTrainer(variant){
  return variant===11&&activeCostumeArt.get(11)?.id==='reserve-trainer';
 }
@@ -706,6 +711,9 @@ function worldStar(variant){
 }
 function researchStudent(variant){
  return variant===5&&activeCostumeArt.get(5)?.id==='student-research';
+}
+function redDemon(variant){
+ return variant===0&&activeCostumeArt.get(0)?.id==='red-demon';
 }
 function goldBoss(variant){
  return variant===4&&activeCostumeArt.get(4)?.id==='boss-gold';
