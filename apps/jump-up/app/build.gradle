@@ -23,7 +23,7 @@ android.sourceSets.main.java.srcDir(providers.gradleProperty('factoryTestAds').o
 // Dedicated playtest APK. Keep production assets, purchases and saves separate.
 if (providers.gradleProperty('factoryTestAds').orElse('false').get() == 'false') {
     android.buildTypes.debug {
-        applicationIdSuffix '.allchars'
+        applicationIdSuffix '.allchars.a36'
         versionNameSuffix '-allchars'
     }
     def playtestAssets = layout.buildDirectory.dir('generated/allCharacters/assets')
