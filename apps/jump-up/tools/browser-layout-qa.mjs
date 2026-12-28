@@ -144,6 +144,8 @@ async function runCase([name,w,h,footer,inset]){
   await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Chicken knight mastery gate');
   await click('wardrobeChar10');await click('wardrobeTier2');
   await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Cafe chef mastery gate');
+  await click('wardrobeChar6');await click('wardrobeTier3');
+  await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Space yogurt mastery gate');
   await click('wardrobeChar4');await click('wardrobeTier3');
   await wait("document.getElementById('wardrobeAction')?.dataset.state==='locked'",'Gold chairman mastery gate');
   await click('wardrobeChar11');await click('wardrobeTier2');
