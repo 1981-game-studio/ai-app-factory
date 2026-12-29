@@ -1157,6 +1157,14 @@ const JUMP_COSTUMES=[
 ];
 // Four rows per character in costume tier order, starting with the base look.
 const ALTERNATE_GAG_START=new Map([[4,0],[5,4]]);
+function examGagColumn(tier,t){
+ // The late runner takes two full strides before the spinning-feet pose.
+ if(tier===1)return t<.20?0:t<.32?1:t<.43?2:t<.54?1:t<.66?2:3;
+ // Hold the snapped pencil, the first wrong answers, or the caffeine jolt.
+ if(tier===0)return t<.15?0:t<.44?1:t<.68?2:3;
+ if(tier===2)return t<.19?0:t<.41?1:t<.64?2:3;
+ return t<.23?0:t<.49?1:t<.63?2:3;
+}
 function bodyGagFrame(v,gag){
  if(!gag)return null;
  const row=BODY_GAGS.findIndex(entry=>entry[0]===v);
@@ -1166,7 +1174,7 @@ function bodyGagFrame(v,gag){
  if(gag.alternate&&art.alternateGags&&ALTERNATE_GAG_START.has(v)){
   const id=activeCostumeArt.get(v)?.id;
   const tier=activeCostumeArt.has(v)?COSTUMES.find(c=>c.character===v&&c.id===id)?.tier:0;
-  if(tier!==undefined)return {row:ALTERNATE_GAG_START.get(v)+tier,col,alternate:true};
+  if(tier!==undefined)return {row:ALTERNATE_GAG_START.get(v)+tier,col:v===5?examGagColumn(tier,t):col,alternate:true};
  }
  if(activeCostumeArt.has(v)&&!pcChef(v)){
   const id=activeCostumeArt.get(v).id;
