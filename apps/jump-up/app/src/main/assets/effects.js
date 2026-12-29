@@ -1156,7 +1156,14 @@ const JUMP_COSTUMES=[
  'yogurt-agent','chicken-knight','courier-ninja','gym-hero','reserve-trainer'
 ];
 // Four rows per character in costume tier order, starting with the base look.
-const ALTERNATE_GAG_START=new Map([[4,0],[5,4]]);
+const ALTERNATE_GAG_START=new Map([[4,0],[5,4],[1,8]]);
+function gamerGagColumn(tier,t){
+ // Two keystrokes, then hold the broken keyboard before the tears.
+ if(tier===1)return t<.14?0:t<.27?1:t<.36?0:t<.48?1:t<.71?2:3;
+ if(tier===0)return t<.16?0:t<.43?1:t<.65?2:3;
+ if(tier===2)return t<.21?0:t<.39?1:t<.58?2:3;
+ return t<.18?0:t<.46?1:t<.67?2:3;
+}
 function examGagColumn(tier,t){
  // The late runner takes two full strides before the spinning-feet pose.
  if(tier===1)return t<.20?0:t<.32?1:t<.43?2:t<.54?1:t<.66?2:3;
@@ -1174,7 +1181,10 @@ function bodyGagFrame(v,gag){
  if(gag.alternate&&art.alternateGags&&ALTERNATE_GAG_START.has(v)){
   const id=activeCostumeArt.get(v)?.id;
   const tier=activeCostumeArt.has(v)?COSTUMES.find(c=>c.character===v&&c.id===id)?.tier:0;
-  if(tier!==undefined)return {row:ALTERNATE_GAG_START.get(v)+tier,col:v===5?examGagColumn(tier,t):col,alternate:true};
+  if(tier!==undefined){
+   const frame=v===1?gamerGagColumn(tier,t):v===5?examGagColumn(tier,t):col;
+   return {row:ALTERNATE_GAG_START.get(v)+tier,col:frame,alternate:true};
+  }
  }
  if(activeCostumeArt.has(v)&&!pcChef(v)){
   const id=activeCostumeArt.get(v).id;
