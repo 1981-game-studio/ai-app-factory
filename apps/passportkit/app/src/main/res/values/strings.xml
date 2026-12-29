@@ -12,11 +12,11 @@
     <string name="pk_010">Live camera guide</string>
     <string name="pk_011">Choose a photo. Processing stays on this device.</string>
     <string name="pk_012">Crop preview and manual head guide</string>
-    <string name="pk_013">1. Crop and position</string>
+    <string name="pk_013">Crop and position</string>
     <string name="pk_014">Zoom</string>
     <string name="pk_015">Horizontal position</string>
     <string name="pk_016">Vertical position</string>
-    <string name="pk_017">2. Check head length manually</string>
+    <string name="pk_017">Check head length manually</string>
     <string name="pk_018">Upper guide: crown, excluding hair</string>
     <string name="pk_019">Lower guide: chin</string>
     <string name="pk_020">I aligned both guides with the crown and chin.</string>
@@ -76,10 +76,6 @@
     <string name="pk_076">Camera unavailable. Cancel and choose a photo.</string>
     <string name="pk_077">Capture save failed</string>
     <string name="pk_078">Capture failed</string>
-    <string name="stage_source">Photo</string>
-    <string name="stage_edit">Edit</string>
-    <string name="stage_save">Save</string>
-    <string name="stage_save_hint">Align and confirm the head guides in Edit before saving. Checks are advisory.</string>
     <string name="stage_paper_preview">Print PDF layout preview</string>
     <string name="gallery_saved">Saved to Pictures/PassportKit.</string>
     <string name="gallery_open">Open saved photo</string>
@@ -91,7 +87,6 @@
     <string name="gallery_save_failed">Could not save the JPG to the gallery.</string>
     <string name="studio_more">More options</string>
     <string name="studio_references">Official photo references</string>
-    <string name="studio_step">%1$d · %2$s</string>
     <string name="studio_crop">Crop</string>
     <string name="studio_guides">Head guides</string>
     <string name="studio_print">Print layout</string>
@@ -102,5 +97,16 @@
     <string name="save_need_resolution">Image resolution is too low. Zoom out or select a larger photo.</string>
     <string name="save_need_head">Adjust the crown and chin guides to the required head length.</string>
     <string name="save_need_confirm">Confirm the two guide lines before saving.</string>
-    <string name="save_continue">Continue to save</string>
+    <string name="flow_spec">Choose size</string>
+    <string name="flow_photo">Add photo</string>
+    <string name="flow_edit">Edit photo</string>
+    <string name="flow_save">Review &amp; save</string>
+    <string name="flow_next">Next</string>
+    <string name="flow_resume">Keep editing this photo</string>
+    <string name="flow_done">Finish editing</string>
+    <string name="flow_back">Back</string>
+    <string name="flow_crop">Crop</string>
+    <string name="flow_format">Save format</string>
+    <string name="flow_export">Save</string>
+    <string name="flow_reset">Reset crop</string>
 </resources>

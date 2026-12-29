@@ -12,11 +12,11 @@
     <string name="pk_010">实时拍摄辅助</string>
     <string name="pk_011">请选择照片，所有处理均在设备上完成。</string>
     <string name="pk_012">裁剪预览及头部辅助线</string>
-    <string name="pk_013">1. 裁剪及位置调整</string>
+    <string name="pk_013">裁剪及位置调整</string>
     <string name="pk_014">缩放</string>
     <string name="pk_015">水平位置</string>
     <string name="pk_016">垂直位置</string>
-    <string name="pk_017">2. 手动确认头部长度</string>
+    <string name="pk_017">手动确认头部长度</string>
     <string name="pk_018">上方辅助线：头顶（不含头发）</string>
     <string name="pk_019">下方辅助线：下巴末端</string>
     <string name="pk_020">已将辅助线对准头顶和下巴。</string>
@@ -76,10 +76,6 @@
     <string name="pk_076">无法打开相机。请取消并选择照片。</string>
     <string name="pk_077">拍摄照片保存失败。</string>
     <string name="pk_078">拍摄失败。</string>
-    <string name="stage_source">照片</string>
-    <string name="stage_edit">编辑</string>
-    <string name="stage_save">保存</string>
-    <string name="stage_save_hint">保存前请在编辑页对齐并确认头部参考线。检查仅供参考。</string>
     <string name="stage_paper_preview">打印PDF布局预览</string>
     <string name="gallery_saved">已保存到 Pictures/PassportKit。</string>
     <string name="gallery_open">打开已保存的照片</string>
@@ -91,7 +87,6 @@
     <string name="gallery_save_failed">无法将 JPG 保存到相册。</string>
     <string name="studio_more">更多选项</string>
     <string name="studio_references">官方照片指南</string>
-    <string name="studio_step">%1$d · %2$s</string>
     <string name="studio_crop">裁剪</string>
     <string name="studio_guides">头部参考线</string>
     <string name="studio_print">打印布局</string>
@@ -102,5 +97,16 @@
     <string name="save_need_resolution">照片分辨率不足。请缩小或选择更大的照片。</string>
     <string name="save_need_head">请按规定调整头顶和下巴参考线。</string>
     <string name="save_need_confirm">请勾选参考线确认框后保存。</string>
-    <string name="save_continue">前往保存</string>
+    <string name="flow_spec">选择规格</string>
+    <string name="flow_photo">添加照片</string>
+    <string name="flow_edit">编辑照片</string>
+    <string name="flow_save">预览与保存</string>
+    <string name="flow_next">下一步</string>
+    <string name="flow_resume">继续编辑此照片</string>
+    <string name="flow_done">完成编辑</string>
+    <string name="flow_back">上一步</string>
+    <string name="flow_crop">裁剪</string>
+    <string name="flow_format">保存格式</string>
+    <string name="flow_export">保存</string>
+    <string name="flow_reset">重置裁剪</string>
 </resources>

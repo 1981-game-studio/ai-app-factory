@@ -12,11 +12,11 @@
     <string name="pk_010">リアルタイム撮影ガイド</string>
     <string name="pk_011">写真を選択してください。端末内で処理します。</string>
     <string name="pk_012">トリミングプレビューと頭部ガイド</string>
-    <string name="pk_013">1. トリミング・位置調整</string>
+    <string name="pk_013">トリミング・位置調整</string>
     <string name="pk_014">拡大</string>
     <string name="pk_015">左右位置</string>
     <string name="pk_016">上下位置</string>
-    <string name="pk_017">2. 頭部の長さを手動確認</string>
+    <string name="pk_017">頭部の長さを手動確認</string>
     <string name="pk_018">上のガイド：頭頂部（髪を除く）</string>
     <string name="pk_019">下のガイド：あごの先</string>
     <string name="pk_020">頭頂部とあごにガイドを合わせました。</string>
@@ -76,10 +76,6 @@
     <string name="pk_076">カメラを開けません。キャンセルして写真を選択してください。</string>
     <string name="pk_077">撮影画像を保存できません。</string>
     <string name="pk_078">撮影に失敗しました。</string>
-    <string name="stage_source">写真</string>
-    <string name="stage_edit">編集</string>
-    <string name="stage_save">保存</string>
-    <string name="stage_save_hint">編集画面で頭部ガイドを合わせて確認してください。検査は参考情報です。</string>
     <string name="stage_paper_preview">印刷PDFの配置プレビュー</string>
     <string name="gallery_saved">Pictures/PassportKit に保存しました。</string>
     <string name="gallery_open">保存した写真を開く</string>
@@ -91,7 +87,6 @@
     <string name="gallery_save_failed">JPG をギャラリーに保存できませんでした。</string>
     <string name="studio_more">その他の操作</string>
     <string name="studio_references">公式写真ガイド</string>
-    <string name="studio_step">%1$d · %2$s</string>
     <string name="studio_crop">切り抜き</string>
     <string name="studio_guides">頭部ガイド</string>
     <string name="studio_print">印刷レイアウト</string>
@@ -102,5 +97,16 @@
     <string name="save_need_resolution">解像度が不足しています。縮小するか、より大きな写真を選んでください。</string>
     <string name="save_need_head">頭頂とあごのガイドを規格に合わせて調整してください。</string>
     <string name="save_need_confirm">ガイドの確認チェックを選択してください。</string>
-    <string name="save_continue">保存画面へ</string>
+    <string name="flow_spec">サイズ選択</string>
+    <string name="flow_photo">写真を追加</string>
+    <string name="flow_edit">写真を編集</string>
+    <string name="flow_save">確認と保存</string>
+    <string name="flow_next">次へ</string>
+    <string name="flow_resume">この写真の編集を続ける</string>
+    <string name="flow_done">編集完了</string>
+    <string name="flow_back">戻る</string>
+    <string name="flow_crop">切り抜き</string>
+    <string name="flow_format">保存形式</string>
+    <string name="flow_export">保存</string>
+    <string name="flow_reset">切り抜きをリセット</string>
 </resources>

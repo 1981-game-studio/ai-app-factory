@@ -43,9 +43,17 @@ public final class MainActivity extends Activity {
  private final android.os.Handler splashHandler=new android.os.Handler(android.os.Looper.getMainLooper());
  private final Runnable releaseSplash=this::releaseSplashGate;
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
- private LinearLayout content, page, previewPanel, sourcePanel, editPanel, exportPanel; private ScrollView screen; private StudioUi ui; private Button[] steps; private int stage; private PrintPreview printPreview; private TextView status,measure,quality;
+ private LinearLayout content, page, previewPanel, sourcePanel, editPanel, exportPanel; private ScrollView screen; private StudioUi ui; private final View[] steps=new View[4];
+ private final int[] titles={R.string.flow_spec,R.string.flow_photo,R.string.flow_edit,R.string.flow_save};
+ private TextView heading,counter,selectedProfile;
+ private Button back,cropTab,guideTab;
+ private LinearLayout registration,printOptions;
+ private RadioGroup formats;
+ private int outputType=SAVE_JPG;
+ private boolean guides;
+  private int stage; private PrintPreview printPreview; private TextView status,measure,quality;
  private Preview preview; private OutputPreview outputPreview; private SeekBar zoom,x,y,headTop,headBottom;
- private CheckBox confirmed; private Button check,jpg,pdf,sheet,background,resetBackground; private Spinner paper; private Button[] profileCards; private TextView ruleNote; private PhotoRules.Profile profile=PhotoRules.Profile.KR; private int backgroundColor=0;
+ private CheckBox confirmed; private Button check,save,background,resetBackground; private Spinner paper; private Button[] profileCards; private TextView ruleNote; private PhotoRules.Profile profile=PhotoRules.Profile.KR; private int backgroundColor=0;
  private Bitmap source,cropped; private File pendingCamera;
  private FaceDetector detector; private int generation; private boolean busy,closed,updating;
  private byte[] pendingExport;
@@ -65,14 +73,16 @@ public final class MainActivity extends Activity {
  private TextView label(String s,int size){TextView t=ui.text(s,size,size>=18);content.addView(t,ui.space(-2,0,2));return t;}
  private Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);ui.button(b,false);b.setOnClickListener(v->r.run());content.addView(b,ui.space(-2,3,4));return b;}
  private void showStage(int next){
-  if(next!=0&&source==null)next=0;
+  if(next>=2&&source==null)next=1;
   boolean changed=stage!=next;
+  int direction=next>stage?1:-1;
   stage=next;
   sourcePanel.setVisibility(stage==0?View.VISIBLE:View.GONE);
-  previewPanel.setVisibility(stage==1||stage==2?View.VISIBLE:View.GONE);
-  editPanel.setVisibility(stage==1||stage==2?View.VISIBLE:View.GONE);
+  registration.setVisibility(stage==1?View.VISIBLE:View.GONE);
+  previewPanel.setVisibility(stage==2?View.VISIBLE:View.GONE);
+  editPanel.setVisibility(stage==2?View.VISIBLE:View.GONE);
   exportPanel.setVisibility(stage==3?View.VISIBLE:View.GONE);
-  showGuideTools(stage==2);
+  showGuideTools(guides);
   preview.invalidate();
   if(outputPreview!=null)outputPreview.invalidate();
   refreshWorkflowActions();
@@ -82,26 +92,28 @@ public final class MainActivity extends Activity {
    screen.scrollTo(0,0);
    screen.post(()->screen.scrollTo(0,0));
    page.animate().cancel();
-   page.setAlpha(1f);
+   page.setAlpha(1f);page.setTranslationX(0);
    if(ValueAnimator.areAnimatorsEnabled()){
     page.setAlpha(.78f);
-    page.animate().alpha(1f).setDuration(160).start();
+    page.setTranslationX(direction*dp(32));
+    page.animate().translationX(0).alpha(1f).setDuration(210).start();
    }
   }
  }
 
  private void refreshWorkflowActions(){
   if(toolbarStage!=stage){
-   for(int i=0;i<steps.length;i++){
-    ui.button(steps[i],i==stage);
-    steps[i].setSelected(i==stage);
-   }
+   heading.setText(titles[stage]);
+   counter.setText((stage+1)+" / 4");
+   for(int i=0;i<steps.length;i++)
+    steps[i].setBackground(ui.shape(i<=stage?ui.accent:ui.outline,3,0));
    toolbarStage=stage;
   }
-  for(int i=0;i<steps.length;i++)steps[i].setEnabled(!exportBlocked()&&(i==0||source!=null));
-  photoActions.setVisibility(stage==0?View.VISIBLE:View.GONE);
-  advance.setVisibility(stage==1||stage==2?View.VISIBLE:View.GONE);
-  jpg.setVisibility(stage==3?View.VISIBLE:View.GONE);
+  back.setVisibility(stage==0?View.GONE:View.VISIBLE);
+  back.setEnabled(!exportBlocked());
+  photoActions.setVisibility(stage==1?View.VISIBLE:View.GONE);
+  advance.setVisibility((stage==1&&source==null)||stage==3?View.GONE:View.VISIBLE);
+  save.setVisibility(stage==3?View.VISIBLE:View.GONE);
   importPhoto.setEnabled(!exportBlocked());
   guidedPhoto.setEnabled(!exportBlocked());
   advance.setEnabled(!exportBlocked());
@@ -110,9 +122,25 @@ public final class MainActivity extends Activity {
  }
 
  private void showGuideTools(boolean guides){
+  this.guides=guides;
+  ui.button(cropTab,!guides);ui.button(guideTab,guides);
+  cropTab.setSelected(!guides);guideTab.setSelected(guides);
   cropTools.setVisibility(guides?View.GONE:View.VISIBLE);
   guideTools.setVisibility(guides?View.VISIBLE:View.GONE);
-  advance.setText(guides?R.string.save_continue:R.string.stage_check);
+  advance.setText(stage==0?R.string.flow_next:stage==1?R.string.flow_resume:R.string.flow_done);
+ }
+ private void switchTool(boolean showGuides){
+  if(exportBlocked())return;
+  showGuideTools(showGuides);
+  preview.invalidate();
+  refreshSaveControls();
+  screen.scrollTo(0,0);
+ }
+ private void advanceStep(){
+  if(exportBlocked())return;
+  if(stage==0)showStage(1);
+  else if(stage==1&&source!=null)showStage(2);
+  else if(stage==2)continueToSave();
  }
 
  private LinearLayout rail(){
@@ -188,15 +216,21 @@ public final class MainActivity extends Activity {
   root.addView(header,new LinearLayout.LayoutParams(-1,-2));
   LinearLayout identity=rail();
   header.addView(identity,new LinearLayout.LayoutParams(-1,-2));
-  ImageView icon=new ImageView(this);
-  icon.setImageResource(R.drawable.ic_launcher);
-  icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-  identity.addView(icon,new LinearLayout.LayoutParams(dp(32),dp(32)));
-  TextView title=ui.text(getString(R.string.app_name),21,true);
-  ViewCompat.setAccessibilityHeading(title,true);
+  back=railButton(identity,"‹",()->{if(stage>0&&!exportBlocked())showStage(stage-1);});
+  back.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+  back.setContentDescription(getString(R.string.flow_back));
+  back.setTextSize(25);
+  back.setPadding(0,0,0,0);
+  heading=ui.text("",20,true);
+  heading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+  ViewCompat.setAccessibilityHeading(heading,true);
   LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(0,-2,1);
-  titleParams.setMarginStart(dp(10));
-  identity.addView(title,titleParams);
+  titleParams.setMarginStart(dp(8));
+  identity.addView(heading,titleParams);
+  counter=ui.text("",15,true);
+  counter.setTextColor(ui.accent);
+  counter.setPadding(dp(4),0,dp(10),0);
+  identity.addView(counter);
   more=new Button(this);
   more.setText("⋯");
   more.setContentDescription(getString(R.string.studio_more));
@@ -207,12 +241,11 @@ public final class MainActivity extends Activity {
   identity.addView(more,new LinearLayout.LayoutParams(dp(52),-2));
 
   LinearLayout navigation=rail();
-  steps=new Button[4];
-  int[] stepIds={R.string.stage_source,R.string.stage_edit,R.string.stage_check,R.string.stage_save};
   for(int i=0;i<steps.length;i++){
-   final int step=i;
-   steps[i]=railButton(navigation,getString(stepIds[i]),()->showStage(step));
-   steps[i].setMinWidth(0);steps[i].setMinimumWidth(0);steps[i].setContentDescription(getString(R.string.studio_step,i+1,getString(stepIds[i])));
+   steps[i]=new View(this);
+   LinearLayout.LayoutParams bar=new LinearLayout.LayoutParams(0,dp(4),1);
+   bar.setMargins(dp(2),0,dp(2),0);
+   navigation.addView(steps[i],bar);
   }
   header.addView(navigation,ui.space(-2,4,6));
   status=ui.text("",14,false);
@@ -227,11 +260,7 @@ public final class MainActivity extends Activity {
   page.addView(sourcePanel,new LinearLayout.LayoutParams(-1,-2));
   content=sourcePanel;
   ViewCompat.setAccessibilityHeading(label(getString(R.string.pk_001),28),true);
-  label(getString(R.string.pk_011),14);
-  View intro=new PassportArtwork();
-  ui.preview(intro);
-  intro.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-  content.addView(intro,ui.space(dp(150),4,12));
+
   ViewCompat.setAccessibilityHeading(label(getString(R.string.pk_002),20),true);
   profileCards=new Button[4];
   int[] profileNames={R.string.pk_003,R.string.pk_004,R.string.pk_005,R.string.pk_006};
@@ -246,6 +275,16 @@ public final class MainActivity extends Activity {
    sourcePanel.addView(row,ui.space(-2,3,5));
   }
   ruleNote=label("",14);
+  registration=new LinearLayout(this);
+  registration.setOrientation(LinearLayout.VERTICAL);
+  page.addView(registration,ui.space(-2,0,0));
+  content=registration;
+  selectedProfile=label("",20);
+  View intro=new PassportArtwork();
+  ui.preview(intro);
+  intro.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  content.addView(intro,ui.space(dp(165),4,12));
+  label(getString(R.string.pk_011),14);
   button(getString(R.string.pk_009),this::camera);
   label(getString(R.string.pk_007),14);
 
@@ -257,6 +296,15 @@ public final class MainActivity extends Activity {
   preview.setContentDescription(getString(R.string.pk_012));
   ui.preview(preview);
   content.addView(preview,ui.space(dp(330),0,0));
+  scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+   int height=Math.max(dp(210),Math.min(dp(570),Math.round((b-t)*.65f)));
+   ViewGroup.LayoutParams params=preview.getLayoutParams();
+   if(params.height!=height){params.height=height;preview.setLayoutParams(params);}
+  });
+  LinearLayout tools=rail();
+  cropTab=railButton(tools,getString(R.string.flow_crop),()->switchTool(false));
+  guideTab=railButton(tools,getString(R.string.stage_check),()->switchTool(true));
+  content.addView(tools,ui.space(-2,8,0));
 
   editPanel=new LinearLayout(this);
   editPanel.setOrientation(LinearLayout.VERTICAL);
@@ -269,6 +317,15 @@ public final class MainActivity extends Activity {
   zoom=slider(getString(R.string.pk_014),100,0,true);
   x=slider(getString(R.string.pk_015),100,50,true);
   y=slider(getString(R.string.pk_016),100,50,true);
+  button(getString(R.string.flow_reset),()->{
+   if(exportBlocked()||source==null)return;
+   updating=true;
+   zoom.setProgress(0);x.setProgress(50);y.setProgress(50);
+   confirmed.setChecked(false);
+   updating=false;
+   updateCrop();
+   screen.scrollTo(0,0);
+  });
   background=button(getString(R.string.pk_022),this::chooseBackground);
   resetBackground=button(getString(R.string.pk_023),()->{backgroundColor=0;updateCrop();});
 
@@ -299,20 +356,39 @@ public final class MainActivity extends Activity {
   outputPreview.setContentDescription(getString(R.string.pk_012));
   ui.preview(outputPreview);
   content.addView(outputPreview,ui.space(dp(190),4,8));
-  label(getString(R.string.stage_save_hint),15);
+  label(getString(R.string.flow_format),18);
+  formats=new RadioGroup(this);
+  content.addView(formats,ui.space(-2,2,4));
+  int[] labels={R.string.pk_025,R.string.pk_028,R.string.pk_027};
+  int[] types={SAVE_JPG,SAVE_SHEET,SAVE_PDF};
+  for(int i=0;i<types.length;i++){
+   RadioButton option=new RadioButton(this);
+   option.setId(View.generateViewId());
+   option.setText(labels[i]);option.setTextColor(ui.ink);option.setMinHeight(dp(48));
+   option.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.accent));
+   formats.addView(option,new RadioGroup.LayoutParams(-1,-2));
+  }
+  formats.check(formats.getChildAt(0).getId());
   openGallery=button(getString(R.string.gallery_open),()->openSavedImage(false));
   shareGallery=button(getString(R.string.gallery_share),()->openSavedImage(true));
   refreshGalleryActions();
 
-  content=ui.card(exportPanel);
+  printOptions=ui.card(exportPanel);
+  content=printOptions;
+  printOptions.setVisibility(View.GONE);
+  formats.setOnCheckedChangeListener((group,id)->{
+   int i=group.indexOfChild(group.findViewById(id));
+   if(i<0)return;
+   outputType=types[i];
+   printOptions.setVisibility(outputType==SAVE_JPG?View.GONE:View.VISIBLE);
+   exportResult=0;refreshSaveControls();
+  });
   ViewCompat.setAccessibilityHeading(label(getString(R.string.studio_print),18),true);
   printPreview=new PrintPreview();
   label(getString(R.string.pk_026),15);paper=new Spinner(this);paper.setContentDescription(getString(R.string.pk_026));ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"4 × 6 in","5 × 7 in","A4"});paper.setAdapter(adapter);ui.field(paper);content.addView(paper,ui.space(dp(52),4,6));paper.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onNothingSelected(AdapterView<?> p){}public void onItemSelected(AdapterView<?> p,View v,int i,long id){printPreview.invalidate();}});
   printPreview.setContentDescription(getString(R.string.stage_paper_preview));
   ui.preview(printPreview);
   content.addView(printPreview,ui.space(dp(260),6,8));
-  sheet=button(getString(R.string.pk_028),()->export(SAVE_SHEET));
-  pdf=button(getString(R.string.pk_027),()->export(SAVE_PDF));
   label(getString(R.string.pk_033),14);
 
   LinearLayout footer=ui.column();
@@ -328,11 +404,11 @@ public final class MainActivity extends Activity {
   importPhoto=railButton(photoActions,getString(R.string.pk_008),this::pick);
   guidedPhoto=railButton(photoActions,getString(R.string.pk_010),this::guided);
   ui.button(guidedPhoto,false);
-  advance=button(getString(R.string.stage_check),()->{if(stage==1)showStage(2);else continueToSave();});
-  jpg=button(getString(R.string.pk_025),()->export(SAVE_JPG));
+  advance=button(getString(R.string.flow_next),this::advanceStep);
+  save=button(getString(R.string.flow_export),()->export(outputType));
   ui.button(importPhoto,true);
   ui.button(advance,true);
-  ui.button(jpg,true);
+  ui.button(save,true);
   banner=new PassportBanner(this,root);
   if(Build.VERSION.SDK_INT>=33)modernBack=new ModernBack();
   showStage(0);
@@ -467,7 +543,7 @@ public final class MainActivity extends Activity {
    if(capture)removeCapture();if(closed){if(decoded!=null)decoded.recycle();return;}busy=false;
    if(decoded==null){message(getString(R.string.pk_043));updateMeasurement();return;}
    savedGalleryImage=null;refreshGalleryActions();exportResult=0;
-   if(source!=null)source.recycle();source=decoded;backgroundColor=0;updating=true;zoom.setProgress(0);x.setProgress(50);y.setProgress(50);headTop.setProgress(10);headBottom.setProgress(85);confirmed.setChecked(false);updating=false;updateCrop();message("");showStage(1);
+   if(source!=null)source.recycle();source=decoded;backgroundColor=0;updating=true;zoom.setProgress(0);x.setProgress(50);y.setProgress(50);headTop.setProgress(10);headBottom.setProgress(85);confirmed.setChecked(false);updating=false;updateCrop();message("");guides=false;showStage(2);
   });});
  }
  private InputStream input(Uri uri)throws IOException{InputStream in=getContentResolver().openInputStream(uri);if(in==null)throw new IOException();return in;}
@@ -493,10 +569,12 @@ public final class MainActivity extends Activity {
  private void updateCrop(){generation++;quality.setText("");if(source==null)return;exportResult=0;savedGalleryImage=null;refreshGalleryActions();int[] r=cropRect();Bitmap next=Bitmap.createBitmap(profile.width,profile.height,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(next);c.drawColor(Color.WHITE);c.drawBitmap(source,new Rect(r[0],r[1],r[0]+r[2],r[1]+r[3]),new Rect(0,0,profile.width,profile.height),new Paint(Paint.FILTER_BITMAP_FLAG));if(backgroundColor!=0&&PhotoRules.backgroundAllowed(profile)){int[] px=new int[profile.width*profile.height];next.getPixels(px,0,profile.width,0,0,profile.width,profile.height);int[] changed=BackgroundEdit.replace(profile,px,profile.width,profile.height,backgroundColor,20);next.setPixels(changed,0,profile.width,0,0,profile.width,profile.height);}if(cropped!=null)cropped.recycle();cropped=next;updateMeasurement();}
  private void chooseProfile(int index){
   if(exportBlocked())return;
-  profile=PhotoRules.Profile.values()[index];backgroundColor=0;confirmed.setChecked(false);updateProfile();if(source!=null)updateCrop();else updateMeasurement();
+  if(profile.ordinal()==index)return;
+  guides=false;profile=PhotoRules.Profile.values()[index];backgroundColor=0;confirmed.setChecked(false);updateProfile();if(source!=null)updateCrop();else updateMeasurement();
  }
  private void updateProfile(){
   for(int i=0;i<profileCards.length;i++){ui.profileCard(profileCards[i],i==profile.ordinal());profileCards[i].setSelected(i==profile.ordinal());}
+  selectedProfile.setText(profileCards[profile.ordinal()].getText());
   ruleNote.setText(profile==PhotoRules.Profile.KR?getString(R.string.pk_045):profile==PhotoRules.Profile.US?getString(R.string.pk_046):profile==PhotoRules.Profile.JP?getString(R.string.pk_047):getString(R.string.pk_048));background.setVisibility(profile.official?View.GONE:View.VISIBLE);resetBackground.setVisibility(profile.official?View.GONE:View.VISIBLE);}
  private void chooseBackground(){if(source==null||busy||!PhotoRules.backgroundAllowed(profile))return;new android.app.AlertDialog.Builder(this).setTitle(getString(R.string.pk_049)).setItems(new String[]{getString(R.string.pk_050),getString(R.string.pk_051),getString(R.string.pk_052)},(d,i)->{if(!PhotoRules.backgroundAllowed(profile))return;backgroundColor=new int[]{Color.WHITE,0xffc9e2f4,0xffd9d9d9}[i];confirmed.setChecked(false);updateCrop();message(getString(R.string.pk_053));}).show();}
  private void updateMeasurement(){if(measure==null)return;boolean valid=source!=null&&PhotoRules.resolution(profile,cropRect());boolean range=PhotoRules.headRange(profile,headTop.getProgress(),headBottom.getProgress());
@@ -529,20 +607,24 @@ public final class MainActivity extends Activity {
   return 0;
  }
  private void refreshSaveControls(){
-  if(exportStatus==null||jpg==null||pdf==null||sheet==null)return;
+  if(exportStatus==null||save==null)return;
   int issue=saveIssue();
   int detail=exportBlocked()?R.string.export_in_progress:issue!=0?issue:exportResult;
-  boolean visible=detail!=0&&(stage==2||stage==3||(stage==1&&issue==R.string.save_need_resolution));
+  boolean visible=detail!=0&&(stage==3||(stage==2&&(guides||issue==R.string.save_need_resolution)));
   exportStatus.setText(detail==0?"":getString(detail));
   exportStatus.setVisibility(visible?View.VISIBLE:View.GONE);
   // Invalid inputs still allow a tap to explain and navigate to the missing step.
   boolean canTap=source!=null&&!exportBlocked();
-  jpg.setEnabled(canTap);pdf.setEnabled(canTap);sheet.setEnabled(canTap);
+  save.setEnabled(canTap);
+  for(int i=0;i<formats.getChildCount();i++)formats.getChildAt(i).setEnabled(canTap);
  }
  private void routeToSaveIssue(int issue){
-  if(issue==R.string.pk_011)showStage(0);
-  else if(issue==R.string.save_need_resolution)showStage(1);
-  else showStage(2);
+  if(issue==R.string.pk_011){showStage(1);return;}
+  guides=issue!=R.string.save_need_resolution;
+  showStage(2);
+  if(issue==R.string.save_need_confirm)confirmed.post(()->{
+   if(stage==2&&guides)confirmed.requestRectangleOnScreen(new android.graphics.Rect(0,0,confirmed.getWidth(),confirmed.getHeight()),false);
+  });
   refreshSaveControls();
  }
  private void continueToSave(){
@@ -741,7 +823,7 @@ public final class MainActivity extends Activity {
     @Override public boolean onScaleBegin(ScaleGestureDetector gesture){
      scaleZoom=1f+zoom.getProgress()/50f;
      multiTouch=true;
-     return stage==1&&source!=null&&!exportBlocked();
+     return stage==2&&!guides&&source!=null&&!exportBlocked();
     }
     @Override public boolean onScale(ScaleGestureDetector gesture){
      scaleZoom=Math.max(1f,Math.min(3f,scaleZoom*gesture.getScaleFactor()));
@@ -769,7 +851,7 @@ public final class MainActivity extends Activity {
   }
   @Override public boolean performClick(){super.performClick();return true;}
   @Override public boolean onTouchEvent(MotionEvent event){
-   if(source==null||exportBlocked()||(stage!=1&&stage!=2))return super.onTouchEvent(event);
+   if(source==null||exportBlocked()||stage!=2)return super.onTouchEvent(event);
    RectF frame=photoFrame();
    if(frame.width()<=0||frame.height()<=0)return false;
    int action=event.getActionMasked();
@@ -780,12 +862,12 @@ public final class MainActivity extends Activity {
     float a=frame.top+frame.height()*headTop.getProgress()/100f,b=frame.top+frame.height()*headBottom.getProgress()/100f;
     guideLine=Math.abs(lastY-a)<=Math.abs(lastY-b)?1:2;
    }
-   if(stage==1)scale.onTouchEvent(event);
+   if(!guides)scale.onTouchEvent(event);
    if(action==MotionEvent.ACTION_POINTER_DOWN)multiTouch=true;
    if(action==MotionEvent.ACTION_MOVE){
     float nowX=event.getX(),nowY=event.getY();
-    if(stage==2&&!multiTouch&&event.getPointerCount()==1){moveGuide(nowY,frame);moved=true;}
-    else if(stage==1&&!multiTouch&&!scale.isInProgress()&&event.getPointerCount()==1){
+    if(guides&&!multiTouch&&event.getPointerCount()==1){moveGuide(nowY,frame);moved=true;}
+    else if(!guides&&!multiTouch&&!scale.isInProgress()&&event.getPointerCount()==1){
      int[] crop=cropRect();int maxX=source.getWidth()-crop[2],maxY=source.getHeight()-crop[3];
      if(maxX>0)positionX=Math.max(0,Math.min(100,positionX-(nowX-lastX)*crop[2]*100f/(frame.width()*maxX)));
      if(maxY>0)positionY=Math.max(0,Math.min(100,positionY-(nowY-lastY)*crop[3]*100f/(frame.height()*maxY)));
@@ -811,7 +893,7 @@ public final class MainActivity extends Activity {
     canvas.drawLine(xx,yy,xx+(xx==r.left?edge:-edge),yy,p);
     canvas.drawLine(xx,yy,xx,yy+(yy==r.top?edge:-edge),p);
    }
-   if(stage==2&&headTop!=null){
+   if(guides&&headTop!=null){
     p.setPathEffect(new DashPathEffect(new float[]{dp(7),dp(4)},0));
     float a=r.top+r.height()*headTop.getProgress()/100f,b=r.top+r.height()*headBottom.getProgress()/100f;
     canvas.drawLine(r.left,a,r.right,a,p);canvas.drawLine(r.left,b,r.right,b,p);p.setPathEffect(null);
