@@ -2458,13 +2458,17 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
  Object.assign(qa.art,{jumpProps:{},bodyGags:{},outfitGags:{},jumpCostumes:{}});
  const sheet=readFileSync(new URL('./app/src/main/assets/alternate-gags.png',import.meta.url));
  assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[640,3840]);
- for(const {id,tier,character:v} of qa.COSTUMES.filter(c=>[4,5,1,0,10,2].includes(c.character))){
-  const row=[4,5,1,0,10,2].indexOf(v)*4+tier;
+ const second=readFileSync(new URL('./app/src/main/assets/alternate-gags-2.png',import.meta.url));
+ assert.deepEqual([second.readUInt32BE(16),second.readUInt32BE(20)],[640,640]);
+ for(const {id,tier,character:v} of qa.COSTUMES.filter(c=>[4,5,1,0,10,2,3].includes(c.character))){
+  const key=v===3?'alternateGags2':'alternateGags';
+  const row=v===3?tier:[4,5,1,0,10,2].indexOf(v)*4+tier;
+  qa.art.alternateGags={};qa.art.alternateGags2={};
   if(tier)qa.activeCostumeArt.set(v,{id});else qa.activeCostumeArt.delete(v);
-  qa.art.alternateGags=null;
+  qa.art[key]=null;
   const original=qa.bodyGagFrame(v,{alternate:true,t:.5});
   assert(original&&!original.alternate);
-  qa.art.alternateGags={};
+  qa.art[key]={};
   if(v!==4){
    const sequence=Array.from({length:100},(_,i)=>qa.bodyGagFrame(v,{alternate:true,t:i/100}).col);
    assert.deepEqual(sequence.filter((c,i)=>c!==sequence[i-1]),tier!==1||v===10?[0,1,2,3]:v===1?[0,1,0,1,2,3]:[0,1,2,1,2,3]);
@@ -2473,17 +2477,17 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
   for(let i=0;i<8;i++){
    g.impacts=i;
    const cue=qa.flightComedy(g,.47,false,0);
-   assert.deepEqual(qa.bodyGagFrame(v,cue),i%4<2?{row,col:v===5&&tier===1?1:2,alternate:true}:original);
-   assert(!qa.bodyGagFrame(3,cue).alternate);
+   assert.deepEqual(qa.bodyGagFrame(v,cue),i%4<2?{row,col:v===5&&tier===1?1:2,alternate:key}:original);
+   assert(!qa.bodyGagFrame(6,cue).alternate);
    for(const [col,t] of [.05,.25,.55,.9].entries()){
     const pose=qa.bodyGagFrame(v,{alternate:true,t});
     let drawn=false,mirrored=false;
     qa.drawBodyGag({save(){},restore(){},translate(){},scale(x){mirrored=x===-1},
-     drawImage(img,...args){drawn=true;assert.equal(img,qa.art.alternateGags);
+     drawImage(img,...args){drawn=true;assert.equal(img,qa.art[key]);
       assert.deepEqual(args.slice(0,4),[col*160,row*160,160,160])}},70,240,1,!!(i%2),pose);
     assert(drawn&&mirrored===!!(i%2));
    }
   }
  }
- console.log('PASS six characters with alternate jumps, twenty-four costumes, both slots and image fallback');
+ console.log('PASS seven characters with alternate jumps, twenty-eight costumes, both slots and image fallback');
 }
