@@ -103,6 +103,4 @@
     <string name="save_need_head">頭頂とあごのガイドを規格に合わせて調整してください。</string>
     <string name="save_need_confirm">ガイドの確認チェックを選択してください。</string>
     <string name="save_continue">保存画面へ</string>
-    <string name="capture_allow">スクリーンショットを10秒間許可</string>
-    <string name="capture_warning">この間、画面録画や画面共有にも写真が映ることがあります。許可しますか？</string>
 </resources>

@@ -103,6 +103,4 @@
     <string name="save_need_head">Adjust the crown and chin guides to the required head length.</string>
     <string name="save_need_confirm">Confirm the two guide lines before saving.</string>
     <string name="save_continue">Continue to save</string>
-    <string name="capture_allow">Allow screenshots for 10 seconds</string>
-    <string name="capture_warning">Screen recording and sharing can also show your photo during this time. Continue?</string>
 </resources>

@@ -25,7 +25,7 @@ Photo JPG and print-sheet JPG save to Pictures/PassportKit on request. Android 1
 
 ## Photo studio workflow
 
-Use the persistent workflow bar to switch between Photo, Edit and Save. The editor keeps the photo above separate crop and head-guide panels. The bottom action advances from framing to guide confirmation to the output screen. Save offers a direct photo JPG action alongside a separate print layout preview and print-sheet or PDF actions. Official references, the existing Pro information and Clear Photo are grouped in the toolbar menu. The illustration is drawn locally, and short screen transitions respect the system animation setting. The activity retains its secure window and does not change the gallery or document permissions.
+Use the persistent workflow bar to switch between Photo, Edit and Save. The editor keeps the photo above separate crop and head-guide panels. The bottom action advances from framing to guide confirmation to the output screen. Save offers a direct photo JPG action alongside a separate print layout preview and print-sheet or PDF actions. Official references, the existing Pro information and Clear Photo are grouped in the toolbar menu. The illustration is drawn locally, and short screen transitions respect the system animation setting. Screenshots and recording are allowed on the main and camera screens. Android 13+ recent task snapshots are disabled. Gallery and document permissions are unchanged.
 
 ## 1.5.4 — first Play release preparation (code 11)
 

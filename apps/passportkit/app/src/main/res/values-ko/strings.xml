@@ -103,6 +103,4 @@
     <string name="save_need_head">정수리와 턱 끝 안내선을 규격에 맞게 조정하세요.</string>
     <string name="save_need_confirm">안내선 확인 체크박스를 선택하면 저장할 수 있습니다.</string>
     <string name="save_continue">저장 화면으로</string>
-    <string name="capture_allow">화면 캡처 10초 허용</string>
-    <string name="capture_warning">10초 동안 화면 녹화나 공유에도 사진이 보일 수 있습니다. 허용할까요?</string>
 </resources>
