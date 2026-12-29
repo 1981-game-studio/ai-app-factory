@@ -1158,8 +1158,16 @@ const JUMP_COSTUMES=[
 // Four rows per character in costume tier order, starting with the base look.
 const ALTERNATE_GAGS=new Map([
  [4,{start:0}], [5,{start:4,column:examGagColumn}],
- [1,{start:8,column:gamerGagColumn}], [0,{start:12,column:fanGagColumn}]
+ [1,{start:8,column:gamerGagColumn}], [0,{start:12,column:fanGagColumn}],
+ [10,{start:16,column:pcCafeGagColumn}]
 ]);
+function pcCafeGagColumn(tier,t){
+ // Pause on the inflated bubble and the falling egg before impact.
+ if(tier===1)return t<.14?0:t<.35?1:t<.73?2:3;
+ if(tier===2)return t<.18?0:t<.37?1:t<.69?2:3;
+ if(tier===3)return t<.22?0:t<.44?1:t<.61?2:3;
+ return t<.18?0:t<.36?1:t<.63?2:3;
+}
 function fanGagColumn(tier,t){
  // Repeat the glow-stick swing before taking off.
  if(tier===1)return t<.16?0:t<.28?1:t<.38?2:t<.48?1:t<.62?2:3;
