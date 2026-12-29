@@ -137,7 +137,6 @@ public final class MainActivity extends Activity {
   PopupMenu menu=new PopupMenu(this,more);
   menu.getMenu().add(0,1,0,R.string.pk_029).setEnabled(source!=null&&!exportBlocked());
   menu.getMenu().add(0,2,1,R.string.studio_references);
-  menu.getMenu().add(0,3,2,R.string.pk_030);
   menu.getMenu().add(0,5,3,R.string.privacy_policy);
   if(banner!=null&&banner.privacyRequired())menu.getMenu().add(0,4,4,banner.privacyTitle());
   menu.setOnMenuItemClickListener(item->{
@@ -147,10 +146,6 @@ public final class MainActivity extends Activity {
      new android.app.AlertDialog.Builder(this).setTitle(R.string.studio_references)
       .setMessage(getString(R.string.pk_032)+"\n\nhttps://www.passport.go.kr/home/kor/contents.do?menuPos=32\nhttps://www.passport.go.kr/home/kor/contents.do?menuPos=12")
       .setPositiveButton(android.R.string.ok,null).show();
-     return true;
-    case 3:
-     new android.app.AlertDialog.Builder(this).setTitle(R.string.pk_030)
-      .setMessage(R.string.pk_031).setPositiveButton(android.R.string.ok,null).show();
      return true;
     case 4: if(banner!=null)banner.showPrivacy(); return true;
     case 5: showPrivacyPolicy(); return true;
