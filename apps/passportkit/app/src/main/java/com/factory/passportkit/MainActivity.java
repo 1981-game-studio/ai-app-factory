@@ -588,7 +588,11 @@ public final class MainActivity extends Activity {
  private void inspect(){if(cropped==null||busy)return;int ticket=++generation;busy=true;updateMeasurement();quality.setText(getString(R.string.pk_058));
   Bitmap snapshot=cropped.copy(Bitmap.Config.ARGB_8888,false);String hint=qualityHint(snapshot);
   try{if(detector==null)detector=FaceDetection.getClient(new FaceDetectorOptions.Builder().setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE).setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL).build());
-   detector.process(InputImage.fromBitmap(snapshot,0)).addOnSuccessListener(faces->{if(!closed&&ticket==generation){String face=faces.size()==1?faceHint(faces.get(0)):getString(R.string.pk_059);quality.setText(face+"\n"+hint+"\n"+getString(R.string.pk_060));}}).addOnFailureListener(e->{if(!closed&&ticket==generation)quality.setText(getString(R.string.pk_061)+"\n"+hint);}).addOnCompleteListener(t->{snapshot.recycle();if(!closed){busy=false;updateMeasurement();}});
+   detector.process(InputImage.fromBitmap(snapshot,0)).addOnSuccessListener(faces->{if(!closed&&ticket==generation){String face=faces.size()==1?faceHint(faces.get(0)):getString(R.string.pk_059);quality.setText(face+"\n"+hint+"\n"+getString(R.string.pk_060));}}).addOnFailureListener(e->{if(!closed&&ticket==generation){
+    boolean unavailable=e instanceof com.google.mlkit.common.MlKitException &&
+     ((com.google.mlkit.common.MlKitException)e).getErrorCode()==com.google.mlkit.common.MlKitException.UNAVAILABLE;
+    quality.setText(getString(unavailable?R.string.model_unavailable:R.string.pk_061)+"\n"+hint);
+   }}).addOnCompleteListener(t->{snapshot.recycle();if(!closed){busy=false;updateMeasurement();}});
   }catch(RuntimeException e){snapshot.recycle();busy=false;quality.setText(getString(R.string.pk_062));updateMeasurement();}
  }
  private String faceHint(Face f){boolean straight=Math.abs(f.getHeadEulerAngleY())<=10&&Math.abs(f.getHeadEulerAngleZ())<=8&&Math.abs(f.getHeadEulerAngleX())<=10;return straight?getString(R.string.pk_063):getString(R.string.pk_064);}

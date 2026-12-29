@@ -109,4 +109,5 @@
     <string name="flow_format">Save format</string>
     <string name="flow_export">Save</string>
     <string name="flow_reset">Reset crop</string>
+    <string name="model_unavailable">Face check unavailable. Update Google Play services and retry online, or check manually.</string>
 </resources>

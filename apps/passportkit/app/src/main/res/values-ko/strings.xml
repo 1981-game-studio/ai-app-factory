@@ -109,4 +109,5 @@
     <string name="flow_format">저장 형식</string>
     <string name="flow_export">저장하기</string>
     <string name="flow_reset">자르기 초기화</string>
+    <string name="model_unavailable">얼굴 검사를 사용할 수 없습니다. Google Play 서비스를 업데이트하고 인터넷 연결 후 다시 시도하거나 직접 확인하세요.</string>
 </resources>

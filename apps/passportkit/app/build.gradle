@@ -6,7 +6,7 @@ android {
         applicationId 'com.factory.passportkit'
         minSdk 26
         targetSdk 36
-        versionCode 14
+        versionCode 15
         versionName '2.0.0'
     }
     buildTypes {
@@ -31,7 +31,6 @@ dependencies {
     // Align legacy transitive JDK7/JDK8 modules with the merged Kotlin stdlib.
     implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
     implementation 'androidx.core:core:1.15.0'
-    implementation 'com.google.mlkit:face-detection:16.1.7'
 }
 
 apply from: rootProject.file('../../packages/ads/android/banner.gradle')
@@ -64,13 +63,19 @@ android {
         }
         sourceSets {
             debug.manifest.srcFile 'src/monetized/AndroidManifest.xml'
-            release.manifest.srcFile 'src/monetized/AndroidManifest.xml'
+            release.manifest.srcFile 'src/monetizedRelease/AndroidManifest.xml'
         }
     }
 }
 if (passportAds == 'true') {
     dependencies {
+        implementation 'com.google.android.gms:play-services-mlkit-face-detection:17.1.0'
         implementation 'com.google.android.gms:play-services-ads:25.4.0'
         implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    }
+} else {
+    // Sideloaded offline installs cannot rely on a Play model download.
+    dependencies {
+        implementation 'com.google.mlkit:face-detection:16.1.7'
     }
 }
