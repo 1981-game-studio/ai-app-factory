@@ -103,4 +103,6 @@
     <string name="save_need_head">请按规定调整头顶和下巴参考线。</string>
     <string name="save_need_confirm">请勾选参考线确认框后保存。</string>
     <string name="save_continue">前往保存</string>
+    <string name="capture_allow">允许截屏 10 秒</string>
+    <string name="capture_warning">在此期间，屏幕录制或共享也可能显示您的照片。是否允许？</string>
 </resources>

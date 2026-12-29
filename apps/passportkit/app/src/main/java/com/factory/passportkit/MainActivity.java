@@ -137,6 +137,7 @@ public final class MainActivity extends Activity {
   PopupMenu menu=new PopupMenu(this,more);
   menu.getMenu().add(0,1,0,R.string.pk_029).setEnabled(source!=null&&!exportBlocked());
   menu.getMenu().add(0,2,1,R.string.studio_references);
+  menu.getMenu().add(0,6,2,R.string.capture_allow);
   menu.getMenu().add(0,5,3,R.string.privacy_policy);
   if(banner!=null&&banner.privacyRequired())menu.getMenu().add(0,4,4,banner.privacyTitle());
   menu.setOnMenuItemClickListener(item->{
@@ -146,6 +147,11 @@ public final class MainActivity extends Activity {
      new android.app.AlertDialog.Builder(this).setTitle(R.string.studio_references)
       .setMessage(getString(R.string.pk_032)+"\n\nhttps://www.passport.go.kr/home/kor/contents.do?menuPos=32\nhttps://www.passport.go.kr/home/kor/contents.do?menuPos=12")
       .setPositiveButton(android.R.string.ok,null).show();
+     return true;
+    case 6:
+     new android.app.AlertDialog.Builder(this).setMessage(R.string.capture_warning)
+      .setNegativeButton(android.R.string.cancel,null)
+      .setPositiveButton(R.string.capture_allow,(dialog,which)->allowScreenshot()).show();
      return true;
     case 4: if(banner!=null)banner.showPrivacy(); return true;
     case 5: showPrivacyPolicy(); return true;
@@ -175,6 +181,7 @@ public final class MainActivity extends Activity {
   final boolean holdSplash=!firstActivityCreated&&saved==null;
   firstActivityCreated=true;
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  if(android.os.Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);
   File dir=new File(getCacheDir(),"capture");dir.mkdirs();
   if(saved!=null){String n=saved.getString("capture");if(n!=null&&n.matches("photo-[a-zA-Z0-9]+\\.jpg"))pendingCamera=new File(dir,n);}
   File[] stale=dir.listFiles();if(stale!=null)for(File f:stale)if(!f.equals(pendingCamera))f.delete();
@@ -382,7 +389,15 @@ public final class MainActivity extends Activity {
  }
  private void refreshBanner(){if(banner!=null)banner.setEligible(stage==0&&source==null&&!busy&&pendingCamera==null);}
  @Override protected void onResume(){super.onResume();if(banner!=null){refreshBanner();banner.resume();}}
- @Override protected void onPause(){releaseSplashGate();if(banner!=null)banner.pause();super.onPause();}
+ private final Runnable secureScreen=()->getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+ private void allowScreenshot(){
+  android.view.View decor=getWindow().getDecorView();
+  decor.removeCallbacks(secureScreen);
+  if(decor.postDelayed(secureScreen,10000L)){
+   getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+  }
+ }
+ @Override protected void onPause(){releaseSplashGate();getWindow().getDecorView().removeCallbacks(secureScreen);secureScreen.run();if(banner!=null)banner.pause();super.onPause();}
  @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);if(pendingCamera!=null)out.putString("capture",pendingCamera.getName());}
  private void pick(){
   if(exportBlocked())return;
