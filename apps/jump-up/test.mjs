@@ -2457,15 +2457,15 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
  const g=qa.makeGame(0);
  Object.assign(qa.art,{jumpProps:{},bodyGags:{},outfitGags:{},jumpCostumes:{}});
  const sheet=readFileSync(new URL('./app/src/main/assets/alternate-gags.png',import.meta.url));
- assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[640,1920]);
- for(const {id,tier,character:v} of qa.COSTUMES.filter(c=>[4,5,1].includes(c.character))){
-  const row=[4,5,1].indexOf(v)*4+tier;
+ assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[640,2560]);
+ for(const {id,tier,character:v} of qa.COSTUMES.filter(c=>[4,5,1,0].includes(c.character))){
+  const row=[4,5,1,0].indexOf(v)*4+tier;
   if(tier)qa.activeCostumeArt.set(v,{id});else qa.activeCostumeArt.delete(v);
   qa.art.alternateGags=null;
   const original=qa.bodyGagFrame(v,{alternate:true,t:.5});
   assert(original&&!original.alternate);
   qa.art.alternateGags={};
-  if(v===5||v===1){
+  if(v!==4){
    const sequence=Array.from({length:100},(_,i)=>qa.bodyGagFrame(v,{alternate:true,t:i/100}).col);
    assert.deepEqual(sequence.filter((c,i)=>c!==sequence[i-1]),tier!==1?[0,1,2,3]:v===1?[0,1,0,1,2,3]:[0,1,2,1,2,3]);
   }
@@ -2473,7 +2473,7 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
    g.impacts=i;
    const cue=qa.flightComedy(g,.47,false,0);
    assert.deepEqual(qa.bodyGagFrame(v,cue),i%4<2?{row,col:v===5&&tier===1?1:2,alternate:true}:original);
-   assert(!qa.bodyGagFrame(0,cue).alternate);
+   assert(!qa.bodyGagFrame(2,cue).alternate);
    for(const [col,t] of [.05,.25,.55,.9].entries()){
     const pose=qa.bodyGagFrame(v,{alternate:true,t});
     let drawn=false,mirrored=false;
@@ -2484,5 +2484,5 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
    }
   }
  }
- console.log('PASS boss, student and gamer alternate jumps, twelve costumes, both slots and image fallback');
+ console.log('PASS four characters with alternate jumps, sixteen costumes, both slots and image fallback');
 }
