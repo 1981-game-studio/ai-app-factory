@@ -1156,7 +1156,17 @@ const JUMP_COSTUMES=[
  'yogurt-agent','chicken-knight','courier-ninja','gym-hero','reserve-trainer'
 ];
 // Four rows per character in costume tier order, starting with the base look.
-const ALTERNATE_GAG_START=new Map([[4,0],[5,4],[1,8]]);
+const ALTERNATE_GAGS=new Map([
+ [4,{start:0}], [5,{start:4,column:examGagColumn}],
+ [1,{start:8,column:gamerGagColumn}], [0,{start:12,column:fanGagColumn}]
+]);
+function fanGagColumn(tier,t){
+ // Repeat the glow-stick swing before taking off.
+ if(tier===1)return t<.16?0:t<.28?1:t<.38?2:t<.48?1:t<.62?2:3;
+ if(tier===0)return t<.19?0:t<.43?1:t<.67?2:3;
+ if(tier===2)return t<.14?0:t<.36?1:t<.68?2:3;
+ return t<.18?0:t<.47?1:t<.62?2:3;
+}
 function gamerGagColumn(tier,t){
  // Two keystrokes, then hold the broken keyboard before the tears.
  if(tier===1)return t<.14?0:t<.27?1:t<.36?0:t<.48?1:t<.71?2:3;
@@ -1178,12 +1188,13 @@ function bodyGagFrame(v,gag){
  if(row<0)return null;
  const [,a,b,c]=BODY_GAGS[row],t=gag.t;
  const col=t<a?0:t<b?1:t<c?2:3;
- if(gag.alternate&&art.alternateGags&&ALTERNATE_GAG_START.has(v)){
+ const routine=gag.alternate&&art.alternateGags&&ALTERNATE_GAGS.get(v);
+ if(routine){
   const id=activeCostumeArt.get(v)?.id;
   const tier=activeCostumeArt.has(v)?COSTUMES.find(c=>c.character===v&&c.id===id)?.tier:0;
   if(tier!==undefined){
-   const frame=v===1?gamerGagColumn(tier,t):v===5?examGagColumn(tier,t):col;
-   return {row:ALTERNATE_GAG_START.get(v)+tier,col:frame,alternate:true};
+   const frame=routine.column?.(tier,t)??col;
+   return {row:routine.start+tier,col:frame,alternate:true};
   }
  }
  if(activeCostumeArt.has(v)&&!pcChef(v)){
