@@ -30,3 +30,13 @@ Use the persistent workflow bar to switch between Photo, Edit and Save. The edit
 ## 1.5.4 — first Play release preparation (code 11)
 
 Add a permanent localized Privacy Policy menu entry independent of consent status, opening the public policy in an external browser only on user request; fallback displays the URL. No new permissions, photo transmission, ad ID or automatic network request. Existing optional production banner profile unchanged. Owner reported developer identity verification complete on 2026-12-10; public policy finalization, signed ads AAB, real device QA, initial Play upload and applicable closed test remain pending. Registry release flags are not enabled.
+
+
+## 2.0 studio redesign (version code 14; candidate)
+Standalone studio palette, document cards, four steps (photo, crop, guide/check, export), a direct drag/pinch crop preview with accessible slider alternatives, draggable guide lines, individual output and print-sheet previews. The Android 13+ system photo picker replaces JPEG-only selection, with ACTION_OPEN_DOCUMENT fallback on older devices. Actual decoder MIME is checked for opaque JPEG, PNG, WebP and HEIF/HEIC where supported by the device. Reject transparency, unsupported or oversized input. Output remains JPEG/PDF. Camera autofocus is not required for devices that use gallery import. Existing camera, ML Kit advisory checks, official profile geometry, local processing, ads and UMP configurations, package and release flags remain unchanged. No new photo permissions. Real-device verification pending, especially picker cancellation / media-provider MIME and EXIF orientation for each format, fold/rotation, gestures, large fonts, translations, light/dark, camera, signed ads variant and exported dimensions. No automatic approval, retouching or official-mode background edits.
+
+Benchmark references (public Play descriptions, not copied designs):
+- Eco Mobile Editor: https://play.google.com/store/apps/details?id=com.eco.cut.paste.photo.editor — document preset → image → resize → export.
+- iMediaStar: https://play.google.com/store/apps/details?id=idphoto.editor.passport.photo.maker — album/camera entry and print output.
+- Lexora Labs: https://play.google.com/store/apps/details?id=com.lexoralabs.passportphoto — separate crop and print flow.
+- PhotoID: https://play.google.com/store/apps/details?id=com.neidbau.passportphotoapp — guided capture and advisory checks.

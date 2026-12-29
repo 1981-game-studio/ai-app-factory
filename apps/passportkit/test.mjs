@@ -1,5 +1,5 @@
-import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {mkdtempSync,rmSync,readFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';const dir=mkdtempSync(join(tmpdir(),'passportkit-'));try{execFileSync('javac',['-encoding','UTF-8','-d',dir,'app/src/main/java/com/factory/passportkit/PhotoRules.java','app/src/main/java/com/factory/passportkit/BackgroundEdit.java','test/PhotoRulesTest.java'],{stdio:'inherit'});execFileSync('java',['-cp',dir,'PhotoRulesTest'],{stdio:'inherit'});const manifest=readFileSync('app/src/main/AndroidManifest.xml','utf8');assert.ok(manifest.includes('android.permission.INTERNET" tools:node="remove"'));assert.ok(!manifest.includes('READ_MEDIA_IMAGES'));assert.ok(manifest.includes('android:exported="false" android:grantUriPermissions="true"'));assert.ok(readFileSync('app/build.gradle','utf8').includes('com.google.mlkit:face-detection:16.1.7'));}finally{rmSync(dir,{recursive:true,force:true})}
-const root='app/src/main/res/';const ids=s=>[...s.matchAll(/<string name="([^"]+)"/g)].map(m=>m[1]).sort();const baseline=ids(readFileSync(root+'values/strings.xml','utf8'));assert.equal(baseline.length,99);for(const l of ['values-ko','values-ja','values-b+zh+Hans','values-b+zh+Hant']){assert.deepEqual(ids(readFileSync(root+l+'/strings.xml','utf8')),baseline);}console.log('Five locale string resource coverage verified');
+import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {mkdtempSync,rmSync,readFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';const dir=mkdtempSync(join(tmpdir(),'passportkit-'));try{execFileSync('javac',['-encoding','UTF-8','-d',dir,'app/src/main/java/com/factory/passportkit/PhotoRules.java','app/src/main/java/com/factory/passportkit/BackgroundEdit.java','test/PhotoRulesTest.java','app/src/main/java/com/factory/passportkit/PhotoInput.java','test/PhotoInputTest.java'],{stdio:'inherit'});execFileSync('java',['-cp',dir,'PhotoRulesTest'],{stdio:'inherit'});execFileSync('java',['-cp',dir,'com.factory.passportkit.PhotoInputTest'],{stdio:'inherit'});const manifest=readFileSync('app/src/main/AndroidManifest.xml','utf8');assert.ok(manifest.includes('android.permission.INTERNET" tools:node="remove"'));assert.ok(!manifest.includes('READ_MEDIA_IMAGES'));assert.ok(manifest.includes('android:exported="false" android:grantUriPermissions="true"'));assert.ok(readFileSync('app/build.gradle','utf8').includes('com.google.mlkit:face-detection:16.1.7'));}finally{rmSync(dir,{recursive:true,force:true})}
+const root='app/src/main/res/';const ids=s=>[...s.matchAll(/<string name="([^"]+)"/g)].map(m=>m[1]).sort();const baseline=ids(readFileSync(root+'values/strings.xml','utf8'));assert.equal(baseline.length,102);for(const l of ['values-ko','values-ja','values-b+zh+Hans','values-b+zh+Hant']){assert.deepEqual(ids(readFileSync(root+l+'/strings.xml','utf8')),baseline);}console.log('Five locale string resource coverage verified');
 
 const launchManifest=readFileSync('app/src/main/AndroidManifest.xml','utf8');assert.match(launchManifest,/android:name="\.MainActivity" android:theme="@style\/PassportLaunchTheme"/);const activity=readFileSync('app/src/main/java/com/factory/passportkit/MainActivity.java','utf8');assert.match(activity,/setTheme\(R.style.FactoryTheme\);\s*super.onCreate\(saved\);/);assert.ok(readFileSync(root+'values-v31/passport_splash.xml','utf8').includes('android:windowSplashScreenAnimatedIcon'));assert.ok(readFileSync(root+'values/passport_splash.xml','utf8').includes('@drawable/passport_splash_background'));console.log('Native startup themes verified (API 26–30 and 31+)');
 
@@ -22,7 +22,7 @@ console.log('Gallery export permissions, scoped sharing and PDF picker wiring ve
 
 assert.match(activity,/root\.addView\(scroll,new LinearLayout\.LayoutParams\(-1,0,1\)\)/);
 assert.match(activity,/root\.addView\(footer,new LinearLayout\.LayoutParams\(-1,-2\)\)/);
-assert.match(activity,/if\(guideSelected\)showStage\(2\);/);
+assert.match(activity,/showStage\(stage==1\?2:3\)/);
 assert.match(activity,/cropTools\.setVisibility\(guides\?View\.GONE:View\.VISIBLE\)/);
 console.log('Fixed workflow controls and crop/guide workspaces verified');
 
@@ -32,3 +32,13 @@ assert.match(activity, /if\(!granted\)message\(getString\(R.string.pk_035\)\);\s
 console.log('First-run camera permission preserves the selected capture mode');
 
 assert.ok(baseline.includes('privacy_policy'));assert.match(activity,/menu\.getMenu\(\)\.add\(0,5,3,R\.string\.privacy_policy\)/);assert.match(activity,/case 5: showPrivacyPolicy\(\)/);assert.match(activity,/https:\/\/sdchoi1981\.github\.io\/passportkit\/privacy\.html/);assert.match(activity,/new Intent\(Intent\.ACTION_VIEW,Uri\.parse\(policyUrl\)\)/);assert.match(activity,/ActivityNotFoundException \| SecurityException/);console.log('Privacy policy menu source checks');
+
+assert.match(activity,/new Button\[4\]/);
+assert.match(activity,/MediaStore\.ACTION_PICK_IMAGES/);
+assert.match(activity,/Intent\.ACTION_OPEN_DOCUMENT\)\.setType\("image\/\*"\)/);
+assert.match(activity,/PhotoInput\.supportedMime\(o\.outMimeType\)/);
+assert.match(activity,/ScaleGestureDetector/);
+assert.match(activity,/moveGuide\(nowY,frame\)/);
+assert.match(activity,/Color\.alpha\(pixel\)!=255/);
+assert.match(activity,/class OutputPreview extends View/);
+console.log('Studio navigation, platform photo picker fallback, gestures and safe photo input source checks');

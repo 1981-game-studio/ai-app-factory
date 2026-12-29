@@ -1,13 +1,13 @@
 <resources>
     <string name="app_name">パスポート写真作成</string>
-    <string name="pk_001">パスポート・一般証明写真の作成</string>
+    <string name="pk_001">パスポート・証明写真を作成</string>
     <string name="pk_002">写真の種類</string>
     <string name="pk_003">韓国パスポート</string>
     <string name="pk_004">米国パスポート（印刷用）</string>
     <string name="pk_005">日本パスポート（印刷用）</string>
     <string name="pk_006">一般証明写真（3×4cm）</string>
     <string name="pk_007">白い壁の前で正面から撮影してください。6か月以内の写真を使い、帽子を外し、口を閉じ、目を開けてください。背景削除やAI補正は行いません。</string>
-    <string name="pk_008">JPEG写真を選択</string>
+    <string name="pk_008">写真を選択</string>
     <string name="pk_009">カメラで撮影</string>
     <string name="pk_010">リアルタイム撮影ガイド</string>
     <string name="pk_011">写真を選択してください。端末内で処理します。</string>
@@ -23,7 +23,7 @@
     <string name="pk_021">AI顔検出・画質の参考チェック</string>
     <string name="pk_022">一般証明写真の背景色変更</string>
     <string name="pk_023">背景編集を元に戻す</string>
-    <string name="pk_024">3. ファイル保存</string>
+    <string name="pk_024">保存・書き出し</string>
     <string name="pk_025">JPGを保存</string>
     <string name="pk_026">印刷用紙</string>
     <string name="pk_027">印刷用PDFを保存</string>
@@ -42,7 +42,7 @@
     <string name="pk_040">保存しました。</string>
     <string name="pk_041">保存できませんでした。</string>
     <string name="pk_042">写真を読み込み中…</string>
-    <string name="pk_043">JPEG形式と対応サイズをご確認ください。</string>
+    <string name="pk_043">対応する不透明な画像とサイズを確認してください（JPG、PNG、WebP、対応端末ではHEIC）。</string>
     <string name="pk_044">ガイドを頭頂部とあごに合わせて確認してください。</string>
     <string name="pk_045">35×45mm・413×531px・JPG 500KB以下。背景変更不可。</string>
     <string name="pk_046">米国印刷用2×2インチ、頭部25.4～34.9mm（髪を含む）。オンライン申請の元画像要件は別途確認。</string>
@@ -75,7 +75,7 @@
     <string name="pk_073">正面を向きガイドに合わせてください。撮影後に再確認します。</string>
     <string name="pk_074">撮影</string>
     <string name="pk_075">キャンセル</string>
-    <string name="pk_076">カメラを開けません。キャンセルしてJPEGを選択してください。</string>
+    <string name="pk_076">カメラを開けません。キャンセルして写真を選択してください。</string>
     <string name="pk_077">撮影画像を保存できません。</string>
     <string name="pk_078">撮影に失敗しました。</string>
     <string name="stage_source">写真</string>
@@ -98,4 +98,7 @@
     <string name="studio_guides">頭部ガイド</string>
     <string name="studio_print">印刷レイアウト</string>
     <string name="privacy_policy">プライバシーポリシー</string>
+    <string name="stage_check">規格確認</string>
+    <string name="studio_touch_crop">写真をドラッグして位置を調整し、ピンチまたはスライダーで拡大・縮小します。</string>
+    <string name="studio_touch_guides">点線を頭頂とあごに合わせ、スライダーで微調整してください。</string>
 </resources>

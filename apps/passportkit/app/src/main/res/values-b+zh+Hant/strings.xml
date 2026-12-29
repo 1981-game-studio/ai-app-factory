@@ -1,13 +1,13 @@
 <resources>
     <string name="app_name">護照照片製作</string>
-    <string name="pk_001">護照及一般證件照製作</string>
+    <string name="pk_001">製作護照及證件照片</string>
     <string name="pk_002">照片類型</string>
     <string name="pk_003">韓國護照</string>
     <string name="pk_004">美國護照（沖印用）</string>
     <string name="pk_005">日本護照（沖印用）</string>
     <string name="pk_006">一般證件照（3×4cm）</string>
     <string name="pk_007">請在白牆前正面拍攝，使用近6個月內的照片，不戴帽子、閉嘴、睜眼。不提供背景移除或AI修飾。</string>
-    <string name="pk_008">選擇JPEG照片</string>
+    <string name="pk_008">選擇照片</string>
     <string name="pk_009">使用相機拍照</string>
     <string name="pk_010">即時拍攝輔助</string>
     <string name="pk_011">請選擇照片，所有處理均在裝置上完成。</string>
@@ -23,7 +23,7 @@
     <string name="pk_021">AI人臉及畫質參考檢查</string>
     <string name="pk_022">更改一般證件照背景色</string>
     <string name="pk_023">復原背景編輯</string>
-    <string name="pk_024">3. 儲存檔案</string>
+    <string name="pk_024">儲存與匯出</string>
     <string name="pk_025">儲存JPG</string>
     <string name="pk_026">沖印紙張</string>
     <string name="pk_027">儲存沖印PDF</string>
@@ -42,7 +42,7 @@
     <string name="pk_040">儲存成功</string>
     <string name="pk_041">儲存失敗。</string>
     <string name="pk_042">正在讀取照片…</string>
-    <string name="pk_043">請選擇有效且大小受支援的JPEG。</string>
+    <string name="pk_043">請確認圖片大小及支援的不透明格式（JPG、PNG、WebP，相容裝置支援 HEIC）。</string>
     <string name="pk_044">請將輔助線對準頭頂和下巴後確認。</string>
     <string name="pk_045">35×45mm；413×531px；JPG不超過500KB。禁止更改背景。</string>
     <string name="pk_046">美國沖印用2×2英吋，頭部25.4–34.9mm（含頭髮）。線上申請請另查原始照片要求。</string>
@@ -75,7 +75,7 @@
     <string name="pk_073">請正視鏡頭並對準輔助線，拍攝後再次確認。</string>
     <string name="pk_074">拍攝</string>
     <string name="pk_075">取消</string>
-    <string name="pk_076">無法開啟相機。請取消並選擇JPEG。</string>
+    <string name="pk_076">無法開啟相機。請取消並選擇照片。</string>
     <string name="pk_077">拍攝照片儲存失敗。</string>
     <string name="pk_078">拍攝失敗。</string>
     <string name="stage_source">照片</string>
@@ -98,4 +98,7 @@
     <string name="studio_guides">頭部參考線</string>
     <string name="studio_print">列印版面</string>
     <string name="privacy_policy">隱私權政策</string>
+    <string name="stage_check">規格確認</string>
+    <string name="studio_touch_crop">拖動照片調整位置，雙指縮放，也可使用下方滑桿。</string>
+    <string name="studio_touch_guides">將虛線移到頭頂和下巴，可用滑桿微調。</string>
 </resources>
