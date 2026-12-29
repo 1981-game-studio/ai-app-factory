@@ -2456,28 +2456,29 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
  const qa=new Function(game+effects+';return {art,makeGame,flightComedy,bodyGagFrame,drawBodyGag,activeCostumeArt,COSTUMES}')();
  const g=qa.makeGame(0);
  Object.assign(qa.art,{jumpProps:{},bodyGags:{},outfitGags:{},jumpCostumes:{}});
- const sheet=readFileSync(new URL('./app/src/main/assets/boss-gags.png',import.meta.url));
- assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[640,640]);
- for(const {id,tier} of qa.COSTUMES.filter(c=>c.character===4)){
-  if(tier)qa.activeCostumeArt.set(4,{id});else qa.activeCostumeArt.delete(4);
-  qa.art.bossGags=null;
-  const original=qa.bodyGagFrame(4,{alternate:true,t:.5});
-  assert(original&&!original.boss);
-  qa.art.bossGags={};
+ const sheet=readFileSync(new URL('./app/src/main/assets/alternate-gags.png',import.meta.url));
+ assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[640,1280]);
+ for(const {id,tier,character:v} of qa.COSTUMES.filter(c=>[4,5].includes(c.character))){
+  const row=(v-4)*4+tier;
+  if(tier)qa.activeCostumeArt.set(v,{id});else qa.activeCostumeArt.delete(v);
+  qa.art.alternateGags=null;
+  const original=qa.bodyGagFrame(v,{alternate:true,t:.5});
+  assert(original&&!original.alternate);
+  qa.art.alternateGags={};
   for(let i=0;i<8;i++){
    g.impacts=i;
    const cue=qa.flightComedy(g,.47,false,0);
-   assert.deepEqual(qa.bodyGagFrame(4,cue),i%4<2?{row:tier,col:2,boss:true}:original);
-   assert(!qa.bodyGagFrame(0,cue).boss);
+   assert.deepEqual(qa.bodyGagFrame(v,cue),i%4<2?{row,col:v===4?2:1,alternate:true}:original);
+   assert(!qa.bodyGagFrame(0,cue).alternate);
    for(const [col,t] of [.05,.25,.55,.9].entries()){
-    const pose=qa.bodyGagFrame(4,{alternate:true,t});
+    const pose=qa.bodyGagFrame(v,{alternate:true,t});
     let drawn=false,mirrored=false;
     qa.drawBodyGag({save(){},restore(){},translate(){},scale(x){mirrored=x===-1},
-     drawImage(img,...args){drawn=true;assert.equal(img,qa.art.bossGags);
-      assert.deepEqual(args.slice(0,4),[col*160,tier*160,160,160])}},70,240,1,!!(i%2),pose);
+     drawImage(img,...args){drawn=true;assert.equal(img,qa.art.alternateGags);
+      assert.deepEqual(args.slice(0,4),[col*160,row*160,160,160])}},70,240,1,!!(i%2),pose);
     assert(drawn&&mirrored===!!(i%2));
    }
   }
  }
- console.log('PASS boss alternate jumps, four costumes, both slots and image fallback');
+ console.log('PASS boss and student alternate jumps, eight costumes, both slots and image fallback');
 }

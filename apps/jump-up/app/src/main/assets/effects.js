@@ -1155,16 +1155,18 @@ const JUMP_COSTUMES=[
  'red-hero','blue-cyber','vendor-robot','fan-manager','boss-hero',
  'yogurt-agent','chicken-knight','courier-ninja','gym-hero','reserve-trainer'
 ];
-const BOSS_GAG_ROWS=[null,'boss-vacation','boss-hero','boss-gold'];
+// Four rows per character in costume tier order, starting with the base look.
+const ALTERNATE_GAG_START=new Map([[4,0],[5,4]]);
 function bodyGagFrame(v,gag){
  if(!gag)return null;
  const row=BODY_GAGS.findIndex(entry=>entry[0]===v);
  if(row<0)return null;
  const [,a,b,c]=BODY_GAGS[row],t=gag.t;
  const col=t<a?0:t<b?1:t<c?2:3;
- if(v===4&&gag.alternate&&art.bossGags){
-  const bossRow=BOSS_GAG_ROWS.indexOf(activeCostumeArt.has(v)?activeCostumeArt.get(v).id:null);
-  if(bossRow>=0)return {row:bossRow,col,boss:true};
+ if(gag.alternate&&art.alternateGags&&ALTERNATE_GAG_START.has(v)){
+  const id=activeCostumeArt.get(v)?.id;
+  const tier=activeCostumeArt.has(v)?COSTUMES.find(c=>c.character===v&&c.id===id)?.tier:0;
+  if(tier!==undefined)return {row:ALTERNATE_GAG_START.get(v)+tier,col,alternate:true};
  }
  if(activeCostumeArt.has(v)&&!pcChef(v)){
   const id=activeCostumeArt.get(v).id;
@@ -1178,14 +1180,14 @@ function bodyGagFrame(v,gag){
  }
  return art.bodyGags?{row:pcChef(v)?BODY_GAGS.length:row,col}:null;
 }
-function drawBodyGag(q,x,foot,scale,flip,{row,col,outfit,extra,boss}){
+function drawBodyGag(q,x,foot,scale,flip,{row,col,outfit,extra,alternate}){
  const size=104*scale;
  q.save();
  q.translate(Math.round(x),Math.round(foot));
  if(flip)q.scale(-1,1);
  q.imageSmoothingEnabled=true;
- const cell=extra?128:(outfit||boss)?160:192;
- const sheet=boss?art.bossGags:extra?art.jumpCostumes:outfit?art.outfitGags:art.bodyGags;
+ const cell=extra?128:(outfit||alternate)?160:192;
+ const sheet=alternate?art.alternateGags:extra?art.jumpCostumes:outfit?art.outfitGags:art.bodyGags;
  q.drawImage(sheet,col*cell,row*cell,cell,cell,-size/2,-size,size,size);
  q.restore();
 }
