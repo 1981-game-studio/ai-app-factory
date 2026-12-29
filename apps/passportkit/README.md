@@ -25,8 +25,22 @@ Photo JPG and print-sheet JPG save to Pictures/PassportKit on request. Android 1
 
 ## Photo studio workflow
 
-Use the persistent workflow bar to switch between Photo, Edit and Save. The editor keeps the photo above separate crop and head-guide panels. The bottom action advances from framing to guide confirmation to the output screen. Save offers a direct photo JPG action alongside a separate print layout preview and print-sheet or PDF actions. Official references, the existing Pro information and Clear Photo are grouped in the toolbar menu. The illustration is drawn locally, and short screen transitions respect the system animation setting. The activity retains its secure window and does not change the gallery or document permissions.
+Choose a preset, add a photo, edit, then review and save. Successful import opens the editor. Switch between cropping and guide checks within the editor. Back keeps the current photo and edits during navigation. Choose a photo JPG, print JPG or PDF and use the fixed save button. The illustration is drawn locally, and short screen transitions respect the system animation setting. Screenshots and recording are allowed on the main and camera screens. Android 13+ recent task snapshots are disabled. Gallery and document permissions are unchanged.
 
 ## 1.5.4 — first Play release preparation (code 11)
 
 Add a permanent localized Privacy Policy menu entry independent of consent status, opening the public policy in an external browser only on user request; fallback displays the URL. No new permissions, photo transmission, ad ID or automatic network request. Existing optional production banner profile unchanged. Owner reported developer identity verification complete on 2026-12-10; public policy finalization, signed ads AAB, real device QA, initial Play upload and applicable closed test remain pending. Registry release flags are not enabled.
+
+
+## 2.0 studio redesign (version code 14; candidate)
+Standalone studio palette, document cards, four steps (preset, photo, edit, export), a direct drag/pinch crop preview with accessible slider alternatives, draggable guide lines, individual output and print-sheet previews. The Android 13+ system photo picker replaces JPEG-only selection, with ACTION_OPEN_DOCUMENT fallback on older devices. Actual decoder MIME is checked for opaque JPEG, PNG, WebP and HEIF/HEIC where supported by the device. Reject transparency, unsupported or oversized input. Output remains JPEG/PDF. Camera autofocus is not required for devices that use gallery import. Existing camera, ML Kit advisory checks, official profile geometry, local processing, ads and UMP configurations, package and release flags remain unchanged. No new photo permissions. Real-device verification pending, especially picker cancellation / media-provider MIME and EXIF orientation for each format, fold/rotation, gestures, large fonts, translations, light/dark, camera, signed ads variant and exported dimensions. No automatic approval, retouching or official-mode background edits.
+
+Benchmark references (public Play descriptions, not copied designs):
+- Eco Mobile Editor: https://play.google.com/store/apps/details?id=com.eco.cut.paste.photo.editor — document preset → image → resize → export.
+- iMediaStar: https://play.google.com/store/apps/details?id=idphoto.editor.passport.photo.maker — album/camera entry and print output.
+- Lexora Labs: https://play.google.com/store/apps/details?id=com.lexoralabs.passportphoto — separate crop and print flow.
+- PhotoID: https://play.google.com/store/apps/details?id=com.neidbau.passportphotoapp — guided capture and advisory checks.
+
+
+### Studio indigo and save interaction refinement
+Modern indigo palette (light background #F5F7FF, accent #515DEB, ink #20243D), coordinated dark colors, original launcher/splash geometry recolored. Save screen transition and all three export formats use the same existing photo eligibility rules; incomplete requirements appear beside the fixed action and lead back to the crop or guide step. Save completion/failure has visible footer and short toast feedback; edits clear stale saved-image links. Actual JPEG/PDF format requirements, device-only processing, permission checks and ad configuration remain unchanged. Physical device validation pending.

@@ -1,5 +1,5 @@
 <resources>
-    <color name="passport_splash_color">#154D67</color>
+    <color name="passport_splash_color">#515DEB</color>
     <style name="PassportLaunchTheme" parent="FactoryTheme">
         <item name="android:windowBackground">@drawable/passport_splash_background</item>
         <item name="android:statusBarColor">@color/passport_splash_color</item>
