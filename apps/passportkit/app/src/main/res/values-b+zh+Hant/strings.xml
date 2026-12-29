@@ -101,4 +101,8 @@
     <string name="stage_check">規格確認</string>
     <string name="studio_touch_crop">拖動照片調整位置，雙指縮放，也可使用下方滑桿。</string>
     <string name="studio_touch_guides">將虛線移到頭頂和下巴，可用滑桿微調。</string>
+    <string name="save_need_resolution">照片解析度不足。請縮小或選擇更大的照片。</string>
+    <string name="save_need_head">請依規格調整頭頂和下巴參考線。</string>
+    <string name="save_need_confirm">請勾選參考線確認框後儲存。</string>
+    <string name="save_continue">前往儲存</string>
 </resources>

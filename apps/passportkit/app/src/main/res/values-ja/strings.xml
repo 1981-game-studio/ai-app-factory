@@ -101,4 +101,8 @@
     <string name="stage_check">規格確認</string>
     <string name="studio_touch_crop">写真をドラッグして位置を調整し、ピンチまたはスライダーで拡大・縮小します。</string>
     <string name="studio_touch_guides">点線を頭頂とあごに合わせ、スライダーで微調整してください。</string>
+    <string name="save_need_resolution">解像度が不足しています。縮小するか、より大きな写真を選んでください。</string>
+    <string name="save_need_head">頭頂とあごのガイドを規格に合わせて調整してください。</string>
+    <string name="save_need_confirm">ガイドの確認チェックを選択してください。</string>
+    <string name="save_continue">保存画面へ</string>
 </resources>

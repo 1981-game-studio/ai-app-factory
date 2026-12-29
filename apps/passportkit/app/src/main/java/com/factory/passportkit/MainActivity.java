@@ -53,6 +53,7 @@ public final class MainActivity extends Activity {
  private int pendingGalleryType;
  private Uri savedGalleryImage;
  private TextView exportStatus;
+ private int exportResult;
  private Button openGallery,shareGallery;
  private Button importPhoto,advance,more,guidedPhoto;
  private LinearLayout photoActions;
@@ -105,13 +106,14 @@ public final class MainActivity extends Activity {
   importPhoto.setEnabled(!exportBlocked());
   guidedPhoto.setEnabled(!exportBlocked());
   advance.setEnabled(!exportBlocked());
+  refreshSaveControls();
   if(modernBack!=null)modernBack.setEnabled(stage>0||exportBlocked());
  }
 
  private void showGuideTools(boolean guides){
   cropTools.setVisibility(guides?View.GONE:View.VISIBLE);
   guideTools.setVisibility(guides?View.VISIBLE:View.GONE);
-  advance.setText(guides?R.string.stage_save:R.string.stage_check);
+  advance.setText(guides?R.string.save_continue:R.string.stage_check);
  }
 
  private LinearLayout rail(){
@@ -286,6 +288,7 @@ public final class MainActivity extends Activity {
   measure.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
   confirmed=new CheckBox(this);
   confirmed.setText(getString(R.string.pk_020));
+  confirmed.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.accent));
   confirmed.setMinHeight(dp(52));
   confirmed.setOnCheckedChangeListener((b,v)->updateMeasurement());
   content.addView(confirmed);
@@ -303,8 +306,6 @@ public final class MainActivity extends Activity {
   ui.preview(outputPreview);
   content.addView(outputPreview,ui.space(dp(190),4,8));
   label(getString(R.string.stage_save_hint),15);
-  exportStatus=label("",15);
-  exportStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
   openGallery=button(getString(R.string.gallery_open),()->openSavedImage(false));
   shareGallery=button(getString(R.string.gallery_share),()->openSavedImage(true));
   refreshGalleryActions();
@@ -325,12 +326,15 @@ public final class MainActivity extends Activity {
   footer.setBackgroundColor(ui.surface);
   root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
   content=footer;
+  exportStatus=label("",13);
+  exportStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+  exportStatus.setVisibility(View.GONE);
   photoActions=rail();
   footer.addView(photoActions,ui.space(-2,3,4));
   importPhoto=railButton(photoActions,getString(R.string.pk_008),this::pick);
   guidedPhoto=railButton(photoActions,getString(R.string.pk_010),this::guided);
   ui.button(guidedPhoto,false);
-  advance=button(getString(R.string.stage_check),()->showStage(stage==1?2:3));
+  advance=button(getString(R.string.stage_check),()->{if(stage==1)showStage(2);else continueToSave();});
   jpg=button(getString(R.string.pk_025),()->export(SAVE_JPG));
   ui.button(importPhoto,true);
   ui.button(advance,true);
@@ -414,7 +418,7 @@ public final class MainActivity extends Activity {
    pendingGalleryType=0;
    updateMeasurement();
    if(granted&&type!=0)export(type);
-   else if(type!=0)exportStatus.setText(R.string.gallery_permission_denied);
+   else if(type!=0)showExportResult(R.string.gallery_permission_denied);
   }
  }
  private void launchGuide(){try{File dir=new File(getCacheDir(),"capture");dir.mkdirs();pendingCamera=File.createTempFile("photo-",".jpg",dir);Intent i=new Intent(this,GuideActivity.class);i.putExtra("name",pendingCamera.getName());i.putExtra("profile",profile.ordinal());startActivityForResult(i,GUIDED);}catch(Exception e){removeCapture();message(getString(R.string.pk_036));}}
@@ -441,7 +445,7 @@ public final class MainActivity extends Activity {
   if(code!=RESULT_OK){updateMeasurement();return;}
   if(bytes==null||data==null||data.getData()==null){
    updateMeasurement();
-   exportStatus.setText(R.string.pk_039);
+   showExportResult(R.string.pk_039);
    return;
   }
   Uri destination=data.getData();
@@ -468,7 +472,7 @@ public final class MainActivity extends Activity {
   worker.execute(()->{Bitmap b=null;try{b=decode(uri);}catch(Exception|OutOfMemoryError ignored){}Bitmap decoded=b;runOnUiThread(()->{
    if(capture)removeCapture();if(closed){if(decoded!=null)decoded.recycle();return;}busy=false;
    if(decoded==null){message(getString(R.string.pk_043));updateMeasurement();return;}
-   savedGalleryImage=null;refreshGalleryActions();exportStatus.setText("");
+   savedGalleryImage=null;refreshGalleryActions();exportResult=0;
    if(source!=null)source.recycle();source=decoded;backgroundColor=0;updating=true;zoom.setProgress(0);x.setProgress(50);y.setProgress(50);headTop.setProgress(10);headBottom.setProgress(85);confirmed.setChecked(false);updating=false;updateCrop();message("");showStage(1);
   });});
  }
@@ -492,7 +496,7 @@ public final class MainActivity extends Activity {
   return b;
  }
  private int[] cropRect(){return PhotoRules.crop(profile,source.getWidth(),source.getHeight(),zoom.getProgress(),x.getProgress(),y.getProgress());}
- private void updateCrop(){generation++;quality.setText("");if(source==null)return;int[] r=cropRect();Bitmap next=Bitmap.createBitmap(profile.width,profile.height,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(next);c.drawColor(Color.WHITE);c.drawBitmap(source,new Rect(r[0],r[1],r[0]+r[2],r[1]+r[3]),new Rect(0,0,profile.width,profile.height),new Paint(Paint.FILTER_BITMAP_FLAG));if(backgroundColor!=0&&PhotoRules.backgroundAllowed(profile)){int[] px=new int[profile.width*profile.height];next.getPixels(px,0,profile.width,0,0,profile.width,profile.height);int[] changed=BackgroundEdit.replace(profile,px,profile.width,profile.height,backgroundColor,20);next.setPixels(changed,0,profile.width,0,0,profile.width,profile.height);}if(cropped!=null)cropped.recycle();cropped=next;updateMeasurement();}
+ private void updateCrop(){generation++;quality.setText("");if(source==null)return;exportResult=0;savedGalleryImage=null;refreshGalleryActions();int[] r=cropRect();Bitmap next=Bitmap.createBitmap(profile.width,profile.height,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(next);c.drawColor(Color.WHITE);c.drawBitmap(source,new Rect(r[0],r[1],r[0]+r[2],r[1]+r[3]),new Rect(0,0,profile.width,profile.height),new Paint(Paint.FILTER_BITMAP_FLAG));if(backgroundColor!=0&&PhotoRules.backgroundAllowed(profile)){int[] px=new int[profile.width*profile.height];next.getPixels(px,0,profile.width,0,0,profile.width,profile.height);int[] changed=BackgroundEdit.replace(profile,px,profile.width,profile.height,backgroundColor,20);next.setPixels(changed,0,profile.width,0,0,profile.width,profile.height);}if(cropped!=null)cropped.recycle();cropped=next;updateMeasurement();}
  private void chooseProfile(int index){
   if(exportBlocked())return;
   profile=PhotoRules.Profile.values()[index];backgroundColor=0;confirmed.setChecked(false);updateProfile();if(source!=null)updateCrop();else updateMeasurement();
@@ -504,11 +508,10 @@ public final class MainActivity extends Activity {
  private void updateMeasurement(){if(measure==null)return;boolean valid=source!=null&&PhotoRules.resolution(profile,cropRect());boolean range=PhotoRules.headRange(profile,headTop.getProgress(),headBottom.getProgress());
   measure.setText(source==null?getString(R.string.pk_054):String.format(Locale.US,getString(R.string.pk_055),PhotoRules.headMm(profile,headTop.getProgress(),headBottom.getProgress()),valid?getString(R.string.pk_056):getString(R.string.pk_057)));
   measure.setTextColor(source!=null&&valid&&range?ui.accent:ui.muted);
-  boolean ready=valid&&range&&confirmed.isChecked()&&!exportBlocked();
-  if(exportBlocked())exportStatus.setText(R.string.export_in_progress);
-  else if(!ready)exportStatus.setText(R.string.export_disabled);
-  else if(exportStatus.getText().toString().equals(getString(R.string.export_in_progress))||
-    exportStatus.getText().toString().equals(getString(R.string.export_disabled)))exportStatus.setText("");check.setEnabled(source!=null&&!busy);jpg.setEnabled(ready);pdf.setEnabled(ready);sheet.setEnabled(ready);background.setEnabled(source!=null&&!busy);resetBackground.setEnabled(source!=null&&!busy);refreshWorkflowActions();refreshBanner();preview.invalidate();if(printPreview!=null)printPreview.invalidate();if(outputPreview!=null)outputPreview.invalidate();
+  check.setEnabled(source!=null&&!busy);
+  background.setEnabled(source!=null&&!busy);resetBackground.setEnabled(source!=null&&!busy);
+  refreshWorkflowActions();refreshBanner();preview.invalidate();
+  if(printPreview!=null)printPreview.invalidate();if(outputPreview!=null)outputPreview.invalidate();
  }
  private void inspect(){if(cropped==null||busy)return;int ticket=++generation;busy=true;updateMeasurement();quality.setText(getString(R.string.pk_058));
   Bitmap snapshot=cropped.copy(Bitmap.Config.ARGB_8888,false);String hint=qualityHint(snapshot);
@@ -523,15 +526,47 @@ public final class MainActivity extends Activity {
  private boolean exportBlocked(){
   return busy||pendingExport!=null||pendingGalleryType!=0;
  }
+ /** The same gate controls the footer, the guide transition and every export action. */
+ private int saveIssue(){
+  if(source==null||cropped==null)return R.string.pk_011;
+  if(!PhotoRules.resolution(profile,cropRect()))return R.string.save_need_resolution;
+  if(!PhotoRules.headRange(profile,headTop.getProgress(),headBottom.getProgress()))return R.string.save_need_head;
+  if(!confirmed.isChecked())return R.string.save_need_confirm;
+  return 0;
+ }
+ private void refreshSaveControls(){
+  if(exportStatus==null||jpg==null||pdf==null||sheet==null)return;
+  int issue=saveIssue();
+  int detail=exportBlocked()?R.string.export_in_progress:issue!=0?issue:exportResult;
+  boolean visible=detail!=0&&(stage==2||stage==3||(stage==1&&issue==R.string.save_need_resolution));
+  exportStatus.setText(detail==0?"":getString(detail));
+  exportStatus.setVisibility(visible?View.VISIBLE:View.GONE);
+  // Invalid inputs still allow a tap to explain and navigate to the missing step.
+  boolean canTap=source!=null&&!exportBlocked();
+  jpg.setEnabled(canTap);pdf.setEnabled(canTap);sheet.setEnabled(canTap);
+ }
+ private void routeToSaveIssue(int issue){
+  if(issue==R.string.pk_011)showStage(0);
+  else if(issue==R.string.save_need_resolution)showStage(1);
+  else showStage(2);
+  refreshSaveControls();
+ }
+ private void continueToSave(){
+  if(exportBlocked())return;
+  int issue=saveIssue();
+  if(issue!=0){routeToSaveIssue(issue);return;}
+  message("");showStage(3);
+ }
+ private void showExportResult(int result){
+  exportResult=result;refreshSaveControls();
+  Toast.makeText(this,result,Toast.LENGTH_SHORT).show();
+ }
 
  private void export(int type){
   if(exportBlocked())return;
-  if(source==null||cropped==null||!confirmed.isChecked()||
-    !PhotoRules.headRange(profile,headTop.getProgress(),headBottom.getProgress())||
-    !PhotoRules.resolution(profile,cropRect())){
-   exportStatus.setText(R.string.export_disabled);
-   return;
-  }
+  int issue=saveIssue();
+  if(issue!=0){routeToSaveIssue(issue);return;}
+  exportResult=0;
   if(type!=SAVE_PDF&&Build.VERSION.SDK_INT<Build.VERSION_CODES.Q&&
     checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){
    pendingGalleryType=type;
@@ -544,7 +579,7 @@ public final class MainActivity extends Activity {
   try{image=cropped.copy(Bitmap.Config.ARGB_8888,false);}
   catch(RuntimeException|OutOfMemoryError error){image=null;}
   if(image==null){
-   exportStatus.setText(type==SAVE_PDF?R.string.pk_071:R.string.gallery_save_failed);
+   showExportResult(type==SAVE_PDF?R.string.pk_071:R.string.gallery_save_failed);
    return;
   }
   Bitmap snapshot=image;
@@ -583,7 +618,7 @@ public final class MainActivity extends Activity {
   }catch(RuntimeException error){
    pendingExport=null;
    updateMeasurement();
-   exportStatus.setText(R.string.pk_071);
+   showExportResult(R.string.pk_071);
   }
  }
 
@@ -594,7 +629,7 @@ public final class MainActivity extends Activity {
    if(uri!=null)savedGalleryImage=uri;
    refreshGalleryActions();
    updateMeasurement();
-   exportStatus.setText(result);
+   showExportResult(result);
   });
  }
 
@@ -625,7 +660,7 @@ public final class MainActivity extends Activity {
   }finally{doc.close();}
  }
  private static byte[] makeSheet(Bitmap image,PhotoRules.Profile profile,int pos)throws IOException{int w=pos==0?1200:pos==1?1500:2480,h=pos==0?1800:pos==1?2100:3508;int pw=PhotoRules.pixels(profile.mmW),ph=PhotoRules.pixels(profile.mmH),gap=PhotoRules.pixels(3),margin=PhotoRules.pixels(4),cols=(w-2*margin+gap)/(pw+gap),rows=(h-2*margin+gap)/(ph+gap);Bitmap bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);try{Canvas c=new Canvas(bitmap);c.drawColor(Color.WHITE);int left=(w-cols*pw-(cols-1)*gap)/2,top=(h-rows*ph-(rows-1)*gap)/2;Paint p=new Paint(Paint.FILTER_BITMAP_FLAG);for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){int xx=left+x*(pw+gap),yy=top+y*(ph+gap);c.drawBitmap(image,null,new Rect(xx,yy,xx+pw,yy+ph),p);}ByteArrayOutputStream out=new ByteArrayOutputStream();if(!bitmap.compress(Bitmap.CompressFormat.JPEG,95,out))throw new IOException();return out.toByteArray();}finally{bitmap.recycle();}}
- private void clear(){if(exportBlocked())return;generation++;if(source!=null){source.recycle();source=null;}if(cropped!=null){cropped.recycle();cropped=null;}savedGalleryImage=null;refreshGalleryActions();confirmed.setChecked(false);quality.setText("");message(getString(R.string.pk_072));updateMeasurement();showStage(0);}
+ private void clear(){if(exportBlocked())return;generation++;if(source!=null){source.recycle();source=null;}if(cropped!=null){cropped.recycle();cropped=null;}savedGalleryImage=null;exportResult=0;refreshGalleryActions();confirmed.setChecked(false);quality.setText("");message(getString(R.string.pk_072));updateMeasurement();showStage(0);}
  @Override protected void onDestroy(){releaseSplashGate();if(modernBack!=null)modernBack.setEnabled(false);if(banner!=null)banner.destroy();closed=true;generation++;worker.shutdown();if(detector!=null)detector.close();if(source!=null)source.recycle();if(cropped!=null)cropped.recycle();pendingExport=null;if(isFinishing())removeCapture();super.onDestroy();}
  private final class PassportArtwork extends View {
   private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -645,9 +680,9 @@ public final class MainActivity extends Activity {
    }
    canvas.save();
    canvas.rotate(-12,-37,0);
-   paint.setColor(0xff142b40);
+   paint.setColor(0xff515deb);
    canvas.drawRoundRect(-101,-66,26,70,11,11,paint);
-   paint.setColor(0xffc6b28b);
+   paint.setColor(0xffd4d7ff);
    paint.setStyle(Paint.Style.STROKE);
    paint.setStrokeWidth(1.6f);
    canvas.drawRoundRect(-93,-58,18,62,8,8,paint);
@@ -660,7 +695,7 @@ public final class MainActivity extends Activity {
 
    canvas.save();
    canvas.rotate(8,65,0);
-   paint.setColor(0x260f1b34);
+   paint.setColor(0x2620243d);
    canvas.drawRoundRect(14,-56,116,75,10,10,paint);
    paint.setColor(ui.surface);
    canvas.drawRoundRect(8,-61,110,68,10,10,paint);
@@ -788,7 +823,7 @@ public final class MainActivity extends Activity {
     canvas.drawLine(r.left,a,r.right,a,p);canvas.drawLine(r.left,b,r.right,b,p);p.setPathEffect(null);
     p.setStyle(Paint.Style.FILL);canvas.drawCircle(r.left+dp(6),a,dp(5),p);canvas.drawCircle(r.right-dp(6),b,dp(5),p);
    }else{
-    p.setColor(0x80567880);p.setStrokeWidth(dp(1));canvas.drawLine(r.centerX(),r.top,r.centerX(),r.bottom,p);canvas.drawLine(r.left,r.centerY(),r.right,r.centerY(),p);
+    p.setColor(0x80515deb);p.setStrokeWidth(dp(1));canvas.drawLine(r.centerX(),r.top,r.centerX(),r.bottom,p);canvas.drawLine(r.left,r.centerY(),r.right,r.centerY(),p);
    }
    p.setStyle(Paint.Style.FILL);
   }

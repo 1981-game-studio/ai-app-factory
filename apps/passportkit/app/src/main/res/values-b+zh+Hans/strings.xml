@@ -101,4 +101,8 @@
     <string name="stage_check">规格检查</string>
     <string name="studio_touch_crop">拖动照片调整位置，双指缩放，也可使用下方滑块。</string>
     <string name="studio_touch_guides">将虚线移动到头顶和下巴，可用滑块微调。</string>
+    <string name="save_need_resolution">照片分辨率不足。请缩小或选择更大的照片。</string>
+    <string name="save_need_head">请按规定调整头顶和下巴参考线。</string>
+    <string name="save_need_confirm">请勾选参考线确认框后保存。</string>
+    <string name="save_continue">前往保存</string>
 </resources>

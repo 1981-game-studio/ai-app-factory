@@ -21,14 +21,14 @@ final class StudioUi {
     public StudioUi(Context context) {
         this.context=context;
         boolean night=(context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
-        background=night?0xff101f2a:0xfff8f5ef;
-        surface=night?0xff1b2c38:Color.WHITE;
-        ink=night?0xfff1f5f3:0xff142b40;
-        muted=night?0xffb6c8cc:0xff52656c;
-        outline=night?0xff465b65:0xffdedfd9;
-        accent=night?0xff76d9c7:0xff007f79;
-        onAccent=night?0xff142b40:Color.WHITE;
-        tint=night?0xff234942:0xffe3f1ed;
+        background=night?0xff111326:0xfff5f7ff;
+        surface=night?0xff1c2039:Color.WHITE;
+        ink=night?0xfff0f1ff:0xff20243d;
+        muted=night?0xffbfc3df:0xff646981;
+        outline=night?0xff444967:0xffe0e4f4;
+        accent=night?0xffb7baff:0xff515deb;
+        onAccent=night?0xff20243d:Color.WHITE;
+        tint=night?0xff30365e:0xffebedff;
     }
     public int dp(float n){return Math.round(n*context.getResources().getDisplayMetrics().density);}
     public GradientDrawable shape(int color,int radius,int border){

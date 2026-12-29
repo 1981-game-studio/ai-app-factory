@@ -101,4 +101,8 @@
     <string name="stage_check">규격 확인</string>
     <string name="studio_touch_crop">사진을 직접 움직이고 두 손가락으로 확대·축소하세요. 아래 슬라이더로도 조절할 수 있어요.</string>
     <string name="studio_touch_guides">점선 안내선을 정수리와 턱 끝에 맞추세요. 슬라이더로 세밀하게 조절할 수 있어요.</string>
+    <string name="save_need_resolution">사진 해상도가 부족합니다. 확대를 줄이거나 더 큰 사진을 선택하세요.</string>
+    <string name="save_need_head">정수리와 턱 끝 안내선을 규격에 맞게 조정하세요.</string>
+    <string name="save_need_confirm">안내선 확인 체크박스를 선택하면 저장할 수 있습니다.</string>
+    <string name="save_continue">저장 화면으로</string>
 </resources>

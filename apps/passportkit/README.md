@@ -40,3 +40,7 @@ Benchmark references (public Play descriptions, not copied designs):
 - iMediaStar: https://play.google.com/store/apps/details?id=idphoto.editor.passport.photo.maker — album/camera entry and print output.
 - Lexora Labs: https://play.google.com/store/apps/details?id=com.lexoralabs.passportphoto — separate crop and print flow.
 - PhotoID: https://play.google.com/store/apps/details?id=com.neidbau.passportphotoapp — guided capture and advisory checks.
+
+
+### Studio indigo and save interaction refinement
+Modern indigo palette (light background #F5F7FF, accent #515DEB, ink #20243D), coordinated dark colors, original launcher/splash geometry recolored. Save screen transition and all three export buttons use the same existing photo eligibility rules; incomplete requirements appear beside the fixed action and lead back to the crop or guide step. Save completion/failure has visible footer and short toast feedback; edits clear stale saved-image links. Actual JPEG/PDF format requirements, device-only processing, permission checks and ad configuration remain unchanged. Physical device validation pending.

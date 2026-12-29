@@ -101,4 +101,8 @@
     <string name="stage_check">Check</string>
     <string name="studio_touch_crop">Drag the photo to position it. Pinch to zoom, or use the sliders below.</string>
     <string name="studio_touch_guides">Drag the dotted guides onto the crown and chin. Fine-tune with the sliders.</string>
+    <string name="save_need_resolution">Image resolution is too low. Zoom out or select a larger photo.</string>
+    <string name="save_need_head">Adjust the crown and chin guides to the required head length.</string>
+    <string name="save_need_confirm">Confirm the two guide lines before saving.</string>
+    <string name="save_continue">Continue to save</string>
 </resources>
