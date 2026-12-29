@@ -1159,8 +1159,15 @@ const JUMP_COSTUMES=[
 const ALTERNATE_GAGS=new Map([
  [4,{start:0}], [5,{start:4,column:examGagColumn}],
  [1,{start:8,column:gamerGagColumn}], [0,{start:12,column:fanGagColumn}],
- [10,{start:16,column:pcCafeGagColumn}]
+ [10,{start:16,column:pcCafeGagColumn}], [2,{start:20,column:vendorGagColumn}]
 ]);
+function vendorGagColumn(tier,t){
+ // Two turns on the screwdriver before the dizzy pose.
+ if(tier===1)return t<.14?0:t<.27?1:t<.37?2:t<.47?1:t<.67?2:3;
+ if(tier===2)return t<.17?0:t<.42?1:t<.59?2:3;
+ if(tier===3)return t<.22?0:t<.46?1:t<.61?2:3;
+ return t<.17?0:t<.35?1:t<.68?2:3;
+}
 function pcCafeGagColumn(tier,t){
  // Pause on the inflated bubble and the falling egg before impact.
  if(tier===1)return t<.14?0:t<.35?1:t<.73?2:3;
