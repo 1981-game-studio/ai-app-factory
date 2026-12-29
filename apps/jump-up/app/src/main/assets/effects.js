@@ -1076,7 +1076,7 @@ function flightComedy(g,u,quiet,ready){
  // Hold at the jumper, then send the prop back just above the partner's head.
  const back=take===1?clamp((t-.51)/.30,0,1):0;
  const duck=take===1?Math.sin(Math.PI*clamp((t-.67)/.33,0,1)):0;
- return {take,t,beat,back,duck,alpha:Math.min(1,beat*2.8),hit:Math.sin(Math.PI*clamp((t-.36)/.48,0,1))};
+ return {take,t,beat,back,duck,alternate:Math.floor(g.impacts/2)%2===0,alpha:Math.min(1,beat*2.8),hit:Math.sin(Math.PI*clamp((t-.36)/.48,0,1))};
 }
 function flightAct(v,{take,t,beat,hit}){
  const wave=Math.sin(t*Math.PI*6),arc=Math.sin(t*Math.PI),spin=t*Math.PI*2;
@@ -1155,12 +1155,56 @@ const JUMP_COSTUMES=[
  'red-hero','blue-cyber','vendor-robot','fan-manager','boss-hero',
  'yogurt-agent','chicken-knight','courier-ninja','gym-hero','reserve-trainer'
 ];
+// Four rows per character in costume tier order, starting with the base look.
+const ALTERNATE_GAGS=new Map([
+ [4,{start:0}], [5,{start:4,column:examGagColumn}],
+ [1,{start:8,column:gamerGagColumn}], [0,{start:12,column:fanGagColumn}],
+ [10,{start:16,column:pcCafeGagColumn}]
+]);
+function pcCafeGagColumn(tier,t){
+ // Pause on the inflated bubble and the falling egg before impact.
+ if(tier===1)return t<.14?0:t<.35?1:t<.73?2:3;
+ if(tier===2)return t<.18?0:t<.37?1:t<.69?2:3;
+ if(tier===3)return t<.22?0:t<.44?1:t<.61?2:3;
+ return t<.18?0:t<.36?1:t<.63?2:3;
+}
+function fanGagColumn(tier,t){
+ // Repeat the glow-stick swing before taking off.
+ if(tier===1)return t<.16?0:t<.28?1:t<.38?2:t<.48?1:t<.62?2:3;
+ if(tier===0)return t<.19?0:t<.43?1:t<.67?2:3;
+ if(tier===2)return t<.14?0:t<.36?1:t<.68?2:3;
+ return t<.18?0:t<.47?1:t<.62?2:3;
+}
+function gamerGagColumn(tier,t){
+ // Two keystrokes, then hold the broken keyboard before the tears.
+ if(tier===1)return t<.14?0:t<.27?1:t<.36?0:t<.48?1:t<.71?2:3;
+ if(tier===0)return t<.16?0:t<.43?1:t<.65?2:3;
+ if(tier===2)return t<.21?0:t<.39?1:t<.58?2:3;
+ return t<.18?0:t<.46?1:t<.67?2:3;
+}
+function examGagColumn(tier,t){
+ // The late runner takes two full strides before the spinning-feet pose.
+ if(tier===1)return t<.20?0:t<.32?1:t<.43?2:t<.54?1:t<.66?2:3;
+ // Hold the snapped pencil, the first wrong answers, or the caffeine jolt.
+ if(tier===0)return t<.15?0:t<.44?1:t<.68?2:3;
+ if(tier===2)return t<.19?0:t<.41?1:t<.64?2:3;
+ return t<.23?0:t<.49?1:t<.63?2:3;
+}
 function bodyGagFrame(v,gag){
  if(!gag)return null;
  const row=BODY_GAGS.findIndex(entry=>entry[0]===v);
  if(row<0)return null;
  const [,a,b,c]=BODY_GAGS[row],t=gag.t;
  const col=t<a?0:t<b?1:t<c?2:3;
+ const routine=gag.alternate&&art.alternateGags&&ALTERNATE_GAGS.get(v);
+ if(routine){
+  const id=activeCostumeArt.get(v)?.id;
+  const tier=activeCostumeArt.has(v)?COSTUMES.find(c=>c.character===v&&c.id===id)?.tier:0;
+  if(tier!==undefined){
+   const frame=routine.column?.(tier,t)??col;
+   return {row:routine.start+tier,col:frame,alternate:true};
+  }
+ }
  if(activeCostumeArt.has(v)&&!pcChef(v)){
   const id=activeCostumeArt.get(v).id;
   const extra=JUMP_COSTUMES.indexOf(id);
@@ -1173,13 +1217,14 @@ function bodyGagFrame(v,gag){
  }
  return art.bodyGags?{row:pcChef(v)?BODY_GAGS.length:row,col}:null;
 }
-function drawBodyGag(q,x,foot,scale,flip,{row,col,outfit,extra}){
+function drawBodyGag(q,x,foot,scale,flip,{row,col,outfit,extra,alternate}){
  const size=104*scale;
  q.save();
  q.translate(Math.round(x),Math.round(foot));
  if(flip)q.scale(-1,1);
  q.imageSmoothingEnabled=true;
- const cell=extra?128:outfit?160:192;
- q.drawImage(extra?art.jumpCostumes:outfit?art.outfitGags:art.bodyGags,col*cell,row*cell,cell,cell,-size/2,-size,size,size);
+ const cell=extra?128:(outfit||alternate)?160:192;
+ const sheet=alternate?art.alternateGags:extra?art.jumpCostumes:outfit?art.outfitGags:art.bodyGags;
+ q.drawImage(sheet,col*cell,row*cell,cell,cell,-size/2,-size,size,size);
  q.restore();
 }
