@@ -109,4 +109,5 @@
     <string name="flow_format">保存格式</string>
     <string name="flow_export">保存</string>
     <string name="flow_reset">重置裁剪</string>
+    <string name="model_unavailable">人脸检查不可用。请更新 Google Play 服务后联网重试，或手动检查。</string>
 </resources>

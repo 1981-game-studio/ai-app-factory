@@ -109,4 +109,5 @@
     <string name="flow_format">保存形式</string>
     <string name="flow_export">保存</string>
     <string name="flow_reset">切り抜きをリセット</string>
+    <string name="model_unavailable">顔を確認できません。Google Play 開発者サービスを更新し、オンラインで再試行するか、手動で確認してください。</string>
 </resources>

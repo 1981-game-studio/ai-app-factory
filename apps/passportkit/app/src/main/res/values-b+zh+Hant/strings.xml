@@ -109,4 +109,5 @@
     <string name="flow_format">儲存格式</string>
     <string name="flow_export">儲存</string>
     <string name="flow_reset">重設裁切</string>
+    <string name="model_unavailable">無法檢查臉部。請更新 Google Play 服務後連線重試，或手動確認。</string>
 </resources>
