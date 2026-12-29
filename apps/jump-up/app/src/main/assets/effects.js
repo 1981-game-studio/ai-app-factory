@@ -1076,7 +1076,7 @@ function flightComedy(g,u,quiet,ready){
  // Hold at the jumper, then send the prop back just above the partner's head.
  const back=take===1?clamp((t-.51)/.30,0,1):0;
  const duck=take===1?Math.sin(Math.PI*clamp((t-.67)/.33,0,1)):0;
- return {take,t,beat,back,duck,alpha:Math.min(1,beat*2.8),hit:Math.sin(Math.PI*clamp((t-.36)/.48,0,1))};
+ return {take,t,beat,back,duck,alternate:Math.floor(g.impacts/2)%2===0,alpha:Math.min(1,beat*2.8),hit:Math.sin(Math.PI*clamp((t-.36)/.48,0,1))};
 }
 function flightAct(v,{take,t,beat,hit}){
  const wave=Math.sin(t*Math.PI*6),arc=Math.sin(t*Math.PI),spin=t*Math.PI*2;
@@ -1155,12 +1155,17 @@ const JUMP_COSTUMES=[
  'red-hero','blue-cyber','vendor-robot','fan-manager','boss-hero',
  'yogurt-agent','chicken-knight','courier-ninja','gym-hero','reserve-trainer'
 ];
+const BOSS_GAG_ROWS=[null,'boss-vacation','boss-hero','boss-gold'];
 function bodyGagFrame(v,gag){
  if(!gag)return null;
  const row=BODY_GAGS.findIndex(entry=>entry[0]===v);
  if(row<0)return null;
  const [,a,b,c]=BODY_GAGS[row],t=gag.t;
  const col=t<a?0:t<b?1:t<c?2:3;
+ if(v===4&&gag.alternate&&art.bossGags){
+  const bossRow=BOSS_GAG_ROWS.indexOf(activeCostumeArt.has(v)?activeCostumeArt.get(v).id:null);
+  if(bossRow>=0)return {row:bossRow,col,boss:true};
+ }
  if(activeCostumeArt.has(v)&&!pcChef(v)){
   const id=activeCostumeArt.get(v).id;
   const extra=JUMP_COSTUMES.indexOf(id);
@@ -1173,13 +1178,14 @@ function bodyGagFrame(v,gag){
  }
  return art.bodyGags?{row:pcChef(v)?BODY_GAGS.length:row,col}:null;
 }
-function drawBodyGag(q,x,foot,scale,flip,{row,col,outfit,extra}){
+function drawBodyGag(q,x,foot,scale,flip,{row,col,outfit,extra,boss}){
  const size=104*scale;
  q.save();
  q.translate(Math.round(x),Math.round(foot));
  if(flip)q.scale(-1,1);
  q.imageSmoothingEnabled=true;
- const cell=extra?128:outfit?160:192;
- q.drawImage(extra?art.jumpCostumes:outfit?art.outfitGags:art.bodyGags,col*cell,row*cell,cell,cell,-size/2,-size,size,size);
+ const cell=extra?128:(outfit||boss)?160:192;
+ const sheet=boss?art.bossGags:extra?art.jumpCostumes:outfit?art.outfitGags:art.bodyGags;
+ q.drawImage(sheet,col*cell,row*cell,cell,cell,-size/2,-size,size,size);
  q.restore();
 }
