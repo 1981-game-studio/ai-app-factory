@@ -2465,10 +2465,14 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
   const original=qa.bodyGagFrame(v,{alternate:true,t:.5});
   assert(original&&!original.alternate);
   qa.art.alternateGags={};
+  if(v===5){
+   const sequence=Array.from({length:100},(_,i)=>qa.bodyGagFrame(v,{alternate:true,t:i/100}).col);
+   assert.deepEqual(sequence.filter((c,i)=>c!==sequence[i-1]),tier===1?[0,1,2,1,2,3]:[0,1,2,3]);
+  }
   for(let i=0;i<8;i++){
    g.impacts=i;
    const cue=qa.flightComedy(g,.47,false,0);
-   assert.deepEqual(qa.bodyGagFrame(v,cue),i%4<2?{row,col:v===4?2:1,alternate:true}:original);
+   assert.deepEqual(qa.bodyGagFrame(v,cue),i%4<2?{row,col:v===5&&tier===1?1:2,alternate:true}:original);
    assert(!qa.bodyGagFrame(0,cue).alternate);
    for(const [col,t] of [.05,.25,.55,.9].entries()){
     const pose=qa.bodyGagFrame(v,{alternate:true,t});
