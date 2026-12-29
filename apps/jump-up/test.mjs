@@ -2451,3 +2451,33 @@ if(process.env.CI==='true'||process.env.JUMP_UP_BROWSER_QA==='1'){
  assert.equal(rows.size,35);
  console.log('PASS 35 non-chef outfit gags, both sides, optional image fallback');
 }
+
+{
+ const qa=new Function(game+effects+';return {art,makeGame,flightComedy,bodyGagFrame,drawBodyGag,activeCostumeArt,COSTUMES}')();
+ const g=qa.makeGame(0);
+ Object.assign(qa.art,{jumpProps:{},bodyGags:{},outfitGags:{},jumpCostumes:{}});
+ const sheet=readFileSync(new URL('./app/src/main/assets/boss-gags.png',import.meta.url));
+ assert.deepEqual([sheet.readUInt32BE(16),sheet.readUInt32BE(20)],[640,640]);
+ for(const {id,tier} of qa.COSTUMES.filter(c=>c.character===4)){
+  if(tier)qa.activeCostumeArt.set(4,{id});else qa.activeCostumeArt.delete(4);
+  qa.art.bossGags=null;
+  const original=qa.bodyGagFrame(4,{alternate:true,t:.5});
+  assert(original&&!original.boss);
+  qa.art.bossGags={};
+  for(let i=0;i<8;i++){
+   g.impacts=i;
+   const cue=qa.flightComedy(g,.47,false,0);
+   assert.deepEqual(qa.bodyGagFrame(4,cue),i%4<2?{row:tier,col:2,boss:true}:original);
+   assert(!qa.bodyGagFrame(0,cue).boss);
+   for(const [col,t] of [.05,.25,.55,.9].entries()){
+    const pose=qa.bodyGagFrame(4,{alternate:true,t});
+    let drawn=false,mirrored=false;
+    qa.drawBodyGag({save(){},restore(){},translate(){},scale(x){mirrored=x===-1},
+     drawImage(img,...args){drawn=true;assert.equal(img,qa.art.bossGags);
+      assert.deepEqual(args.slice(0,4),[col*160,tier*160,160,160])}},70,240,1,!!(i%2),pose);
+    assert(drawn&&mirrored===!!(i%2));
+   }
+  }
+ }
+ console.log('PASS boss alternate jumps, four costumes, both slots and image fallback');
+}
