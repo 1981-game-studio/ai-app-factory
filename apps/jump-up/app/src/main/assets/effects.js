@@ -1159,8 +1159,16 @@ const JUMP_COSTUMES=[
 const ALTERNATE_GAGS=new Map([
  [4,{start:0}], [5,{start:4,column:examGagColumn}],
  [1,{start:8,column:gamerGagColumn}], [0,{start:12,column:fanGagColumn}],
- [10,{start:16,column:pcCafeGagColumn}], [2,{start:20,column:vendorGagColumn}]
+ [10,{start:16,column:pcCafeGagColumn}], [2,{start:20,column:vendorGagColumn}],
+ [3,{start:0,column:idolGagColumn,sheet:'alternateGags2'}]
 ]);
+function idolGagColumn(tier,t){
+ // A second scarf swing before it wraps around the fan.
+ if(tier===1)return t<.15?0:t<.27?1:t<.38?2:t<.47?1:t<.66?2:3;
+ if(tier===2)return t<.18?0:t<.40?1:t<.65?2:3;
+ if(tier===3)return t<.19?0:t<.46?1:t<.63?2:3;
+ return t<.16?0:t<.38?1:t<.69?2:3;
+}
 function vendorGagColumn(tier,t){
  // Two turns on the screwdriver before the dizzy pose.
  if(tier===1)return t<.14?0:t<.27?1:t<.37?2:t<.47?1:t<.67?2:3;
@@ -1203,13 +1211,14 @@ function bodyGagFrame(v,gag){
  if(row<0)return null;
  const [,a,b,c]=BODY_GAGS[row],t=gag.t;
  const col=t<a?0:t<b?1:t<c?2:3;
- const routine=gag.alternate&&art.alternateGags&&ALTERNATE_GAGS.get(v);
- if(routine){
+ const routine=gag.alternate&&ALTERNATE_GAGS.get(v);
+ const sheet=routine?.sheet??'alternateGags';
+ if(routine&&art[sheet]){
   const id=activeCostumeArt.get(v)?.id;
   const tier=activeCostumeArt.has(v)?COSTUMES.find(c=>c.character===v&&c.id===id)?.tier:0;
   if(tier!==undefined){
    const frame=routine.column?.(tier,t)??col;
-   return {row:routine.start+tier,col:frame,alternate:true};
+   return {row:routine.start+tier,col:frame,alternate:sheet};
   }
  }
  if(activeCostumeArt.has(v)&&!pcChef(v)){
@@ -1231,7 +1240,7 @@ function drawBodyGag(q,x,foot,scale,flip,{row,col,outfit,extra,alternate}){
  if(flip)q.scale(-1,1);
  q.imageSmoothingEnabled=true;
  const cell=extra?128:(outfit||alternate)?160:192;
- const sheet=alternate?art.alternateGags:extra?art.jumpCostumes:outfit?art.outfitGags:art.bodyGags;
+ const sheet=alternate?art[alternate]:extra?art.jumpCostumes:outfit?art.outfitGags:art.bodyGags;
  q.drawImage(sheet,col*cell,row*cell,cell,cell,-size/2,-size,size,size);
  q.restore();
 }
