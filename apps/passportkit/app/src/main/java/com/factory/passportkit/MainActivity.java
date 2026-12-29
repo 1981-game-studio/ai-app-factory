@@ -60,6 +60,7 @@ public final class MainActivity extends Activity {
 
  private int toolbarStage=-1;
  private PassportBanner banner;
+ private ModernBack modernBack;
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  private TextView label(String s,int size){TextView t=ui.text(s,size,size>=18);content.addView(t,ui.space(-2,0,2));return t;}
  private Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);ui.button(b,false);b.setOnClickListener(v->r.run());content.addView(b,ui.space(-2,3,4));return b;}
@@ -104,6 +105,7 @@ public final class MainActivity extends Activity {
   importPhoto.setEnabled(!exportBlocked());
   guidedPhoto.setEnabled(!exportBlocked());
   advance.setEnabled(!exportBlocked());
+  if(modernBack!=null)modernBack.setEnabled(stage>0||exportBlocked());
  }
 
  private void showGuideTools(boolean guides){
@@ -334,6 +336,7 @@ public final class MainActivity extends Activity {
   ui.button(advance,true);
   ui.button(jpg,true);
   banner=new PassportBanner(this,root);
+  if(Build.VERSION.SDK_INT>=33)modernBack=new ModernBack();
   showStage(0);
   if(holdSplash)holdSplashUntil(scroll,startedAt+SPLASH_MIN_MS);
   setContentView(root);
@@ -359,7 +362,25 @@ public final class MainActivity extends Activity {
   }
   splashGateView=null;splashGate=null;
  }
- @Override public void onBackPressed(){if(exportBlocked())return;if(stage>0){showStage(stage-1);return;}super.onBackPressed();}
+ // Legacy callback is used only before API 33; predictive back uses the platform dispatcher.
+ @android.annotation.SuppressLint("GestureBackNavigation")
+ @Override public void onBackPressed(){
+  if(Build.VERSION.SDK_INT>=33){super.onBackPressed();return;}
+  if(exportBlocked())return;
+  if(stage>0){showStage(stage-1);return;}
+  super.onBackPressed();
+ }
+ @android.annotation.TargetApi(33)
+ private final class ModernBack {
+  private boolean registered;
+  private final android.window.OnBackInvokedCallback callback=()->{if(!exportBlocked()&&stage>0)showStage(stage-1);};
+  void setEnabled(boolean enabled){
+   if(registered==enabled)return;
+   if(enabled)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
+   else getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(callback);
+   registered=enabled;
+  }
+ }
  private void refreshBanner(){if(banner!=null)banner.setEligible(stage==0&&source==null&&!busy&&pendingCamera==null);}
  @Override protected void onResume(){super.onResume();if(banner!=null){refreshBanner();banner.resume();}}
  @Override protected void onPause(){releaseSplashGate();if(banner!=null)banner.pause();super.onPause();}
@@ -605,7 +626,7 @@ public final class MainActivity extends Activity {
  }
  private static byte[] makeSheet(Bitmap image,PhotoRules.Profile profile,int pos)throws IOException{int w=pos==0?1200:pos==1?1500:2480,h=pos==0?1800:pos==1?2100:3508;int pw=PhotoRules.pixels(profile.mmW),ph=PhotoRules.pixels(profile.mmH),gap=PhotoRules.pixels(3),margin=PhotoRules.pixels(4),cols=(w-2*margin+gap)/(pw+gap),rows=(h-2*margin+gap)/(ph+gap);Bitmap bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);try{Canvas c=new Canvas(bitmap);c.drawColor(Color.WHITE);int left=(w-cols*pw-(cols-1)*gap)/2,top=(h-rows*ph-(rows-1)*gap)/2;Paint p=new Paint(Paint.FILTER_BITMAP_FLAG);for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){int xx=left+x*(pw+gap),yy=top+y*(ph+gap);c.drawBitmap(image,null,new Rect(xx,yy,xx+pw,yy+ph),p);}ByteArrayOutputStream out=new ByteArrayOutputStream();if(!bitmap.compress(Bitmap.CompressFormat.JPEG,95,out))throw new IOException();return out.toByteArray();}finally{bitmap.recycle();}}
  private void clear(){if(exportBlocked())return;generation++;if(source!=null){source.recycle();source=null;}if(cropped!=null){cropped.recycle();cropped=null;}savedGalleryImage=null;refreshGalleryActions();confirmed.setChecked(false);quality.setText("");message(getString(R.string.pk_072));updateMeasurement();showStage(0);}
- @Override protected void onDestroy(){releaseSplashGate();if(banner!=null)banner.destroy();closed=true;generation++;worker.shutdown();if(detector!=null)detector.close();if(source!=null)source.recycle();if(cropped!=null)cropped.recycle();pendingExport=null;if(isFinishing())removeCapture();super.onDestroy();}
+ @Override protected void onDestroy(){releaseSplashGate();if(modernBack!=null)modernBack.setEnabled(false);if(banner!=null)banner.destroy();closed=true;generation++;worker.shutdown();if(detector!=null)detector.close();if(source!=null)source.recycle();if(cropped!=null)cropped.recycle();pendingExport=null;if(isFinishing())removeCapture();super.onDestroy();}
  private final class PassportArtwork extends View {
   private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
   PassportArtwork(){super(MainActivity.this);}
