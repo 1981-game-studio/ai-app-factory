@@ -54,8 +54,21 @@
   :focus { outline: 3px solid var(--focus); outline-offset: 2px; }
   :focus:not(:focus-visible) { outline: none; }
   .header-action { display: grid; place-items: center; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); min-width: 44px; padding: 0 .55rem; font-size: .78rem; font-weight: 700; }
-  #theme { font-size: 1.25rem; line-height: 1; }
-  #theme[aria-pressed="true"] { color: var(--accent); }
+  #settings-open { font-size: 1.4rem; line-height: 1; }
+  #settings-page[hidden], #converter-page[hidden] { display: none; }
+  .settings-header { margin-bottom: 1.6rem; }
+  .settings-header h1 { flex: 1; }
+  #settings-back { font-size: 1.45rem; }
+  .settings-list { overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: .65rem; min-height: 3.6rem; padding: .8rem 1rem; font-weight: 650; text-align: start; }
+  button.setting-row { width: 100%; border: 0; background: transparent; color: var(--text); }
+  button.setting-row:focus-visible { outline-offset: -4px; }
+  .setting-row + .setting-row { border-top: 1px solid var(--line); }
+  .setting-value { display: flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .85rem; font-weight: 600; text-align: end; }
+  #lang-value, #theme[aria-pressed="true"] .setting-value { color: var(--accent); }
+  .theme-state { border-radius: 2rem; padding: .3rem .65rem; background: var(--page); }
+  #theme[aria-pressed="true"] .theme-state { background: var(--accent-soft); }
+  .settings-about { margin-top: 1.25rem; }
   .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-bottom: 1.15rem; }
   .cats button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; padding: .48rem .14rem; min-height: 3.85rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); color: var(--muted); font-size: .73rem; font-weight: 650; overflow-wrap: anywhere; line-height: 1.2; }
   .cat-symbol { display: grid; place-items: center; min-height: 1.3rem; color: var(--accent); font-size: 1rem; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
@@ -93,7 +106,7 @@
   .line.is-target { background: var(--accent-soft); }
   .line.is-target dt, .line.is-target dd { color: var(--accent); }
   footer { text-align: center; padding: 1.2rem 0 .7rem; color: var(--muted); font-size: .73rem; }
-  details { margin-top: .2rem; padding: 0 .85rem; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; line-height: 1.65; font-size: .85rem; }
+  details { margin-top: .7rem; padding: 0 .85rem; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; line-height: 1.65; font-size: .85rem; }
   summary { min-height: 48px; padding: .75rem 0; cursor: pointer; color: var(--accent); font-weight: 650; }
   details p { margin: 0 0 1rem; overflow-wrap: anywhere; }
   @media (max-width: 340px) {
@@ -111,67 +124,92 @@
 </head>
 <body>
 <main>
-  <header>
-    <div class="brand">
-      <span class="mark" aria-hidden="true">⇄</span>
-      <h1>UnitKit</h1>
-    </div>
-    <button id="lang" class="header-action" type="button">EN</button>
-    <button id="theme" class="header-action" type="button" aria-label="어두운 테마">◐</button>
-  </header>
-  <section aria-labelledby="categories-title">
-    <h2 id="categories-title">단위 종류</h2>
-    <div id="cats" class="cats" role="group" aria-label="변환 범주"></div>
-  </section>
-  <section id="converter" class="card" aria-label="단위 변환">
-    <div class="card-heading">
-      <h2 id="current-category">길이</h2>
-      <button id="swap" type="button" aria-label="단위 바꾸기">⇅</button>
-    </div>
-    <div class="source-panel">
-      <div class="panel-labels">
-        <label id="amount-label" for="amount">입력값</label>
-        <label id="fl" for="from">변환할 단위</label>
+  <div id="converter-page">
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">⇄</span>
+        <h1>UnitKit</h1>
       </div>
-      <div class="value-row">
-        <div class="amount-wrap">
-          <input id="amount" inputmode="decimal" value="1" autocomplete="off"
-            spellcheck="false" aria-describedby="status">
-          <button id="clear" type="button" aria-label="입력 지우기">×</button>
+      <button id="settings-open" class="header-action" type="button" aria-label="설정" aria-controls="settings-page" aria-expanded="false">⚙</button>
+    </header>
+    <section aria-labelledby="categories-title">
+      <h2 id="categories-title">단위 종류</h2>
+      <div id="cats" class="cats" role="group" aria-label="변환 범주"></div>
+    </section>
+    <section id="converter" class="card" aria-label="단위 변환">
+      <div class="card-heading">
+        <h2 id="current-category">길이</h2>
+        <button id="swap" type="button" aria-label="단위 바꾸기">⇅</button>
+      </div>
+      <div class="source-panel">
+        <div class="panel-labels">
+          <label id="amount-label" for="amount">입력값</label>
+          <label id="fl" for="from">변환할 단위</label>
         </div>
-        <select id="from"></select>
+        <div class="value-row">
+          <div class="amount-wrap">
+            <input id="amount" inputmode="decimal" value="1" autocomplete="off"
+              spellcheck="false" aria-describedby="status">
+            <button id="clear" type="button" aria-label="입력 지우기">×</button>
+          </div>
+          <select id="from"></select>
+        </div>
+      </div>
+      <div class="result-panel">
+        <div class="panel-labels">
+          <span id="result-label">변환 결과</span>
+          <label id="tl" for="to">결과 단위</label>
+        </div>
+        <div class="value-row">
+          <output id="result" for="amount from to" aria-labelledby="result-label" aria-live="polite"></output>
+          <select id="to"></select>
+        </div>
+        <div class="result-actions">
+          <button id="copy" type="button" disabled>복사</button>
+        </div>
+      </div>
+      <small id="status" role="status"></small>
+    </section>
+    <section id="all-section" aria-labelledby="al">
+      <h2 id="al">전체 단위 변환</h2>
+      <dl id="all"></dl>
+    </section>
+  </div>
+  <section id="settings-page" aria-labelledby="settings-title" hidden>
+    <header class="settings-header">
+      <button id="settings-back" class="header-action" type="button" aria-label="뒤로 가기">←</button>
+      <h1 id="settings-title">설정</h1>
+    </header>
+    <div class="settings-list">
+      <button id="lang" class="setting-row" type="button">
+        <span id="language-label">언어</span>
+        <span class="setting-value"><span id="lang-value" lang="ko">한국어</span><span aria-hidden="true">›</span></span>
+      </button>
+      <button id="theme" class="setting-row" type="button" aria-pressed="false">
+        <span id="theme-label">다크모드</span>
+        <span class="setting-value theme-state" id="theme-value" aria-hidden="true">꺼짐</span>
+      </button>
+    </div>
+    <div class="settings-about">
+      <div class="settings-list">
+        <div class="setting-row">
+          <span id="version-label">앱 버전</span>
+          <span class="setting-value" id="app-version">1.2.2</span>
+        </div>
       </div>
     </div>
-    <div class="result-panel">
-      <div class="panel-labels">
-        <span id="result-label">변환 결과</span>
-        <label id="tl" for="to">결과 단위</label>
-      </div>
-      <div class="value-row">
-        <output id="result" for="amount from to" aria-labelledby="result-label" aria-live="polite"></output>
-        <select id="to"></select>
-      </div>
-      <div class="result-actions">
-        <button id="copy" type="button" disabled>복사</button>
-      </div>
-    </div>
-    <small id="status" role="status"></small>
+    <details id="privacy-details">
+      <summary id="privacy-title"></summary>
+      <p id="privacy-data"></p>
+      <p id="privacy-ads"></p>
+      <p id="privacy-consent"></p>
+      <p id="privacy-google"></p>
+      <p id="privacy-settings"></p>
+      <p id="privacy-copy"></p>
+      <p id="privacy-contact"></p>
+    </details>
+    <footer id="footer"></footer>
   </section>
-  <section id="all-section" aria-labelledby="al">
-    <h2 id="al">전체 단위 변환</h2>
-    <dl id="all"></dl>
-  </section>
-  <footer id="footer"></footer>
-  <details>
-    <summary id="privacy-title"></summary>
-    <p id="privacy-data"></p>
-    <p id="privacy-ads"></p>
-    <p id="privacy-consent"></p>
-    <p id="privacy-google"></p>
-    <p id="privacy-settings"></p>
-    <p id="privacy-copy"></p>
-    <p id="privacy-contact"></p>
-  </details>
 </main>
 <script>
 const data={
@@ -234,7 +272,7 @@ function parseAmount(raw) {
 const $ = id => document.getElementById(id);
 const labels = {
   ko: {
-    nextLanguage: 'English', theme: '어두운 테마', categories: '변환 범주', converter: '단위 변환',
+    nextLanguage: 'English', settings: '설정', back: '뒤로 가기', language: '언어', theme: '다크모드', themeOn: '켜짐', themeOff: '꺼짐', version: '앱 버전', categories: '변환 범주', converter: '단위 변환',
     categoryTitle: '단위 종류', clear: '입력 지우기', amount: '입력값', from: '변환할 단위', to: '결과 단위', swap: '단위 바꾸기',
     result: '변환 결과', copy: '복사', all: '전체 단위 변환',
     footer: '단위 변환은 오프라인 · 광고는 인터넷 연결 필요',
@@ -251,7 +289,7 @@ const labels = {
     copied: '복사 완료', copyFailed: '결과를 길게 눌러 복사하세요.'
   },
   en: {
-    nextLanguage: '한국어', theme: 'Dark theme', categories: 'Conversion categories', converter: 'Unit conversion',
+    nextLanguage: '한국어', settings: 'Settings', back: 'Back', language: 'Language', theme: 'Dark mode', themeOn: 'On', themeOff: 'Off', version: 'App version', categories: 'Conversion categories', converter: 'Unit conversion',
     categoryTitle: 'Category', clear: 'Clear input', amount: 'Amount', from: 'From', to: 'To', swap: 'Swap units',
     result: 'Result', copy: 'Copy', all: 'All conversions',
     footer: 'Offline conversions · Ads require internet access',
@@ -381,9 +419,16 @@ function renderLabels() {
   const text = labels[lang];
   document.documentElement.lang = lang;
   document.body.classList.toggle('dark', dark);
-  $('lang').textContent = lang === 'ko' ? 'EN' : '한국어';
-  $('lang').lang = lang === 'ko' ? 'en' : 'ko';
-  $('lang').setAttribute('aria-label', text.nextLanguage);
+  $('settings-open').setAttribute('aria-label', text.settings);
+  $('settings-back').setAttribute('aria-label', text.back);
+  $('settings-title').textContent = text.settings;
+  $('language-label').textContent = text.language;
+  $('lang-value').textContent = lang === 'ko' ? '한국어' : 'English';
+  $('lang-value').lang = lang;
+  $('lang').setAttribute('aria-label', text.language + ': ' + $('lang-value').textContent + ' → ' + text.nextLanguage);
+  $('theme-label').textContent = text.theme;
+  $('theme-value').textContent = dark ? text.themeOn : text.themeOff;
+  $('version-label').textContent = text.version;
   $('theme').setAttribute('aria-label', text.theme);
   $('theme').setAttribute('aria-pressed', String(dark));
   $('swap').setAttribute('aria-label', text.swap);
@@ -430,6 +475,18 @@ function changeUnits() {
   save();
   update();
 }
+
+function showSettings(open) {
+  $('converter-page').hidden = open;
+  $('settings-page').hidden = !open;
+  $('settings-open').setAttribute('aria-expanded', String(open));
+  if (!open) $('privacy-details').open = false;
+  window.scrollTo(0, 0);
+  $(open ? 'settings-back' : 'settings-open').focus();
+}
+
+$('settings-open').onclick = () => showSettings(true);
+$('settings-back').onclick = () => showSettings(false);
 
 $('from').onchange = $('to').onchange = changeUnits;
 $('amount').oninput = update;
