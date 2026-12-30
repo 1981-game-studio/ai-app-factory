@@ -12,3 +12,8 @@ test('UnitKit release requires its own monetized profile',()=>{
  assert.equal(androidReleaseProfile(app('unitkit',true,'unitkit-ads')),'unitkit-ads');
  for(const bad of [app('unitkit',false,undefined),app('unitkit',true,undefined),app('unitkit',false,'unitkit-ads'),app('datekit',true,'unitkit-ads')]) assert.throws(()=>androidReleaseProfile(bad),/do not match/);
 });
+
+test('PhotoKit release requires its own monetized profile',()=>{
+ assert.equal(androidReleaseProfile(app('photokit',true,'photokit-ads')),'photokit-ads');
+ for(const bad of [app('photokit',false,undefined),app('photokit',true,undefined),app('photokit',false,'photokit-ads'),app('datekit',true,'photokit-ads'),app('unitkit',true,'photokit-ads')]) assert.throws(()=>androidReleaseProfile(bad),/do not match/);
+});
