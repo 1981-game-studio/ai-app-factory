@@ -15,3 +15,19 @@ assert.match(source, /ValueAnimator\.areAnimatorsEnabled\(\)/);
 assert.match(source, /setImageResource\(R\.drawable\.photo_workbench\)/);
 assert.match(source, /previewFeedback\.setAccessibilityLiveRegion/);
 console.log('Contextual photo and output navigation, empty state artwork and motion controls checked');
+
+// UI safety and release-preparation checks. Actual Android rendering and document provider
+// behavior still require emulator/device verification.
+assert.match(source,/private void removePreview\(\)/);
+assert.match(source,/selected\.remove\(previewIndex\)/);
+assert.match(source,/previewIndex=Math\.max\(0,Math\.min\(previewIndex,selected\.size\(\)-1\)\)/);
+assert.doesNotMatch(source.slice(source.indexOf('private void removePreview()'),source.indexOf('private void movePreview')),/deleteDocument|getContentResolver/);
+assert.match(source,/OpenableColumns\.SIZE/);
+assert.match(source,/try\(Cursor cursor=getContentResolver\(\)\.query/);
+assert.match(source,/sourceSize>=0/);
+assert.match(source,/LinearLayout presets=ui\.card\(outputWorkspace\);\s*LinearLayout custom=ui\.card\(outputWorkspace\);/);
+assert.match(source,/screenWidthDp>=390&&getResources\(\)\.getConfiguration\(\)\.fontScale<=1\.2f/);
+assert.equal((source.match(/presetTile\(presetRow,custom,t\(/g)||[]).length,6);
+assert.match(source,/custom\.post\(\(\)->workspaceScroll\.smoothScrollTo/);
+assert.match(source,/getPackageManager\(\)\.getPackageInfo\(getPackageName\(\),0\)/);
+console.log('PhotoKit original-size preview, safe queue exclusion, presets and local app information checked');

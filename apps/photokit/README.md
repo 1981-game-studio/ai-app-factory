@@ -1,5 +1,13 @@
-# PhotoKit 1.0.0
+# PhotoKit 1.1.0
 
 Compress, resize and convert photos; batch ZIP export.
 
-Android 11+, English, Korean and Japanese. No network permissions, analytics, live advertising, billing, signing or publication. Development release; GitHub Actions build/lint and real-device testing required. User-selected files only. See the app for limits and unsupported capabilities.
+- Android 11+, Korean, English and Japanese.
+- Select up to 20 images using the system document picker. Exclude a selected photo from the queue without deleting the original.
+- Inspect original file size when the selected document provider supplies it.
+- Six quick output presets (100 KB, 500 KB, 2048 px, high quality JPEG, PNG and WebP) and custom output format, dimensions and quality.
+- JPEG target limits are applied to each image; a batch is exported as a ZIP archive. Temporary outputs use private cache.
+
+Normal builds have no network permissions, analytics, live advertising or billing. The app does not transfer selected photos. App information provides a local data-handling notice. The public privacy policy, store assets and production ads configuration must be prepared before a Google Play release.
+
+GitHub Actions build/lint and real-device testing are required. Verify the system picker, large JPEG/PNG/WebP photos, preview scrolling, 20-photo ZIP export, cancellation, failed save, rotation and dark mode on device before signing or publication.
