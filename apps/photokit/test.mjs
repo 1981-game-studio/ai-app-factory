@@ -31,3 +31,14 @@ assert.equal((source.match(/presetTile\(presetRow,custom,t\(/g)||[]).length,6);
 assert.match(source,/custom\.post\(\(\)->workspaceScroll\.smoothScrollTo/);
 assert.match(source,/getPackageManager\(\)\.getPackageInfo\(getPackageName\(\),0\)/);
 console.log('PhotoKit original-size preview, safe queue exclusion, presets and local app information checked');
+
+assert.match(build,/apply from: rootProject\.file\('\.\.\/\.\.\/packages\/ads\/android\/banner\.gradle'\)/);
+assert.match(source,/extends factory\.ads\.BannerActivity/);
+assert.match(source,/if\(!getPackageName\(\)\.endsWith\("\.adtest"\)\)SystemInsets\.apply\(this,shell\)/);
+assert.match(source,/Test build only: Google Mobile Ads and UMP/);
+const registry=JSON.parse(readFileSync('../registry.json','utf8')).apps.find(a=>a.appId==='photokit');
+assert.equal(registry.monetization.ads,false);
+assert.equal(registry.monetization.testBannerPrepared,true);
+assert.equal(registry.releaseConfiguration.enabled,false);
+assert.ok(registry.buildConfiguration.sharedPackages.includes('ads'));
+console.log('PhotoKit isolated test-ad wiring, profile disclosure and offline release configuration checked');

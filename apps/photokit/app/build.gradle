@@ -15,3 +15,6 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+// Shared sample-ad host; the default debug/release remain offline.
+apply from: rootProject.file('../../packages/ads/android/banner.gradle')

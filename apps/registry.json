@@ -514,13 +514,15 @@
       ],
       "monetization": {
         "ads": false,
-        "analytics": false
+        "analytics": false,
+        "testBannerPrepared": true
       },
       "buildConfiguration": {
         "path": "apps/photokit",
         "testFile": "test.mjs",
         "sharedPackages": [
-          "ui"
+          "ui",
+          "ads"
         ]
       },
       "releaseConfiguration": {
@@ -530,7 +532,7 @@
       "privacyPolicyUrl": null,
       "privacy": {
         "dataCollected": [],
-        "notes": "Offline local processing. User-selected document access only; no network, ads or analytics. Temporary exports stored in private cache and removed after use."
+        "notes": "Offline local processing. User-selected document access only; no network, ads or analytics. Temporary exports stored in private cache and removed after use. Separate debug-only .adtest uses Google sample ads and UMP; standard builds remain offline and do not include ad SDKs."
       }
     },
     {

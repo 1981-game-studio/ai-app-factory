@@ -1,5 +1,4 @@
 package factory.kit;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.pm.PackageInfo;
 import android.database.Cursor;
@@ -21,7 +20,7 @@ import java.util.ArrayList;
 import java.util.concurrent.*;
 import java.util.zip.*;
 import factory.ui.KitUi;import factory.ui.SystemInsets;
-public final class MainActivity extends Activity {
+public final class MainActivity extends factory.ads.BannerActivity {
 
     private static final int PICK=1,SAVE=2;
     private static final int MAX_PHOTOS=20;
@@ -109,7 +108,8 @@ public final class MainActivity extends Activity {
         });
         ui.button(runButton,true);
         setContentView(shell);
-        SystemInsets.apply(this,shell);
+        // The isolated .adtest host owns insets around both content and the banner.
+        if(!getPackageName().endsWith(".adtest"))SystemInsets.apply(this,shell);
     }
     private void showAbout(){
         if(busy)return;
@@ -119,6 +119,10 @@ public final class MainActivity extends Activity {
             "Selected photos are processed on your device. Re-encoding does not copy source EXIF/GPS metadata. Temporary exports are kept in private cache and removed after use. The standard app does not use network access, ads or analytics.",
             "선택한 사진은 기기에서만 처리됩니다. 변환 시 원본 EXIF/GPS 정보를 복사하지 않습니다. 임시 결과는 앱 전용 캐시에 저장되며 사용 후 삭제됩니다. 일반 앱은 네트워크, 광고, 분석 도구를 사용하지 않습니다.",
             "選択した写真は端末内で処理します。変換時に元のEXIF/GPS情報はコピーしません。一時ファイルはアプリ専用キャッシュに保存し、使用後に削除します。通常版は通信、広告、分析を使用しません。");
+        if(getPackageName().endsWith(".adtest"))privacy+="\n\n"+t(
+            "Test build only: Google Mobile Ads and UMP may communicate with Google for sample ads and consent. No production ads or revenue. PhotoKit does not send selected photo content to the advertising SDK.",
+            "테스트 빌드 전용: Google Mobile Ads 및 UMP는 샘플 광고와 동의를 위해 Google과 통신할 수 있습니다. 실제 광고나 수익은 없습니다. PhotoKit은 선택한 사진 내용을 광고 SDK에 전송하지 않습니다.",
+            "テスト版のみ：Google Mobile AdsとUMPはサンプル広告と同意のためGoogleと通信する場合があります。本番広告や収益はありません。PhotoKitは選択した写真を広告SDKに送信しません。");
         new AlertDialog.Builder(this).setTitle(getString(R.string.app_name)+" "+version)
             .setMessage(privacy).setPositiveButton(t("Close","닫기","閉じる"),null).show();
     }
