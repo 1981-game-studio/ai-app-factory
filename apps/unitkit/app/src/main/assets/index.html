@@ -7,178 +7,209 @@
 <style>
   * { box-sizing: border-box; }
   body {
-    --page: #f1f5f9;
+    --page: #f4f7f7;
     --surface: #fff;
-    --text: #14243a;
-    --muted: #475569;
-    --border: #64748b;
-    --line: #d8e1eb;
-    --accent: #174da5;
-    --result: #e9f1ff;
-    --error: #a32222;
-    --focus: #1762cf;
+    --text: #172d32;
+    --muted: #52676b;
+    --line: #dae4e4;
+    --accent: #086d64;
+    --accent-soft: #e1f3ef;
+    --result: #07564f;
+    --result-text: #ffffff;
+    --result-muted: #c8e8e2;
+    --result-control: #1c6a61;
+    --error: #aa2929;
+    --focus: #087f72;
     color-scheme: light;
     margin: 0;
     background: var(--page);
     color: var(--text);
-    font: 1rem system-ui, sans-serif;
+    font: 1rem system-ui, -apple-system, sans-serif;
   }
   body.dark {
-    --page: #0b1424;
-    --surface: #152238;
-    --text: #eef5ff;
-    --muted: #b9c9df;
-    --border: #8296b4;
-    --line: #40516c;
-    --accent: #a8c8ff;
-    --result: #24395b;
-    --error: #ffb9b5;
-    --focus: #98beff;
+    --page: #0f1c20;
+    --surface: #192a2f;
+    --text: #eff8f6;
+    --muted: #afc4c3;
+    --line: #35494c;
+    --accent: #84e0cc;
+    --accent-soft: #243e3c;
+    --result: #13483f;
+    --result-text: #f3fffc;
+    --result-muted: #c2e8df;
+    --result-control: #245b51;
+    --error: #ffb0a8;
+    --focus: #86e3cf;
     color-scheme: dark;
   }
-  main { max-width: 38rem; margin: auto; padding: 1rem; }
-  header { display: flex; align-items: center; gap: .5rem; }
-  h1 { flex: 1; margin: 0; font-size: 1.75rem; letter-spacing: -.04em; }
-  h2 { margin: 1.5rem 0 .6rem; font-size: 1.125rem; }
-  button, select, input {
-    min-width: 0;
-    min-height: 44px;
-    padding: .55rem .7rem;
-    border: 1px solid var(--border);
-    border-radius: .65rem;
-    background: var(--surface);
-    color: inherit;
-    font: inherit;
-  }
+  main { max-width: 40rem; margin: auto; padding: 1rem 1.125rem 1.25rem; }
+  header { display: flex; align-items: center; gap: .6rem; margin-bottom: 1.2rem; }
+  .brand { display: flex; flex: 1; min-width: 0; align-items: center; gap: .65rem; }
+  .mark { display: grid; place-items: center; flex: none; width: 2.65rem; height: 2.65rem; border-radius: .85rem; background: var(--result); color: var(--result-text); font-size: 1.75rem; font-weight: 600; line-height: 1; }
+  h1 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -.055em; line-height: 1.2; }
+  h2 { margin: 0 0 .7rem; font-size: 1rem; font-weight: 750; letter-spacing: -.025em; }
+  button, select, input { min-width: 0; min-height: 44px; color: inherit; font: inherit; }
   button { cursor: pointer; }
   button:disabled { cursor: default; opacity: .55; }
-  button[aria-pressed="true"] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--surface);
-    font-weight: 700;
-  }
   :focus { outline: 3px solid var(--focus); outline-offset: 2px; }
   :focus:not(:focus-visible) { outline: none; }
-  .cats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .45rem;
-    margin: 1rem 0;
-  }
-  .cats button { overflow-wrap: anywhere; }
-  .card {
-    display: grid;
-    gap: .85rem;
-    padding: 1rem;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 1rem;
-  }
-  .field { display: grid; min-width: 0; gap: .35rem; }
-  label { font-size: .875rem; font-weight: 650; }
-  input, select { width: 100%; }
-  input { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
-  input[aria-invalid="true"] { border-color: var(--error); }
-  .units {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: end;
-    gap: .5rem;
-  }
-  #swap, #theme { min-width: 44px; }
-  .result-panel {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .6rem;
-    padding: .75rem;
-    border-radius: .75rem;
-    background: var(--result);
-  }
-  #result-label { display: block; color: var(--muted); font-size: .875rem; }
-  output {
-    display: block;
-    color: var(--accent);
-    font-size: 1.6rem;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-    user-select: text;
-  }
-  #copy { flex: none; }
-  #status { color: var(--muted); font-size: .875rem; }
-  #status:empty { margin-top: -.85rem; }
+  .header-action { display: grid; place-items: center; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); min-width: 44px; padding: 0 .55rem; font-size: .78rem; font-weight: 700; }
+  #settings-open { font-size: 1.4rem; line-height: 1; }
+  #settings-page[hidden], #converter-page[hidden] { display: none; }
+  .settings-header { margin-bottom: 1.6rem; }
+  .settings-header h1 { flex: 1; }
+  #settings-back { font-size: 1.45rem; }
+  .settings-list { overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: .65rem; min-height: 3.6rem; padding: .8rem 1rem; font-weight: 650; text-align: start; }
+  button.setting-row { width: 100%; border: 0; background: transparent; color: var(--text); }
+  button.setting-row:focus-visible { outline-offset: -4px; }
+  .setting-row + .setting-row { border-top: 1px solid var(--line); }
+  .setting-value { display: flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .85rem; font-weight: 600; text-align: end; }
+  #lang-value, #theme[aria-pressed="true"] .setting-value { color: var(--accent); }
+  .theme-state { border-radius: 2rem; padding: .3rem .65rem; background: var(--page); }
+  #theme[aria-pressed="true"] .theme-state { background: var(--accent-soft); }
+  .settings-about { margin-top: 1.25rem; }
+  .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-bottom: 1.15rem; }
+  .cats button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; padding: .48rem .14rem; min-height: 3.85rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); color: var(--muted); font-size: .73rem; font-weight: 650; overflow-wrap: anywhere; line-height: 1.2; }
+  .cat-symbol { display: grid; place-items: center; min-height: 1.3rem; color: var(--accent); font-size: 1rem; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .cats button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .card { border: 1px solid var(--line); border-radius: 1.2rem; background: var(--surface); padding: .9rem; box-shadow: 0 7px 22px #173c3910; }
+  .card-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .7rem; }
+  .card-heading h2 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+  #swap { display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: .8rem; background: var(--accent-soft); color: var(--accent); font-size: 1.45rem; font-weight: 700; line-height: 1; }
+  .source-panel { padding: .72rem .78rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--page); }
+  .panel-labels, .value-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(6.75rem, 39%); gap: .6rem; align-items: center; }
+  label, #result-label { color: var(--muted); font-size: .75rem; font-weight: 650; }
+  .value-row { margin-top: .24rem; }
+  .amount-wrap { display: flex; align-items: center; min-width: 0; }
+  #amount { width: 100%; padding: 0; border: 0; border-radius: .35rem; background: transparent; font-size: 1.9rem; font-weight: 750; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+  #amount[aria-invalid="true"] { outline: 2px solid var(--error); outline-offset: 1px; }
+  #clear { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 1.35rem; }
+  select { width: 100%; border: 1px solid var(--line); border-radius: .68rem; padding: .45rem .4rem .45rem .6rem; background: var(--surface); color: var(--text); font-size: .92rem; font-weight: 700; }
+  .result-panel { margin-top: .6rem; padding: .82rem .78rem .65rem; background: var(--result); color: var(--result-text); border-radius: .9rem; }
+  .result-panel label, #result-label { color: var(--result-muted); }
+  .result-panel select { border-color: var(--result-muted); background: var(--result-control); color: var(--result-text); color-scheme: dark; }
+  output { display: block; color: var(--result-text); font-size: clamp(1.6rem, 7vw, 2.2rem); line-height: 1.22; font-weight: 780; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; letter-spacing: -.035em; user-select: text; }
+  .result-actions { display: flex; align-items: center; justify-content: end; margin-top: .28rem; }
+  #copy { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: 0 .65rem; border: 1px solid var(--result-muted); border-radius: .6rem; background: transparent; color: var(--result-text); font-size: .8rem; font-weight: 700; }
+  #copy::before { content: '▢'; font-size: 1rem; }
+  #status { display: block; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+  #status:not(:empty) { padding: .6rem .1rem 0; }
   #status.error { color: var(--error); }
-  #all {
-    margin: 0;
-    border: 1px solid var(--line);
-    border-radius: .8rem;
-    background: var(--surface);
-  }
+  #all-section { margin-top: 1.35rem; }
+  #all { margin: 0; border: 1px solid var(--line); border-radius: .95rem; background: var(--surface); overflow: hidden; }
   #all:empty { display: none; }
-  .line { display: flex; justify-content: space-between; gap: .75rem; padding: .65rem .85rem; }
+  .line { display: flex; align-items: center; justify-content: space-between; min-height: 3rem; gap: .75rem; padding: .7rem .85rem; }
   .line + .line { border-top: 1px solid var(--line); }
-  dd { margin: 0; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-  footer { text-align: center; padding: 1.25rem 0 .5rem; color: var(--muted); font-size: .875rem; }
-  details { line-height: 1.55; }
+  dt { min-width: 0; color: var(--muted); font-size: .9rem; font-weight: 650; overflow-wrap: anywhere; }
+  dd { margin: 0; min-width: 0; color: var(--text); font-size: .95rem; font-weight: 700; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .line.is-target { background: var(--accent-soft); }
+  .line.is-target dt, .line.is-target dd { color: var(--accent); }
+  footer { text-align: center; padding: 1.2rem 0 .7rem; color: var(--muted); font-size: .73rem; }
+  details { margin-top: .7rem; padding: 0 .85rem; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; line-height: 1.65; font-size: .85rem; }
   summary { min-height: 48px; padding: .75rem 0; cursor: pointer; color: var(--accent); font-weight: 650; }
   details p { margin: 0 0 1rem; overflow-wrap: anywhere; }
-  @media (max-width: 22rem) {
-    .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    main, .card { padding: .75rem; }
+  @media (max-width: 340px) {
+    main { padding: .75rem; }
+    .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { padding: .65rem; }
+    .source-panel, .result-panel { padding-inline: .65rem; }
+  }
+  @media (min-width: 480px) {
+    main { padding: 1.5rem; }
+    .cats { gap: .6rem; }
+    .cats button { min-height: 4.25rem; font-size: .83rem; }
   }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>UnitKit</h1>
-    <button id="lang" type="button">EN</button>
-    <button id="theme" type="button" aria-label="어두운 테마">◐</button>
-  </header>
-  <div id="cats" class="cats" role="group" aria-label="변환 범주"></div>
-  <section id="converter" class="card" aria-label="단위 변환">
-    <div class="field">
-      <label id="amount-label" for="amount">입력값</label>
-      <input id="amount" inputmode="decimal" value="1" autocomplete="off"
-        spellcheck="false" aria-describedby="status">
-    </div>
-    <div class="units">
-      <div class="field">
-        <label id="fl" for="from">변환할 단위</label>
-        <select id="from"></select>
+  <div id="converter-page">
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">⇄</span>
+        <h1>UnitKit</h1>
       </div>
-      <button id="swap" type="button" aria-label="단위 바꾸기">⇄</button>
-      <div class="field">
-        <label id="tl" for="to">결과 단위</label>
-        <select id="to"></select>
+      <button id="settings-open" class="header-action" type="button" aria-label="설정" aria-controls="settings-page" aria-expanded="false">⚙</button>
+    </header>
+    <section aria-labelledby="categories-title">
+      <h2 id="categories-title">단위 종류</h2>
+      <div id="cats" class="cats" role="group" aria-label="변환 범주"></div>
+    </section>
+    <section id="converter" class="card" aria-label="단위 변환">
+      <div class="card-heading">
+        <h2 id="current-category">길이</h2>
+        <button id="swap" type="button" aria-label="단위 바꾸기">⇅</button>
+      </div>
+      <div class="source-panel">
+        <div class="panel-labels">
+          <label id="amount-label" for="amount">입력값</label>
+          <label id="fl" for="from">변환할 단위</label>
+        </div>
+        <div class="value-row">
+          <div class="amount-wrap">
+            <input id="amount" inputmode="decimal" value="1" autocomplete="off"
+              spellcheck="false" aria-describedby="status">
+            <button id="clear" type="button" aria-label="입력 지우기">×</button>
+          </div>
+          <select id="from"></select>
+        </div>
+      </div>
+      <div class="result-panel">
+        <div class="panel-labels">
+          <span id="result-label">변환 결과</span>
+          <label id="tl" for="to">결과 단위</label>
+        </div>
+        <div class="value-row">
+          <output id="result" for="amount from to" aria-labelledby="result-label" aria-live="polite"></output>
+          <select id="to"></select>
+        </div>
+        <div class="result-actions">
+          <button id="copy" type="button" disabled>복사</button>
+        </div>
+      </div>
+      <small id="status" role="status"></small>
+    </section>
+    <section id="all-section" aria-labelledby="al">
+      <h2 id="al">전체 단위 변환</h2>
+      <dl id="all"></dl>
+    </section>
+  </div>
+  <section id="settings-page" aria-labelledby="settings-title" hidden>
+    <header class="settings-header">
+      <button id="settings-back" class="header-action" type="button" aria-label="뒤로 가기">←</button>
+      <h1 id="settings-title">설정</h1>
+    </header>
+    <div class="settings-list">
+      <button id="lang" class="setting-row" type="button">
+        <span id="language-label">언어</span>
+        <span class="setting-value"><span id="lang-value" lang="ko">한국어</span><span aria-hidden="true">›</span></span>
+      </button>
+      <button id="theme" class="setting-row" type="button" aria-pressed="false">
+        <span id="theme-label">다크모드</span>
+        <span class="setting-value theme-state" id="theme-value" aria-hidden="true">꺼짐</span>
+      </button>
+    </div>
+    <div class="settings-about">
+      <div class="settings-list">
+        <div class="setting-row">
+          <span id="version-label">앱 버전</span>
+          <span class="setting-value" id="app-version">1.3.0</span>
+        </div>
       </div>
     </div>
-    <div class="result-panel">
-      <div>
-        <span id="result-label">변환 결과</span>
-        <output id="result" for="amount from to" aria-labelledby="result-label" aria-live="polite"></output>
-      </div>
-      <button id="copy" type="button" disabled>복사</button>
-    </div>
-    <small id="status" role="status"></small>
+    <details id="privacy-details">
+      <summary id="privacy-title"></summary>
+      <p id="privacy-data"></p>
+      <p id="privacy-ads"></p>
+      <p id="privacy-consent"></p>
+      <p id="privacy-google"></p>
+      <p id="privacy-settings"></p>
+      <p id="privacy-copy"></p>
+      <p id="privacy-contact"></p>
+    </details>
+    <footer id="footer"></footer>
   </section>
-  <section id="all-section" aria-labelledby="al">
-    <h2 id="al">전체 단위 변환</h2>
-    <dl id="all"></dl>
-  </section>
-  <footer id="footer"></footer>
-  <details>
-    <summary id="privacy-title"></summary>
-    <p id="privacy-data"></p>
-    <p id="privacy-ads"></p>
-    <p id="privacy-consent"></p>
-    <p id="privacy-google"></p>
-    <p id="privacy-settings"></p>
-    <p id="privacy-copy"></p>
-    <p id="privacy-contact"></p>
-  </details>
 </main>
 <script>
 const data={
@@ -241,12 +272,12 @@ function parseAmount(raw) {
 const $ = id => document.getElementById(id);
 const labels = {
   ko: {
-    nextLanguage: 'English', theme: '어두운 테마', categories: '변환 범주', converter: '단위 변환',
-    amount: '입력값', from: '변환할 단위', to: '결과 단위', swap: '단위 바꾸기',
+    nextLanguage: 'English', settings: '설정', back: '뒤로 가기', language: '언어', theme: '다크모드', themeOn: '켜짐', themeOff: '꺼짐', version: '앱 버전', categories: '변환 범주', converter: '단위 변환',
+    categoryTitle: '단위 종류', clear: '입력 지우기', amount: '입력값', from: '변환할 단위', to: '결과 단위', swap: '단위 바꾸기',
     result: '변환 결과', copy: '복사', all: '전체 단위 변환',
     footer: '단위 변환은 오프라인 · 광고는 인터넷 연결 필요',
     privacyTitle: '개인정보처리방침',
-    privacyData: 'UnitKit 1.2.2는 계정 없이 단위 변환을 이용할 수 있습니다. 변환 입력값과 결과는 기기에서만 처리하며 변환 기록을 저장하거나 서버 또는 광고 SDK에 전송하지 않습니다. 인터넷 없이도 변환할 수 있습니다.',
+    privacyData: 'UnitKit 1.3.0는 계정 없이 단위 변환을 이용할 수 있습니다. 변환 입력값과 결과는 기기에서만 처리하며 변환 기록을 저장하거나 서버 또는 광고 SDK에 전송하지 않습니다. 인터넷 없이도 변환할 수 있습니다.',
     privacyAds: '출시 버전에는 Google AdMob의 하단 배너 광고와 User Messaging Platform(UMP)이 포함됩니다. Google SDK는 광고 제공·측정·분석 및 부정행위 방지 등의 목적으로 IP 주소(대략적인 위치 추정 가능), 앱 및 광고 상호작용, 충돌 로그와 진단 정보, 기기 또는 계정 관련 식별자를 수집·공유할 수 있습니다. Android 광고 ID 권한은 제거되어 있지만 다른 식별자가 처리될 수 있습니다. 별도의 앱 분석 SDK는 사용하지 않습니다.',
     privacyConsent: 'UMP는 적용 지역의 개인정보 선택 요구 여부 및 동의 상태를 Google과 통신하여 확인하고 필요한 동의 양식을 표시합니다. 광고 요청이 허용되지 않거나 동의 확인에 오류가 발생하면 광고를 요청하지 않습니다. 필요한 경우 표시되는 앱의 개인정보 옵션 버튼에서 선택을 변경할 수 있습니다. 허용된 광고는 개인정보 선택 및 Google 설정에 따라 달라질 수 있습니다.',
     privacyGoogle: '광고 SDK 데이터는 전송 중 TLS로 암호화됩니다. Google에 제공된 데이터의 처리, 보관, 삭제 및 권리 행사에 관해서는 Google 개인정보처리방침(https://policies.google.com/privacy?hl=ko)과 광고 기술 안내(https://policies.google.com/technologies/ads?hl=ko)를 참고하세요. 앱 데이터 삭제나 앱 제거는 기기 내 설정 및 저장된 개인정보 선택에 영향을 주지만 Google이 이미 보유한 데이터를 삭제하는 것은 아닙니다.',
@@ -258,12 +289,12 @@ const labels = {
     copied: '복사 완료', copyFailed: '결과를 길게 눌러 복사하세요.'
   },
   en: {
-    nextLanguage: '한국어', theme: 'Dark theme', categories: 'Conversion categories', converter: 'Unit conversion',
-    amount: 'Amount', from: 'From', to: 'To', swap: 'Swap units',
+    nextLanguage: '한국어', settings: 'Settings', back: 'Back', language: 'Language', theme: 'Dark mode', themeOn: 'On', themeOff: 'Off', version: 'App version', categories: 'Conversion categories', converter: 'Unit conversion',
+    categoryTitle: 'Category', clear: 'Clear input', amount: 'Amount', from: 'From', to: 'To', swap: 'Swap units',
     result: 'Result', copy: 'Copy', all: 'All conversions',
     footer: 'Offline conversions · Ads require internet access',
     privacyTitle: 'Privacy policy',
-    privacyData: 'UnitKit 1.2.2 provides unit conversion without an account. Conversion inputs and results are processed only on your device; conversion history is not saved and inputs and results are not sent to a server or to the advertising SDK. Conversions work without internet access.',
+    privacyData: 'UnitKit 1.3.0 provides unit conversion without an account. Conversion inputs and results are processed only on your device; conversion history is not saved and inputs and results are not sent to a server or to the advertising SDK. Conversions work without internet access.',
     privacyAds: 'The release includes a Google AdMob bottom banner and the User Messaging Platform (UMP). Google SDKs may collect and share IP addresses (which may indicate approximate location), app and ad interactions, crash logs and other diagnostics, and device or account identifiers for purposes such as ad delivery, measurement, analytics and fraud prevention. The Android advertising ID permission is removed, but other identifiers may still be processed. No separate app analytics SDK is used.',
     privacyConsent: 'UMP communicates with Google to check region-specific privacy requirements and consent status and displays a consent form when required. The app does not request ads if ad requests are not permitted or the consent check fails. Where required, the in-app Privacy options button lets you change your choices. Permitted advertising may vary depending on your privacy choices and Google settings.',
     privacyGoogle: 'Advertising SDK data is encrypted in transit using TLS. For processing, retention, deletion and privacy rights regarding data provided to Google, see the Google Privacy Policy (https://policies.google.com/privacy) and Advertising technologies (https://policies.google.com/technologies/ads). Clearing app data or uninstalling affects local settings and stored privacy choices, but does not delete data already held by Google.',
@@ -317,6 +348,7 @@ function update() {
   const to = units[$('to').selectedIndex];
   const text = labels[lang];
   const all = $('all');
+  $('clear').disabled = $('amount').value.length === 0;
   all.replaceChildren();
   $('all-section').hidden = true;
   $('copy').disabled = true;
@@ -345,7 +377,7 @@ function update() {
   const rows = document.createDocumentFragment();
   for (const unit of units) {
     const row = document.createElement('div');
-    row.className = 'line';
+    row.className = unit === to ? 'line is-target' : 'line';
     const name = document.createElement('dt');
     const value = document.createElement('dd');
     name.textContent = unit[0];
@@ -357,6 +389,10 @@ function update() {
   $('all-section').hidden = false;
 }
 
+const categorySymbols = {
+  length: '↔', mass: 'kg', temp: '°C', area: 'm²', volume: 'L', speed: 'km/h',
+  time: 'h', data: 'MB', pressure: 'bar', energy: 'J', angle: '∠', power: 'W'
+};
 const categoryButtons = new Map();
 for (const key of Object.keys(data)) {
   const button = document.createElement('button');
@@ -369,6 +405,12 @@ for (const key of Object.keys(data)) {
     save();
     update();
   });
+  const symbol = document.createElement('span');
+  symbol.className = 'cat-symbol';
+  symbol.setAttribute('aria-hidden', 'true');
+  symbol.textContent = categorySymbols[key];
+  const title = document.createElement('span');
+  button.append(symbol, title);
   categoryButtons.set(key, button);
   $('cats').append(button);
 }
@@ -377,14 +419,24 @@ function renderLabels() {
   const text = labels[lang];
   document.documentElement.lang = lang;
   document.body.classList.toggle('dark', dark);
-  $('lang').textContent = lang === 'ko' ? 'EN' : '한국어';
-  $('lang').lang = lang === 'ko' ? 'en' : 'ko';
-  $('lang').setAttribute('aria-label', text.nextLanguage);
+  $('settings-open').setAttribute('aria-label', text.settings);
+  $('settings-back').setAttribute('aria-label', text.back);
+  $('settings-title').textContent = text.settings;
+  $('language-label').textContent = text.language;
+  $('lang-value').textContent = lang === 'ko' ? '한국어' : 'English';
+  $('lang-value').lang = lang;
+  $('lang').setAttribute('aria-label', text.language + ': ' + $('lang-value').textContent + ' → ' + text.nextLanguage);
+  $('theme-label').textContent = text.theme;
+  $('theme-value').textContent = dark ? text.themeOn : text.themeOff;
+  $('version-label').textContent = text.version;
   $('theme').setAttribute('aria-label', text.theme);
   $('theme').setAttribute('aria-pressed', String(dark));
   $('swap').setAttribute('aria-label', text.swap);
   $('cats').setAttribute('aria-label', text.categories);
   $('converter').setAttribute('aria-label', text.converter);
+  $('categories-title').textContent = text.categoryTitle;
+  $('current-category').textContent = data[cat][lang === 'ko' ? 0 : 1];
+  $('clear').setAttribute('aria-label', text.clear);
   $('amount-label').textContent = text.amount;
   $('fl').textContent = text.from;
   $('tl').textContent = text.to;
@@ -401,7 +453,7 @@ function renderLabels() {
   $('privacy-copy').textContent = text.privacyCopy;
   $('privacy-contact').textContent = text.privacyContact;
   for (const [key, button] of categoryButtons) {
-    button.textContent = data[key][lang === 'ko' ? 0 : 1];
+    button.lastElementChild.textContent = data[key][lang === 'ko' ? 0 : 1];
     button.setAttribute('aria-pressed', String(key === cat));
   }
 }
@@ -424,8 +476,25 @@ function changeUnits() {
   update();
 }
 
+function showSettings(open) {
+  $('converter-page').hidden = open;
+  $('settings-page').hidden = !open;
+  $('settings-open').setAttribute('aria-expanded', String(open));
+  if (!open) $('privacy-details').open = false;
+  window.scrollTo(0, 0);
+  $(open ? 'settings-back' : 'settings-open').focus();
+}
+
+$('settings-open').onclick = () => showSettings(true);
+$('settings-back').onclick = () => showSettings(false);
+
 $('from').onchange = $('to').onchange = changeUnits;
 $('amount').oninput = update;
+$('clear').onclick = () => {
+  $('amount').value = '';
+  $('amount').focus();
+  update();
+};
 $('lang').onclick = () => {
   lang = lang === 'ko' ? 'en' : 'ko';
   renderLabels();

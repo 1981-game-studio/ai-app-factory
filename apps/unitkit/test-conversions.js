@@ -76,7 +76,7 @@ const labelsSource=html.slice(html.indexOf('const labels ='), html.indexOf('cons
 const policyLabels=vm.runInNewContext(labelsSource+';labels');
 for(const lang of ['ko','en']){
   const p=policyLabels[lang];
-  assert.match(p.privacyData,/1\.2\.2/);
+  assert.match(p.privacyData,/1\.3\.0/);
   assert.match(p.privacyAds,/AdMob/);
   assert.match(p.privacyAds,/UMP/);
   assert.match(p.privacyAds,/IP/);
@@ -91,10 +91,10 @@ for(const [label,id] of [['privacyData','privacy-data'],['privacyAds','privacy-a
   assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes("$('"+id+"').textContent = text."+label+";"));
 }
-assert.equal(registry.versionName,'1.2.2');
-assert.equal(registry.versionCode,5);
-assert.match(gradle,/versionName '1\.2\.2'/);
-assert.match(gradle,/versionCode 5\b/);
+assert.equal(registry.versionName,'1.3.0');
+assert.equal(registry.versionCode,6);
+assert.match(gradle,/versionName '1\.3\.0'/);
+assert.match(gradle,/versionCode 6\b/);
 console.log('UnitKit bilingual privacy policy checks passed');
 
 // UnitKit's release is actually minified in the required gate; debug is not.
@@ -108,3 +108,103 @@ assert.match(adapter,/active&&!keyboard&&loaded&&allowed\(\)/);
 assert.match(adapter,/getPackageName\(\)\.endsWith\("\.adtest"\)/);
 assert.doesNotMatch(adapter,/setDecorFitsSystemWindows/);
 console.log('UnitKit R8 and ads-enabled edge-to-edge configuration checks passed');
+
+// Exercise UI event handlers in an offline DOM double (no browser or SDK dependency).
+// Browser / Android rendering and native clipboard still require device verification.
+class TestElement {
+  constructor() {
+    this.children=[]; this.attributes={}; this.textContent=''; this.value='';
+    this.selectedIndex=0; this.disabled=false; this.hidden=false; this.events={};
+    this.classList={toggle:()=>{}};
+  }
+  setAttribute(k,v){this.attributes[k]=String(v);}
+  removeAttribute(k){delete this.attributes[k];}
+  append(...elements){for(const element of elements)this.children.push(...(element.fragment?element.children:[element]));}
+  replaceChildren(...elements){this.children=[];this.append(...elements);}
+  get lastElementChild(){return this.children[this.children.length-1];}
+  addEventListener(k,handler){this.events[k]=handler;}
+  click(){return (this.onclick||this.events.click)?.();}
+  focus(){this.focused=true;}
+}
+const elements=Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,new TestElement()]));
+elements.amount.value='1';
+elements['settings-page'].hidden=true;
+const storage=new Map();
+let clipboard='';
+const makeFragment=()=>Object.assign(new TestElement(),{fragment:true});
+const uiContext=vm.createContext({
+  window:{scrollTo:()=>{}},
+  document:{
+    body:new TestElement(),documentElement:new TestElement(),
+    getElementById:id=>elements[id],createElement:()=>new TestElement(),
+    createDocumentFragment:makeFragment,
+  },
+  Option:class extends TestElement{constructor(name){super();this.textContent=name;}},
+  navigator:{
+    language:'ko-KR',clipboard:{writeText:async value=>{clipboard=value;}},
+  },
+  localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
+});
+vm.runInContext(html.slice(html.indexOf('<script>')+8,html.indexOf('</script>')),uiContext);
+assert.equal(elements.cats.children.length,12);
+assert.equal(elements.result.textContent,'0.001 km');
+assert.equal(elements['current-category'].textContent,'길이');
+assert.equal(elements['settings-page'].hidden,true);
+assert.equal(elements['converter-page'].hidden,false);
+assert.match(html, /<section id="settings-page"[^>]* hidden>/);
+assert.match(html, /<span class="setting-value" id="app-version">1\.3\.0<\/span>/);
+assert.ok(html.indexOf('id="privacy-title"')>html.indexOf('id="settings-page"'));
+for(const button of elements.cats.children){
+  button.click();
+  assert.equal(button.attributes['aria-pressed'],'true');
+  assert.equal(elements.copy.disabled,false);
+  assert.equal(elements.all.children.filter(row=>row.className==='line is-target').length,1);
+}
+elements.cats.children[2].click();
+elements.amount.value='100';elements.amount.oninput();
+assert.equal(elements.result.textContent,'212 °F');
+elements.swap.click();
+assert.equal(elements.result.textContent,'37.7777777778 °C');
+elements.swap.click();
+elements.amount.value='-274';elements.amount.oninput();
+assert.equal(elements.amount.attributes['aria-invalid'],'true');
+assert.equal(elements.copy.disabled,true);
+elements.clear.click();
+assert.equal(elements.amount.value,'');
+assert.equal(elements.amount.focused,true);
+assert.equal(elements.clear.disabled,true);
+elements.amount.value='25';elements.amount.oninput();
+assert.equal(elements.result.textContent,'77 °F');
+elements['settings-open'].click();
+assert.equal(elements['settings-page'].hidden,false);
+assert.equal(elements['converter-page'].hidden,true);
+assert.equal(elements['settings-back'].focused,true);
+assert.equal(elements['settings-open'].attributes['aria-expanded'],'true');
+assert.equal(elements['lang-value'].textContent,'한국어');
+assert.equal(elements['theme-value'].textContent,'꺼짐');
+elements['privacy-details'].open=true;
+elements.lang.click();
+assert.equal(elements['current-category'].textContent,'Temperature');
+assert.equal(elements['settings-title'].textContent,'Settings');
+assert.equal(elements['lang-value'].textContent,'English');
+assert.equal(elements['privacy-title'].textContent,'Privacy policy');
+assert.equal(elements['settings-page'].hidden,false);
+assert.equal(elements.clear.attributes['aria-label'],'Clear input');
+elements.theme.click();
+assert.equal(elements.theme.attributes['aria-pressed'],'true');
+assert.equal(elements['theme-value'].textContent,'On');
+elements['settings-back'].click();
+assert.equal(elements['settings-page'].hidden,true);
+assert.equal(elements['converter-page'].hidden,false);
+assert.equal(elements['privacy-details'].open,false);
+assert.equal(elements['settings-open'].attributes['aria-expanded'],'false');
+assert.equal(elements['settings-open'].focused,true);
+assert.equal(elements.amount.value,'25');
+assert.equal(elements.result.textContent,'77 °F');
+assert.equal(JSON.parse(storage.get('unitkit')).dark,true);
+assert.equal(JSON.parse(storage.get('unitkit')).lang,'en');
+elements.copy.click().then(()=>{
+  assert.equal(clipboard,'77');
+  assert.equal(elements.status.textContent,'Copied');
+  console.log('UnitKit UI event and settings regression checks passed');
+}).catch(error=>{console.error(error);process.exitCode=1;});
