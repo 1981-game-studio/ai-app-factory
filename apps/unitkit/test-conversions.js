@@ -108,3 +108,75 @@ assert.match(adapter,/active&&!keyboard&&loaded&&allowed\(\)/);
 assert.match(adapter,/getPackageName\(\)\.endsWith\("\.adtest"\)/);
 assert.doesNotMatch(adapter,/setDecorFitsSystemWindows/);
 console.log('UnitKit R8 and ads-enabled edge-to-edge configuration checks passed');
+
+// Exercise UI event handlers in an offline DOM double (no browser or SDK dependency).
+// Browser / Android rendering and native clipboard still require device verification.
+class TestElement {
+  constructor() {
+    this.children=[]; this.attributes={}; this.textContent=''; this.value='';
+    this.selectedIndex=0; this.disabled=false; this.hidden=false; this.events={};
+    this.classList={toggle:()=>{}};
+  }
+  setAttribute(k,v){this.attributes[k]=String(v);}
+  removeAttribute(k){delete this.attributes[k];}
+  append(...elements){for(const element of elements)this.children.push(...(element.fragment?element.children:[element]));}
+  replaceChildren(...elements){this.children=[];this.append(...elements);}
+  get lastElementChild(){return this.children[this.children.length-1];}
+  addEventListener(k,handler){this.events[k]=handler;}
+  click(){return (this.onclick||this.events.click)?.();}
+  focus(){this.focused=true;}
+}
+const elements=Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,new TestElement()]));
+elements.amount.value='1';
+const storage=new Map();
+let clipboard='';
+const makeFragment=()=>Object.assign(new TestElement(),{fragment:true});
+const uiContext=vm.createContext({
+  document:{
+    body:new TestElement(),documentElement:new TestElement(),
+    getElementById:id=>elements[id],createElement:()=>new TestElement(),
+    createDocumentFragment:makeFragment,
+  },
+  Option:class extends TestElement{constructor(name){super();this.textContent=name;}},
+  navigator:{
+    language:'ko-KR',clipboard:{writeText:async value=>{clipboard=value;}},
+  },
+  localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
+});
+vm.runInContext(html.slice(html.indexOf('<script>')+8,html.indexOf('</script>')),uiContext);
+assert.equal(elements.cats.children.length,12);
+assert.equal(elements.result.textContent,'0.001 km');
+assert.equal(elements['current-category'].textContent,'길이');
+for(const button of elements.cats.children){
+  button.click();
+  assert.equal(button.attributes['aria-pressed'],'true');
+  assert.equal(elements.copy.disabled,false);
+  assert.equal(elements.all.children.filter(row=>row.className==='line is-target').length,1);
+}
+elements.cats.children[2].click();
+elements.amount.value='100';elements.amount.oninput();
+assert.equal(elements.result.textContent,'212 °F');
+elements.swap.click();
+assert.equal(elements.result.textContent,'37.7777777778 °C');
+elements.swap.click();
+elements.amount.value='-274';elements.amount.oninput();
+assert.equal(elements.amount.attributes['aria-invalid'],'true');
+assert.equal(elements.copy.disabled,true);
+elements.clear.click();
+assert.equal(elements.amount.value,'');
+assert.equal(elements.amount.focused,true);
+assert.equal(elements.clear.disabled,true);
+elements.amount.value='25';elements.amount.oninput();
+assert.equal(elements.result.textContent,'77 °F');
+elements.lang.click();
+assert.equal(elements['current-category'].textContent,'Temperature');
+assert.equal(elements.clear.attributes['aria-label'],'Clear input');
+elements.theme.click();
+assert.equal(elements.theme.attributes['aria-pressed'],'true');
+assert.equal(JSON.parse(storage.get('unitkit')).dark,true);
+assert.equal(JSON.parse(storage.get('unitkit')).lang,'en');
+elements.copy.click().then(()=>{
+  assert.equal(clipboard,'77');
+  assert.equal(elements.status.textContent,'Copied');
+  console.log('UnitKit UI event and settings regression checks passed');
+}).catch(error=>{console.error(error);process.exitCode=1;});
