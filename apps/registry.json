@@ -462,8 +462,8 @@
       "description": "Offline passport photo preparation, live guide, Korean/US/Japan print profiles, personal photo editing and print sheets.",
       "platform": "android",
       "applicationId": "com.factory.passportkit",
-      "versionName": "2.0.0",
-      "versionCode": 15,
+      "versionName": "2.0.1",
+      "versionCode": 16,
       "category": "photography",
       "status": "testing",
       "supportedLanguages": [

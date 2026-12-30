@@ -8,6 +8,7 @@ final class PassportBanner {
     void pause() {}
     void destroy() {}
     boolean privacyRequired(){return false;}
+    String diagnostics(){return null;}
     String privacyTitle(){return "";}
     void showPrivacy() {}
 }

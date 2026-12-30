@@ -1,13 +1,13 @@
 <resources>
     <string name="app_name">PassportKit</string>
-    <string name="pk_001">Make a passport or ID photo</string>
-    <string name="pk_002">Photo type</string>
+    <string name="pk_001">Which photo do you need?</string>
+    <string name="pk_002">Choose a size for your document.</string>
     <string name="pk_003">Korea passport</string>
     <string name="pk_004">US passport (print)</string>
     <string name="pk_005">Japan passport (print)</string>
     <string name="pk_006">Personal ID photo (3×4 cm)</string>
     <string name="pk_007">Use a recent frontal photo against a plain white wall, eyes open, mouth closed, no hat. No background removal or AI retouching.</string>
-    <string name="pk_008">Choose photo</string>
+    <string name="pk_008">Choose from gallery</string>
     <string name="pk_009">Take photo (camera app)</string>
     <string name="pk_010">Live camera guide</string>
     <string name="pk_011">Choose a photo. Processing stays on this device.</string>
@@ -23,7 +23,7 @@
     <string name="pk_021">AI face and quality hints</string>
     <string name="pk_022">Personal ID background color</string>
     <string name="pk_023">Undo background edit</string>
-    <string name="pk_024">Save and export</string>
+    <string name="pk_024">Your photo is ready</string>
     <string name="pk_025">Save JPG</string>
     <string name="pk_026">Print paper</string>
     <string name="pk_027">Save print PDF</string>
@@ -110,4 +110,17 @@
     <string name="flow_export">Save</string>
     <string name="flow_reset">Reset crop</string>
     <string name="model_unavailable">Face check unavailable. Update Google Play services and retry online, or check manually.</string>
+    <string name="studio_add">Add your photo</string>
+    <string name="studio_tips">Before you start</string>
+    <string name="tip1">Face the camera against a white wall.</string>
+    <string name="tip2">Avoid shadows on your face and the wall.</string>
+    <string name="tip3">Remove hats, close your mouth and keep your eyes open.</string>
+    <string name="local_only">Photos are processed on this device.</string>
+    <string name="ad_diagnostics">Ad diagnostics</string>
+    <string name="ad_privacy">Ad privacy options</string>
+    <string name="ad_report">Version %1$s (%2$d)\nStatus  %3$s\nRequests  %4$d · Loads  %5$d\nLast error  %6$s\nRetry delay  %7$d s\n\nOn-device counts for this session.</string>
+    <string name="fmt_photo">Photo JPG</string>
+    <string name="fmt_sheet">Print JPG</string>
+    <string name="fmt_pdf">Print PDF</string>
+    <string name="system_camera">Use system camera</string>
 </resources>

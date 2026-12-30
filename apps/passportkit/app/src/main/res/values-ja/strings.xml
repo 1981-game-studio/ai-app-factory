@@ -1,13 +1,13 @@
 <resources>
     <string name="app_name">パスポート写真作成</string>
-    <string name="pk_001">パスポート・証明写真を作成</string>
-    <string name="pk_002">写真の種類</string>
+    <string name="pk_001">どの写真が必要ですか？</string>
+    <string name="pk_002">用途に合うサイズを選んでください。</string>
     <string name="pk_003">韓国パスポート</string>
     <string name="pk_004">米国パスポート（印刷用）</string>
     <string name="pk_005">日本パスポート（印刷用）</string>
     <string name="pk_006">一般証明写真（3×4cm）</string>
     <string name="pk_007">白い壁の前で正面から撮影してください。6か月以内の写真を使い、帽子を外し、口を閉じ、目を開けてください。背景削除やAI補正は行いません。</string>
-    <string name="pk_008">写真を選択</string>
+    <string name="pk_008">アルバムから選択</string>
     <string name="pk_009">カメラで撮影</string>
     <string name="pk_010">リアルタイム撮影ガイド</string>
     <string name="pk_011">写真を選択してください。端末内で処理します。</string>
@@ -23,7 +23,7 @@
     <string name="pk_021">AI顔検出・画質の参考チェック</string>
     <string name="pk_022">一般証明写真の背景色変更</string>
     <string name="pk_023">背景編集を元に戻す</string>
-    <string name="pk_024">保存・書き出し</string>
+    <string name="pk_024">写真ができました</string>
     <string name="pk_025">JPGを保存</string>
     <string name="pk_026">印刷用紙</string>
     <string name="pk_027">印刷用PDFを保存</string>
@@ -110,4 +110,17 @@
     <string name="flow_export">保存</string>
     <string name="flow_reset">切り抜きをリセット</string>
     <string name="model_unavailable">顔を確認できません。Google Play 開発者サービスを更新し、オンラインで再試行するか、手動で確認してください。</string>
+    <string name="studio_add">写真を追加してください</string>
+    <string name="studio_tips">撮影前の確認</string>
+    <string name="tip1">白い壁の前で正面を向いてください。</string>
+    <string name="tip2">顔と背景に影が入らないようにしてください。</string>
+    <string name="tip3">帽子を脱ぎ、口を閉じて目を開けてください。</string>
+    <string name="local_only">写真は端末内で処理されます。</string>
+    <string name="ad_diagnostics">広告診断</string>
+    <string name="ad_privacy">広告のプライバシー設定</string>
+    <string name="ad_report">バージョン %1$s (%2$d)\n状態  %3$s\nリクエスト  %4$d · 読込成功  %5$d\n直近のエラー  %6$s\n再試行待ち  %7$d秒\n\n今回の起動中の端末内記録です。</string>
+    <string name="fmt_photo">写真 JPG</string>
+    <string name="fmt_sheet">印刷 JPG</string>
+    <string name="fmt_pdf">印刷 PDF</string>
+    <string name="system_camera">標準カメラで撮影</string>
 </resources>
