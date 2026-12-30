@@ -1,4 +1,4 @@
-# PhotoKit 1.1.0
+# PhotoKit 1.2.0 (3)
 
 Compress, resize and convert photos; batch ZIP export.
 
@@ -8,8 +8,15 @@ Compress, resize and convert photos; batch ZIP export.
 - Six quick output presets (100 KB, 500 KB, 2048 px, high quality JPEG, PNG and WebP) and custom output format, dimensions and quality.
 - JPEG target limits are applied to each image; a batch is exported as a ZIP archive. Temporary outputs use private cache.
 
-Normal builds have no network permissions, analytics, live advertising or billing. The app does not transfer selected photos. App information provides a local data-handling notice. The public privacy policy, store assets and production ads configuration must be prepared before a Google Play release.
+## Build profiles
 
-The isolated test profile uses only Google sample ads and UMP (`gradle -PfactoryTestAds=true :app:assembleDebug :app:lintDebug`). Its package is `com.factory.photokit.adtest`, and release variants are disabled in this profile. No PhotoKit production AdMob IDs are configured. Standard builds remain free of the advertising SDK.
+- Ordinary debug: offline photo processing without advertising or network permissions.
+- Separate test ads: `gradle -PfactoryTestAds=true :app:assembleDebug :app:lintDebug`. Uses `com.factory.photokit.adtest`, Google sample ads and UMP. Release variants are disabled in this profile.
+- Ordinary release: approved PhotoKit-specific AdMob app/banner IDs, one bottom adaptive banner, UMP, R8 minification and resource shrinking. No separate analytics SDK. Ads are not requested when consent checking fails or ads are not allowed. Banner is hidden during processing, keyboard use, or while the activity is inactive. No interstitial ads.
+- Standard gate: `node scripts/test-app.mjs photokit` plus `node scripts/build-app.mjs photokit --verify-only`. Includes release lint and R8 mapping verification. No Play publishing is enabled.
 
-GitHub Actions build/lint and real-device testing are required. Verify the system picker, large JPEG/PNG/WebP photos, preview scrolling, 20-photo ZIP export, cancellation, failed save, rotation and dark mode on device before signing or publication.
+Selected photos and conversion outputs are not sent to the advertising SDK. The app information screen explains release/debug/test data handling in Korean, English and Japanese. Public policy: https://1981-game-studio.github.io/photokit-privacy.html. See [policy text](store/privacy-policy.md) and [data safety review](store/data-safety-review.md).
+
+## Release checks
+
+GitHub Actions build/lint and real-device testing are required. Verify the system picker, large JPEG/PNG/WebP photos, preview scrolling, 20-photo ZIP export, cancellation, failed save, rotation, dark mode, UMP options and sample-ad behavior on a test device before signing or publication. Before Play submission, check the public policy URL, app-ads.txt, Play data safety, actual package/version/permissions, and current screenshots and store description.

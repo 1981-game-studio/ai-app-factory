@@ -6,15 +6,70 @@ android {
         applicationId 'com.factory.photokit'
         minSdk 30
         targetSdk 36
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.0'
     }
     sourceSets { main { java.srcDirs += ['../../../packages/ui/android/java']; res.srcDirs += ['../../../packages/ui/android/res'] } }
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        buildConfigField 'boolean', 'PHOTOKIT_LIVE_ADS', 'false'
+        buildConfigField 'String', 'PHOTOKIT_BANNER_ID', '""'
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
 
-// Shared sample-ad host; the default debug/release remain offline.
-apply from: rootProject.file('../../packages/ads/android/banner.gradle')
+
+// Standard debug remains offline. The sample-ad profile has its own package and no release.
+def testAds = providers.gradleProperty('factoryTestAds').orElse('false').get()
+if (!(testAds in ['true','false'])) throw new GradleException('Invalid factoryTestAds')
+if (testAds == 'true') {
+    apply from: rootProject.file('../../packages/ads/android/banner.gradle')
+    // Replace the shared Java host with PhotoKit's safe-area-aware host; preserve shared UI sources.
+    android.sourceSets.main.java.setSrcDirs(['src/main/java', '../../../packages/ui/android/java', 'src/ad-enabled/java'])
+    dependencies {
+        implementation 'androidx.activity:activity:1.12.4'
+        implementation 'androidx.fragment:fragment:1.8.9'
+    }
+} else {
+    android {
+        sourceSets {
+            debug.java.srcDirs += ['src/offline/java']
+            release.java.srcDirs += ['src/ad-enabled/java']
+            release.manifest.srcFile 'src/ad-enabled/AndroidManifest.xml'
+        }
+        buildTypes {
+            release {
+                minifyEnabled true
+                shrinkResources true
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                buildConfigField 'boolean', 'PHOTOKIT_LIVE_ADS', 'true'
+                buildConfigField 'String', 'PHOTOKIT_BANNER_ID', '"ca-app-pub-5463928766941402/6951357357"'
+            }
+        }
+    }
+    dependencies {
+        releaseImplementation 'com.google.android.gms:play-services-ads:25.4.0'
+        releaseImplementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+        releaseImplementation 'androidx.activity:activity:1.12.4'
+        releaseImplementation 'androidx.fragment:fragment:1.8.9'
+    }
+    tasks.register('verifyPhotoKitReleaseOptimization') {
+        dependsOn 'bundleRelease'
+        doLast {
+            def mapping = layout.buildDirectory.file('outputs/mapping/release/mapping.txt').get().asFile
+            if (!mapping.isFile() || !mapping.length()) throw new GradleException('PhotoKit release R8 mapping missing or empty')
+            def renamed = mapping.readLines('UTF-8').any { line ->
+                def match = line =~ /^(\S+) -> (\S+):$/
+                match.matches() && match[0][1] != match[0][2]
+            }
+            if (!renamed) throw new GradleException('PhotoKit release R8 mapping has no renamed classes')
+        }
+    }
+    tasks.matching { it.name == 'lintDebug' }.configureEach {
+        dependsOn 'lintRelease', 'verifyPhotoKitReleaseOptimization'
+    }
+}
+dependencies { implementation 'androidx.core:core:1.17.0' }

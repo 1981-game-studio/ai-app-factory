@@ -503,8 +503,8 @@
       "description": "Compress, resize and convert photos; batch ZIP export",
       "platform": "android",
       "applicationId": "com.factory.photokit",
-      "versionName": "1.1.0",
-      "versionCode": 2,
+      "versionName": "1.2.0",
+      "versionCode": 3,
       "category": "photography",
       "status": "testing",
       "supportedLanguages": [
@@ -513,7 +513,7 @@
         "ja"
       ],
       "monetization": {
-        "ads": false,
+        "ads": true,
         "analytics": false,
         "testBannerPrepared": true
       },
@@ -527,12 +527,18 @@
       },
       "releaseConfiguration": {
         "enabled": false,
-        "defaultTrack": "internal"
+        "defaultTrack": "internal",
+        "androidProfile": "photokit-ads"
       },
-      "privacyPolicyUrl": null,
+      "privacyPolicyUrl": "https://1981-game-studio.github.io/photokit-privacy.html",
       "privacy": {
-        "dataCollected": [],
-        "notes": "Offline local processing. User-selected document access only; no network, ads or analytics. Temporary exports stored in private cache and removed after use. Separate debug-only .adtest uses Google sample ads and UMP; standard builds remain offline and do not include ad SDKs."
+        "dataCollected": [
+          "Approximate location (IP address)",
+          "App interactions",
+          "Crash logs and diagnostics",
+          "Device or other identifiers"
+        ],
+        "notes": "Selected photos and conversion outputs are processed locally and not sent to the advertising SDK. Release includes Google Mobile Ads and UMP; advertising data may be collected/shared for ads, analytics and fraud prevention. AD_ID permission removed; other identifiers may still be processed. No separate analytics SDK. Debug stays offline and .adtest uses sample ads only. Review the public policy, Play disclosures and actual device behavior before release."
       }
     },
     {
