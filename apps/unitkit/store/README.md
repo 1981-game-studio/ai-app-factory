@@ -4,6 +4,8 @@
 
 [공개 개인정보처리방침](https://1981-game-studio.github.io/unitkit-privacy.html)은 한국어와 영어로 제공됩니다.
 
+**참고:** 기존 스토어 스크린샷은 개편 전 화면입니다. 1.3.0 출시 전에 새 화면을 실제 단말 또는 에뮬레이터에서 검수하고 필요한 스크린샷을 갱신하세요.
+
 한국어와 영어 [실제 화면 캡처 기록](screenshot-provenance.md)을 확인하세요. 언어별 두 장은 각 로캘의 `images/phoneScreenshots/`에 있습니다. 재촬영할 때는 개인 데이터가 없는 Android 15 전용 에뮬레이터를 사용하세요. 저장소 루트에서 `bash apps/unitkit/store/capture.sh /tmp/captures`를 실행하면 화면 크기와 밀도가 변경되고 디버그 앱이 설치됩니다. 촬영 후 결과와 언어를 검수하고 8비트 RGB로 변환하세요.
 
 지원되는 Play 로캘별 하위 디렉터리(예를 들어 `en-US`)에 두 장에서 여덟 장의 8비트 RGB PNG를 넣습니다. 이미지는 최소 변 320px, 최대 변 3840px, 비율 2:1 이내여야 합니다.
@@ -15,7 +17,7 @@ node scripts/generate-store-assets.mjs unitkit \
 
 리소스가 달라지면 기존 산출물을 검토하고 백업한 뒤 교체하세요. 생성기는 동일한 파일로 반복 실행할 수 있습니다. 리뷰와 Play Console에서의 최종 등록은 담당자가 수행합니다.
 
-## UnitKit 1.2.2 (5) 광고 빌드
+## UnitKit 1.3.0 (6) 광고 빌드
 
 - 기본 debug: 오프라인 변환, 광고 SDK 미포함.
 - `gradle -PfactoryTestAds=true :app:assembleDebug :app:lintDebug`: `com.unitkit.converter.adtest`, Google 테스트 광고, release 생성 불가.

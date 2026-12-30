@@ -76,7 +76,7 @@ const labelsSource=html.slice(html.indexOf('const labels ='), html.indexOf('cons
 const policyLabels=vm.runInNewContext(labelsSource+';labels');
 for(const lang of ['ko','en']){
   const p=policyLabels[lang];
-  assert.match(p.privacyData,/1\.2\.2/);
+  assert.match(p.privacyData,/1\.3\.0/);
   assert.match(p.privacyAds,/AdMob/);
   assert.match(p.privacyAds,/UMP/);
   assert.match(p.privacyAds,/IP/);
@@ -91,10 +91,10 @@ for(const [label,id] of [['privacyData','privacy-data'],['privacyAds','privacy-a
   assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes("$('"+id+"').textContent = text."+label+";"));
 }
-assert.equal(registry.versionName,'1.2.2');
-assert.equal(registry.versionCode,5);
-assert.match(gradle,/versionName '1\.2\.2'/);
-assert.match(gradle,/versionCode 5\b/);
+assert.equal(registry.versionName,'1.3.0');
+assert.equal(registry.versionCode,6);
+assert.match(gradle,/versionName '1\.3\.0'/);
+assert.match(gradle,/versionCode 6\b/);
 console.log('UnitKit bilingual privacy policy checks passed');
 
 // UnitKit's release is actually minified in the required gate; debug is not.
@@ -152,7 +152,7 @@ assert.equal(elements['current-category'].textContent,'길이');
 assert.equal(elements['settings-page'].hidden,true);
 assert.equal(elements['converter-page'].hidden,false);
 assert.match(html, /<section id="settings-page"[^>]* hidden>/);
-assert.match(html, /<span class="setting-value" id="app-version">1\.2\.2<\/span>/);
+assert.match(html, /<span class="setting-value" id="app-version">1\.3\.0<\/span>/);
 assert.ok(html.indexOf('id="privacy-title"')>html.indexOf('id="settings-page"'));
 for(const button of elements.cats.children){
   button.click();
