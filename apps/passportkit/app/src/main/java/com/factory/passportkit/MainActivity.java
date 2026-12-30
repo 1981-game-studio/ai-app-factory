@@ -63,7 +63,7 @@ public final class MainActivity extends Activity {
  private int exportResult;
  private Button openGallery,shareGallery;
  private Button importPhoto,advance,more,guidedPhoto;
- private LinearLayout photoActions;
+ private Button externalCamera;
  private LinearLayout cropTools,guideTools;
 
  private int toolbarStage=-1;
@@ -103,7 +103,7 @@ public final class MainActivity extends Activity {
 
  private void refreshWorkflowActions(){
   if(toolbarStage!=stage){
-   heading.setText(titles[stage]);
+   heading.setText(stage==0?"PassportKit":getString(titles[stage]));
    counter.setText((stage+1)+" / 4");
    for(int i=0;i<steps.length;i++)
     steps[i].setBackground(ui.shape(i<=stage?ui.accent:ui.outline,3,0));
@@ -111,7 +111,7 @@ public final class MainActivity extends Activity {
   }
   back.setVisibility(stage==0?View.GONE:View.VISIBLE);
   back.setEnabled(!exportBlocked());
-  photoActions.setVisibility(stage==1?View.VISIBLE:View.GONE);
+  externalCamera.setEnabled(!exportBlocked());
   advance.setVisibility((stage==1&&source==null)||stage==3?View.GONE:View.VISIBLE);
   save.setVisibility(stage==3?View.VISIBLE:View.GONE);
   importPhoto.setEnabled(!exportBlocked());
@@ -123,7 +123,7 @@ public final class MainActivity extends Activity {
 
  private void showGuideTools(boolean guides){
   this.guides=guides;
-  ui.button(cropTab,!guides);ui.button(guideTab,guides);
+  ui.tab(cropTab,!guides);ui.tab(guideTab,guides);
   cropTab.setSelected(!guides);guideTab.setSelected(guides);
   cropTools.setVisibility(guides?View.GONE:View.VISIBLE);
   guideTools.setVisibility(guides?View.VISIBLE:View.GONE);
@@ -166,6 +166,7 @@ public final class MainActivity extends Activity {
   menu.getMenu().add(0,2,1,R.string.studio_references);
   menu.getMenu().add(0,5,3,R.string.privacy_policy);
   if(banner!=null&&banner.privacyRequired())menu.getMenu().add(0,4,4,banner.privacyTitle());
+  if(banner!=null&&banner.diagnostics()!=null)menu.getMenu().add(0,6,5,R.string.ad_diagnostics);
   menu.setOnMenuItemClickListener(item->{
    switch(item.getItemId()){
     case 1: clear(); return true;
@@ -175,6 +176,10 @@ public final class MainActivity extends Activity {
       .setPositiveButton(android.R.string.ok,null).show();
      return true;
     case 4: if(banner!=null)banner.showPrivacy(); return true;
+    case 6:
+     new android.app.AlertDialog.Builder(this).setTitle(R.string.ad_diagnostics)
+       .setMessage(banner.diagnostics()).setPositiveButton(android.R.string.ok,null).show();
+     return true;
     case 5: showPrivacyPolicy(); return true;
     default: return false;
    }
@@ -219,7 +224,7 @@ public final class MainActivity extends Activity {
   back=railButton(identity,"‹",()->{if(stage>0&&!exportBlocked())showStage(stage-1);});
   back.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
   back.setContentDescription(getString(R.string.flow_back));
-  back.setTextSize(25);
+  back.setBackground(null);back.setTextSize(30);
   back.setPadding(0,0,0,0);
   heading=ui.text("",20,true);
   heading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -235,6 +240,7 @@ public final class MainActivity extends Activity {
   more.setText("⋯");
   more.setContentDescription(getString(R.string.studio_more));
   ui.button(more,false);
+  more.setBackground(null);more.setTextSize(21);more.setPadding(0,0,0,0);
   more.setMinWidth(dp(48));
   more.setMinimumWidth(dp(48));
   more.setOnClickListener(v->showMenu());
@@ -259,34 +265,55 @@ public final class MainActivity extends Activity {
   sourcePanel.setOrientation(LinearLayout.VERTICAL);
   page.addView(sourcePanel,new LinearLayout.LayoutParams(-1,-2));
   content=sourcePanel;
-  ViewCompat.setAccessibilityHeading(label(getString(R.string.pk_001),28),true);
+  ViewCompat.setAccessibilityHeading(label(getString(R.string.pk_001),25),true);
 
-  ViewCompat.setAccessibilityHeading(label(getString(R.string.pk_002),20),true);
+  label(getString(R.string.pk_002),14);
   profileCards=new Button[4];
   int[] profileNames={R.string.pk_003,R.string.pk_004,R.string.pk_005,R.string.pk_006};
   String[] sizes={"35 × 45 mm","2 × 2 in","35 × 45 mm","30 × 40 mm"};
-  for(int rowIndex=0;rowIndex<2;rowIndex++){
-   LinearLayout row=rail();
-   for(int col=0;col<2;col++){
-    final int index=rowIndex*2+col;
-    Button card=railButton(row,getString(profileNames[index])+"\n"+sizes[index],()->chooseProfile(index));
-    profileCards[index]=card;
-   }
-   sourcePanel.addView(row,ui.space(-2,3,5));
+  String[] flags={"🇰🇷","🇺🇸","🇯🇵",""};
+  for(int i=0;i<profileCards.length;i++){
+   final int index=i;
+   Button card=button("",()->chooseProfile(index));
+   card.setText(ui.lines(getString(profileNames[i]),sizes[i],16));
+   card.setLayoutParams(ui.space(-2,i==0?16:6,4));
+   card.setCompoundDrawablePadding(dp(14));
+   if(i!=3)card.setTag(flags[i]);
+   profileCards[i]=card;
   }
   ruleNote=label("",14);
+  ruleNote.setBackground(ui.shape(ui.tint,14,0));
+  ruleNote.setPadding(dp(14),dp(13),dp(14),dp(13));
+  ruleNote.setLayoutParams(ui.space(-2,12,0));
   registration=new LinearLayout(this);
   registration.setOrientation(LinearLayout.VERTICAL);
   page.addView(registration,ui.space(-2,0,0));
   content=registration;
-  selectedProfile=label("",20);
-  View intro=new PassportArtwork();
-  ui.preview(intro);
-  intro.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-  content.addView(intro,ui.space(dp(165),4,12));
-  label(getString(R.string.pk_011),14);
-  button(getString(R.string.pk_009),this::camera);
-  label(getString(R.string.pk_007),14);
+  ViewCompat.setAccessibilityHeading(label(getString(R.string.studio_add),25),true);
+  selectedProfile=label("",14);
+  guidedPhoto=button("",this::guided);
+  guidedPhoto.setText(ui.lines(getString(R.string.pk_009),getString(R.string.pk_010),19));
+  guidedPhoto.setBackground(new android.graphics.drawable.RippleDrawable(
+    android.content.res.ColorStateList.valueOf(0x22205ff5),ui.shape(ui.tint,20,0),null));
+  guidedPhoto.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+  guidedPhoto.setMinHeight(dp(130));guidedPhoto.setMinimumHeight(dp(130));
+  guidedPhoto.setPadding(dp(18),dp(16),dp(12),dp(16));
+  guidedPhoto.setCompoundDrawablesRelativeWithIntrinsicBounds(0,0,R.drawable.studio_camera,0);
+  guidedPhoto.setLayoutParams(ui.space(-2,18,7));
+  importPhoto=button(getString(R.string.pk_008),this::pick);
+  importPhoto.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.studio_album,0,0,0);
+  importPhoto.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+  importPhoto.setCompoundDrawablePadding(dp(14));importPhoto.setPadding(dp(18),dp(18),dp(18),dp(18));
+  externalCamera=button(getString(R.string.system_camera),this::camera);
+  externalCamera.setBackground(null);externalCamera.setTextColor(ui.accent);
+  ViewCompat.setAccessibilityHeading(label(getString(R.string.studio_tips),18),true);
+  for(int tip:new int[]{R.string.tip1,R.string.tip2,R.string.tip3}){
+   TextView line=label(getString(tip),14);
+   line.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.studio_tick,0,0,0);
+   line.setCompoundDrawablePadding(dp(9));
+  }
+  TextView local=label(getString(R.string.local_only),13);
+  local.setGravity(Gravity.CENTER);local.setLayoutParams(ui.space(-2,20,4));
 
   previewPanel=new LinearLayout(this);
   previewPanel.setOrientation(LinearLayout.VERTICAL);
@@ -302,6 +329,7 @@ public final class MainActivity extends Activity {
    if(params.height!=height){params.height=height;preview.setLayoutParams(params);}
   });
   LinearLayout tools=rail();
+  tools.setBackground(ui.shape(ui.tint,14,0));tools.setPadding(dp(3),dp(3),dp(3),dp(3));
   cropTab=railButton(tools,getString(R.string.flow_crop),()->switchTool(false));
   guideTab=railButton(tools,getString(R.string.stage_check),()->switchTool(true));
   content.addView(tools,ui.space(-2,8,0));
@@ -355,18 +383,21 @@ public final class MainActivity extends Activity {
   outputPreview=new OutputPreview();
   outputPreview.setContentDescription(getString(R.string.pk_012));
   ui.preview(outputPreview);
-  content.addView(outputPreview,ui.space(dp(190),4,8));
+  content.addView(outputPreview,ui.space(dp(246),4,8));
   label(getString(R.string.flow_format),18);
   formats=new RadioGroup(this);
   content.addView(formats,ui.space(-2,2,4));
-  int[] labels={R.string.pk_025,R.string.pk_028,R.string.pk_027};
+  boolean stacked=getResources().getConfiguration().fontScale>1.2f||getResources().getConfiguration().screenWidthDp<335;
+  formats.setOrientation(stacked?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
+  formats.setBackground(ui.shape(ui.tint,14,0));formats.setPadding(dp(3),dp(3),dp(3),dp(3));
+  int[] labels={R.string.fmt_photo,R.string.fmt_sheet,R.string.fmt_pdf};
   int[] types={SAVE_JPG,SAVE_SHEET,SAVE_PDF};
   for(int i=0;i<types.length;i++){
    RadioButton option=new RadioButton(this);
    option.setId(View.generateViewId());
-   option.setText(labels[i]);option.setTextColor(ui.ink);option.setMinHeight(dp(48));
-   option.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.accent));
-   formats.addView(option,new RadioGroup.LayoutParams(-1,-2));
+   option.setText(labels[i]);option.setButtonDrawable((android.graphics.drawable.Drawable)null);
+   ui.tab(option,i==0);
+   formats.addView(option,stacked?new RadioGroup.LayoutParams(-1,-2):new RadioGroup.LayoutParams(0,-2,1));
   }
   formats.check(formats.getChildAt(0).getId());
   openGallery=button(getString(R.string.gallery_open),()->openSavedImage(false));
@@ -380,6 +411,9 @@ public final class MainActivity extends Activity {
    int i=group.indexOfChild(group.findViewById(id));
    if(i<0)return;
    outputType=types[i];
+   for(int k=0;k<group.getChildCount();k++)ui.tab((RadioButton)group.getChildAt(k),k==i);
+   outputPreview.setVisibility(i==0?View.VISIBLE:View.GONE);
+   save.setText(i==0?R.string.pk_025:i==1?R.string.pk_028:R.string.pk_027);
    printOptions.setVisibility(outputType==SAVE_JPG?View.GONE:View.VISIBLE);
    exportResult=0;refreshSaveControls();
   });
@@ -399,16 +433,12 @@ public final class MainActivity extends Activity {
   exportStatus=label("",13);
   exportStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
   exportStatus.setVisibility(View.GONE);
-  photoActions=rail();
-  footer.addView(photoActions,ui.space(-2,3,4));
-  importPhoto=railButton(photoActions,getString(R.string.pk_008),this::pick);
-  guidedPhoto=railButton(photoActions,getString(R.string.pk_010),this::guided);
-  ui.button(guidedPhoto,false);
   advance=button(getString(R.string.flow_next),this::advanceStep);
   save=button(getString(R.string.flow_export),()->export(outputType));
-  ui.button(importPhoto,true);
+  save.setText(R.string.pk_025);
   ui.button(advance,true);
   ui.button(save,true);
+  save.setTextSize(16);advance.setTextSize(17);
   banner=new PassportBanner(this,root);
   if(Build.VERSION.SDK_INT>=33)modernBack=new ModernBack();
   showStage(0);
@@ -455,7 +485,7 @@ public final class MainActivity extends Activity {
    registered=enabled;
   }
  }
- private void refreshBanner(){if(banner!=null)banner.setEligible(stage==0&&source==null&&!busy&&pendingCamera==null);}
+ private void refreshBanner(){if(banner!=null)banner.setEligible(BannerPolicy.eligible(stage,exportBlocked(),pendingCamera!=null));}
  @Override protected void onResume(){super.onResume();if(banner!=null){refreshBanner();banner.resume();}}
  @Override protected void onPause(){releaseSplashGate();if(banner!=null)banner.pause();super.onPause();}
  @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);if(pendingCamera!=null)out.putString("capture",pendingCamera.getName());}
@@ -573,8 +603,15 @@ public final class MainActivity extends Activity {
   guides=false;profile=PhotoRules.Profile.values()[index];backgroundColor=0;confirmed.setChecked(false);updateProfile();if(source!=null)updateCrop();else updateMeasurement();
  }
  private void updateProfile(){
-  for(int i=0;i<profileCards.length;i++){ui.profileCard(profileCards[i],i==profile.ordinal());profileCards[i].setSelected(i==profile.ordinal());}
-  selectedProfile.setText(profileCards[profile.ordinal()].getText());
+  for(int i=0;i<profileCards.length;i++){
+   Button card=profileCards[i];
+   boolean selected=i==profile.ordinal();
+   ui.profileCard(card,selected);
+   card.setSelected(selected);
+   android.graphics.drawable.Drawable left=card.getTag()==null?getDrawable(R.drawable.studio_id):new FlagIcon((String)card.getTag());
+   card.setCompoundDrawablesRelativeWithIntrinsicBounds(left,null,getDrawable(selected?R.drawable.studio_checked:R.drawable.studio_empty),null);
+  }
+  selectedProfile.setText(profileCards[profile.ordinal()].getText().toString().replace("\n","  ·  "));
   ruleNote.setText(profile==PhotoRules.Profile.KR?getString(R.string.pk_045):profile==PhotoRules.Profile.US?getString(R.string.pk_046):profile==PhotoRules.Profile.JP?getString(R.string.pk_047):getString(R.string.pk_048));background.setVisibility(profile.official?View.GONE:View.VISIBLE);resetBackground.setVisibility(profile.official?View.GONE:View.VISIBLE);}
  private void chooseBackground(){if(source==null||busy||!PhotoRules.backgroundAllowed(profile))return;new android.app.AlertDialog.Builder(this).setTitle(getString(R.string.pk_049)).setItems(new String[]{getString(R.string.pk_050),getString(R.string.pk_051),getString(R.string.pk_052)},(d,i)->{if(!PhotoRules.backgroundAllowed(profile))return;backgroundColor=new int[]{Color.WHITE,0xffc9e2f4,0xffd9d9d9}[i];confirmed.setChecked(false);updateCrop();message(getString(R.string.pk_053));}).show();}
  private void updateMeasurement(){if(measure==null)return;boolean valid=source!=null&&PhotoRules.resolution(profile,cropRect());boolean range=PhotoRules.headRange(profile,headTop.getProgress(),headBottom.getProgress());
@@ -742,60 +779,19 @@ public final class MainActivity extends Activity {
  private static byte[] makeSheet(Bitmap image,PhotoRules.Profile profile,int pos)throws IOException{int w=pos==0?1200:pos==1?1500:2480,h=pos==0?1800:pos==1?2100:3508;int pw=PhotoRules.pixels(profile.mmW),ph=PhotoRules.pixels(profile.mmH),gap=PhotoRules.pixels(3),margin=PhotoRules.pixels(4),cols=(w-2*margin+gap)/(pw+gap),rows=(h-2*margin+gap)/(ph+gap);Bitmap bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);try{Canvas c=new Canvas(bitmap);c.drawColor(Color.WHITE);int left=(w-cols*pw-(cols-1)*gap)/2,top=(h-rows*ph-(rows-1)*gap)/2;Paint p=new Paint(Paint.FILTER_BITMAP_FLAG);for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){int xx=left+x*(pw+gap),yy=top+y*(ph+gap);c.drawBitmap(image,null,new Rect(xx,yy,xx+pw,yy+ph),p);}ByteArrayOutputStream out=new ByteArrayOutputStream();if(!bitmap.compress(Bitmap.CompressFormat.JPEG,95,out))throw new IOException();return out.toByteArray();}finally{bitmap.recycle();}}
  private void clear(){if(exportBlocked())return;generation++;if(source!=null){source.recycle();source=null;}if(cropped!=null){cropped.recycle();cropped=null;}savedGalleryImage=null;exportResult=0;refreshGalleryActions();confirmed.setChecked(false);quality.setText("");message(getString(R.string.pk_072));updateMeasurement();showStage(0);}
  @Override protected void onDestroy(){releaseSplashGate();if(modernBack!=null)modernBack.setEnabled(false);if(banner!=null)banner.destroy();closed=true;generation++;worker.shutdown();if(detector!=null)detector.close();if(source!=null)source.recycle();if(cropped!=null)cropped.recycle();pendingExport=null;if(isFinishing())removeCapture();super.onDestroy();}
- private final class PassportArtwork extends View {
+ private final class FlagIcon extends android.graphics.drawable.Drawable {
+  private final String flag;
   private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-  PassportArtwork(){super(MainActivity.this);}
-
-  @Override protected void onDraw(Canvas canvas){
-   float width=getWidth(),height=getHeight(),scale=Math.min(width/320f,height/207f);
-   if(scale<=0)return;
-   canvas.drawColor(ui.tint);
-   canvas.save();
-   canvas.translate(width/2,height/2);
-   canvas.scale(scale,scale);
-
-   paint.setColor(ui.outline);
-   for(int column=-7;column<=7;column++){
-    for(int row=-4;row<=4;row++)canvas.drawCircle(column*20,row*20,1.1f,paint);
-   }
-   canvas.save();
-   canvas.rotate(-12,-37,0);
-   paint.setColor(0xff515deb);
-   canvas.drawRoundRect(-101,-66,26,70,11,11,paint);
-   paint.setColor(0xffd4d7ff);
-   paint.setStyle(Paint.Style.STROKE);
-   paint.setStrokeWidth(1.6f);
-   canvas.drawRoundRect(-93,-58,18,62,8,8,paint);
-   canvas.drawCircle(-38,-5,20,paint);
-   canvas.drawOval(-48,-25,-28,15,paint);
-   canvas.drawLine(-58,-5,-18,-5,paint);
-   canvas.drawLine(-59,38,-17,38,paint);
-   paint.setStyle(Paint.Style.FILL);
-   canvas.restore();
-
-   canvas.save();
-   canvas.rotate(8,65,0);
-   paint.setColor(0x2620243d);
-   canvas.drawRoundRect(14,-56,116,75,10,10,paint);
-   paint.setColor(ui.surface);
-   canvas.drawRoundRect(8,-61,110,68,10,10,paint);
-   paint.setColor(ui.tint);
-   canvas.drawRoundRect(18,-51,100,46,7,7,paint);
-   paint.setColor(ui.accent);
-   canvas.drawCircle(59,-15,14,paint);
-   canvas.drawRoundRect(35,7,83,38,14,14,paint);
-   paint.setStrokeWidth(2f);
-   for(int x=25;x<=93;x+=68){
-    for(int y=-44;y<=39;y+=83){
-     canvas.drawLine(x,y,x+(x==25?9:-9),y,paint);
-     canvas.drawLine(x,y,x,y+(y==-44?9:-9),paint);
-    }
-   }
-   paint.setColor(ui.outline);
-   canvas.drawRoundRect(31,54,87,58,2,2,paint);
-   canvas.restore();
-   canvas.restore();
+  FlagIcon(String flag){this.flag=flag;paint.setTextSize(dp(25));paint.setTextAlign(Paint.Align.CENTER);}
+  @Override public int getIntrinsicWidth(){return dp(36);}
+  @Override public int getIntrinsicHeight(){return dp(32);}
+  @Override public void draw(Canvas canvas){
+   Rect bounds=getBounds();
+   canvas.drawText(flag,bounds.exactCenterX(),bounds.exactCenterY()-(paint.ascent()+paint.descent())/2,paint);
   }
+  @Override public void setAlpha(int alpha){paint.setAlpha(alpha);}
+  @Override public void setColorFilter(ColorFilter colorFilter){paint.setColorFilter(colorFilter);}
+  @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
  }
 
  private final class PrintPreview extends View{
@@ -903,7 +899,7 @@ public final class MainActivity extends Activity {
     canvas.drawLine(r.left,a,r.right,a,p);canvas.drawLine(r.left,b,r.right,b,p);p.setPathEffect(null);
     p.setStyle(Paint.Style.FILL);canvas.drawCircle(r.left+dp(6),a,dp(5),p);canvas.drawCircle(r.right-dp(6),b,dp(5),p);
    }else{
-    p.setColor(0x80515deb);p.setStrokeWidth(dp(1));canvas.drawLine(r.centerX(),r.top,r.centerX(),r.bottom,p);canvas.drawLine(r.left,r.centerY(),r.right,r.centerY(),p);
+    p.setColor(0x80205ff5);p.setStrokeWidth(dp(1));canvas.drawLine(r.centerX(),r.top,r.centerX(),r.bottom,p);canvas.drawLine(r.left,r.centerY(),r.right,r.centerY(),p);
    }
    p.setStyle(Paint.Style.FILL);
   }

@@ -1,13 +1,13 @@
 <resources>
     <string name="app_name">护照照片制作</string>
-    <string name="pk_001">制作护照及证件照片</string>
-    <string name="pk_002">照片类型</string>
+    <string name="pk_001">您需要哪种照片？</string>
+    <string name="pk_002">请选择所需的照片规格。</string>
     <string name="pk_003">韩国护照</string>
     <string name="pk_004">美国护照（冲印用）</string>
     <string name="pk_005">日本护照（冲印用）</string>
     <string name="pk_006">普通证件照（3×4cm）</string>
     <string name="pk_007">请在白墙前正面拍摄，使用近6个月内的照片，不戴帽子、闭嘴、睁眼。不提供背景移除或AI修饰。</string>
-    <string name="pk_008">选择照片</string>
+    <string name="pk_008">从相册选择</string>
     <string name="pk_009">使用相机拍照</string>
     <string name="pk_010">实时拍摄辅助</string>
     <string name="pk_011">请选择照片，所有处理均在设备上完成。</string>
@@ -23,7 +23,7 @@
     <string name="pk_021">AI人脸及画质参考检查</string>
     <string name="pk_022">更改普通证件照背景色</string>
     <string name="pk_023">撤销背景编辑</string>
-    <string name="pk_024">保存与导出</string>
+    <string name="pk_024">照片已完成</string>
     <string name="pk_025">保存JPG</string>
     <string name="pk_026">冲印纸张</string>
     <string name="pk_027">保存冲印PDF</string>
@@ -110,4 +110,17 @@
     <string name="flow_export">保存</string>
     <string name="flow_reset">重置裁剪</string>
     <string name="model_unavailable">人脸检查不可用。请更新 Google Play 服务后联网重试，或手动检查。</string>
+    <string name="studio_add">请添加照片</string>
+    <string name="studio_tips">拍摄前请确认</string>
+    <string name="tip1">在白墙前正视镜头。</string>
+    <string name="tip2">避免面部和背景出现阴影。</string>
+    <string name="tip3">请摘帽、闭嘴并睁开眼睛。</string>
+    <string name="local_only">照片仅在本机处理。</string>
+    <string name="ad_diagnostics">广告诊断</string>
+    <string name="ad_privacy">广告隐私选项</string>
+    <string name="ad_report">版本 %1$s (%2$d)\n状态  %3$s\n请求  %4$d · 加载成功  %5$d\n最近错误  %6$s\n重试等待  %7$d 秒\n\n仅记录本次运行的本机数据。</string>
+    <string name="fmt_photo">照片 JPG</string>
+    <string name="fmt_sheet">打印 JPG</string>
+    <string name="fmt_pdf">打印 PDF</string>
+    <string name="system_camera">使用系统相机</string>
 </resources>
