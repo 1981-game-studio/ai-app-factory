@@ -7,160 +7,153 @@
 <style>
   * { box-sizing: border-box; }
   body {
-    --page: #f1f5f9;
+    --page: #f4f7f7;
     --surface: #fff;
-    --text: #14243a;
-    --muted: #475569;
-    --border: #64748b;
-    --line: #d8e1eb;
-    --accent: #174da5;
-    --result: #e9f1ff;
-    --error: #a32222;
-    --focus: #1762cf;
+    --text: #172d32;
+    --muted: #52676b;
+    --line: #dae4e4;
+    --accent: #086d64;
+    --accent-soft: #e1f3ef;
+    --result: #07564f;
+    --result-text: #ffffff;
+    --result-muted: #c8e8e2;
+    --result-control: #1c6a61;
+    --error: #aa2929;
+    --focus: #087f72;
     color-scheme: light;
     margin: 0;
     background: var(--page);
     color: var(--text);
-    font: 1rem system-ui, sans-serif;
+    font: 1rem system-ui, -apple-system, sans-serif;
   }
   body.dark {
-    --page: #0b1424;
-    --surface: #152238;
-    --text: #eef5ff;
-    --muted: #b9c9df;
-    --border: #8296b4;
-    --line: #40516c;
-    --accent: #a8c8ff;
-    --result: #24395b;
-    --error: #ffb9b5;
-    --focus: #98beff;
+    --page: #0f1c20;
+    --surface: #192a2f;
+    --text: #eff8f6;
+    --muted: #afc4c3;
+    --line: #35494c;
+    --accent: #84e0cc;
+    --accent-soft: #243e3c;
+    --result: #13483f;
+    --result-text: #f3fffc;
+    --result-muted: #c2e8df;
+    --result-control: #245b51;
+    --error: #ffb0a8;
+    --focus: #86e3cf;
     color-scheme: dark;
   }
-  main { max-width: 38rem; margin: auto; padding: 1rem; }
-  header { display: flex; align-items: center; gap: .5rem; }
-  h1 { flex: 1; margin: 0; font-size: 1.75rem; letter-spacing: -.04em; }
-  h2 { margin: 1.5rem 0 .6rem; font-size: 1.125rem; }
-  button, select, input {
-    min-width: 0;
-    min-height: 44px;
-    padding: .55rem .7rem;
-    border: 1px solid var(--border);
-    border-radius: .65rem;
-    background: var(--surface);
-    color: inherit;
-    font: inherit;
-  }
+  main { max-width: 40rem; margin: auto; padding: 1rem 1.125rem 1.25rem; }
+  header { display: flex; align-items: center; gap: .6rem; margin-bottom: 1.2rem; }
+  .brand { display: flex; flex: 1; min-width: 0; align-items: center; gap: .65rem; }
+  .mark { display: grid; place-items: center; flex: none; width: 2.65rem; height: 2.65rem; border-radius: .85rem; background: var(--result); color: var(--result-text); font-size: 1.75rem; font-weight: 600; line-height: 1; }
+  h1 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -.055em; line-height: 1.2; }
+  h2 { margin: 0 0 .7rem; font-size: 1rem; font-weight: 750; letter-spacing: -.025em; }
+  button, select, input { min-width: 0; min-height: 44px; color: inherit; font: inherit; }
   button { cursor: pointer; }
   button:disabled { cursor: default; opacity: .55; }
-  button[aria-pressed="true"] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--surface);
-    font-weight: 700;
-  }
   :focus { outline: 3px solid var(--focus); outline-offset: 2px; }
   :focus:not(:focus-visible) { outline: none; }
-  .cats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .45rem;
-    margin: 1rem 0;
-  }
-  .cats button { overflow-wrap: anywhere; }
-  .card {
-    display: grid;
-    gap: .85rem;
-    padding: 1rem;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 1rem;
-  }
-  .field { display: grid; min-width: 0; gap: .35rem; }
-  label { font-size: .875rem; font-weight: 650; }
-  input, select { width: 100%; }
-  input { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
-  input[aria-invalid="true"] { border-color: var(--error); }
-  .units {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: end;
-    gap: .5rem;
-  }
-  #swap, #theme { min-width: 44px; }
-  .result-panel {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .6rem;
-    padding: .75rem;
-    border-radius: .75rem;
-    background: var(--result);
-  }
-  #result-label { display: block; color: var(--muted); font-size: .875rem; }
-  output {
-    display: block;
-    color: var(--accent);
-    font-size: 1.6rem;
-    font-weight: 750;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-    user-select: text;
-  }
-  #copy { flex: none; }
-  #status { color: var(--muted); font-size: .875rem; }
-  #status:empty { margin-top: -.85rem; }
+  .header-action { display: grid; place-items: center; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); min-width: 44px; padding: 0 .55rem; font-size: .78rem; font-weight: 700; }
+  #theme { font-size: 1.25rem; line-height: 1; }
+  #theme[aria-pressed="true"] { color: var(--accent); }
+  .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-bottom: 1.15rem; }
+  .cats button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; padding: .48rem .14rem; min-height: 3.85rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); color: var(--muted); font-size: .73rem; font-weight: 650; overflow-wrap: anywhere; line-height: 1.2; }
+  .cat-symbol { display: grid; place-items: center; min-height: 1.3rem; color: var(--accent); font-size: 1rem; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .cats button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .card { border: 1px solid var(--line); border-radius: 1.2rem; background: var(--surface); padding: .9rem; box-shadow: 0 7px 22px #173c3910; }
+  .card-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .7rem; }
+  .card-heading h2 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+  #swap { display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: .8rem; background: var(--accent-soft); color: var(--accent); font-size: 1.45rem; font-weight: 700; line-height: 1; }
+  .source-panel { padding: .72rem .78rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--page); }
+  .panel-labels, .value-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(6.75rem, 39%); gap: .6rem; align-items: center; }
+  label, #result-label { color: var(--muted); font-size: .75rem; font-weight: 650; }
+  .value-row { margin-top: .24rem; }
+  .amount-wrap { display: flex; align-items: center; min-width: 0; }
+  #amount { width: 100%; padding: 0; border: 0; border-radius: .35rem; background: transparent; font-size: 1.9rem; font-weight: 750; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+  #amount[aria-invalid="true"] { outline: 2px solid var(--error); outline-offset: 1px; }
+  #clear { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 1.35rem; }
+  select { width: 100%; border: 1px solid var(--line); border-radius: .68rem; padding: .45rem .4rem .45rem .6rem; background: var(--surface); color: var(--text); font-size: .92rem; font-weight: 700; }
+  .result-panel { margin-top: .6rem; padding: .82rem .78rem .65rem; background: var(--result); color: var(--result-text); border-radius: .9rem; }
+  .result-panel label, #result-label { color: var(--result-muted); }
+  .result-panel select { border-color: var(--result-muted); background: var(--result-control); color: var(--result-text); color-scheme: dark; }
+  output { display: block; color: var(--result-text); font-size: clamp(1.6rem, 7vw, 2.2rem); line-height: 1.22; font-weight: 780; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; letter-spacing: -.035em; user-select: text; }
+  .result-actions { display: flex; align-items: center; justify-content: end; margin-top: .28rem; }
+  #copy { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: 0 .65rem; border: 1px solid var(--result-muted); border-radius: .6rem; background: transparent; color: var(--result-text); font-size: .8rem; font-weight: 700; }
+  #copy::before { content: '▢'; font-size: 1rem; }
+  #status { display: block; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+  #status:not(:empty) { padding: .6rem .1rem 0; }
   #status.error { color: var(--error); }
-  #all {
-    margin: 0;
-    border: 1px solid var(--line);
-    border-radius: .8rem;
-    background: var(--surface);
-  }
+  #all-section { margin-top: 1.35rem; }
+  #all { margin: 0; border: 1px solid var(--line); border-radius: .95rem; background: var(--surface); overflow: hidden; }
   #all:empty { display: none; }
-  .line { display: flex; justify-content: space-between; gap: .75rem; padding: .65rem .85rem; }
+  .line { display: flex; align-items: center; justify-content: space-between; min-height: 3rem; gap: .75rem; padding: .7rem .85rem; }
   .line + .line { border-top: 1px solid var(--line); }
-  dd { margin: 0; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-  footer { text-align: center; padding: 1.25rem 0 .5rem; color: var(--muted); font-size: .875rem; }
-  details { line-height: 1.55; }
+  dt { min-width: 0; color: var(--muted); font-size: .9rem; font-weight: 650; overflow-wrap: anywhere; }
+  dd { margin: 0; min-width: 0; color: var(--text); font-size: .95rem; font-weight: 700; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .line.is-target { background: var(--accent-soft); }
+  .line.is-target dt, .line.is-target dd { color: var(--accent); }
+  footer { text-align: center; padding: 1.2rem 0 .7rem; color: var(--muted); font-size: .73rem; }
+  details { margin-top: .2rem; padding: 0 .85rem; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; line-height: 1.65; font-size: .85rem; }
   summary { min-height: 48px; padding: .75rem 0; cursor: pointer; color: var(--accent); font-weight: 650; }
   details p { margin: 0 0 1rem; overflow-wrap: anywhere; }
-  @media (max-width: 22rem) {
-    .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    main, .card { padding: .75rem; }
+  @media (max-width: 340px) {
+    main { padding: .75rem; }
+    .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { padding: .65rem; }
+    .source-panel, .result-panel { padding-inline: .65rem; }
+  }
+  @media (min-width: 480px) {
+    main { padding: 1.5rem; }
+    .cats { gap: .6rem; }
+    .cats button { min-height: 4.25rem; font-size: .83rem; }
   }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>UnitKit</h1>
-    <button id="lang" type="button">EN</button>
-    <button id="theme" type="button" aria-label="어두운 테마">◐</button>
-  </header>
-  <div id="cats" class="cats" role="group" aria-label="변환 범주"></div>
-  <section id="converter" class="card" aria-label="단위 변환">
-    <div class="field">
-      <label id="amount-label" for="amount">입력값</label>
-      <input id="amount" inputmode="decimal" value="1" autocomplete="off"
-        spellcheck="false" aria-describedby="status">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">⇄</span>
+      <h1>UnitKit</h1>
     </div>
-    <div class="units">
-      <div class="field">
+    <button id="lang" class="header-action" type="button">EN</button>
+    <button id="theme" class="header-action" type="button" aria-label="어두운 테마">◐</button>
+  </header>
+  <section aria-labelledby="categories-title">
+    <h2 id="categories-title">단위 종류</h2>
+    <div id="cats" class="cats" role="group" aria-label="변환 범주"></div>
+  </section>
+  <section id="converter" class="card" aria-label="단위 변환">
+    <div class="card-heading">
+      <h2 id="current-category">길이</h2>
+      <button id="swap" type="button" aria-label="단위 바꾸기">⇅</button>
+    </div>
+    <div class="source-panel">
+      <div class="panel-labels">
+        <label id="amount-label" for="amount">입력값</label>
         <label id="fl" for="from">변환할 단위</label>
-        <select id="from"></select>
       </div>
-      <button id="swap" type="button" aria-label="단위 바꾸기">⇄</button>
-      <div class="field">
-        <label id="tl" for="to">결과 단위</label>
-        <select id="to"></select>
+      <div class="value-row">
+        <div class="amount-wrap">
+          <input id="amount" inputmode="decimal" value="1" autocomplete="off"
+            spellcheck="false" aria-describedby="status">
+          <button id="clear" type="button" aria-label="입력 지우기">×</button>
+        </div>
+        <select id="from"></select>
       </div>
     </div>
     <div class="result-panel">
-      <div>
+      <div class="panel-labels">
         <span id="result-label">변환 결과</span>
-        <output id="result" for="amount from to" aria-labelledby="result-label" aria-live="polite"></output>
+        <label id="tl" for="to">결과 단위</label>
       </div>
-      <button id="copy" type="button" disabled>복사</button>
+      <div class="value-row">
+        <output id="result" for="amount from to" aria-labelledby="result-label" aria-live="polite"></output>
+        <select id="to"></select>
+      </div>
+      <div class="result-actions">
+        <button id="copy" type="button" disabled>복사</button>
+      </div>
     </div>
     <small id="status" role="status"></small>
   </section>
@@ -242,7 +235,7 @@ const $ = id => document.getElementById(id);
 const labels = {
   ko: {
     nextLanguage: 'English', theme: '어두운 테마', categories: '변환 범주', converter: '단위 변환',
-    amount: '입력값', from: '변환할 단위', to: '결과 단위', swap: '단위 바꾸기',
+    categoryTitle: '단위 종류', clear: '입력 지우기', amount: '입력값', from: '변환할 단위', to: '결과 단위', swap: '단위 바꾸기',
     result: '변환 결과', copy: '복사', all: '전체 단위 변환',
     footer: '단위 변환은 오프라인 · 광고는 인터넷 연결 필요',
     privacyTitle: '개인정보처리방침',
@@ -259,7 +252,7 @@ const labels = {
   },
   en: {
     nextLanguage: '한국어', theme: 'Dark theme', categories: 'Conversion categories', converter: 'Unit conversion',
-    amount: 'Amount', from: 'From', to: 'To', swap: 'Swap units',
+    categoryTitle: 'Category', clear: 'Clear input', amount: 'Amount', from: 'From', to: 'To', swap: 'Swap units',
     result: 'Result', copy: 'Copy', all: 'All conversions',
     footer: 'Offline conversions · Ads require internet access',
     privacyTitle: 'Privacy policy',
@@ -317,6 +310,7 @@ function update() {
   const to = units[$('to').selectedIndex];
   const text = labels[lang];
   const all = $('all');
+  $('clear').disabled = $('amount').value.length === 0;
   all.replaceChildren();
   $('all-section').hidden = true;
   $('copy').disabled = true;
@@ -345,7 +339,7 @@ function update() {
   const rows = document.createDocumentFragment();
   for (const unit of units) {
     const row = document.createElement('div');
-    row.className = 'line';
+    row.className = unit === to ? 'line is-target' : 'line';
     const name = document.createElement('dt');
     const value = document.createElement('dd');
     name.textContent = unit[0];
@@ -357,6 +351,10 @@ function update() {
   $('all-section').hidden = false;
 }
 
+const categorySymbols = {
+  length: '↔', mass: 'kg', temp: '°C', area: 'm²', volume: 'L', speed: 'km/h',
+  time: 'h', data: 'MB', pressure: 'bar', energy: 'J', angle: '∠', power: 'W'
+};
 const categoryButtons = new Map();
 for (const key of Object.keys(data)) {
   const button = document.createElement('button');
@@ -369,6 +367,12 @@ for (const key of Object.keys(data)) {
     save();
     update();
   });
+  const symbol = document.createElement('span');
+  symbol.className = 'cat-symbol';
+  symbol.setAttribute('aria-hidden', 'true');
+  symbol.textContent = categorySymbols[key];
+  const title = document.createElement('span');
+  button.append(symbol, title);
   categoryButtons.set(key, button);
   $('cats').append(button);
 }
@@ -385,6 +389,9 @@ function renderLabels() {
   $('swap').setAttribute('aria-label', text.swap);
   $('cats').setAttribute('aria-label', text.categories);
   $('converter').setAttribute('aria-label', text.converter);
+  $('categories-title').textContent = text.categoryTitle;
+  $('current-category').textContent = data[cat][lang === 'ko' ? 0 : 1];
+  $('clear').setAttribute('aria-label', text.clear);
   $('amount-label').textContent = text.amount;
   $('fl').textContent = text.from;
   $('tl').textContent = text.to;
@@ -401,7 +408,7 @@ function renderLabels() {
   $('privacy-copy').textContent = text.privacyCopy;
   $('privacy-contact').textContent = text.privacyContact;
   for (const [key, button] of categoryButtons) {
-    button.textContent = data[key][lang === 'ko' ? 0 : 1];
+    button.lastElementChild.textContent = data[key][lang === 'ko' ? 0 : 1];
     button.setAttribute('aria-pressed', String(key === cat));
   }
 }
@@ -426,6 +433,11 @@ function changeUnits() {
 
 $('from').onchange = $('to').onchange = changeUnits;
 $('amount').oninput = update;
+$('clear').onclick = () => {
+  $('amount').value = '';
+  $('amount').focus();
+  update();
+};
 $('lang').onclick = () => {
   lang = lang === 'ko' ? 'en' : 'ko';
   renderLabels();
