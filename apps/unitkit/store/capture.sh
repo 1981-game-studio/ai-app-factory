@@ -23,7 +23,7 @@ printf '%s\n' "$report"
 grep -q 'Captured four UnitKit screenshots' <<<"$report"
 for language in ko-KR en-US; do
   mkdir -p "$output/$language"
-  for number in 01 02; do
+  for number in 01 02 03; do
     file="$output/$language/$number.png"
     adb exec-out run-as "$package" cat "files/$language-$number.png" > "$file"
     file "$file" | grep 'PNG image data, 1080 x 1920'

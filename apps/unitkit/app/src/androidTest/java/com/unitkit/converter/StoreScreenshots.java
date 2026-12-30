@@ -30,6 +30,7 @@ public final class StoreScreenshots extends Instrumentation {
             for (String locale : new String[]{"ko-KR", "en-US"}) {
                 capture(activity, locale, "01", "length", false, "1500", "1.5 km");
                 capture(activity, locale, "02", "temp", true, "25", "77 °F");
+                capture(activity, locale, "03", "temp", false, "25", "77 °F");
             }
             report.putString("stream", "Captured four UnitKit screenshots");
             finish(Activity.RESULT_OK, report);
@@ -56,6 +57,7 @@ public final class StoreScreenshots extends Instrumentation {
         String name = locale + "-" + number + ".png";
         String lang = locale.substring(0, 2);
         String script = "(() => {"
+            + "if ($('converter-page').hidden) $('settings-back').click();"
             + "if (document.documentElement.lang !== '" + lang + "') $('lang').click();"
             + "if (document.body.classList.contains('dark') !== " + dark + ") $('theme').click();"
             + "categoryButtons.get('" + category + "').click();"
@@ -102,6 +104,10 @@ public final class StoreScreenshots extends Instrumentation {
             });
         });
         painted.get(10, TimeUnit.SECONDS);
+        if (number.equals("03")) {
+            runOnMainSync(() -> findWebView(activity.getWindow().getDecorView())
+                .evaluateJavascript("$('settings-open').click()", null));
+        }
         getUiAutomation().waitForIdle(500, 10000);
         SystemClock.sleep(1500);
         Bitmap screen = getUiAutomation().takeScreenshot();
