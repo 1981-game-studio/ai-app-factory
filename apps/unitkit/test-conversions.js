@@ -128,10 +128,12 @@ class TestElement {
 }
 const elements=Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,new TestElement()]));
 elements.amount.value='1';
+elements['settings-page'].hidden=true;
 const storage=new Map();
 let clipboard='';
 const makeFragment=()=>Object.assign(new TestElement(),{fragment:true});
 const uiContext=vm.createContext({
+  window:{scrollTo:()=>{}},
   document:{
     body:new TestElement(),documentElement:new TestElement(),
     getElementById:id=>elements[id],createElement:()=>new TestElement(),
@@ -147,6 +149,11 @@ vm.runInContext(html.slice(html.indexOf('<script>')+8,html.indexOf('</script>'))
 assert.equal(elements.cats.children.length,12);
 assert.equal(elements.result.textContent,'0.001 km');
 assert.equal(elements['current-category'].textContent,'길이');
+assert.equal(elements['settings-page'].hidden,true);
+assert.equal(elements['converter-page'].hidden,false);
+assert.match(html, /<section id="settings-page"[^>]* hidden>/);
+assert.match(html, /<span class="setting-value" id="app-version">1\.2\.2<\/span>/);
+assert.ok(html.indexOf('id="privacy-title"')>html.indexOf('id="settings-page"'));
 for(const button of elements.cats.children){
   button.click();
   assert.equal(button.attributes['aria-pressed'],'true');
@@ -168,11 +175,32 @@ assert.equal(elements.amount.focused,true);
 assert.equal(elements.clear.disabled,true);
 elements.amount.value='25';elements.amount.oninput();
 assert.equal(elements.result.textContent,'77 °F');
+elements['settings-open'].click();
+assert.equal(elements['settings-page'].hidden,false);
+assert.equal(elements['converter-page'].hidden,true);
+assert.equal(elements['settings-back'].focused,true);
+assert.equal(elements['settings-open'].attributes['aria-expanded'],'true');
+assert.equal(elements['lang-value'].textContent,'한국어');
+assert.equal(elements['theme-value'].textContent,'꺼짐');
+elements['privacy-details'].open=true;
 elements.lang.click();
 assert.equal(elements['current-category'].textContent,'Temperature');
+assert.equal(elements['settings-title'].textContent,'Settings');
+assert.equal(elements['lang-value'].textContent,'English');
+assert.equal(elements['privacy-title'].textContent,'Privacy policy');
+assert.equal(elements['settings-page'].hidden,false);
 assert.equal(elements.clear.attributes['aria-label'],'Clear input');
 elements.theme.click();
 assert.equal(elements.theme.attributes['aria-pressed'],'true');
+assert.equal(elements['theme-value'].textContent,'On');
+elements['settings-back'].click();
+assert.equal(elements['settings-page'].hidden,true);
+assert.equal(elements['converter-page'].hidden,false);
+assert.equal(elements['privacy-details'].open,false);
+assert.equal(elements['settings-open'].attributes['aria-expanded'],'false');
+assert.equal(elements['settings-open'].focused,true);
+assert.equal(elements.amount.value,'25');
+assert.equal(elements.result.textContent,'77 °F');
 assert.equal(JSON.parse(storage.get('unitkit')).dark,true);
 assert.equal(JSON.parse(storage.get('unitkit')).lang,'en');
 elements.copy.click().then(()=>{
