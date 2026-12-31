@@ -17,6 +17,7 @@ test('Factory CLI scaffolds, validates, tests, builds and selects apps', t => {
     'scripts', 'templates', 'packages', 'apps/registry.json',
     'apps/unitkit/settings.gradle', 'apps/unitkit/app/build.gradle',
     'apps/unitkit/test-conversions.js', 'apps/unitkit/app/src/main/assets/index.html',
+    'apps/unitkit/app/src/main/AndroidManifest.xml',
     'apps/unitkit/app/src/ad-enabled'
   ]) {
     cpSync(join(root, path), join(sandbox, path), {
