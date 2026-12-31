@@ -166,16 +166,22 @@ assert.ok(html.includes("function applyCatalogSearch(){shownCount=40;renderList(
 assert.ok(html.includes("$('catalog-search').addEventListener('submit'"));
 console.log('SnakeKit fixed workspaces: pinned catalog controls, result scroll ownership, stage/control separation and scroll restoration checked');
 
-// The launcher and header use the same snake mark; API 26+ uses adaptive layers.
+// The launcher and header use the original explorer artwork, with an adaptive inset.
 const iconDir='app/src/main/res/';
 const iconForeground=readFileSync(iconDir+'drawable/ic_launcher_foreground.xml','utf8');
 const iconFallback=readFileSync(iconDir+'drawable/ic_launcher.xml','utf8');
 const iconBackground=readFileSync(iconDir+'drawable/ic_launcher_background.xml','utf8');
 const iconAdaptive=readFileSync(iconDir+'drawable-v26/ic_launcher.xml','utf8');
-const snakeMark=iconForeground.match(/android:fillColor="#F5BE64"\s+android:pathData="([^"]+)"/)?.[1];
-assert.ok(snakeMark&&iconFallback.includes(snakeMark)&&shell.includes('d="'+snakeMark+'"'));
-assert.ok(iconBackground.includes('#14243C')&&iconFallback.includes('#14243C'));
+const iconArt=readFileSync(iconDir+'drawable-nodpi/ic_launcher_art.jpg');
+assert.ok(iconArt.length>10000&&iconArt[0]===255&&iconArt[1]===216&&iconArt.at(-2)===255&&iconArt.at(-1)===217);
+const headerArt=shell.match(/<img class="brand-icon" src="data:image\/jpeg;base64,([A-Za-z0-9+/=]+)"/)?.[1];
+assert.ok(headerArt);
+const headerBytes=Buffer.from(headerArt,'base64');
+assert.ok(headerBytes.length>1000&&headerBytes[0]===255&&headerBytes[1]===216&&headerBytes.at(-2)===255&&headerBytes.at(-1)===217);
+assert.ok(iconForeground.includes('@drawable/ic_launcher_art')&&iconFallback.includes('@drawable/ic_launcher_art'));
+assert.match(iconForeground,/<inset\b[^>]*android:inset="11%"/s);
+assert.ok(iconBackground.includes('#1414CD'));
 assert.match(iconAdaptive,/<adaptive-icon\b/);
 assert.ok(iconAdaptive.includes('@drawable/ic_launcher_background')&&iconAdaptive.includes('@drawable/ic_launcher_foreground'));
 assert.ok(readFileSync('app/src/main/AndroidManifest.xml','utf8').includes('android:icon="@drawable/ic_launcher"'));
-console.log('SnakeKit launcher: adaptive layers and consistent in-app snake mark checked');
+console.log('SnakeKit launcher: explorer JPEG, adaptive layers and in-app artwork checked');
