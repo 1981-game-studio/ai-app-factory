@@ -137,18 +137,46 @@ private fun Catalog(prefs: android.content.SharedPreferences) {
 @Composable
 private fun EntryList(title: String, hint: String, entries: MutableList<String>, persist: () -> Unit) {
     var input by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<Int?>(null) }
+    var deleting by remember { mutableStateOf<Int?>(null) }
     Text(title, style = MaterialTheme.typography.titleLarge)
+    Text("총 ${entries.size}건", style = MaterialTheme.typography.labelLarge)
     OutlinedTextField(input, { input = it.take(300) }, label = { Text(hint) }, modifier = Modifier.fillMaxWidth())
-    Button(onClick = { entries.add(0, input.trim()); persist(); input = "" }, enabled = input.isNotBlank()) { Text("추가") }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = {
+            val index = editing
+            if (index == null) entries.add(0, input.trim()) else entries[index] = input.trim()
+            persist()
+            input = ""
+            editing = null
+        }, enabled = input.isNotBlank()) { Text(if (editing == null) "추가" else "수정 저장") }
+        if (editing != null) TextButton(onClick = { editing = null; input = "" }) { Text("취소") }
+    }
+    if (entries.isEmpty()) Panel("아직 기록이 없어요", "첫 기록을 추가해 보세요.")
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(entries.size) { i ->
             Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(entries[i], Modifier.weight(1f))
-                    TextButton(onClick = { entries.removeAt(i); persist() }) { Text("삭제") }
+                Column(Modifier.padding(16.dp)) {
+                    Text(entries[i], style = MaterialTheme.typography.bodyLarge)
+                    Row {
+                        TextButton(onClick = { editing = i; input = entries[i] }) { Text("수정") }
+                        TextButton(onClick = { deleting = i }) { Text("삭제") }
+                    }
                 }
             }
         }
+    }
+    deleting?.let { index ->
+        AlertDialog(onDismissRequest = { deleting = null },
+            title = { Text("기록 삭제") }, text = { Text("이 기록을 삭제하시겠습니까?") },
+            confirmButton = { TextButton(onClick = {
+                entries.removeAt(index)
+                persist()
+                editing = null
+                input = ""
+                deleting = null
+            }) { Text("삭제") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("취소") } })
     }
 }
 
