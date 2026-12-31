@@ -3,24 +3,58 @@ package com.factory.fishingkit
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.room.Room
+import androidx.room.withTransaction
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
 import org.json.JSONArray
 
 internal class RecordRepository(context: Context) {
     private val prefs = context.getSharedPreferences("fishingkit", Context.MODE_PRIVATE)
-    fun load(key: String): List<String> {
-        val array = JSONArray(prefs.getString(key, "[]") ?: "[]")
-        return List(array.length()) { array.getString(it) }
+    private val db = Room.databaseBuilder(context.applicationContext, FishingDatabase::class.java, "fishingkit.db").build()
+    private val dao = db.entries()
+    suspend fun migrate() {
+        if (prefs.getBoolean("room_migrated", false)) return
+        db.withTransaction {
+            for (key in listOf("records", "gear")) {
+                val array = JSONArray(prefs.getString(key, "[]") ?: "[]")
+                if (dao.load(key).isEmpty()) dao.replace(key, List(array.length()) { array.getString(it) })
+            }
+        }
+        check(prefs.edit().putBoolean("room_migrated", true).commit())
     }
-    fun save(key: String, values: List<String>) {
-        prefs.edit().putString(key, JSONArray(values).toString()).apply()
-    }
+    suspend fun load(key: String) = dao.load(key).map { it.value }
+    suspend fun save(key: String, values: List<String>) = dao.replace(key, values)
+    fun close() = db.close()
 }
 
 class FishingViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = RecordRepository(application)
-    internal val records = mutableStateListOf<String>().apply { addAll(repository.load("records")) }
-    internal val gear = mutableStateListOf<String>().apply { addAll(repository.load("gear")) }
-    internal fun saveRecords() = repository.save("records", records.toList())
-    internal fun saveGear() = repository.save("gear", gear.toList())
+    internal val records = mutableStateListOf<String>()
+    internal val gear = mutableStateListOf<String>()
+    internal val ready = mutableStateOf(false)
+    internal val error = mutableStateOf<String?>(null)
+    private val writes = Channel<Pair<String, List<String>>>(Channel.UNLIMITED)
+    init {
+        viewModelScope.launch {
+            try {
+                repository.migrate()
+                records.addAll(repository.load("records"))
+                gear.addAll(repository.load("gear"))
+                ready.value = true
+                for ((key, values) in writes) repository.save(key, values)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ready.value = false
+                error.value = "저장소 오류: 앱을 다시 실행해 주세요."
+            }
+        }
+    }
+    internal fun saveRecords() { writes.trySend("records" to records.toList()) }
+    internal fun saveGear() { writes.trySend("gear" to gear.toList()) }
+    override fun onCleared() { writes.close(); super.onCleared() }
 }
