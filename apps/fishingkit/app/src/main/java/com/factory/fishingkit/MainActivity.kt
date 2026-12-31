@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
             )) {
                 var tab by remember { mutableIntStateOf(0) }
                 val tabs = listOf("홈", "물때", "도감", "일지", "장비")
+                var guide by remember { mutableStateOf(false) }
                 val symbols = listOf("⌂", "≈", "◈", "▤", "⚓")
                 val records = remember { mutableStateListOf<String>().apply {
                     val a = JSONArray(prefs.getString("records", "[]") ?: "[]")
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
                     val a = JSONArray(prefs.getString("gear", "[]") ?: "[]")
                     for (i in 0 until a.length()) add(a.getString(i))
                 } }
+                if (guide) GuideDialog { guide = false }
                 Scaffold(bottomBar = {
                     NavigationBar {
                         tabs.forEachIndexed { i, label ->
@@ -47,9 +49,21 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(16.dp))
                         when (tab) {
                             0 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                item { Panel("낚시 준비", "오늘의 조과를 기록하고 장비를 확인하세요.") }
+                                item {
+                                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF17465A)), shape = RoundedCornerShape(24.dp)) {
+                                        Column(Modifier.fillMaxWidth().padding(24.dp)) {
+                                            Text("FISHING COMPANION", color = Color(0xFF65D9D0), style = MaterialTheme.typography.labelLarge)
+                                            Spacer(Modifier.height(12.dp))
+                                            Text("오늘도 즐거운 낚시", style = MaterialTheme.typography.headlineMedium)
+                                            Text("기록하고, 배우고, 준비하세요.")
+                                            Spacer(Modifier.height(16.dp))
+                                            Button(onClick = { tab = 3 }) { Text("조과 기록하기") }
+                                        }
+                                    }
+                                }
+                                item { OutlinedButton(onClick = { guide = true }, modifier = Modifier.fillMaxWidth()) { Text("채비 · 매듭 가이드") } }
                                 item { Panel("물때 · 날씨", "실시간 데이터 미연결") }
-                                item { Panel("나의 조과", "${records.size}건 기록") }
+                                item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Box(Modifier.weight(1f)) { Panel("조과", "${records.size}건") }; Box(Modifier.weight(1f)) { Panel("장비", "${gear.size}개") } } }
                                 items(tabs.drop(1)) { name -> OutlinedButton(onClick = { tab = tabs.indexOf(name) }, modifier = Modifier.fillMaxWidth()) { Text(name) } }
                             }
                             1 -> Panel("물때 정보", "실시간 조석 API 연동 전입니다. 출조 전 공식 조석 예보를 확인하세요.")
@@ -136,4 +150,25 @@ private fun EntryList(title: String, hint: String, entries: MutableList<String>,
             }
         }
     }
+}
+
+@Composable
+private fun GuideDialog(close: () -> Unit) {
+    val guides = listOf(
+        "루어 채비" to "대상 어종과 수심에 맞는 루어와 라인을 선택합니다.",
+        "찌낚시 채비" to "찌의 부력과 봉돌의 무게를 맞추고 수심을 조절합니다.",
+        "원투 채비" to "낚싯대의 허용 봉돌 무게를 확인하고 주변 사람과 충분한 거리를 확보합니다.",
+        "팔로마 매듭" to "겹친 줄을 고리에 통과시키고 느슨한 매듭을 만든 뒤 고리 전체를 줄의 고리 안으로 통과시킵니다. 적셔서 조입니다.",
+        "유니 매듭" to "줄을 고리에 통과시킨 후 고리를 만들고 끝줄을 겹친 줄 주변에 여러 번 감아 적신 뒤 조입니다."
+    )
+    AlertDialog(onDismissRequest = close, title = { Text("채비 · 매듭 가이드") },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(guides) { (name, detail) ->
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    Text(detail, style = MaterialTheme.typography.bodyMedium)
+                }
+                item { Text("사용 전 매듭 강도와 장비 상태를 확인하세요.") }
+            }
+        }, confirmButton = { TextButton(onClick = close) { Text("닫기") } })
 }
