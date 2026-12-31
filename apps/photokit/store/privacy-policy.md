@@ -1,6 +1,6 @@
 # PhotoKit privacy policy / 개인정보처리방침 / プライバシーポリシー
 
-Release policy for PhotoKit 1.2.0 (3). Public URL: https://1981-game-studio.github.io/photokit-privacy.html
+Release policy for PhotoKit 1.2.1 (4). Public URL: https://1981-game-studio.github.io/photokit-privacy.html
 
 ## PhotoKit 개인정보처리방침
 
@@ -8,7 +8,7 @@ PhotoKit은 계정 없이 사진을 압축하거나 크기·형식을 변환할 
 
 선택 목록은 앱 실행 중 메모리에 보관합니다. 임시 출력은 앱 전용 캐시에 저장되며 저장 완료, 취소 또는 오류 시 삭제를 시도합니다. 앱이 비정상 종료된 경우 캐시 파일이 남을 수 있습니다. Android 설정에서 PhotoKit의 캐시 또는 저장공간을 삭제하거나 앱을 제거할 수 있습니다. 사용자가 지정한 위치에 저장한 이미지 또는 ZIP 파일은 별도로 관리하고 삭제해야 합니다.
 
-광고가 포함된 출시 버전은 Google AdMob의 하단 배너와 User Messaging Platform(UMP)을 사용합니다. Google 광고 SDK는 광고 제공·측정·분석 및 부정행위 방지 등을 위해 IP 주소(대략적인 위치 추정 가능), 앱과 광고 상호작용, 오류 로그와 진단 정보, 기기 또는 계정 관련 식별자를 수집·공유할 수 있습니다. Android 광고 ID 권한은 제거하지만 다른 식별자가 처리될 수 있습니다. 별도의 앱 분석 SDK는 사용하지 않습니다. Google 광고 SDK 데이터는 전송 중 TLS로 암호화됩니다.
+광고가 포함된 출시 버전은 Google AdMob의 하단 배너와 User Messaging Platform(UMP)을 사용합니다. Google 광고 SDK는 광고 제공·측정·분석 및 부정행위 방지 등을 위해 IP 주소(대략적인 위치 추정 가능), 앱과 광고 상호작용, 오류 로그와 진단 정보, 기기 또는 계정 관련 식별자를 수집·공유할 수 있습니다. 출시 버전은 Android 광고 ID 권한을 선언하며, 기기 설정과 동의 상태에 따라 광고 SDK가 광고 ID 및 기타 식별자를 사용할 수 있습니다. 별도의 앱 분석 SDK는 사용하지 않습니다. Google 광고 SDK 데이터는 전송 중 TLS로 암호화됩니다.
 
 UMP는 적용 지역의 개인정보 선택 요구와 동의 상태를 Google과 통신하여 확인하고 필요한 동의 양식을 표시합니다. 광고 요청이 허용되지 않거나 동의 확인에 오류가 발생하면 광고를 요청하지 않습니다. 필요한 경우 표시되는 개인정보 옵션 버튼에서 선택을 변경할 수 있습니다. 광고는 동의 선택 및 Google 설정에 따라 달라질 수 있습니다.
 
@@ -22,7 +22,7 @@ PhotoKit compresses, resizes and converts photos without an account. Photos sele
 
 The selection list is kept in memory while the app is running. Temporary exports are stored in private app cache and deletion is attempted after saving, cancellation or errors. Cache files may remain if the app stops unexpectedly. You can clear PhotoKit's cache or storage in Android settings or uninstall the app. Images and ZIP files you save to a chosen location must be managed and deleted separately.
 
-The ad-supported release uses a Google AdMob bottom banner and User Messaging Platform (UMP). Google's advertising SDK may collect and share IP addresses (which may indicate approximate location), app and ad interactions, crash logs and diagnostics, and device or account identifiers for advertising, measurement, analytics and fraud prevention. The Android advertising ID permission is removed, but other identifiers may still be processed. The app has no separate analytics SDK. Advertising SDK data is encrypted in transit using TLS.
+The ad-supported release uses a Google AdMob bottom banner and User Messaging Platform (UMP). Google's advertising SDK may collect and share IP addresses (which may indicate approximate location), app and ad interactions, crash logs and diagnostics, and device or account identifiers for advertising, measurement, analytics and fraud prevention. The release declares the Android advertising ID permission. The ads SDK may use the advertising ID and other identifiers subject to device settings and consent. The app has no separate analytics SDK. Advertising SDK data is encrypted in transit using TLS.
 
 UMP communicates with Google to check region-specific privacy requirements and consent status and to show a consent form if required. PhotoKit does not request ads when they are not permitted or consent checking fails. If a privacy options button is required, it allows you to change your choices. Advertising may vary based on your consent choices and Google settings.
 
@@ -36,7 +36,7 @@ PhotoKitではアカウントを作成せずに写真の圧縮、サイズ変更
 
 選択リストはアプリの実行中にメモリに保持します。一時ファイルはアプリ専用キャッシュに保存し、保存完了、キャンセル、エラー時に削除を試みます。アプリが異常終了した場合はキャッシュが残ることがあります。Android設定でPhotoKitのキャッシュまたはストレージを消去するか、アプリをアンインストールできます。指定場所に保存した画像やZIPファイルは別途管理・削除してください。
 
-広告付きのリリース版はGoogle AdMobの下部バナーとUser Messaging Platform（UMP）を使用します。Googleの広告SDKは、広告配信、測定、分析、不正防止などのため、IPアドレス（おおよその位置の推定に使用される場合があります）、アプリや広告との操作情報、クラッシュログと診断情報、端末やアカウント関連の識別子を収集・共有する場合があります。Android広告IDの権限は削除していますが、他の識別子が処理される可能性があります。独立した分析SDKは使用しません。広告SDKのデータは送信中にTLSで暗号化されます。
+広告付きのリリース版はGoogle AdMobの下部バナーとUser Messaging Platform（UMP）を使用します。Googleの広告SDKは、広告配信、測定、分析、不正防止などのため、IPアドレス（おおよその位置の推定に使用される場合があります）、アプリや広告との操作情報、クラッシュログと診断情報、端末やアカウント関連の識別子を収集・共有する場合があります。リリース版はAndroid広告IDの権限を宣言し、端末の設定と同意状況に応じて広告SDKが広告IDや他の識別子を使用する場合があります。独立した分析SDKは使用しません。広告SDKのデータは送信中にTLSで暗号化されます。
 
 UMPは地域別のプライバシー要件と同意の状態をGoogleと通信して確認し、必要な同意フォームを表示します。広告リクエストが許可されない場合や同意確認に失敗した場合、広告をリクエストしません。必要な場合に表示されるプライバシー設定ボタンで選択を変更できます。広告は同意の選択とGoogleの設定によって異なります。
 

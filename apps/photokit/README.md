@@ -1,4 +1,4 @@
-# PhotoKit 1.2.0 (3)
+# PhotoKit 1.2.1 (4)
 
 Compress, resize and convert photos; batch ZIP export.
 

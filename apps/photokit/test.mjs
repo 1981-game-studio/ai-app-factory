@@ -49,7 +49,7 @@ assert.doesNotMatch(offline,/com\.google\.android\.gms|com\.google\.android\.ump
 assert.match(releaseManifest,/ca-app-pub-5463928766941402~9246348200/);
 assert.match(build,/ca-app-pub-5463928766941402\/6951357357/);
 assert.doesNotMatch(build,/4925416088/); // Old partner-bidding unit must not ship.
-assert.match(releaseManifest,/com\.google\.android\.gms\.permission\.AD_ID" tools:node="remove"/);
+assert.match(releaseManifest,/com\.google\.android\.gms\.permission\.AD_ID"\s*\/>/);
 assert.match(releaseManifest,/DELAY_APP_MEASUREMENT_INIT" android:value="true"/);
 assert.match(host,/BuildConfig\.PHOTOKIT_LIVE_ADS \? BuildConfig\.PHOTOKIT_BANNER_ID : TEST_BANNER/);
 assert.match(host,/getPackageName\(\)\.endsWith\("\.adtest"\)/);
@@ -70,12 +70,12 @@ assert.equal(registry.monetization.ads,true);
 assert.equal(registry.monetization.testBannerPrepared,true);
 assert.equal(registry.releaseConfiguration.enabled,false);
 assert.equal(registry.releaseConfiguration.androidProfile,'photokit-ads');
-assert.equal(registry.versionName,'1.2.0');
-assert.equal(registry.versionCode,3);
+assert.equal(registry.versionName,'1.2.1');
+assert.equal(registry.versionCode,4);
 assert.equal(registry.privacyPolicyUrl,'https://1981-game-studio.github.io/photokit-privacy.html');
 assert.ok(registry.buildConfiguration.sharedPackages.includes('ads'));
 assert.match(build,/release\s*\{\s*minifyEnabled true\s*shrinkResources true/);
 assert.match(build,/dependsOn 'lintRelease', 'verifyPhotoKitReleaseOptimization'/);
-assert.match(build,/versionCode 3\b/);
-assert.match(build,/versionName '1\.2\.0'/);
+assert.match(build,/versionCode 4\b/);
+assert.match(build,/versionName '1\.2\.1'/);
 console.log('PhotoKit release ads, consent, offline debug, isolated sample ads, multilingual policy, R8 and version wiring verified');

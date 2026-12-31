@@ -503,8 +503,8 @@
       "description": "Compress, resize and convert photos; batch ZIP export",
       "platform": "android",
       "applicationId": "com.factory.photokit",
-      "versionName": "1.2.0",
-      "versionCode": 3,
+      "versionName": "1.2.1",
+      "versionCode": 4,
       "category": "photography",
       "status": "testing",
       "supportedLanguages": [
