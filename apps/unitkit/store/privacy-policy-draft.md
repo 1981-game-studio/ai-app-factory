@@ -1,4 +1,4 @@
-# UnitKit 개인정보처리방침 / Privacy Policy (1.3.0 / 6)
+# UnitKit 개인정보처리방침 / Privacy Policy (1.3.1 / 7)
 
 공개 URL: https://1981-game-studio.github.io/unitkit-privacy.html
 
@@ -8,11 +8,11 @@
 
 ### 정보 수집 및 이용
 
-UnitKit 1.3.0는 계정 없이 단위 변환을 이용할 수 있습니다. 변환 입력값과 결과는 기기에서만 처리하며 변환 기록을 저장하거나 서버 또는 광고 SDK에 전송하지 않습니다. 인터넷 없이도 변환할 수 있습니다.
+UnitKit 1.3.1은 계정 없이 단위 변환을 이용할 수 있습니다. 변환 입력값과 결과는 기기에서만 처리하며 변환 기록을 저장하거나 서버 또는 광고 SDK에 전송하지 않습니다. 인터넷 없이도 변환할 수 있습니다.
 
 ### 광고 및 SDK 데이터
 
-출시 버전에는 Google AdMob의 하단 배너 광고와 User Messaging Platform(UMP)이 포함됩니다. Google SDK는 광고 제공·측정·분석 및 부정행위 방지 등의 목적으로 IP 주소(대략적인 위치 추정 가능), 앱 및 광고 상호작용, 충돌 로그와 진단 정보, 기기 또는 계정 관련 식별자를 수집·공유할 수 있습니다. Android 광고 ID 권한은 제거되어 있지만 다른 식별자가 처리될 수 있습니다. 별도의 앱 분석 SDK는 사용하지 않습니다.
+출시 버전에는 Google AdMob의 하단 배너 광고와 User Messaging Platform(UMP)이 포함됩니다. Google SDK는 광고 제공·측정·분석 및 부정행위 방지 등의 목적으로 IP 주소(대략적인 위치 추정 가능), 앱 및 광고 상호작용, 충돌 로그와 진단 정보, 기기 또는 계정 관련 식별자를 수집·공유할 수 있습니다. 1.3.1 출시 버전에는 Android 광고 ID 권한이 포함됩니다. 기기 설정과 개인정보 선택에 따라 Google 광고 SDK가 위 목적으로 광고 ID를 수집·공유할 수 있습니다. 별도의 앱 분석 SDK는 사용하지 않습니다.
 
 ### 개인정보 선택
 
@@ -38,11 +38,11 @@ UMP는 적용 지역의 개인정보 선택 요구 여부 및 동의 상태를 G
 
 ### Data collection and use
 
-UnitKit 1.3.0 provides unit conversion without an account. Conversion inputs and results are processed only on your device; conversion history is not saved and inputs and results are not sent to a server or to the advertising SDK. Conversions work without internet access.
+UnitKit 1.3.1 provides unit conversion without an account. Conversion inputs and results are processed only on your device; conversion history is not saved and inputs and results are not sent to a server or to the advertising SDK. Conversions work without internet access.
 
 ### Advertising and SDK data
 
-The release includes a Google AdMob bottom banner and the User Messaging Platform (UMP). Google SDKs may collect and share IP addresses (which may indicate approximate location), app and ad interactions, crash logs and other diagnostics, and device or account identifiers for purposes such as ad delivery, measurement, analytics and fraud prevention. The Android advertising ID permission is removed, but other identifiers may still be processed. No separate app analytics SDK is used.
+The release includes a Google AdMob bottom banner and the User Messaging Platform (UMP). Google SDKs may collect and share IP addresses (which may indicate approximate location), app and ad interactions, crash logs and other diagnostics, and device or account identifiers for purposes such as ad delivery, measurement, analytics and fraud prevention. The 1.3.1 release includes the Android advertising ID permission. Depending on device settings and privacy choices, the Google ads SDK may collect and share the advertising ID for the purposes listed above. No separate app analytics SDK is used.
 
 ### Privacy choices
 

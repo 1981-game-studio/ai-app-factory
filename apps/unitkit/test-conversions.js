@@ -63,7 +63,9 @@ const liveUnit=gradle.match(/ca-app-pub-(\d{16})\/(\d{10})/);
 assert.ok(liveApp&&liveUnit);
 assert.equal(liveApp[1],liveUnit[1]);
 assert.notEqual(liveApp[1],'3940256099942544');
-assert.match(manifest,/com\.google\.android\.gms\.permission\.AD_ID" tools:node="remove"/);
+assert.match(manifest,/<uses-permission\s+android:name="com\.google\.android\.gms\.permission\.AD_ID"\s*\/>/);
+assert.doesNotMatch(fs.readFileSync('app/src/main/AndroidManifest.xml','utf8'),/permission\.AD_ID/);
+assert.match(registry.privacy.notes,/declares AD_ID/);
 assert.match(manifest,/DELAY_APP_MEASUREMENT_INIT" android:value="true"/);
 assert.match(adapter,/BuildConfig\.UNITKIT_LIVE_ADS \? BuildConfig\.UNITKIT_BANNER_ID : TEST_BANNER/);
 assert.match(adapter,/granted=error==null&&consent\.canRequestAds\(\)/);
@@ -76,9 +78,10 @@ const labelsSource=html.slice(html.indexOf('const labels ='), html.indexOf('cons
 const policyLabels=vm.runInNewContext(labelsSource+';labels');
 for(const lang of ['ko','en']){
   const p=policyLabels[lang];
-  assert.match(p.privacyData,/1\.3\.0/);
+  assert.match(p.privacyData,/1\.3\.1/);
   assert.match(p.privacyAds,/AdMob/);
   assert.match(p.privacyAds,/UMP/);
+  assert.match(p.privacyAds,lang==='ko' ? /광고 ID 권한이 포함됩니다/ : /includes the Android advertising ID permission/);
   assert.match(p.privacyAds,/IP/);
   assert.match(p.privacyConsent,/Google/);
   assert.match(p.privacyGoogle,/TLS/);
@@ -91,10 +94,10 @@ for(const [label,id] of [['privacyData','privacy-data'],['privacyAds','privacy-a
   assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes("$('"+id+"').textContent = text."+label+";"));
 }
-assert.equal(registry.versionName,'1.3.0');
-assert.equal(registry.versionCode,6);
-assert.match(gradle,/versionName '1\.3\.0'/);
-assert.match(gradle,/versionCode 6\b/);
+assert.equal(registry.versionName,'1.3.1');
+assert.equal(registry.versionCode,7);
+assert.match(gradle,/versionName '1\.3\.1'/);
+assert.match(gradle,/versionCode 7\b/);
 console.log('UnitKit bilingual privacy policy checks passed');
 
 // UnitKit's release is actually minified in the required gate; debug is not.
@@ -152,7 +155,7 @@ assert.equal(elements['current-category'].textContent,'길이');
 assert.equal(elements['settings-page'].hidden,true);
 assert.equal(elements['converter-page'].hidden,false);
 assert.match(html, /<section id="settings-page"[^>]* hidden>/);
-assert.match(html, /<span class="setting-value" id="app-version">1\.3\.0<\/span>/);
+assert.match(html, /<span class="setting-value" id="app-version">1\.3\.1<\/span>/);
 assert.ok(html.indexOf('id="privacy-title"')>html.indexOf('id="settings-page"'));
 for(const button of elements.cats.children){
   button.click();
