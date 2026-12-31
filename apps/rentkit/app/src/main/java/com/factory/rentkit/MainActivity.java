@@ -1,10 +1,7 @@
 package com.factory.rentkit;
 
-import android.annotation.TargetApi;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
-import android.os.Build;
 import android.graphics.Insets;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -21,10 +18,13 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends ComponentActivity {
     private static final String HOME = "home", PROPERTY = "property", ROOM = "room",
             ITEM = "item", PROPERTY_FORM = "propertyForm", ROOM_FORM = "roomForm",
             ITEM_FORM = "itemForm", INSPECTION_FORM = "inspectionForm";
@@ -37,10 +37,14 @@ public final class MainActivity extends Activity {
     private EditText[] fields = new EditText[0];
     private RadioGroup radio;
     private Bundle restoredDraft;
-    private BackApi33 predictiveBack;
+    private OnBackPressedCallback backCallback;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        backCallback = new OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() { navigateBack(); }
+        };
+        getOnBackPressedDispatcher().addCallback(this, backCallback);
         getWindow().setDecorFitsSystemWindows(false);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (state != null) {
@@ -71,10 +75,6 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (Build.VERSION.SDK_INT >= 33 && predictiveBack != null) {
-            predictiveBack.unregister();
-            predictiveBack = null;
-        }
         if (repository != null) repository.close();
         super.onDestroy();
     }
@@ -455,36 +455,8 @@ public final class MainActivity extends Activity {
     }
 
     private void updateBackRegistration() {
-        if (Build.VERSION.SDK_INT < 33) return;
-        // The platform handles back-to-home and predictive animation on the root screen.
-        if (repository == null || HOME.equals(screen)) {
-            if (predictiveBack != null) {
-                predictiveBack.unregister();
-                predictiveBack = null;
-            }
-        } else if (predictiveBack == null) {
-            predictiveBack = new BackApi33(this, this::navigateBack);
-        }
-    }
-
-    @TargetApi(33)
-    private static final class BackApi33 {
-        private final android.window.OnBackInvokedDispatcher dispatcher;
-        private final android.window.OnBackInvokedCallback callback;
-
-        BackApi33(Activity activity, Runnable action) {
-            dispatcher = activity.getOnBackInvokedDispatcher();
-            callback = action::run;
-            dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
-        }
-
-        void unregister() {
-            dispatcher.unregisterOnBackInvokedCallback(callback);
-        }
-    }
-
-    @Override public void onBackPressed() {
-        navigateBack();
+        // Keep root-screen system back behavior; intercept only active internal screens.
+        backCallback.setEnabled(repository != null && !HOME.equals(screen));
     }
 
     private void navigateBack() {
@@ -495,7 +467,7 @@ public final class MainActivity extends Activity {
                 case PROPERTY: go(HOME); break;
                 case ROOM: go(PROPERTY); break;
                 case ITEM: go(ROOM); break;
-                default: super.onBackPressed();
+                default: finish();
             }
         });
     }
