@@ -64,7 +64,6 @@ assert.ok(liveApp&&liveUnit);
 assert.equal(liveApp[1],liveUnit[1]);
 assert.notEqual(liveApp[1],'3940256099942544');
 assert.match(manifest,/<uses-permission\s+android:name="com\.google\.android\.gms\.permission\.AD_ID"\s*\/>/);
-assert.doesNotMatch(fs.readFileSync('app/src/main/AndroidManifest.xml','utf8'),/permission\.AD_ID/);
 assert.match(registry.privacy.notes,/declares AD_ID/);
 assert.match(manifest,/DELAY_APP_MEASUREMENT_INIT" android:value="true"/);
 assert.match(adapter,/BuildConfig\.UNITKIT_LIVE_ADS \? BuildConfig\.UNITKIT_BANNER_ID : TEST_BANNER/);

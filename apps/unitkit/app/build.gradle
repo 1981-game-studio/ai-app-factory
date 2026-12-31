@@ -63,8 +63,13 @@ if (testAds == 'true') {
         onVariants(selector().withBuildType('release')) { variant ->
             def merged = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST.INSTANCE)
             def verifyPermission = tasks.register('verifyUnitKitAdvertisingId') {
+                def baseManifest = file('src/main/AndroidManifest.xml')
+                inputs.file(baseManifest)
                 inputs.file(merged)
                 doLast {
+                    if (baseManifest.getText('UTF-8').contains('com.google.android.gms.permission.AD_ID')) {
+                        throw new GradleException('Keep AD_ID out of the shared UnitKit base manifest')
+                    }
                     def xml = new XmlSlurper(false, false).parse(merged.get().asFile)
                     def declared = xml.'uses-permission'.any {
                         it.@'android:name'.text() == 'com.google.android.gms.permission.AD_ID' &&
