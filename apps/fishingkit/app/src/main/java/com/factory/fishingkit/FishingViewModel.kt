@@ -13,7 +13,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.Channel
 import org.json.JSONArray
 
-internal class RecordRepository(context: Context) {
+@javax.inject.Singleton
+class RecordRepository @javax.inject.Inject constructor(@dagger.hilt.android.qualifiers.ApplicationContext context: Context) {
     private val prefs = context.getSharedPreferences("fishingkit", Context.MODE_PRIVATE)
     private val db = Room.databaseBuilder(context.applicationContext, FishingDatabase::class.java, "fishingkit.db").build()
     private val dao = db.entries()
@@ -32,8 +33,8 @@ internal class RecordRepository(context: Context) {
     fun close() = db.close()
 }
 
-class FishingViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = RecordRepository(application)
+@dagger.hilt.android.lifecycle.HiltViewModel
+class FishingViewModel @javax.inject.Inject constructor(application: Application, private val repository: RecordRepository) : AndroidViewModel(application)
     internal val records = mutableStateListOf<String>()
     internal val gear = mutableStateListOf<String>()
     private val _ready = MutableStateFlow(false)
