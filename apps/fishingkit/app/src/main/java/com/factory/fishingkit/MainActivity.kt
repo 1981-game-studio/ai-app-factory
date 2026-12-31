@@ -14,12 +14,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.saveable.rememberSaveable
-import org.json.JSONArray
+import androidx.lifecycle.ViewModelProvider
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("fishingkit", MODE_PRIVATE)
+        val model = ViewModelProvider(this)[FishingViewModel::class.java]
         setContent {
             var themeMode by rememberSaveable { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
             val dark = themeMode == "dark" || (themeMode == "system" && isSystemInDarkTheme())
@@ -31,14 +32,8 @@ class MainActivity : ComponentActivity() {
                 val tabs = listOf("홈", "물때", "도감", "일지", "장비")
                 var guide by remember { mutableStateOf(false) }
                 val symbols = listOf("⌂", "≈", "◈", "▤", "⚓")
-                val records = remember { mutableStateListOf<String>().apply {
-                    val a = JSONArray(prefs.getString("records", "[]") ?: "[]")
-                    for (i in 0 until a.length()) add(a.getString(i))
-                } }
-                val gear = remember { mutableStateListOf<String>().apply {
-                    val a = JSONArray(prefs.getString("gear", "[]") ?: "[]")
-                    for (i in 0 until a.length()) add(a.getString(i))
-                } }
+                val records = model.records
+                val gear = model.gear
                 if (guide) GuideDialog { guide = false }
                 Scaffold(bottomBar = {
                     NavigationBar {
@@ -79,10 +74,10 @@ class MainActivity : ComponentActivity() {
                             1 -> Panel("물때 정보", "실시간 조석 API 연동 전입니다. 출조 전 공식 조석 예보를 확인하세요.")
                             2 -> Catalog(prefs)
                             3 -> EntryList("조과 일지", "어종 · 장소 · 크기", records) {
-                                prefs.edit().putString("records", JSONArray(records.toList()).toString()).apply()
+                                model.saveRecords()
                             }
                             4 -> EntryList("장비 관리", "장비 이름", gear) {
-                                prefs.edit().putString("gear", JSONArray(gear.toList()).toString()).apply()
+                                model.saveGear()
                             }
                         }
                     }
