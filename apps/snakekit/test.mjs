@@ -165,3 +165,17 @@ assert.ok(html.includes('results.scrollTop=pos'));
 assert.ok(html.includes("function applyCatalogSearch(){shownCount=40;renderList();$('catalog-results').scrollTop=0}"));
 assert.ok(html.includes("$('catalog-search').addEventListener('submit'"));
 console.log('SnakeKit fixed workspaces: pinned catalog controls, result scroll ownership, stage/control separation and scroll restoration checked');
+
+// The launcher and header use the same snake mark; API 26+ uses adaptive layers.
+const iconDir='app/src/main/res/';
+const iconForeground=readFileSync(iconDir+'drawable/ic_launcher_foreground.xml','utf8');
+const iconFallback=readFileSync(iconDir+'drawable/ic_launcher.xml','utf8');
+const iconBackground=readFileSync(iconDir+'drawable/ic_launcher_background.xml','utf8');
+const iconAdaptive=readFileSync(iconDir+'drawable-v26/ic_launcher.xml','utf8');
+const snakeMark=iconForeground.match(/android:fillColor="#F5BE64"\s+android:pathData="([^"]+)"/)?.[1];
+assert.ok(snakeMark&&iconFallback.includes(snakeMark)&&shell.includes('d="'+snakeMark+'"'));
+assert.ok(iconBackground.includes('#14243C')&&iconFallback.includes('#14243C'));
+assert.match(iconAdaptive,/<adaptive-icon\b/);
+assert.ok(iconAdaptive.includes('@drawable/ic_launcher_background')&&iconAdaptive.includes('@drawable/ic_launcher_foreground'));
+assert.ok(readFileSync('app/src/main/AndroidManifest.xml','utf8').includes('android:icon="@drawable/ic_launcher"'));
+console.log('SnakeKit launcher: adaptive layers and consistent in-app snake mark checked');
