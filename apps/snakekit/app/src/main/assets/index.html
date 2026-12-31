@@ -290,6 +290,7 @@ function art(s){const photo=photoFor(s.id);if(photo){const img=document.createEl
 const SCREENS={home:'home',list:'catalog',detail:'detail',quiz:'quiz',learn:'learn',explore:'explore',collection:'collection',cup:'cup',maker:'maker',simulator:'simulator',lab3d:'lab3d',faceStudio:'faceStudio'};
 function switchScreen(name){
  stopSound();stopSimulation();stopLab();screen=name;
+ try{if(window.SnakeAds)window.SnakeAds.setHome(name==='home')}catch{}
  for(const [key,id] of Object.entries(SCREENS))$(id).hidden=key!==name;
  const primary=name==='detail'?'list':name==='faceStudio'?'maker':['quiz','explore','learn','collection','cup'].includes(name)?'home':name;
  for(const b of $('nav').children){const active=b.dataset.screen===primary;b.setAttribute('aria-pressed',String(active));if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
@@ -332,7 +333,8 @@ function renderHome(){
  ]){
   const button=btn('',action,'journal-tile');button.append(activityIcon(icon),node('strong',title),node('small',hint));grid.append(button);
  }
- $('home').replaceChildren(hero,node('h2','탐험 활동'),grid);
+ const privacy=node('details',undefined,'info');privacy.append(node('summary','개인정보 안내'),node('p',"뱀 탐험대는 계정 없이 이용하며 즐겨찾기, 수집 기록, 만든 뱀과 그림을 기기에만 저장해요. 도감과 놀이에는 인터넷이 필요하지 않아요. 광고가 포함된 출시용 앱은 홈에서 어린이용 비개인맞춤 배너만 요청해요. 광고와 개인정보 확인 과정에서 Google이 IP 주소, 앱 상호작용, 진단 정보 및 기타 식별자를 처리할 수 있어요. Android 광고 ID 권한과 별도 분석 SDK는 포함하지 않아요. 광고 요청이 불가능하면 광고 없이 계속 이용할 수 있어요. Android 설정에서 앱 저장공간을 삭제하면 기기에 저장된 기록을 지울 수 있어요. Google에 이미 전송된 데이터는 Google 개인정보처리방침(https://policies.google.com/privacy?hl=ko)을 참고해 주세요. 운영자: 1981 Game Studio · 개인정보 문의: sdchoi1981@gmail.com."));
+ $('home').replaceChildren(hero,node('h2','탐험 활동'),grid,privacy);
 }
 function renderList(){
  const list=filterSnakes($('search').value,group,favorites),count=list.filter(s=>photoFor(s.id)).length;

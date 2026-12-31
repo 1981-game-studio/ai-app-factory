@@ -424,18 +424,18 @@
     {
       "appId": "snakekit",
       "appName": "SnakeKit",
-      "description": "Offline snake encyclopedia, optional 500-entry edition, fictional creator and touch-controlled snake playground.",
+      "description": "Offline 500-species snake encyclopedia, fictional creator and touch-controlled snake playground; child-directed home banner in release.",
       "platform": "android",
       "applicationId": "com.factory.snakekit",
-      "versionName": "2.0.0",
-      "versionCode": 12,
+      "versionName": "2.0.1",
+      "versionCode": 13,
       "category": "education",
       "status": "testing",
       "supportedLanguages": [
         "ko"
       ],
       "monetization": {
-        "ads": false,
+        "ads": true,
         "analytics": false
       },
       "buildConfiguration": {
@@ -452,8 +452,13 @@
       },
       "privacyPolicyUrl": null,
       "privacy": {
-        "dataCollected": [],
-        "notes": "Child-directed, no ads or network permission. Favorites and collection stay local. Optional speech uses installed offline Korean voice. Fictional snake creations are saved locally only."
+        "dataCollected": [
+          "Approximate location (IP address)",
+          "App interactions",
+          "Crash logs and diagnostics",
+          "Device or other identifiers"
+        ],
+        "notes": "Child-directed. Release uses Google Mobile Ads and UMP for a home-only non-personalized banner; no Android AD_ID permission, personalized advertising, mediation, or separate analytics SDK. Ad display fails closed; other SDK data may be processed for advertising, measurement and fraud prevention. Debug stays offline. Favorites, collection, fictional snake creations and drawings remain local; speech uses installed offline Korean voice. Public policy and Play disclosures require owner review before publication."
       }
     },
     {
