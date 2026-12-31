@@ -90,7 +90,8 @@ androidComponents {
                 logger.lifecycle("SnakeKit ${variant.name} merged privacy manifest checked")
             }
         }
-        tasks.matching { it.name in ["lint${suffix}", "assemble${suffix}", "bundle${suffix}"] }.configureEach {
+        def gatedTasks = ["lint${suffix}", "assemble${suffix}", "bundle${suffix}"].collect { it.toString() }
+        tasks.matching { it.name in gatedTasks }.configureEach {
             dependsOn verification
         }
     }
