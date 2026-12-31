@@ -5,7 +5,9 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -15,9 +17,13 @@ import android.widget.FrameLayout;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity {
     private static final String LOCAL_URL = "https://appassets.androidplatform.net/assets/index.html";
+    private static final String PHOTO_URL_PREFIX = "https://appassets.androidplatform.net/assets/species-photos/";
+    private static final Pattern PHOTO_FILENAME = Pattern.compile("[a-z0-9-]+\\.jpg");
+    private static final int SURFACE = Color.rgb(246, 248, 252);
     private WebView view;
     private android.speech.tts.TextToSpeech speech;
     private boolean speechReady;
@@ -26,8 +32,10 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(244, 247, 232));
+        root.setBackgroundColor(SURFACE);
         view = new WebView(this);
+        view.setBackgroundColor(SURFACE);
+        if (Build.VERSION.SDK_INT >= 29) root.setForceDarkAllowed(false);
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -39,7 +47,26 @@ public final class MainActivity extends Activity {
             return insets;
         });
         setContentView(root);
-        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                int lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(lightBars, lightBars);
+            }
+        } else {
+            getWindow().setStatusBarColor(SURFACE);
+            getWindow().setNavigationBarColor(SURFACE);
+            getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
         root.requestApplyInsets();
         WebSettings s = view.getSettings();
         s.setJavaScriptEnabled(true);
@@ -51,18 +78,33 @@ public final class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setSupportMultipleWindows(false);
+        if (Build.VERSION.SDK_INT >= 33) s.setAlgorithmicDarkeningAllowed(false);
+        else if (Build.VERSION.SDK_INT >= 29) s.setForceDark(WebSettings.FORCE_DARK_OFF);
         WebView.setWebContentsDebuggingEnabled(false);
         view.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
                 return !LOCAL_URL.equals(request.getUrl().toString());
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView web, WebResourceRequest request) {
-                if (LOCAL_URL.equals(request.getUrl().toString()) && "GET".equals(request.getMethod())) {
+                String url = request.getUrl().toString();
+                if (!"GET".equals(request.getMethod())) return blocked(403, "Forbidden");
+                if (LOCAL_URL.equals(url)) {
                     try {
                         return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
-                            Collections.singletonMap("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"),
+                            Collections.singletonMap("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: " + PHOTO_URL_PREFIX + "; base-uri 'none'; form-action 'none'"),
                             getAssets().open("index.html"));
                     } catch (IOException e) { return blocked(404, "Not Found"); }
+                }
+                // Only bundled JPEG subresources; no arbitrary asset reads or network fallback.
+                if (!request.isForMainFrame() && url.startsWith(PHOTO_URL_PREFIX)) {
+                    String filename = url.substring(PHOTO_URL_PREFIX.length());
+                    if (PHOTO_FILENAME.matcher(filename).matches()) {
+                        try {
+                            return new WebResourceResponse("image/jpeg", null, 200, "OK",
+                                Collections.singletonMap("X-Content-Type-Options", "nosniff"),
+                                getAssets().open("species-photos/" + filename));
+                        } catch (IOException e) { return blocked(404, "Not Found"); }
+                    }
                 }
                 return blocked(403, "Forbidden");
             }
