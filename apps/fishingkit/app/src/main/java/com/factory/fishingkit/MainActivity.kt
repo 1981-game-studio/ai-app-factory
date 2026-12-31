@@ -73,10 +73,10 @@ class MainActivity : ComponentActivity() {
                             }
                             1 -> Panel("물때 정보", "실시간 조석 API 연동 전입니다. 출조 전 공식 조석 예보를 확인하세요.")
                             2 -> Catalog(prefs)
-                            3 -> EntryList("조과 일지", "어종 · 장소 · 크기", records) {
+                            3 -> if (!model.ready.value) Panel("조과 일지", model.error.value ?: "기록 불러오는 중") else EntryList("조과 일지", "어종 · 장소 · 크기", records) {
                                 model.saveRecords()
                             }
-                            4 -> EntryList("장비 관리", "장비 이름", gear) {
+                            4 -> if (!model.ready.value) Panel("장비 관리", model.error.value ?: "기록 불러오는 중") else EntryList("장비 관리", "장비 이름", gear) {
                                 model.saveGear()
                             }
                         }
