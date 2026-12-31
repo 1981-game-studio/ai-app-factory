@@ -37,5 +37,21 @@ internal val fishCatalog = listOf(
     Fish("무지개송어", "Oncorhynchus mykiss", "민물", "차갑고 산소가 풍부한 물을 선호한다."),
     Fish("산천어", "Oncorhynchus masou", "민물", "차가운 하천에 사는 육봉형이 알려져 있다."),
     Fish("열목어", "Brachymystax lenok", "민물", "차가운 하천에 서식하며 보호 규정을 확인해야 한다."),
-    Fish("동사리", "Odontobutis platycephala", "민물", "하천 바닥의 돌 주변에 서식한다.")
+    Fish("동사리", "Odontobutis platycephala", "민물", "하천 바닥의 돌 주변에 서식한다."),
+    Fish("숭어", "Mugil cephalus", "바다", "연안과 하구에 분포한다."),
+    Fish("학공치", "Hyporhamphus sajori", "바다", "수면 가까이에서 무리를 이룬다."),
+    Fish("삼치", "Scomberomorus niphonius", "바다", "회유성 포식 어류이다."),
+    Fish("꽁치", "Cololabis saira", "바다", "표층을 이동하는 회유성 어류이다."),
+    Fish("쥐노래미", "Hexagrammos otakii", "바다", "암초 주변에 서식한다."),
+    Fish("볼락", "Sebastes inermis", "바다", "연안 암초 주변에 서식한다."),
+    Fish("문치가자미", "Pseudopleuronectes yokohamae", "바다", "모래와 진흙 바닥에 서식한다."),
+    Fish("황어", "Tribolodon hakonensis", "민물", "하천과 연안을 오가는 개체군이 있다."),
+    Fish("누치", "Hemibarbus labeo", "민물", "하천 바닥에서 먹이를 찾는다."),
+    Fish("모래무지", "Pseudogobio esocinus", "민물", "모래 바닥의 하천에 서식한다."),
+    Fish("끄리", "Opsariichthys uncirostris", "민물", "하천에 서식하는 포식성 어류이다."),
+    Fish("배스", "Micropterus salmoides", "민물", "호수와 저수지에 서식하는 외래 어류이다."),
+    Fish("블루길", "Lepomis macrochirus", "민물", "호수와 저수지에 서식하는 외래 어류이다."),
+    Fish("동자개", "Tachysurus fulvidraco", "민물", "하천과 호수 바닥에 서식한다."),
+    Fish("미꾸라지", "Misgurnus mizolepis", "민물", "진흙 바닥의 수역에 서식한다."),
+    Fish("무지개송어", "Oncorhynchus mykiss", "민물", "차고 산소가 풍부한 물을 선호한다.")
 )
