@@ -22,6 +22,8 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("fishingkit", MODE_PRIVATE)
         val model = ViewModelProvider(this)[FishingViewModel::class.java]
         setContent {
+            val ready by model.ready.collectAsState()
+            val storageError by model.error.collectAsState()
             var themeMode by rememberSaveable { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
             val dark = themeMode == "dark" || (themeMode == "system" && isSystemInDarkTheme())
             MaterialTheme(colorScheme = if (dark) darkColorScheme(
@@ -73,10 +75,10 @@ class MainActivity : ComponentActivity() {
                             }
                             1 -> Panel("물때 정보", "실시간 조석 API 연동 전입니다. 출조 전 공식 조석 예보를 확인하세요.")
                             2 -> Catalog(prefs)
-                            3 -> if (!model.ready.value) Panel("조과 일지", model.error.value ?: "기록 불러오는 중") else EntryList("조과 일지", "어종 · 장소 · 크기", records) {
+                            3 -> if (!ready) Panel("조과 일지", storageError ?: "기록 불러오는 중") else EntryList("조과 일지", "어종 · 장소 · 크기", records) {
                                 model.saveRecords()
                             }
-                            4 -> if (!model.ready.value) Panel("장비 관리", model.error.value ?: "기록 불러오는 중") else EntryList("장비 관리", "장비 이름", gear) {
+                            4 -> if (!ready) Panel("장비 관리", storageError ?: "기록 불러오는 중") else EntryList("장비 관리", "장비 이름", gear) {
                                 model.saveGear()
                             }
                         }
