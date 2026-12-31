@@ -6,8 +6,8 @@ android {
         applicationId 'com.unitkit.converter'
         minSdk 24
         targetSdk 36
-        versionCode 6
-        versionName '1.3.0'
+        versionCode 7
+        versionName '1.3.1'
         testInstrumentationRunner 'com.unitkit.converter.StoreScreenshots'
     }
     buildFeatures { buildConfig true }
@@ -57,6 +57,30 @@ if (testAds == 'true') {
         // Override obsolete transitive SDK versions with stable SDK 36-compatible releases.
         releaseImplementation 'androidx.activity:activity:1.12.4'
         releaseImplementation 'androidx.fragment:fragment:1.8.9'
+    }
+    // Check the merged release manifest, including permissions supplied by SDKs.
+    androidComponents {
+        onVariants(selector().withBuildType('release')) { variant ->
+            def merged = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST.INSTANCE)
+            def verifyPermission = tasks.register('verifyUnitKitAdvertisingId') {
+                def baseManifest = file('src/main/AndroidManifest.xml')
+                inputs.file(baseManifest)
+                inputs.file(merged)
+                doLast {
+                    if (baseManifest.getText('UTF-8').contains('com.google.android.gms.permission.AD_ID')) {
+                        throw new GradleException('Keep AD_ID out of the shared UnitKit base manifest')
+                    }
+                    def xml = new XmlSlurper(false, false).parse(merged.get().asFile)
+                    def declared = xml.'uses-permission'.any {
+                        it.@'android:name'.text() == 'com.google.android.gms.permission.AD_ID' &&
+                            !it.@'android:maxSdkVersion'.text()
+                    }
+                    if (!declared) throw new GradleException('UnitKit release requires AD_ID for the Play declaration')
+                    logger.lifecycle('UnitKit merged release AD_ID verified')
+                }
+            }
+            tasks.matching { it.name == 'bundleRelease' }.configureEach { dependsOn verifyPermission }
+        }
     }
     // Verify actual obfuscation, not just the presence of minifyEnabled in the source.
     tasks.register('verifyUnitKitReleaseOptimization') {

@@ -41,8 +41,8 @@
       "description": "Offline unit converter for 12 measurement categories.",
       "platform": "android",
       "applicationId": "com.unitkit.converter",
-      "versionName": "1.3.0",
-      "versionCode": 6,
+      "versionName": "1.3.1",
+      "versionCode": 7,
       "category": "tools",
       "status": "testing",
       "supportedLanguages": [
@@ -74,7 +74,7 @@
           "Crash logs and diagnostics",
           "Device or other identifiers"
         ],
-        "notes": "Conversion inputs and preferences stay on device. Release includes Google Mobile Ads and UMP; SDK data may be collected/shared for advertising, analytics and fraud prevention. Android advertising ID permission removed; other identifiers may still be processed. No separate analytics SDK. Debug is offline; test ads use a separate package. In-app Korean/English policy and public policy reflect the advertising data flow; review Play disclosure and device behavior before release."
+        "notes": "Conversion inputs and preferences stay on device. Release includes Google Mobile Ads and UMP; SDK data may be collected/shared for advertising, analytics and fraud prevention. Release declares AD_ID. Google Mobile Ads may collect and share the Android advertising ID subject to device settings and privacy choices. No separate analytics SDK. Debug is offline; test ads use a separate package. In-app Korean/English policy and public policy reflect the advertising data flow; review Play disclosure and device behavior before release."
       }
     },
     {
