@@ -14,6 +14,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
@@ -25,6 +26,7 @@ public final class MainActivity extends Activity {
     private static final Pattern PHOTO_FILENAME = Pattern.compile("[a-z0-9-]+\\.jpg");
     private static final int SURFACE = Color.rgb(246, 248, 252);
     private WebView view;
+    private BannerController banners;
     private android.speech.tts.TextToSpeech speech;
     private boolean speechReady;
     private boolean closed;
@@ -36,7 +38,15 @@ public final class MainActivity extends Activity {
         view = new WebView(this);
         view.setBackgroundColor(SURFACE);
         if (Build.VERSION.SDK_INT >= 29) root.setForceDarkAllowed(false);
-        root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        root.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout bannerSlot = new FrameLayout(this);
+        bannerSlot.setVisibility(View.GONE);
+        content.addView(bannerSlot, new LinearLayout.LayoutParams(-1, -2));
+        // Above the WebView: the bottom navigation remains stationary during ad loading.
+        content.addView(view, new LinearLayout.LayoutParams(-1, 0, 1f));
+        banners = new BannerController(this, content, bannerSlot);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
@@ -82,6 +92,10 @@ public final class MainActivity extends Activity {
         else if (Build.VERSION.SDK_INT >= 29) s.setForceDark(WebSettings.FORCE_DARK_OFF);
         WebView.setWebContentsDebuggingEnabled(false);
         view.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView web, String url, android.graphics.Bitmap favicon) {
+                // Every new document must explicitly opt in as the trusted Home tab.
+                banners.setHome(false);
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
                 return !LOCAL_URL.equals(request.getUrl().toString());
             }
@@ -110,7 +124,17 @@ public final class MainActivity extends Activity {
             }
         });
         view.addJavascriptInterface(new SpeechBridge(), "SnakeSpeech");
+        if (banners.isEnabled()) view.addJavascriptInterface(new AdsBridge(), "SnakeAds");
         view.loadUrl(LOCAL_URL);
+    }
+    private final class AdsBridge {
+        @android.webkit.JavascriptInterface public void setHome(boolean home) {
+            runOnUiThread(() -> {
+                if (!closed && view != null && LOCAL_URL.equals(view.getUrl())) {
+                    banners.setHome(home);
+                }
+            });
+        }
     }
     private final class SpeechBridge {
         @android.webkit.JavascriptInterface public void read(String text) {
@@ -139,16 +163,27 @@ public final class MainActivity extends Activity {
         if (speechReady) speech.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "snake-description");
         else android.widget.Toast.makeText(this, "기기에 한국어 오프라인 음성을 설치해 주세요.", android.widget.Toast.LENGTH_LONG).show();
     }
-    @Override protected void onResume() { super.onResume(); visible = true; }
-    @Override protected void onPause() { visible = false; if (speech != null) speech.stop(); super.onPause(); }
+    @Override protected void onResume() {
+        super.onResume();
+        visible = true;
+        if (banners != null) banners.onResume();
+    }
+    @Override protected void onPause() {
+        visible = false;
+        if (banners != null) banners.onPause();
+        if (speech != null) speech.stop();
+        super.onPause();
+    }
     private static WebResourceResponse blocked(int code, String reason) {
         return new WebResourceResponse("text/plain", "UTF-8", code, reason,
             Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
     }
     @Override protected void onDestroy() {
         closed = true;
+        if (banners != null) banners.destroy();
         if (speech != null) { speech.stop(); speech.shutdown(); speech = null; }
         if (view != null) {
+            view.removeJavascriptInterface("SnakeAds");
             view.removeJavascriptInterface("SnakeSpeech");
             ((android.view.ViewGroup)view.getParent()).removeView(view);
             view.destroy();

@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins { id 'com.android.application' }
 
 android {
@@ -7,8 +9,8 @@ android {
         applicationId 'com.factory.snakekit'
         minSdk 26
         targetSdk 36
-        versionCode 12
-        versionName '2.0.0'
+        versionCode 13
+        versionName '2.0.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -20,6 +22,85 @@ android {
             res.srcDirs += ['../../../packages/ui/android/res']
         }
     }
+}
+
+// Normal debug APKs remain offline and contain no ad SDK. The certified legacy GMA
+// artifact is pinned to the version listed in Google Play's SDK Index.
+dependencies {
+    releaseImplementation 'com.google.android.gms:play-services-ads:25.5.0'
+    releaseImplementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    // Current API 36-compatible AndroidX versions, as used by PhotoKit.
+    releaseImplementation 'androidx.activity:activity:1.12.4'
+    releaseImplementation 'androidx.fragment:fragment:1.8.9'
+    releaseImplementation 'androidx.core:core:1.17.0'
+}
+
+// Verify the final merged permissions, including every transitive SDK manifest.
+// Read AGP's artifact provider so that the checks run after the actual manifest
+// producer, not against a guessed intermediate path or a source overlay.
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def release = variant.buildType == 'release'
+        def suffix = variant.name.capitalize()
+        def mergedManifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST.INSTANCE)
+        def verification = tasks.register("verifySnakeKit${suffix}Manifest") {
+            inputs.file(mergedManifest)
+            doLast {
+                def factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+                factory.setNamespaceAware(true)
+                factory.setFeature('http://apache.org/xml/features/disallow-doctype-decl', true)
+                def document = factory.newDocumentBuilder().parse(mergedManifest.get().asFile)
+                def androidNs = 'http://schemas.android.com/apk/res/android'
+                def elements = document.getElementsByTagName('*')
+                def permissionNames = []
+                def metadata = [:]
+                for (int i = 0; i < elements.length; i++) {
+                    def element = elements.item(i)
+                    if (element.tagName.startsWith('uses-permission')) {
+                        permissionNames.add(element.getAttributeNS(androidNs, 'name'))
+                    } else if (element.tagName == 'meta-data' && element.parentNode.nodeName == 'application') {
+                        metadata[element.getAttributeNS(androidNs, 'name')] = element.getAttributeNS(androidNs, 'value')
+                    }
+                }
+                def forbidden = permissionNames.findAll {
+                    it == 'com.google.android.gms.permission.AD_ID' ||
+                        it.startsWith('android.permission.ACCESS_ADSERVICES_') ||
+                        it in ['android.permission.ACCESS_FINE_LOCATION',
+                            'android.permission.ACCESS_COARSE_LOCATION',
+                            'android.permission.ACCESS_BACKGROUND_LOCATION',
+                            'android.permission.ACCESS_MEDIA_LOCATION',
+                            'android.permission.READ_PHONE_STATE',
+                            'android.permission.READ_BASIC_PHONE_STATE',
+                            'android.permission.READ_PHONE_NUMBERS']
+                }
+                if (forbidden) throw new GradleException("SnakeKit ${variant.name} contains forbidden permissions: ${forbidden}")
+                def networkPermissions = ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE']
+                if (release) {
+                    if (!permissionNames.containsAll(networkPermissions)) throw new GradleException('SnakeKit release ad network permissions missing')
+                    if (metadata['com.google.android.gms.ads.APPLICATION_ID'] != 'ca-app-pub-5463928766941402~8761679771' ||
+                        metadata['com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT'] != 'true') {
+                        throw new GradleException('SnakeKit release ad metadata missing or invalid')
+                    }
+                } else {
+                    if (permissionNames.any { it in networkPermissions } ||
+                        metadata.keySet().any { it.startsWith('com.google.android.gms.ads.') }) {
+                        throw new GradleException('SnakeKit standard debug must not contain ads or network permissions')
+                    }
+                }
+                logger.lifecycle("SnakeKit ${variant.name} merged privacy manifest checked")
+            }
+        }
+        def gatedTasks = ["lint${suffix}", "assemble${suffix}", "bundle${suffix}"].collect { it.toString() }
+        tasks.matching { it.name in gatedTasks }.configureEach {
+            dependsOn verification
+        }
+    }
+}
+
+// Factory's verify-only path invokes lintDebug. Check and compile the distinct
+// release source set there too, without assembling APKs or release bundles.
+tasks.matching { it.name == 'lintDebug' }.configureEach {
+    dependsOn 'lintRelease', 'compileReleaseJavaWithJavac'
 }
 
 /* Never package the internal 100-entry seed as an APK or AAB. */

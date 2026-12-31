@@ -185,3 +185,139 @@ assert.match(iconAdaptive,/<adaptive-icon\b/);
 assert.ok(iconAdaptive.includes('@drawable/ic_launcher_background')&&iconAdaptive.includes('@drawable/ic_launcher_foreground'));
 assert.ok(readFileSync('app/src/main/AndroidManifest.xml','utf8').includes('android:icon="@drawable/ic_launcher"'));
 console.log('SnakeKit launcher: explorer JPEG, adaptive layers and in-app artwork checked');
+
+// Verify the real route switch sends only a boolean home flag to the optional
+// native ads bridge. Every non-home screen (even those with the Home tab
+// highlighted) must hide it. Debug/no-bridge and bridge failures must not
+// interrupt the offline route switch.
+const routeStart=html.indexOf('const SCREENS=');
+const routeEnd=html.indexOf('const ACTIVITY_ICONS=',routeStart);
+assert.ok(routeStart>=0&&routeEnd>routeStart);
+const screenNodes=new Map(),adSignals=[];
+const routeWindow={SnakeAds:{setHome:value=>adSignals.push(value)},scrollTo(){}};
+const routeCtx=createContext({
+  screen:'list',window:routeWindow,
+  stopSound(){},stopSimulation(){},stopLab(){},requestAnimationFrame(){},
+  $:id=>{if(!screenNodes.has(id))screenNodes.set(id,{dataset:{},children:[]});return screenNodes.get(id)}
+});
+runInContext(html.slice(routeStart,routeEnd),routeCtx);
+const routeNames=JSON.parse(runInContext('JSON.stringify(Object.keys(SCREENS))',routeCtx));
+assert.ok(routeNames.includes('home')&&routeNames.includes('quiz')&&routeNames.includes('maker')&&routeNames.includes('simulator'));
+for(const route of routeNames){
+  const before=adSignals.length;
+  runInContext('switchScreen('+JSON.stringify(route)+')',routeCtx);
+  assert.deepEqual(adSignals.slice(before),[route==='home']);
+  assert.equal(screenNodes.get('screen-content').dataset.screen,route);
+}
+delete routeWindow.SnakeAds;
+assert.doesNotThrow(()=>runInContext('switchScreen("home")',routeCtx));
+routeWindow.SnakeAds={setHome(){throw new Error('ads unavailable')}};
+assert.doesNotThrow(()=>runInContext('switchScreen("list")',routeCtx));
+assert.equal(screenNodes.get('screen-content').dataset.screen,'list');
+console.log('SnakeKit ads: only home route signals true; offline navigation survives absent or failing ads bridge');
+
+// Keep the normal debug APK offline; advertising code, metadata and runtime
+// permissions belong only to the release source set. The manifest assertions
+// verify source restrictions; the final merged manifest still needs CI review.
+const gradle=readFileSync('app/build.gradle','utf8');
+const debugAds=readFileSync('app/src/debug/java/com/factory/snakekit/BannerController.java','utf8');
+const releaseAds=readFileSync('app/src/release/java/com/factory/snakekit/BannerController.java','utf8');
+const releaseManifest=readFileSync('app/src/release/AndroidManifest.xml','utf8');
+const adsAppId='ca-app-pub-5463928766941402~8761679771';
+const bannerUnitId='ca-app-pub-5463928766941402/5514844535';
+const adDependencies=[...gradle.matchAll(/^\s*(\w*[iI]mplementation)\s*\(?\s*['"]([^'"]+)['"]/gm)]
+  .filter(m=>/play-services-ads|user-messaging-platform/.test(m[2]));
+assert.ok(adDependencies.some(m=>m[2].startsWith('com.google.android.gms:play-services-ads:')));
+assert.ok(adDependencies.some(m=>m[2].startsWith('com.google.android.ump:user-messaging-platform:')));
+assert.ok(adDependencies.every(m=>m[1]==='releaseImplementation'),'ad and consent dependencies must be release only');
+assert.doesNotMatch(activity,/import\s+com\.google\.android\.(?:gms\.ads|ump)\./);
+assert.doesNotMatch(debugAds,/import\s+com\.google\.android\.(?:gms\.ads|ump)|MobileAds\.|new\s+(?:AdRequest|AdView)\b|loadAd\s*\(/);
+assert.doesNotMatch(debugAds,/ca-app-pub-/);
+for(const source of [activity,html,debugAds,readFileSync('app/src/main/AndroidManifest.xml','utf8')])assert.ok(!source.includes(adsAppId)&&!source.includes(bannerUnitId),'live IDs must remain release-only');
+assert.match(releaseManifest,/<meta-data\b[^>]*android:name="com\.google\.android\.gms\.ads\.APPLICATION_ID"[^>]*>/);
+assert.ok(releaseManifest.includes(adsAppId));
+assert.ok(releaseAds.includes(bannerUnitId));
+assert.ok(!releaseAds.includes('ca-app-pub-3940256099942544/'),'release must not silently substitute a test ad unit');
+const releasePermissions=[...releaseManifest.matchAll(/<uses-permission\b[^>]*>/g)].map(m=>({
+  name:m[0].match(/android:name="([^"]+)"/)?.[1],
+  remove:/tools:node="remove"/.test(m[0])
+}));
+assert.deepEqual(releasePermissions.filter(p=>!p.remove).map(p=>p.name).sort(),['android.permission.ACCESS_NETWORK_STATE','android.permission.INTERNET']);
+assert.ok(releasePermissions.some(p=>p.name==='com.google.android.gms.permission.AD_ID'&&p.remove),'advertising ID permission must be removed from merged release');
+const debugManifestPath='app/src/debug/AndroidManifest.xml';
+if(existsSync(debugManifestPath))assert.doesNotMatch(readFileSync(debugManifestPath,'utf8'),/<uses-permission\b[^>]*android:name="android\.permission\.(?:INTERNET|ACCESS_NETWORK_STATE)"/);
+assert.match(releaseAds,/AgeRestrictedTreatment\.CHILD/);
+assert.match(releaseAds,/MAX_AD_CONTENT_RATING_G/);
+assert.match(releaseAds,/PublisherPrivacyPersonalizationState\.DISABLED/);
+assert.match(releaseAds,/setTagForUnderAgeOfConsent\(true\)/);
+const childConfigAt=releaseAds.search(/MobileAds\.setRequestConfiguration\s*\(/),sdkInitAt=releaseAds.search(/MobileAds\.initialize\s*\(/);
+assert.ok(childConfigAt>=0&&sdkInitAt>childConfigAt,'child-directed configuration must precede SDK initialization');
+assert.match(releaseAds,/canRequestAds\(\)/);
+assert.match(releaseAds,/disableMediationAdapterInitialization\s*\(/);
+assert.match(releaseAds,/ConsentStatus\.NOT_REQUIRED/);
+assert.match(releaseAds,/PrivacyOptionsRequirementStatus\.NOT_REQUIRED/);
+assert.doesNotMatch(releaseAds,/(?:loadAndShowConsentFormIfRequired|showPrivacyOptionsForm)\s*\(/);
+console.log('SnakeKit ads: release-only dependency/permissions, exact app and unit IDs, child privacy config and consent gate checked');
+for(const name of ['android.permission.ACCESS_ADSERVICES_AD_ID','android.permission.ACCESS_ADSERVICES_ATTRIBUTION','android.permission.ACCESS_ADSERVICES_TOPICS','android.permission.ACCESS_ADSERVICES_CUSTOM_AUDIENCE','android.permission.ACCESS_ADSERVICES_PROTECTED_SIGNALS','android.permission.ACCESS_COARSE_LOCATION','android.permission.ACCESS_FINE_LOCATION']){
+  assert.ok(releasePermissions.some(p=>p.name===name&&p.remove),name+' must be removed from merged release');
+}
+assert.match(releaseManifest,/<meta-data\b[^>]*android:name="com\.google\.android\.gms\.ads\.DELAY_APP_MEASUREMENT_INIT"[^>]*android:value="true"/s);
+assert.match(debugAds,/boolean isEnabled\(\)\s*\{\s*return false;\s*\}/);
+assert.match(activity,/if\s*\(banners\.isEnabled\(\)\)\s*view\.addJavascriptInterface\(new AdsBridge\(\),\s*"SnakeAds"\)/);
+assert.match(activity,/public void setHome\(boolean home\)[\s\S]*?LOCAL_URL\.equals\(view\.getUrl\(\)\)[\s\S]*?banners\.setHome\(home\)/);
+assert.match(activity,/void onPageStarted\([\s\S]*?banners\.setHome\(false\)/);
+for(const callback of ['onResume','onPause','destroy'])assert.ok(activity.includes('banners.'+callback+'()'));
+assert.ok(activity.includes('view.removeJavascriptInterface("SnakeAds")'));
+assert.ok(activity.includes('bannerSlot.setVisibility(View.GONE)'));
+assert.match(releaseAds,/boolean eligible\(\)\s*\{\s*return home\s*&&\s*resumed\s*&&\s*!closed\s*&&\s*!failed/);
+assert.match(releaseAds,/if\s*\(!eligible\(\)\)\s*\{\s*hide\(\);\s*return;\s*\}/);
+assert.match(releaseAds,/if\s*\(!consentApproved\)\s*return/);
+assert.match(releaseAds,/if\s*\(!initialized\)\s*return/);
+assert.match(releaseAds,/if\s*\(!adRequested\)\s*\{\s*loadBanner\(\);\s*return;\s*\}/);
+// Reserve fixed non-clickable top space before network/consent; creative
+// remains invisible until loaded, so an ad cannot shift into navigation.
+const slotAddedAt=activity.indexOf('content.addView(bannerSlot,');
+const webAddedAt=activity.indexOf('content.addView(view,');
+assert.ok(slotAddedAt>=0&&webAddedAt>slotAddedAt,'banner slot must be above WebView');
+assert.match(releaseAds,/slot\.getLayoutParams\(\)\.height\s*=\s*dp\(100\)/);
+assert.match(releaseAds,/slot\.setClickable\(false\)/);
+assert.match(releaseAds,/slot\.setFocusable\(false\)/);
+assert.match(releaseAds,/if\s*\(!eligible\(\)\)\s*\{\s*hide\(\);\s*return;\s*\}\s*slot\.setVisibility\(View\.VISIBLE\);\s*if\s*\(!consentRequested\)/);
+assert.match(releaseAds,/panel\s*=\s*new LinearLayout\(activity\);\s*panel\.setVisibility\(View\.INVISIBLE\)/);
+assert.match(releaseAds,/if\s*\(loaded\s*&&\s*ad\s*!=\s*null\s*&&\s*panel\s*!=\s*null\)\s*\{\s*panel\.setVisibility\(View\.VISIBLE\)/);
+assert.equal((releaseAds.match(/panel\.setVisibility\(View\.VISIBLE\)/g)||[]).length,1);
+assert.match(releaseAds,/slot\.setImportantForAccessibility\(View\.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS\)/);
+assert.match(releaseAds,/slot\.postDelayed\(loadingTimeout,\s*30_000L\)/);
+assert.match(releaseAds,/if\s*\(!loaded\s*&&\s*!closed\)\s*failClosed\(\)/);
+assert.match(releaseAds,/loaded\s*=\s*true;\s*slot\.removeCallbacks\(loadingTimeout\)/);
+assert.match(releaseAds,/void releaseBanner\(\)\s*\{\s*slot\.removeCallbacks\(loadingTimeout\);\s*slot\.setVisibility\(View\.GONE\)/);
+assert.match(releaseAds,/void hide\(\)\s*\{\s*slot\.setVisibility\(View\.GONE\)/);
+assert.match(releaseAds,/void failClosed\(\)\s*\{\s*failed\s*=\s*true;\s*releaseBanner\(\)/);
+assert.match(releaseAds,/banner\.setAdSize\(AdSize\.BANNER\)/);
+assert.ok(releaseAds.includes('label.setText("광고")'));
+assert.doesNotMatch(releaseAds,/InterstitialAd|RewardedAd|AppOpenAd/);
+console.log('SnakeKit ads: native Home/resume/loaded-only creative visibility, fixed top reservation, no loading touch target, failure/timeout cleanup and privacy permission removals checked');
+
+// Packaging/lint must inspect the actual AGP merged manifest (including
+// transitive SDK manifests), not just the release overlay above.
+assert.match(gradle,/variant\.artifacts\.get\(SingleArtifact\.MERGED_MANIFEST\.INSTANCE\)/);
+assert.match(gradle,/inputs\.file\(mergedManifest\)/);
+assert.match(gradle,/\.parse\(mergedManifest\.get\(\)\.asFile\)/);
+assert.match(gradle,/element\.tagName\.startsWith\('uses-permission'\)/);
+assert.match(gradle,/it\s*==\s*'com\.google\.android\.gms\.permission\.AD_ID'/);
+assert.match(gradle,/it\.startsWith\('android\.permission\.ACCESS_ADSERVICES_'\)/);
+for(const name of ['ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_BACKGROUND_LOCATION','ACCESS_MEDIA_LOCATION','READ_PHONE_STATE','READ_BASIC_PHONE_STATE','READ_PHONE_NUMBERS']){
+  assert.ok(gradle.includes('android.permission.'+name),name+' must be forbidden in merged manifests');
+}
+assert.ok(gradle.includes('if (forbidden) throw new GradleException'));
+assert.ok(gradle.includes('permissionNames.containsAll(networkPermissions)'));
+assert.ok(gradle.includes("metadata['com.google.android.gms.ads.APPLICATION_ID']"));
+assert.ok(gradle.includes("metadata['com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT']"));
+assert.ok(gradle.includes('permissionNames.any { it in networkPermissions }'));
+assert.match(gradle,/\["lint\$\{suffix\}",\s*"assemble\$\{suffix\}",\s*"bundle\$\{suffix\}"\]\.collect\s*\{\s*it\.toString\(\)\s*\}/);
+assert.match(gradle,/tasks\.matching\s*\{\s*it\.name in gatedTasks\s*\}/);
+assert.match(gradle,/dependsOn verification/);
+assert.match(gradle,/dependsOn 'lintRelease',\s*'compileReleaseJavaWithJavac'/);
+console.log('SnakeKit ads: real merged-manifest guard required by debug/release lint, assemble and bundle');
+
+assert.match(readFileSync('gradle.properties','utf8'),/^android\.useAndroidX=true$/m);
