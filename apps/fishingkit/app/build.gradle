@@ -1,4 +1,4 @@
-plugins { id 'org.jetbrains.kotlin.kapt' version '2.2.10'; id 'com.android.application'; id 'org.jetbrains.kotlin.android'; id 'org.jetbrains.kotlin.plugin.compose' }
+plugins { id 'org.jetbrains.kotlin.kapt'; id 'com.android.application'; id 'org.jetbrains.kotlin.android'; id 'org.jetbrains.kotlin.plugin.compose' }
 android {
  namespace 'com.factory.fishingkit'
  compileSdk 36
