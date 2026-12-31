@@ -319,3 +319,5 @@ assert.match(gradle,/tasks\.matching\s*\{\s*it\.name in gatedTasks\s*\}/);
 assert.match(gradle,/dependsOn verification/);
 assert.match(gradle,/dependsOn 'lintRelease',\s*'compileReleaseJavaWithJavac'/);
 console.log('SnakeKit ads: real merged-manifest guard required by debug/release lint, assemble and bundle');
+
+assert.match(readFileSync('gradle.properties','utf8'),/^android\.useAndroidX=true$/m);
