@@ -1,6 +1,6 @@
 # PhotoKit privacy policy / 개인정보처리방침 / プライバシーポリシー
 
-Release policy for PhotoKit 1.2.1 (4). Public URL: https://1981-game-studio.github.io/photokit-privacy.html
+Release policy for PhotoKit 1.2.1 (5). Public URL: https://1981-game-studio.github.io/photokit-privacy.html
 
 ## PhotoKit 개인정보처리방침
 

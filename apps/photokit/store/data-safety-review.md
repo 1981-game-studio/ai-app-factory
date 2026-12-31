@@ -1,4 +1,4 @@
-# PhotoKit Google Play 데이터 보안 검토 — 1.2.1 (4)
+# PhotoKit Google Play 데이터 보안 검토 — 1.2.1 (5)
 
 검토용 문서입니다. Play Console에 자동 등록하지 않습니다.
 

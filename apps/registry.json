@@ -504,7 +504,7 @@
       "platform": "android",
       "applicationId": "com.factory.photokit",
       "versionName": "1.2.1",
-      "versionCode": 4,
+      "versionCode": 5,
       "category": "photography",
       "status": "testing",
       "supportedLanguages": [
