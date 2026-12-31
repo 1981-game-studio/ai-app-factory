@@ -6,8 +6,8 @@ android {
         applicationId 'com.factory.photokit'
         minSdk 30
         targetSdk 36
-        versionCode 3
-        versionName '1.2.0'
+        versionCode 4
+        versionName '1.2.1'
     }
     sourceSets { main { java.srcDirs += ['../../../packages/ui/android/java']; res.srcDirs += ['../../../packages/ui/android/res'] } }
     buildFeatures { buildConfig true }

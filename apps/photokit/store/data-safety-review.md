@@ -1,4 +1,4 @@
-# PhotoKit Google Play 데이터 보안 검토 — 1.2.0 (3)
+# PhotoKit Google Play 데이터 보안 검토 — 1.2.1 (4)
 
 검토용 문서입니다. Play Console에 자동 등록하지 않습니다.
 
@@ -6,7 +6,7 @@
 - 선택한 사진, 원본 EXIF/GPS, 변환 결과는 광고 SDK에 전달하지 않으며, PhotoKit 자체 서버로 전송하지 않음.
 - 파일 선택은 Android 시스템 문서 선택기 사용. 원본 파일 수정 없음. 임시 결과는 앱 전용 캐시에 저장하고 저장 완료/취소/실패 후 삭제 시도. 비정상 종료 시 남은 캐시는 사용자가 정리 가능.
 - UMP 동의 확인 또는 허용 여부 실패 시 광고 요청하지 않음. 동의 선택 변경이 필요한 경우 개인정보 옵션 버튼 표시.
-- AD_ID 권한 제거. INTERNET 및 ACCESS_NETWORK_STATE는 광고 SDK 통신용.
+- 출시용 AD_ID 권한 선언. INTERNET 및 ACCESS_NETWORK_STATE는 광고 SDK 통신용.
 - 앱 내부 및 공개 개인정보처리방침은 한/영/일 지원. 공개 URL: https://1981-game-studio.github.io/photokit-privacy.html
 
 ## SDK 공개 문서 기준 신고 후보
