@@ -145,3 +145,23 @@ assert.ok(activity.includes('default-src \'none\''));
 for(const setting of ['setAllowFileAccess(false)','setAllowContentAccess(false)','setAllowUniversalAccessFromFileURLs(false)'])assert.ok(activity.includes(setting));
 assert.ok(activity.includes('return blocked(403, "Forbidden")'));
 console.log('SnakeKit UI shell: scroll ownership, light color scheme and restricted offline JPEG route checked');
+
+// Catalog controls remain outside the result scroller and every live canvas
+// keeps a sibling settings pane instead of sharing its long scroll surface.
+const catalogShell=shell.match(/<section id="catalog"[\s\S]*?<\/section>/)?.[0];
+assert.ok(catalogShell);
+const resultOffset=catalogShell.indexOf('id="catalog-results"');
+assert.ok(resultOffset>0);
+for(const id of ['catalog-search','search','filters','count'])assert.ok(catalogShell.indexOf('id="'+id+'"')>=0&&catalogShell.indexOf('id="'+id+'"')<resultOffset);
+assert.ok(catalogShell.indexOf('id="cards"')>resultOffset);
+assert.match(catalogShell,/<form\b[^>]*\bid="catalog-search"[^>]*\brole="search"/);
+assert.match(shell,/\.pane-scroll\{[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/);
+assert.match(shell,/\.split-workspace\{[^}]*grid-template-rows:\s*auto\s+minmax\(0,1fr\)/);
+assert.ok(html.includes("layout.append(stage,scroll)"));
+for(const stage of ['[canvas]','[workspace]','[board,stats,status,actions]','[canvas,speciesLabel,layers]'])assert.ok(html.includes('workspacePanes(root,'+stage));
+assert.ok(html.includes("$('screen-content').dataset.screen=name"));
+assert.ok(html.includes("$('catalog-results').scrollTop=catalogPosition"));
+assert.ok(html.includes('results.scrollTop=pos'));
+assert.ok(html.includes("function applyCatalogSearch(){shownCount=40;renderList();$('catalog-results').scrollTop=0}"));
+assert.ok(html.includes("$('catalog-search').addEventListener('submit'"));
+console.log('SnakeKit fixed workspaces: pinned catalog controls, result scroll ownership, stage/control separation and scroll restoration checked');
