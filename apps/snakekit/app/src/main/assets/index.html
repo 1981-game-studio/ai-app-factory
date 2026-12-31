@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>뱀 탐험대</title><style>
 :root{font:16px system-ui,-apple-system,"Noto Sans KR",sans-serif;color-scheme:light;--paper:#F6F8FC;--panel:#fff;--ink:#17243C;--muted:#59677D;--border:#DCE3EF;--accent:#305BE8;--on-accent:#fff;--wash:#EDF1FF;--focus:#2854DC;--coral:#D55435;color:var(--ink);background:var(--paper);accent-color:var(--accent)}
 *{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:var(--paper)}[hidden]{display:none!important}
-.site-header{background:var(--paper);border-bottom:1px solid var(--border);padding:10px 18px;z-index:2}.brand{display:flex;gap:10px;align-items:center;max-width:960px;margin:auto}.brand svg{width:34px;height:34px;padding:5px;border-radius:10px;background:var(--accent);color:white;flex:none}.brand strong{font-size:1.08rem;font-weight:800;letter-spacing:-.045em}
+.site-header{background:var(--paper);border-bottom:1px solid var(--border);padding:10px 18px;z-index:2}.brand{display:flex;gap:10px;align-items:center;max-width:960px;margin:auto}.brand svg{width:34px;height:34px;padding:3px;border-radius:10px;background:#14243C;color:#F5BE64;flex:none}.brand strong{font-size:1.08rem;font-weight:800;letter-spacing:-.045em}
 main{width:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-gutter:stable both-edges;padding:20px clamp(16px,4vw,32px) 34px}main>section{width:100%;max-width:960px;margin:auto;min-width:0}
 #nav{display:flex;justify-content:center;gap:4px;padding:6px max(8px,env(safe-area-inset-left,0px)) max(7px,env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--border);z-index:2}
 #nav button{display:grid;place-content:center;justify-items:center;gap:3px;flex:1;max-width:150px;min-width:0;min-height:54px;padding:5px 2px;border:0;background:transparent;color:var(--muted);font-size:.71rem;line-height:1.25;font-weight:700;border-radius:12px;white-space:nowrap}
@@ -97,7 +97,7 @@ main[data-screen="list"],main[data-screen="simulator"],main[data-screen="maker"]
 @media(max-height:420px){#catalog .catalog-tools h1{font-size:1rem;margin:0}#catalog .catalog-tools label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#count{font-size:.72rem}#catalog .catalog-tools{gap:3px}}
 </style></head><body>
 <header class="site-header">
- <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M5 27c-2-6 18-4 19-9 1-7-14 0-14-6 0-3 4-4 8-5"/><ellipse cx="20" cy="6.8" rx="6" ry="3.8" fill="currentColor"/><circle cx="22" cy="6" r="1" fill="#fff"/></svg><strong>뱀 탐험대</strong></div>
+ <div class="brand"><svg viewBox="22 22 64 64" aria-hidden="true"><path fill="#F5BE64" d="M61,34 C65,29 71,26 77,30 C82,33 84,38 82,42 C80,46 74,49 68,47 L59,44 C49,44 40,47 39,52 C37,59 47,61 58,61 C72,61 79,66 78,74 C77,82 68,85 55,84 C42,83 27,76 29,66 C30,73 43,76 54,76 C61,76 66,74 66,71 C66,68 59,68 52,68 C35,68 28,61 29,52 C30,42 40,37 53,37 L58,37 Z"/><circle cx="74" cy="35.5" r="2.6" fill="#14243C"/></svg><strong>뱀 탐험대</strong></div>
 </header>
 <main id="screen-content">
 <section id="home"></section>
