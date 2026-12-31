@@ -899,6 +899,40 @@
         "dataCollected": [],
         "notes": "Offline bundled assets only. No data collection."
       }
+    },
+    {
+      "appId": "rentkit",
+      "appName": "RentKit",
+      "description": "Offline rental property move-in and move-out inspection records.",
+      "platform": "android",
+      "applicationId": "com.factory.rentkit",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "category": "tools",
+      "status": "development",
+      "supportedLanguages": [
+        "ko",
+        "en"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false,
+        "testBannerPrepared": false
+      },
+      "buildConfiguration": {
+        "path": "apps/rentkit",
+        "testFile": "test.mjs",
+        "sharedPackages": []
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Property, room, item, inspection status and notes remain in private SQLite storage on device. No permissions, network, analytics, ads or account. Cloud and device-transfer backup excluded."
+      }
     }
   ]
 }
