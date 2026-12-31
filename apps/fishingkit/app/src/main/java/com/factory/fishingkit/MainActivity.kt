@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
                                 items(tabs.drop(1)) { name -> OutlinedButton(onClick = { tab = tabs.indexOf(name) }, modifier = Modifier.fillMaxWidth()) { Text(name) } }
                             }
                             1 -> Panel("물때 정보", "실시간 조석 API 연동 전입니다. 출조 전 공식 조석 예보를 확인하세요.")
-                            2 -> Catalog()
+                            2 -> Catalog(prefs)
                             3 -> EntryList("조과 일지", "어종 · 장소 · 크기", records) {
                                 prefs.edit().putString("records", JSONArray(records.toList()).toString()).apply()
                             }
@@ -80,17 +80,43 @@ private fun Panel(title: String, body: String) {
 }
 
 @Composable
-private fun Catalog() {
+private fun Catalog(prefs: android.content.SharedPreferences) {
     var query by remember { mutableStateOf("") }
-    val fish = listOf("감성돔" to "Acanthopagrus schlegelii", "참돔" to "Pagrus major",
-        "농어" to "Lateolabrax japonicus", "고등어" to "Scomber japonicus",
-        "붕어" to "Carassius auratus", "잉어" to "Cyprinus carpio")
+    var category by remember { mutableStateOf("전체") }
+    var selected by remember { mutableStateOf<Fish?>(null) }
+    var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", emptySet())!!.toSet()) }
     OutlinedTextField(query, { query = it }, label = { Text("어종 검색") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    Spacer(Modifier.height(12.dp))
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(fish.filter { it.first.contains(query, true) || it.second.contains(query, true) }) {
-            Panel(it.first, it.second)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf("전체", "바다", "민물", "즐겨찾기").forEach { label ->
+            FilterChip(selected = category == label, onClick = { category = label }, label = { Text(label) })
         }
+    }
+    val filtered = fishCatalog.filter {
+        (category == "전체" || category == it.habitat || (category == "즐겨찾기" && it.scientific in favorites)) &&
+        (it.name.contains(query.trim(), true) || it.scientific.contains(query.trim(), true))
+    }
+    Text("${filtered.size}종", style = MaterialTheme.typography.labelLarge)
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(filtered, key = { it.scientific }) { fish ->
+            Card(onClick = { selected = fish }, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(fish.name, style = MaterialTheme.typography.titleLarge)
+                        Text(fish.scientific, style = MaterialTheme.typography.bodySmall)
+                        Text(fish.habitat)
+                    }
+                    TextButton(onClick = {
+                        favorites = if (fish.scientific in favorites) favorites - fish.scientific else favorites + fish.scientific
+                        prefs.edit().putStringSet("favorites", favorites).apply()
+                    }) { Text(if (fish.scientific in favorites) "★" else "☆") }
+                }
+            }
+        }
+    }
+    selected?.let { fish ->
+        AlertDialog(onDismissRequest = { selected = null }, title = { Text(fish.name) },
+            text = { Text("${fish.scientific}\n서식 환경: ${fish.habitat}\n${fish.description}") },
+            confirmButton = { TextButton(onClick = { selected = null }) { Text("닫기") } })
     }
 }
 
