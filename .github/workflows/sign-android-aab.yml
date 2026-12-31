@@ -77,7 +77,7 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main' && inputs.owner-approved
     # Share only the upload credentials. Build paths and artifacts keep the validated app ID.
-    environment: signing-${{ needs.build.outputs.app == 'unitkit' && 'passportkit' || needs.build.outputs.app }}
+    environment: signing-passportkit
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
