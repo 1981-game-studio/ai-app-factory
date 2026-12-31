@@ -124,3 +124,24 @@ assert.ok(genericWorkflow.includes("- name: Build, lint and verify API 36\n     
 assert.ok(readFileSync('app/build.gradle','utf8').includes('dependsOn(verifyStandardCatalog)'));
 assert.ok(readFileSync('../../scripts/build-app.mjs','utf8').includes("['prepare-catalog.mjs']"));
 console.log('SnakeKit distribution: extended-only photo workflow verified');
+
+// The app shell keeps navigation chrome outside the independent scroll region.
+const shell=html.split('<script id="engine">')[0];
+assert.match(shell,/<\/header>\s*<main\b[^>]*\bid="screen-content"[^>]*>/);
+assert.match(shell,/<\/main>\s*<nav\b[^>]*\bid="nav"[^>]*>/);
+assert.ok(!/<main\b[\s\S]*?<nav\b[\s\S]*?<\/main>/.test(shell));
+assert.ok(html.includes("$('screen-content').scrollTop=0"));
+assert.match(shell,/color-scheme:\s*light\s*;/);
+
+// Offline photo files must remain narrowly whitelisted; other requests are denied.
+const activity=readFileSync('app/src/main/java/com/factory/snakekit/MainActivity.java','utf8');
+assert.match(activity,/PHOTO_URL_PREFIX\s*=\s*"https:\/\/appassets\.androidplatform\.net\/assets\/species-photos\/"/);
+assert.ok(activity.includes('Pattern.compile("[a-z0-9-]+\\\\.jpg")'));
+assert.ok(activity.includes('!request.isForMainFrame()'));
+assert.ok(activity.includes('PHOTO_FILENAME.matcher(filename).matches()'));
+assert.ok(activity.includes('getAssets().open("species-photos/" + filename)'));
+assert.ok(activity.includes('img-src data: " + PHOTO_URL_PREFIX'));
+assert.ok(activity.includes('default-src \'none\''));
+for(const setting of ['setAllowFileAccess(false)','setAllowContentAccess(false)','setAllowUniversalAccessFromFileURLs(false)'])assert.ok(activity.includes(setting));
+assert.ok(activity.includes('return blocked(403, "Forbidden")'));
+console.log('SnakeKit UI shell: scroll ownership, light color scheme and restricted offline JPEG route checked');
