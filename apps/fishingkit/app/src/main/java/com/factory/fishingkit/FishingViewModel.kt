@@ -5,7 +5,8 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import androidx.room.Room
 import androidx.room.withTransaction
 import kotlinx.coroutines.launch
@@ -35,8 +36,10 @@ class FishingViewModel(application: Application) : AndroidViewModel(application)
     private val repository = RecordRepository(application)
     internal val records = mutableStateListOf<String>()
     internal val gear = mutableStateListOf<String>()
-    internal val ready = mutableStateOf(false)
-    internal val error = mutableStateOf<String?>(null)
+    private val _ready = MutableStateFlow(false)
+    internal val ready = _ready.asStateFlow()
+    private val _error = MutableStateFlow<String?>(null)
+    internal val error = _error.asStateFlow()
     private val writes = Channel<Pair<String, List<String>>>(Channel.UNLIMITED)
     init {
         viewModelScope.launch {
@@ -44,13 +47,13 @@ class FishingViewModel(application: Application) : AndroidViewModel(application)
                 repository.migrate()
                 records.addAll(repository.load("records"))
                 gear.addAll(repository.load("gear"))
-                ready.value = true
+                _ready.value = true
                 for ((key, values) in writes) repository.save(key, values)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                ready.value = false
-                error.value = "저장소 오류: 앱을 다시 실행해 주세요."
+                _ready.value = false
+                _error.value = "저장소 오류: 앱을 다시 실행해 주세요."
             }
         }
     }
