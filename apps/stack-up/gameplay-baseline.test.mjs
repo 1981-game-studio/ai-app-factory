@@ -748,3 +748,60 @@ for(const language of ['ko','en','ja']){
  const saved=JSON.parse(g.storage.get('perfect-stack-v1'));assert.equal(saved.coins,16);
 }
 console.log('PASS: S11a three-language screen routing, cancellation, no-fill, late and duplicate callbacks.');
+
+// S12: optional WebGL renderer consumes snapshots without owning the simulation.
+{
+  const g = boot({coins:12},true);
+  value(g,'data.webgl3d === true',false);
+  g.run(`let frames=[],disposals=0,creates=0,broken=false;
+    ctx.drawImage=()=>{};
+    window.StackUpWebGL={load:async()=>true,create:()=>{creates++;return {
+      render(frame){frames.push(frame);return broken?null:{}},dispose(){disposals++}
+    }}}`);
+  g.node('settingsBtn').click();
+  g.node('webgl3d').onchange({target:{checked:true}});
+  await g.run('prepareWebGL()');
+  value(g,'webglState','ready');
+  assert.equal(JSON.parse(g.storage.get('perfect-stack-v1')).webgl3d,true);
+  g.node('menuBack').click();
+  g.node('playBtn').click();
+  value(g,'drawWebGLBlocks()',true);
+  value(g,'frames.at(-1).blocks.length',2);
+  value(g,'frames.at(-1).blocks[1].role','moving');
+  value(g,'creates',1);
+  for(let i=0;i<205;i++)place(g);
+  value(g,'drawWebGLBlocks()',true);
+  value(g,'frames.at(-1).blocks.length',24);
+  value(g,'score',205);
+  value(g,'data.worldHigh',205);
+  g.run('broken=true');
+  value(g,'drawWebGLBlocks()',false);
+  value(g,'webglState','failed');
+  value(g,'disposals',1);
+  value(g,'drawWebGLBlocks()',false);
+  place(g,1000);
+  for(let t=1000;t<3500;t+=20)g.run('tick('+t+')');
+  value(g,'state','result');
+  value(g,'data.bests.classic',205);
+  // Reward callback behavior remains owned by the existing result state.
+  assert(g.screens.includes('result'));
+  g.node('rewardAd').click();
+  assert.equal(g.requests.length,1);
+}
+{
+  const g=boot();
+  g.run('window.StackUpWebGL={load:async()=>false}');
+  g.node('settingsBtn').click();
+  g.node('webgl3d').onchange({target:{checked:true}});
+  await g.run('prepareWebGL()');
+  value(g,'webglState','failed');
+  assert.match(g.node('webglStatus').textContent,/2D/);
+  g.node('webgl3d').onchange({target:{checked:false}});
+  value(g,'webglState','off');
+  assert.equal(JSON.parse(g.storage.get('perfect-stack-v1')).webgl3d,false);
+  // Late library resolution after disabling the preference must not re-enable it.
+  g.run('let completeLoad;window.StackUpWebGL={load:()=>new Promise(resolve=>completeLoad=resolve)};data.webgl3d=true;let inFlight=prepareWebGL();data.webgl3d=false;stopWebGL();completeLoad(true)');
+  await g.run('inFlight');
+  value(g,'webglState','off');
+}
+console.log('PASS: S12 opt-in renderer, snapshot bounds, unchanged 205-floor gameplay, reward routing, failure and async disable (VM).');
