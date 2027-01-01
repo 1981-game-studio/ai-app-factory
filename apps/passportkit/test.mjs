@@ -86,3 +86,8 @@ assert.ok(banner.includes('main.removeCallbacks(pump)'));
 assert.ok(banner.includes('slot.addOnLayoutChangeListener'));
 assert.ok(!banner.includes('android.net.Uri')&&!banner.includes('Bitmap'));
 assert.ok(activity.includes('R.string.ad_diagnostics'));
+
+// SDK warning remediation: current production Ads SDK and API-36-compatible core.
+assert.ok(gradle.includes("implementation 'com.google.android.gms:play-services-ads:25.6.0'"));
+assert.ok(gradle.includes("implementation 'androidx.core:core:1.17.0'"));
+assert.ok(gradle.includes("kotlin-bom:2.3.21"));

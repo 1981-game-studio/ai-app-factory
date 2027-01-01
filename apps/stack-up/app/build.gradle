@@ -10,6 +10,13 @@ kotlin {
 }
 
 android {
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
     namespace 'com.perfectstack.game'
     compileSdk 36
     defaultConfig {

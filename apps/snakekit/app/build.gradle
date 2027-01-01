@@ -3,6 +3,13 @@ import com.android.build.api.artifact.SingleArtifact
 plugins { id 'com.android.application' }
 
 android {
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
     namespace 'com.factory.snakekit'
     compileSdk 36
     defaultConfig {

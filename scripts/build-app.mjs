@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { appDirectory, getApp, root } from './registry.mjs';
+import { verifyReleaseMapping } from './android-optimization.mjs';
 
 const app = getApp(process.argv[2]);
 const directory = appDirectory(app);
@@ -30,9 +31,11 @@ if (app.platform === 'android') {
   }
   const verifyOnly = process.argv.includes('--verify-only');
   execFileSync('gradle', [
-    '--no-daemon', '--max-workers=4', ...(verifyOnly ? [':app:lintDebug', ':app:testDebugUnitTest'] : [':app:assembleDebug', ':app:lintDebug', ':app:bundleRelease'])
+    '--no-daemon', '--max-workers=4', ...(verifyOnly ? [':app:lintDebug', ':app:testDebugUnitTest', ':app:minifyReleaseWithR8'] : [':app:assembleDebug', ':app:lintDebug', ':app:bundleRelease'])
   ], { cwd: directory, stdio: 'inherit' });
-  console.log(verifyOnly ? 'Android lint and unit tests completed' : `APK/AAB output: ${app.buildConfiguration.path}/app/build/outputs`);
+  verifyReleaseMapping(directory);
+  console.log('Release R8 mapping verified');
+  console.log(verifyOnly ? 'Android lint, unit tests and R8 completed' : `APK/AAB output: ${app.buildConfiguration.path}/app/build/outputs`);
 } else {
   const staging = mkdtempSync(join(directory, '.dist-'));
   try {

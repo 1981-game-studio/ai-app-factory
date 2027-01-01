@@ -10,6 +10,7 @@ test('Android package and platform settings', async () => {
   ]);
   assert.match(config, /applicationId '__APPLICATION_ID__'/);
   assert.match(config, /compileSdk 36/);
+  assert.match(config, /release\s*\{\s*minifyEnabled true\s*shrinkResources true\s*proguardFiles getDefaultProguardFile\('proguard-android-optimize\.txt'\)/);
   assert.match(config, /targetSdk 36/);
   assert.match(config, /JavaVersion\.VERSION_17/);
   assert.match(config, /packages\/core\/android/);

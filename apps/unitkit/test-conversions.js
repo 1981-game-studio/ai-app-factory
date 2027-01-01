@@ -77,7 +77,7 @@ const labelsSource=html.slice(html.indexOf('const labels ='), html.indexOf('cons
 const policyLabels=vm.runInNewContext(labelsSource+';labels');
 for(const lang of ['ko','en']){
   const p=policyLabels[lang];
-  assert.match(p.privacyData,/1\.3\.1/);
+  assert.match(p.privacyData,/1\.3\.2/);
   assert.match(p.privacyAds,/AdMob/);
   assert.match(p.privacyAds,/UMP/);
   assert.match(p.privacyAds,lang==='ko' ? /광고 ID 권한이 포함됩니다/ : /includes the Android advertising ID permission/);
@@ -93,10 +93,10 @@ for(const [label,id] of [['privacyData','privacy-data'],['privacyAds','privacy-a
   assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes("$('"+id+"').textContent = text."+label+";"));
 }
-assert.equal(registry.versionName,'1.3.1');
-assert.equal(registry.versionCode,7);
-assert.match(gradle,/versionName '1\.3\.1'/);
-assert.match(gradle,/versionCode 7\b/);
+assert.equal(registry.versionName,'1.3.2');
+assert.equal(registry.versionCode,8);
+assert.match(gradle,/versionName '1\.3\.2'/);
+assert.match(gradle,/versionCode 8\b/);
 console.log('UnitKit bilingual privacy policy checks passed');
 
 // UnitKit's release is actually minified in the required gate; debug is not.
@@ -154,7 +154,7 @@ assert.equal(elements['current-category'].textContent,'길이');
 assert.equal(elements['settings-page'].hidden,true);
 assert.equal(elements['converter-page'].hidden,false);
 assert.match(html, /<section id="settings-page"[^>]* hidden>/);
-assert.match(html, /<span class="setting-value" id="app-version">1\.3\.1<\/span>/);
+assert.match(html, /<span class="setting-value" id="app-version">1\.3\.2<\/span>/);
 assert.ok(html.indexOf('id="privacy-title"')>html.indexOf('id="settings-page"'));
 for(const button of elements.cats.children){
   button.click();
@@ -210,3 +210,6 @@ elements.copy.click().then(()=>{
   assert.equal(elements.status.textContent,'Copied');
   console.log('UnitKit UI event and settings regression checks passed');
 }).catch(error=>{console.error(error);process.exitCode=1;});
+
+assert.ok(gradle.includes("releaseImplementation 'com.google.android.gms:play-services-ads:25.6.0'"));
+assert.ok(gradle.includes('kotlin-bom:2.3.21'));

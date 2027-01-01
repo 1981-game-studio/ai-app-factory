@@ -15,7 +15,7 @@ test('Factory CLI scaffolds, validates, tests, builds and selects apps', t => {
 
   for (const path of [
     'scripts', 'templates', 'packages', 'apps/registry.json',
-    'apps/unitkit/settings.gradle', 'apps/unitkit/app/build.gradle',
+    'apps/unitkit/settings.gradle', 'apps/unitkit/app/build.gradle', 'apps/unitkit/app/proguard-rules.pro',
     'apps/unitkit/test-conversions.js', 'apps/unitkit/app/src/main/assets/index.html',
     'apps/unitkit/app/src/ad-enabled'
   ]) {
@@ -74,6 +74,19 @@ test('Factory CLI scaffolds, validates, tests, builds and selects apps', t => {
   assert.deepEqual(matrixIds('--platform', 'android', '--app', 'smoke-android'), ['smoke-android']);
   cli('validate-apps', ['--matrix', '--platform', 'web', '--app', 'unitkit'], /unknown app/i);
   cli('test-app', ['../registry'], /valid appId/i);
+
+  const smokeGradle = 'apps/smoke-android/app/build.gradle';
+  const optimizedGradle = read(smokeGradle);
+  for (const flag of ['minifyEnabled', 'shrinkResources']) {
+    write(smokeGradle, optimizedGradle.replace(flag + ' true', flag + ' false'));
+    cli('validate-apps', ['--matrix'], /release R8 obfuscation/);
+    write(smokeGradle, optimizedGradle);
+  }
+  const unitRules = 'apps/unitkit/app/proguard-rules.pro';
+  const originalRules = read(unitRules);
+  write(unitRules, originalRules + '\n-dontobfuscate\n');
+  cli('validate-apps', ['--matrix'], /must not disable obfuscation/);
+  write(unitRules, originalRules);
 
   const androidStrings = 'apps/smoke-android/app/src/main/res/values/strings.xml';
   assert.match(read(androidStrings), /오늘\\'s &amp; Android/);
@@ -258,4 +271,23 @@ docTest('standard app documentation is complete and does not overwrite existing 
     docAssert.throws(()=>generateStandardDocs(dir,'sample-app'),{code:'EEXIST'});
     docAssert.throws(()=>generateStandardDocs(dir,'../unsafe'));
   } finally { docFs.rmSync(dir,{recursive:true,force:true}); }
+});
+
+
+import { verifyReleaseMapping } from './android-optimization.mjs';
+test('R8 release mapping rejects missing or non-R8 mapping, accepts a kept entry point', t => {
+  const sandbox = mkdtempSync(join(tmpdir(), 'factory-r8-'));
+  t.after(() => rmSync(sandbox, { recursive: true, force: true }));
+  const folder = join(sandbox, 'app/build/outputs/mapping/release');
+  mkdirSync(folder, { recursive: true });
+  const path = join(folder, 'mapping.txt');
+  assert.throws(() => verifyReleaseMapping(sandbox), /mapping missing/);
+  for (const value of ['', '# compiler: R8\n', 'example.MainActivity -> a.a:\n']) {
+    writeFileSync(path, value);
+    assert.throws(() => verifyReleaseMapping(sandbox), /empty or invalid/);
+  }
+  writeFileSync(path, '# compiler: R8\nexample.MainActivity -> example.MainActivity:\n');
+  assert.doesNotThrow(() => verifyReleaseMapping(sandbox));
+  writeFileSync(path, '# compiler: R8\nexample.Helper -> a.a:\n');
+  assert.doesNotThrow(() => verifyReleaseMapping(sandbox));
 });

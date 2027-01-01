@@ -1,4 +1,16 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+// Keep the isolated test banner on the same SDK as production for this app.
+ext.factoryAdsSdkVersion = '25.6.0'
+
 android {
     namespace 'com.unitkit.converter'
     compileSdk 36
@@ -6,8 +18,8 @@ android {
         applicationId 'com.unitkit.converter'
         minSdk 24
         targetSdk 36
-        versionCode 7
-        versionName '1.3.1'
+        versionCode 8
+        versionName '1.3.2'
         testInstrumentationRunner 'com.unitkit.converter.StoreScreenshots'
     }
     buildFeatures { buildConfig true }
@@ -52,7 +64,7 @@ if (testAds == 'true') {
         }
     }
     dependencies {
-        releaseImplementation 'com.google.android.gms:play-services-ads:25.4.0'
+        releaseImplementation 'com.google.android.gms:play-services-ads:25.6.0'
         releaseImplementation 'com.google.android.ump:user-messaging-platform:4.0.0'
         // Override obsolete transitive SDK versions with stable SDK 36-compatible releases.
         releaseImplementation 'androidx.activity:activity:1.12.4'
@@ -105,4 +117,7 @@ if (testAds == 'true') {
 }
 
 // WindowCompat is used by both offline and ads-enabled activities.
-dependencies { implementation 'androidx.core:core:1.17.0' }
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:2.3.21')
+    implementation 'androidx.core:core:1.17.0'
+}

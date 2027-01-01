@@ -23,7 +23,8 @@ if (testAds == 'true') {
         variantBuilder.enable = false
     }
     dependencies {
-        implementation 'com.google.android.gms:play-services-ads:25.4.0'
+        def adsSdkVersion = project.ext.has('factoryAdsSdkVersion') ? project.ext.factoryAdsSdkVersion : '25.4.0'
+        implementation "com.google.android.gms:play-services-ads:${adsSdkVersion}"
         implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
     }
 }
