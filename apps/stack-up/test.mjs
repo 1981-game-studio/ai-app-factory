@@ -75,7 +75,7 @@ assert.match(adsTest,/if \(current\(id\)\) earned = true/);
 console.log('PASS: one-run reward eligibility, stale/duplicate/failure handling and test ad isolation.');
 
 // Native bottom banner must be isolated from the full-screen touch surface.
-const activity=readFileSync(new URL('./app/src/main/java/com/perfectstack/game/MainActivity.java',import.meta.url),'utf8');
+const activity=readFileSync(new URL('./app/src/main/kotlin/com/perfectstack/game/MainActivity.kt',import.meta.url),'utf8');
 assert.match(js,/StackUpRewardAds\?\.screen\(s\)/);
 assert.match(adsTest,/ca-app-pub-3940256099942544\/9214589741/);
 assert.match(adsTest,/root\.addView\(web, new LinearLayout\.LayoutParams\(-1,0,1\)\)/);
@@ -91,9 +91,16 @@ assert.match(adsTest,/retryBannerAt = SystemClock\.elapsedRealtime\(\)\+60000/);
 assert.match(adsOff,/View contentView\(\) \{ return root; \}/);
 assert.match(adsOff,/root\.addView\(web, new FrameLayout\.LayoutParams\(-1, -1\)\)/);
 assert.doesNotMatch(adsOff,/AdView|TEST_BANNER/);
-assert.match(activity,/setContentView\(rewardAds\.contentView\(\)\)/);
-assert.match(activity,/rewardAds\.pause\(\)/);
-assert.match(activity,/rewardAds\.resume\(\)/);
+assert.match(activity,/val content = gameAds\.contentView\(\)\s+setContentView\(content\)/);
+assert.match(activity,/rewardAds\?\.pause\(\)/);
+assert.match(activity,/rewardAds\?\.resume\(\)/);
+assert.match(activity,/blockNetworkLoads = true/);
+assert.match(activity,/allowFileAccess = false/);
+assert.match(activity,/allowContentAccess = false/);
+assert.match(activity,/mixedContentMode = WebSettings\.MIXED_CONTENT_NEVER_ALLOW/);
+assert.match(activity,/const val GAME_URL = "file:\/\/\/android_asset\/index\.html"/);
+assert.match(activity,/shouldOverrideUrlLoading[^\n]+Boolean = true/);
+assert.match(manifest,/android:hardwareAccelerated="true"/);
 console.log('PASS: isolated adaptive banner footer, menu screen bridge, consent gate, lifecycle, backoff and standard build isolation.');
 
 // Deterministic state-machine regression suite; separate from browser/device QA.
@@ -132,8 +139,8 @@ assert.match(activity, /window\.stackUpBack\?window\.stackUpBack\(\):false/);
 assert.match(manifest, /android:enableOnBackInvokedCallback="true"/);
 console.log('PASS: S03 ending/result layout and native back contracts (static checks).');
 
-assert.match(activity, /if \(Build\.VERSION\.SDK_INT >= 33\) \{\s*getOnBackInvokedDispatcher\(\)\.registerOnBackInvokedCallback/);
-assert.match(activity, /@SuppressLint\("GestureBackNavigation"\)\s*@SuppressWarnings\("deprecation"\)\s*@Override public void onBackPressed\(\) \{\s*if \(Build\.VERSION\.SDK_INT < 33\) handleGameBack\(\);/);
+assert.match(activity, /if \(Build\.VERSION\.SDK_INT >= 33\) \{\s*onBackInvokedDispatcher\.registerOnBackInvokedCallback/);
+assert.match(activity, /@SuppressLint\("GestureBackNavigation"\)\s*@Suppress\("DEPRECATION", "OVERRIDE_DEPRECATION"\)\s*override fun onBackPressed\(\) \{\s*if \(Build\.VERSION\.SDK_INT < 33\) handleGameBack\(\)/);
 
 // S05a: visual-only tier selection, recovery display and bounded effect budgets.
 const comboVisual=new Function(js.slice(js.indexOf('function comboVisual'),js.indexOf('function feedbackFrame'))+';return comboVisual')();
@@ -458,6 +465,8 @@ console.log('PASS: S10 catalog completeness, placeholders, static keys, device f
  assert(begin.indexOf('if (active == id) return;')>=0&&begin.indexOf('if (active == id) return;')<begin.indexOf('active != 0'));
  assert.match(adsTest,/if \(!allowed\(\) \|\| !foreground\(\) \|\| keyboard \|\| !"result"\.equals\(screen\)\)/);
  assert.match(adsTest,/void blur\(\) \{ updateBanner\(\); \}/);
- assert.match(activity,/if \(focused\) rewardAds\.focus\(\); else rewardAds\.blur\(\);/);
+ assert.match(activity,/if \(focused\) rewardAds\?\.focus\(\) else rewardAds\?\.blur\(\)/);
 }
 console.log('PASS: S11a native screen, focus, keyboard, banner sizing and duplicate active request contracts.');
+
+await import('./webgl-renderer.test.mjs');
