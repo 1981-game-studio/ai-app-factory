@@ -34,7 +34,7 @@ class RecordRepository @javax.inject.Inject constructor(@dagger.hilt.android.qua
 }
 
 @dagger.hilt.android.lifecycle.HiltViewModel
-class FishingViewModel @javax.inject.Inject constructor(application: Application, private val repository: RecordRepository) : AndroidViewModel(application)
+class FishingViewModel @javax.inject.Inject constructor(application: Application, private val repository: RecordRepository) : AndroidViewModel(application) {
     internal val records = mutableStateListOf<String>()
     internal val gear = mutableStateListOf<String>()
     private val _ready = MutableStateFlow(false)
