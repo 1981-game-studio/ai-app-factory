@@ -1,5 +1,12 @@
 plugins { id 'com.android.application' }
 android {
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
     namespace 'factory.fun'
     compileSdk 36
     defaultConfig {

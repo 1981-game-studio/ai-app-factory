@@ -12,7 +12,7 @@ test('sign-only script verifies disposable signed bundle and rejects invalid out
  const repo=join(box,'repo');
  const input=join(repo,'apps/unitkit/app/build/outputs/bundle/release');
  mkdirSync(input,{recursive:true});mkdirSync(join(repo,'scripts'),{recursive:true});
- for(const p of ['scripts/registry.mjs','scripts/sign-aab.mjs','apps/unitkit/settings.gradle','apps/unitkit/app/build.gradle','apps/unitkit/test-conversions.js'])cpSync(join(root,p),join(repo,p));
+ for(const p of ['scripts/registry.mjs','scripts/sign-aab.mjs','apps/unitkit/settings.gradle','apps/unitkit/app/build.gradle','apps/unitkit/app/proguard-rules.pro','apps/unitkit/test-conversions.js'])cpSync(join(root,p),join(repo,p));
  const registry=JSON.parse(readFileSync(join(root,'apps/registry.json'),'utf8'));
  writeFileSync(join(repo,'apps/registry.json'),JSON.stringify({apps:registry.apps.filter(a=>a.appId==='unitkit')}));
  const key=join(box,'disposable.p12'),out=join(box,'signed.aab');

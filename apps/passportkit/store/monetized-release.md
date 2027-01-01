@@ -7,3 +7,6 @@ From 2.0.1 (16) the preset, registration, editor and result screens share a sing
 Before upload: verify merged permissions and 16 KB native library compatibility, real-device consent and preview behavior, final SDK data disclosures, privacy policy and developer contact, AdMob app-ads.txt, Play ads declaration and app content requirements. No real ad clicks during testing. Release is not approved for Play publication by this change.
 
 Use the banner preview APK for device checks. Open More → Ad diagnostics to check session-local request and load counts. UMP indicates a consent information or form error. UMP_BLOCKED means the SDK does not allow a request. AD_LOAD is followed by the SDK error code. Retry delays are 60, 120, 240 and then 300 seconds. Confirm backgrounding stops retries and the editor remains usable on smaller screens. Never click production ads to test.
+
+
+Version 2.0.2 (17) refreshes Google Mobile Ads to 25.6.0 and the compatible build toolchain. Keep ads, consent, face model selection, permissions and photo processing unchanged; recheck merged manifests, 16 KB alignment and real-device ad/camera/export behavior before a signed upload.

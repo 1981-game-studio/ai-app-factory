@@ -1,0 +1,1 @@
+Updated the advertising SDK and build compatibility; strengthened release obfuscation and optimization checks.

@@ -95,6 +95,17 @@ function checkAppFiles(app, require) {
   }
   checked('settings.gradle', 'isFile');
   const gradle = readFileSync(checked('app/build.gradle', 'isFile'), 'utf8');
+  // Every Android app uses the same production R8 convention. Debug and
+  // isolated ad-test builds are deliberately not part of this requirement.
+  require(/^\s*release\s*\{\s*minifyEnabled\s+true\s*shrinkResources\s+true\s*proguardFiles\s+getDefaultProguardFile\('proguard-android-optimize\.txt'\)/m.test(gradle),
+    'release R8 obfuscation and resource shrinking are required (use the Android template)');
+  // Do not allow app-level rules to silently disable the required obfuscation.
+  const customRules = gradle.match(/getDefaultProguardFile\('proguard-android-optimize\.txt'\)\s*,\s*['"]([^'"]+\.pro)['"]/);
+  if (customRules) {
+    require(/^[a-zA-Z0-9_-]+\.pro$/.test(customRules[1]), 'invalid release ProGuard rules path');
+    const rules = readFileSync(checked('app/' + customRules[1], 'isFile'), 'utf8');
+    require(!/^\s*-dontobfuscate\b/m.test(rules), 'release ProGuard rules must not disable obfuscation');
+  }
   const literals = { applicationId: app.applicationId, versionName: app.versionName };
   for (const [name, value] of Object.entries(literals)) {
     const match = gradle.match(new RegExp(`^\\s*${name}\\s*(?:=\\s*)?['"]([^'"]+)['"]\\s*$`, 'm'));
