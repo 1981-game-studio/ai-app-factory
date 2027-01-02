@@ -940,6 +940,38 @@
         "dataCollected": [],
         "notes": "Property, room, item, inspection status and notes remain in private SQLite storage on device. No permissions, network, analytics, ads or account. Cloud and device-transfer backup excluded."
       }
+    },
+    {
+      "appId": "fishingkit",
+      "appName": "FishingKit",
+      "description": "Offline fishing catalog, catch journal and gear tracker prototype.",
+      "platform": "android",
+      "applicationId": "com.factory.fishingkit",
+      "versionName": "1.0.0",
+      "versionCode": 1,
+      "category": "tools",
+      "status": "development",
+      "supportedLanguages": [
+        "ko"
+      ],
+      "monetization": {
+        "ads": false,
+        "analytics": false
+      },
+      "buildConfiguration": {
+        "path": "apps/fishingkit",
+        "testFile": "test.mjs",
+        "sharedPackages": []
+      },
+      "releaseConfiguration": {
+        "enabled": false,
+        "defaultTrack": "internal"
+      },
+      "privacyPolicyUrl": null,
+      "privacy": {
+        "dataCollected": [],
+        "notes": "Catch and gear text stored locally. No network or ads in prototype."
+      }
     }
   ]
 }
