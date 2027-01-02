@@ -141,6 +141,23 @@ public final class MainActivity extends PdfBannerActivity {
         }
         TextView note=label(t("Processed on this device · Originals stay intact","기기에서만 처리하며 원본은 그대로 유지돼요","端末内で処理し、原本を保持します"));
         note.setGravity(Gravity.CENTER);
+        page.addView(action(t("Privacy policy","개인정보처리방침","プライバシーポリシー"),
+                false,this::openPrivacyPolicy),ui.space(-2,8,0));
+    }
+
+    private void openPrivacyPolicy(){
+        String url="https://1981-game-studio.github.io/pdfkit-privacy.html";
+        Uri policy=Uri.parse(url).buildUpon().fragment(t("en","ko","ja")).build();
+        try{
+            startActivity(new Intent(Intent.ACTION_VIEW,policy));
+        }catch(ActivityNotFoundException | SecurityException e){
+            android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
+                .setTitle(t("Privacy policy","개인정보처리방침","プライバシーポリシー"))
+                .setMessage(url)
+                .setPositiveButton(android.R.string.ok,null).show();
+            TextView message=dialog.findViewById(android.R.id.message);
+            if(message!=null)message.setTextIsSelectable(true);
+        }
     }
     // API 33+ uses registerBack() while editing. Older platforms dispatch here.
     @SuppressWarnings("deprecation")

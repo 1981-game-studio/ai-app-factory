@@ -31,3 +31,9 @@ assert.doesNotMatch(host('debug')+manifest+build, /ca-app-pub-5463928766941402/)
 assert.doesNotMatch(manifest+release, /READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|READ_MEDIA_|MANAGE_EXTERNAL_STORAGE|ACCESS_FINE_LOCATION|CAMERA|RECORD_AUDIO/);
 assert.match(build, /releaseImplementation 'com.google.android.gms:play-services-ads/);
 assert.ok(source.includes('setRecentsScreenshotEnabled(false)'));
+
+const pdfkit = JSON.parse(readFileSync('../../apps/registry.json','utf8')).apps.find(a => a.appId === 'pdfkit');
+assert.equal(pdfkit.privacyPolicyUrl, 'https://1981-game-studio.github.io/pdfkit-privacy.html');
+assert.ok(source.includes(pdfkit.privacyPolicyUrl));
+assert.ok(source.includes('this::openPrivacyPolicy'));
+assert.ok(source.includes('fragment(t("en","ko","ja"))'));
