@@ -9,6 +9,7 @@ try {
   rmSync(testDir,{recursive:true,force:true});
 }
 assert.match(manifest,/@style\/FactoryTheme/);
-assert.match(source,/FLAG_SECURE/);
+assert.doesNotMatch(source,/FLAG_SECURE/);
 assert.match(source,/MaskBounds\.pixels/);
 assert.match(source,/DocumentsContract\.deleteDocument/);
+assert.ok(source.includes('setRecentsScreenshotEnabled(false)'));

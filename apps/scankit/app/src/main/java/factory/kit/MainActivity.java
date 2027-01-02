@@ -10,7 +10,6 @@ import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.*;
 import java.io.*;
 import java.util.ArrayList;
@@ -54,7 +53,8 @@ public final class MainActivity extends Activity {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         setContentView(scroll);
         SystemInsets.apply(this,scroll);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        // Allow user screenshots while hiding sensitive previews in Recents.
+        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         root=ui.card(page);
         TextView heading=ui.text(t("Preview","미리보기","プレビュー"),20,true);
         heading.setAccessibilityHeading(true);
