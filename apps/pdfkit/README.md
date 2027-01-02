@@ -1,4 +1,4 @@
-# PDFKit 1.0.1
+# PDFKit 1.0.2
 
 Merge, extract and render PDF pages; rasterized PDF export.
 
