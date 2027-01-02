@@ -9,3 +9,5 @@ The app uses the shared Kit design with localized, accessible previews. ScanKit 
 User screenshots and screen recording are allowed. Android 13+ hides document previews in Recents. Use sample content when sharing screens.
 
 Combine camera captures and selected photos in one session (up to 20 pages). Review thumbnails, move or remove pages, choose color or grayscale for all pages, and save, open or share a PDF. The app does not perform OCR or automatic perspective correction.
+
+Select multiple photos from the home or editor screen. The Android photo picker uses the remaining page capacity. If only the document picker is available, long-press the first photo and tap more. Existing scans stay in place. Duplicate URIs are skipped and oversized batches are rejected without changing the document.

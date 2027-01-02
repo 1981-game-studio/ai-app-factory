@@ -23,3 +23,11 @@ assert.match(source, /Collections.swap\(selected/);
 assert.match(source, /boolean gray=grayscale/);
 assert.match(strip, /ImageDecoder.decodeBitmap/);
 assert.match(source, /setRecentsScreenshotEnabled\(false\)/);
+
+assert.equal(source.match(/this::pickPhotos/g)?.length, 2);
+assert.match(source, /MediaStore.ACTION_PICK_IMAGES/);
+assert.match(source, /remaining>1\)\{\s*picker.putExtra\(MediaStore.EXTRA_PICK_IMAGES_MAX/);
+assert.match(source, /Math.min\(remaining,MediaStore.getPickImagesMaxLimit\(\)\)/);
+assert.match(source, /Intent.EXTRA_ALLOW_MULTIPLE,remaining>1/);
+assert.match(source, /clip.getItemAt\(i\).getUri\(\)/);
+assert.doesNotMatch(manifest, /READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE/);
