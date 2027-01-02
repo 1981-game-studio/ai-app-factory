@@ -37,6 +37,7 @@ public final class MainActivity extends Activity {
     private File output;
     private String t(String en,String ko,String ja){String lang=getResources().getConfiguration().getLocales().get(0).getLanguage();return "ko".equals(lang)?ko:"ja".equals(lang)?ja:en;}
     private int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+0.5f);}
+    private ScrollView body;
     private LinearLayout footer, thumbnails;
     private EditText first,last,side;
     private int mode=-1, total;
@@ -89,7 +90,7 @@ public final class MainActivity extends Activity {
         preview=null;
         LinearLayout scroll=column();
         scroll.setBackgroundColor(ui.background);
-        ScrollView body=new ScrollView(this);
+        body=new ScrollView(this);
         FrameLayout frame=new FrameLayout(this);
         root=page=ui.column();
         frame.addView(page,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
@@ -110,6 +111,7 @@ public final class MainActivity extends Activity {
         if(unregister!=null){unregister.run();unregister=null;}
         mode=-1;
         selected.clear();
+        side=null;
         names.clear();
         screen();
         TextView brand=ui.text("PDFKit",21,true);
@@ -145,6 +147,8 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(selected.isEmpty())super.onBackPressed();else home();}
 
     private void editor(){
+        int position=side==null?0:body.getScrollY();
+        String resolution=side==null?"1600":side.getText().toString();
         screen();
         total=0;
         LinearLayout nav=row(page);
@@ -179,12 +183,12 @@ public final class MainActivity extends Activity {
             root=panel;
         }
         root=page;
-        Button quality=action(t("Image quality","이미지 품질","画質")+"  ·  1600 px  ⌄",false,()->{});
+        Button quality=action(t("Image quality","이미지 품질","画質")+"  ·  "+resolution+" px  ⌄",false,()->{});
         page.addView(quality,ui.space(-2,6,4));
         LinearLayout options=column();
         page.addView(options);
         root=options;
-        side=number(t("Longest edge","긴 변의 길이","長辺")+" (300–2400 px)","1600");
+        side=number(t("Longest edge","긴 변의 길이","長辺")+" (300–2400 px)",resolution);
         options.setVisibility(View.GONE);
         quality.setOnClickListener(v->{
             boolean open=options.getVisibility()!=View.VISIBLE;
@@ -197,6 +201,8 @@ public final class MainActivity extends Activity {
         save=action(mode==2?t("Save ZIP","ZIP 저장","ZIPを保存"):t("Save PDF","PDF 저장","PDFを保存"),true,this::process);
         save.setEnabled(false);
         footer.addView(save,ui.space(-2,0,0));
+        ScrollView current=body;
+        current.post(()->current.scrollTo(0,position));
         refreshPreview();
     }
     private void fileRow(int i){
@@ -224,7 +230,7 @@ public final class MainActivity extends Activity {
         r.setOnDragListener((v,event)->{
             if(!(event.getLocalState() instanceof Integer))return false;
             int type=event.getAction();
-            v.setBackgroundColor(type==android.view.DragEvent.ACTION_DRAG_ENTERED?ui.tint:Color.TRANSPARENT);
+            v.setBackgroundColor((type==android.view.DragEvent.ACTION_DRAG_ENTERED||type==android.view.DragEvent.ACTION_DRAG_LOCATION)?ui.tint:Color.TRANSPARENT);
             if(type==android.view.DragEvent.ACTION_DROP)move((Integer)event.getLocalState(),i);
             return true;
         });
@@ -369,7 +375,8 @@ public final class MainActivity extends Activity {
                 if(closed||ticket!=previewGeneration){if(result!=null)result.recycle();return;}
                 String description=result==null?t("Preview unavailable","미리보기 불가","プレビュー不可"):
                     String.format(t("First PDF · page 1 of %d","첫 PDF · 1 / %d 페이지","最初のPDF · 1 / %dページ"),pages);
-                displayPreview(result,description);
+                displayPreview(mode==0?result:null,description);
+                if(mode!=0&&result!=null)result.recycle();
                 total=pages;
                 if(result==null){
                     status.setText(t("Choose an unlocked PDF","암호가 없는 PDF를 선택하세요","保護されていないPDFを選択"));
