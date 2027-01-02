@@ -3,7 +3,7 @@ const manifest=readFileSync('app/src/main/AndroidManifest.xml','utf8'),source=re
 
 assert.match(source, /new KitUi\(/);
 assert.match(source, /SystemInsets.apply\(this,scroll\)/);
-assert.match(source, /FLAG_SECURE/);
+assert.doesNotMatch(source, /FLAG_SECURE/);
 assert.match(source, /ACCESSIBILITY_LIVE_REGION_POLITE/);
 assert.match(source, /closed\|\|ticket!=previewGeneration/);
 assert.match(source, /DocumentsContract.deleteDocument/);
@@ -30,3 +30,4 @@ assert.ok(host('release').includes('ca-app-pub-5463928766941402/8578072286'));
 assert.doesNotMatch(host('debug')+manifest+build, /ca-app-pub-5463928766941402/);
 assert.doesNotMatch(manifest+release, /READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|READ_MEDIA_|MANAGE_EXTERNAL_STORAGE|ACCESS_FINE_LOCATION|CAMERA|RECORD_AUDIO/);
 assert.match(build, /releaseImplementation 'com.google.android.gms:play-services-ads/);
+assert.ok(source.includes('setRecentsScreenshotEnabled(false)'));
