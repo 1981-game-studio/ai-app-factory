@@ -114,6 +114,8 @@ public final class MainActivity extends ScanBannerActivity {
         TextView privacy=ui.text(t("Processed on this device","사진은 이 기기에서만 처리돼요","端末内で処理します"),14,false);
         privacy.setGravity(Gravity.CENTER);
         landing.addView(privacy,ui.space(-2,16,0));
+        landing.addView(action(t("Privacy policy","개인정보처리방침","プライバシーポリシー"),
+                false,this::openPrivacyPolicy),ui.space(-2,8,0));
 
         editor=new LinearLayout(this);
         editor.setOrientation(LinearLayout.VERTICAL);
@@ -169,6 +171,21 @@ public final class MainActivity extends ScanBannerActivity {
         root.addView(save,ui.space(-2,4,0));
         setContentView(scroll);
         selectedChanged();
+    }
+
+    private void openPrivacyPolicy(){
+        String url="https://1981-game-studio.github.io/scankit-privacy.html";
+        Uri policy=Uri.parse(url).buildUpon().fragment(t("en","ko","ja")).build();
+        try{
+            startActivity(new Intent(Intent.ACTION_VIEW,policy));
+        }catch(ActivityNotFoundException | SecurityException e){
+            android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
+                .setTitle(t("Privacy policy","개인정보처리방침","プライバシーポリシー"))
+                .setMessage(url)
+                .setPositiveButton(android.R.string.ok,null).show();
+            TextView message=dialog.findViewById(android.R.id.message);
+            if(message!=null)message.setTextIsSelectable(true);
+        }
     }
 
     private void setStyle(boolean gray){

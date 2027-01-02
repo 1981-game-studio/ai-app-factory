@@ -652,7 +652,7 @@
         "enabled": false,
         "defaultTrack": "internal"
       },
-      "privacyPolicyUrl": null,
+      "privacyPolicyUrl": "https://1981-game-studio.github.io/scankit-privacy.html",
       "privacy": {
         "dataCollected": ["IP address", "App and ad interactions", "Crash logs and diagnostics", "Device or other identifiers"],
         "notes": "Images and PDFs processed locally. Standard debug offline. Release uses Google AdMob with UMP. Temporary captures and exports use private cache."

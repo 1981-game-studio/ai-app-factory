@@ -40,3 +40,9 @@ assert.ok(releaseManifest.includes('ca-app-pub-5463928766941402~6528292311'));
 assert.match(releaseManifest,/com.google.android.gms.permission.AD_ID/);
 assert.match(adSource('ad-enabled/java/factory/ads/BannerActivity.java'),/consent.canRequestAds\(\)/);
 assert.doesNotMatch(manifest+source+build+adSource('debug/java/factory/kit/ScanBannerActivity.java'), /ca-app-pub-5463928766941402/);
+
+const app = JSON.parse(readFileSync('../../apps/registry.json','utf8')).apps.find(a=>a.appId==='scankit');
+assert.equal(app.privacyPolicyUrl, 'https://1981-game-studio.github.io/scankit-privacy.html');
+assert.ok(source.includes(app.privacyPolicyUrl));
+assert.ok(source.includes('this::openPrivacyPolicy'));
+assert.ok(source.includes('fragment(t("en","ko","ja"))'));
