@@ -10,3 +10,10 @@ assert.match(source, /DocumentsContract.deleteDocument/);
 assert.match(manifest, /@style\/FactoryTheme/);
 assert.match(source, /renderer.openPage\(0\)/);
 assert.match(source, /a=m==0\?1:parse\(first,1,10000\),z=m==0\?1:parse\(last,a,10000\)/);
+
+const strip = readFileSync('app/src/main/java/factory/kit/PageStrip.java','utf8');
+assert.match(source, /new PageStrip\(/);
+assert.match(source, /ACTION_DROP/);
+assert.match(source, /FLAG_GRANT_READ_URI_PERMISSION/);
+assert.match(strip, /ticket == generation/);
+assert.match(strip, /Math.min\(offset \+ BATCH, pages\)/);

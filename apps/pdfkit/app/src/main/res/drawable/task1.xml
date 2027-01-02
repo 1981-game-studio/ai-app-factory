@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <path android:fillColor="#F1EBFF" android:pathData="M17,0h30q17,0 17,17v30q0,17 -17,17h-30q-17,0 -17,-17v-30q0,-17 17,-17Z" />
+    <path android:fillColor="#C4A9FF" android:pathData="M16,16h19q4,0 4,4v27q0,4 -4,4h-19q-4,0 -4,-4v-27q0,-4 4,-4Z" />
+    <path android:fillColor="#9F76F8" android:pathData="M20,13h19q4,0 4,4v27q0,4 -4,4h-19q-4,0 -4,-4v-27q0,-4 4,-4Z" />
+    <group android:translateX="20" android:translateY="10">
+        <path android:fillColor="#C4A9FF" android:pathData="M0,22H26V31Q26,35 22,35H4Q0,35 0,31Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M4,0H17L26,9V29Q26,33 22,33H4Q0,33 0,29V4Q0,0 4,0Z" />
+        <path android:fillColor="#C4A9FF" android:pathData="M17,0L26,9H20Q17,9 17,6Z" />
+    </group>
+    <path android:fillColor="#7138D8" android:pathData="M26,18h7q1,0 1,1v1q0,1 -1,1h-7q-1,0 -1,-1v-1q0,-1 1,-1Z" />
+    <path android:fillColor="#9F76F8" android:pathData="M23,25h1q1,0 1,1v0q0,1 -1,1h-1q-1,0 -1,-1v-0q0,-1 1,-1Z" />
+    <path android:fillColor="#9F76F8" android:pathData="M28,25h1q1,0 1,1v0q0,1 -1,1h-1q-1,0 -1,-1v-0q0,-1 1,-1Z" />
+    <path android:fillColor="#9F76F8" android:pathData="M33,25h1q1,0 1,1v0q0,1 -1,1h-1q-1,0 -1,-1v-0q0,-1 1,-1Z" />
+    <path android:fillColor="#9F76F8" android:pathData="M38,25h1q1,0 1,1v0q0,1 -1,1h-1q-1,0 -1,-1v-0q0,-1 1,-1Z" />
+    <path android:fillColor="#9F76F8" android:pathData="M43,25h1q1,0 1,1v0q0,1 -1,1h-1q-1,0 -1,-1v-0q0,-1 1,-1Z" />
+    <path android:fillColor="#C4A9FF" android:pathData="M26,31h11q1,0 1,1v0q0,1 -1,1h-11q-1,0 -1,-1v-0q0,-1 1,-1Z" />
+    <path android:fillColor="#C4A9FF" android:pathData="M26,36h7q1,0 1,1v0q0,1 -1,1h-7q-1,0 -1,-1v-0q0,-1 1,-1Z" />
+    <path android:fillColor="#7138D8" android:pathData="M33,44a11,11 0,1 0,22,0a11,11 0,1 0,-22,0Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M42.5,37H45.5V46L49,42.5L51,44.5L44,51.5L37,44.5L39,42.5L42.5,46Z" />
+</vector>
