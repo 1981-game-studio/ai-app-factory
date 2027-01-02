@@ -27,4 +27,21 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
-apply from: rootProject.file('../../packages/ads/android/banner.gradle')
+
+// Offline debug and sample-only adtest never include the release host.
+def adsRoot = rootProject.file('../../packages/ads/android')
+def testAds = providers.gradleProperty('factoryTestAds').orElse('false').get()
+if (!(testAds in ['true','false'])) throw new GradleException('Invalid factoryTestAds')
+if (testAds == 'true') {
+    apply from: rootProject.file('../../packages/ads/android/banner.gradle')
+} else {
+    android.sourceSets {
+        debug.java.srcDir new File(adsRoot, 'banner-off/java')
+        // Reuse the consent host without the test manifest.
+        release.java.srcDir new File(adsRoot, 'banner-test/java')
+    }
+    dependencies {
+        releaseImplementation 'com.google.android.gms:play-services-ads:25.4.0'
+        releaseImplementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    }
+}

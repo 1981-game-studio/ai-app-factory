@@ -1,5 +1,4 @@
 package factory.kit;
-import factory.ads.BannerActivity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
@@ -22,7 +21,7 @@ import java.util.zip.ZipOutputStream;
 import factory.ui.KitUi;
 import factory.ui.SystemInsets;
 
-public final class MainActivity extends BannerActivity {
+public final class MainActivity extends PdfBannerActivity {
     private FrameLayout scroll;
 
     private static final int PICK=1,SAVE=2;
