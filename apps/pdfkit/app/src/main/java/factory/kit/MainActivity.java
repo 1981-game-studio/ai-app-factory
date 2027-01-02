@@ -143,8 +143,13 @@ public final class MainActivity extends Activity {
         TextView note=label(t("Processed on this device · Originals stay intact","기기에서만 처리하며 원본은 그대로 유지돼요","端末内で処理し、原本を保持します"));
         note.setGravity(Gravity.CENTER);
     }
+    // API 33+ uses registerBack() while editing. Older platforms dispatch here.
     @SuppressWarnings("deprecation")
-    @Override public void onBackPressed(){if(selected.isEmpty())super.onBackPressed();else home();}
+    @android.annotation.SuppressLint("GestureBackNavigation")
+    @Override public void onBackPressed(){
+        if(android.os.Build.VERSION.SDK_INT<33 && !selected.isEmpty())home();
+        else super.onBackPressed();
+    }
 
     private void editor(){
         int position=side==null?0:body.getScrollY();
