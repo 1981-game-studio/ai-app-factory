@@ -2,7 +2,7 @@
 
 Capture or import documents, apply grayscale and export PDF.
 
-Android 11+, English, Korean and Japanese. No network permissions, analytics, live advertising, billing, signing or publication. Development release; GitHub Actions build/lint and real-device testing required. User-selected files only. See the app for limits and unsupported capabilities.
+Android 11+, English, Korean and Japanese. Standard debug is offline. Release uses one adaptive AdMob banner gated by UMP. Test ads use Google sample IDs in a separate .adtest build. File contents and names are not sent to ad requests. Development release; GitHub Actions build/lint and real-device testing required. User-selected files only. See the app for limits and unsupported capabilities.
 
 The app uses the shared Kit design with localized, accessible previews. ScanKit lets you review captured and selected pages before export and previews the selected grayscale or color style. App-created capture files are removed when pages are removed, the selection is cleared, or the activity is destroyed.
 

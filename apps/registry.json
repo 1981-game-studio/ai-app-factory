@@ -636,14 +636,16 @@
         "ja"
       ],
       "monetization": {
-        "ads": false,
+        "ads": true,
+        "testBannerPrepared": true,
         "analytics": false
       },
       "buildConfiguration": {
         "path": "apps/scankit",
         "testFile": "test.mjs",
         "sharedPackages": [
-          "ui"
+          "ui",
+          "ads"
         ]
       },
       "releaseConfiguration": {
@@ -652,8 +654,8 @@
       },
       "privacyPolicyUrl": null,
       "privacy": {
-        "dataCollected": [],
-        "notes": "Offline local processing. User-selected document access only; no network, ads or analytics. Temporary exports stored in private cache and removed after use."
+        "dataCollected": ["IP address", "App and ad interactions", "Crash logs and diagnostics", "Device or other identifiers"],
+        "notes": "Images and PDFs processed locally. Standard debug offline. Release uses Google AdMob with UMP. Temporary captures and exports use private cache."
       }
     },
     {

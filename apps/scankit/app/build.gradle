@@ -19,7 +19,7 @@ android {
     sourceSets {
         main {
             java.srcDirs += ['../../../packages/ui/android/java']
-            res.srcDirs += ['../../../packages/ui/android/res']
+
         }
     }
     compileOptions {
@@ -27,4 +27,29 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
-dependencies { implementation 'androidx.core:core:1.15.0' }
+
+dependencies {
+    implementation 'androidx.core:core:1.17.0'
+    constraints {
+        implementation 'androidx.activity:activity:1.12.4'
+        implementation 'androidx.fragment:fragment:1.8.9'
+    }
+}
+
+// Offline debug and sample-only adtest never include the release host.
+def adsRoot = rootProject.file('../../packages/ads/android')
+def testAds = providers.gradleProperty('factoryTestAds').orElse('false').get()
+if (!(testAds in ['true','false'])) throw new GradleException('Invalid factoryTestAds')
+if (testAds == 'true') {
+    apply from: rootProject.file('../../packages/ads/android/banner.gradle')
+    android.sourceSets.main.java.setSrcDirs(['src/main/java','../../../packages/ui/android/java','src/ad-enabled/java'])
+} else {
+    android.sourceSets {
+        debug.java.srcDir new File(adsRoot, 'banner-off/java')
+        release.java.srcDir 'src/ad-enabled/java'
+    }
+    dependencies {
+        releaseImplementation 'com.google.android.gms:play-services-ads:25.6.0'
+        releaseImplementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    }
+}

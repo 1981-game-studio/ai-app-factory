@@ -1,5 +1,4 @@
 package factory.kit;
-import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
@@ -19,9 +18,8 @@ import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import factory.ui.KitUi;
-import factory.ui.SystemInsets;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends ScanBannerActivity {
 
     private static final int PICK=1,SAVE=2,CAMERA=3;
     private final ArrayList<Uri> selected=new ArrayList<>();
@@ -86,6 +84,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        ScanInsets.enable(getWindow());
         if(android.os.Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);
         ui=new KitUi(this,0xff6436d9,0xffc5b6ff);
         LinearLayout scroll=new LinearLayout(this);
@@ -169,7 +168,6 @@ public final class MainActivity extends Activity {
         save=action(t("Save PDF","PDF 저장","PDFを保存"),true,this::savePdf);
         root.addView(save,ui.space(-2,4,0));
         setContentView(scroll);
-        SystemInsets.apply(this,scroll);
         selectedChanged();
     }
 
