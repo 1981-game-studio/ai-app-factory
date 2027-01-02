@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';import {readFileSync,mkdtempSync,rmSync}
 const manifest=readFileSync('app/src/main/AndroidManifest.xml','utf8'),source=readFileSync('app/src/main/java/factory/kit/MainActivity.java','utf8'),build=readFileSync('app/build.gradle','utf8');assert.ok(!manifest.includes('android.permission.INTERNET'));assert.ok(!manifest.includes('READ_MEDIA_IMAGES'));assert.ok(manifest.includes('android:allowBackup="false"'));assert.ok(build.includes("applicationId 'com.factory.pdfkit'"));assert.ok(source.includes("PdfRenderer"));assert.ok(source.includes('String t(String en,String ko,String ja)'));console.log('PDFKit: manifest, package and feature wiring checked');
 
 assert.match(source, /new KitUi\(/);
-assert.match(source, /SystemInsets.apply\(this,scroll\)/);
+assert.ok(source.includes("PdfInsets.enable(getWindow())"));
 assert.doesNotMatch(source, /FLAG_SECURE/);
 assert.match(source, /ACCESSIBILITY_LIVE_REGION_POLITE/);
 assert.match(source, /closed\|\|ticket!=previewGeneration/);
@@ -37,3 +37,13 @@ assert.equal(pdfkit.privacyPolicyUrl, 'https://1981-game-studio.github.io/pdfkit
 assert.ok(source.includes(pdfkit.privacyPolicyUrl));
 assert.ok(source.includes('this::openPrivacyPolicy'));
 assert.ok(source.includes('fragment(t("en","ko","ja"))'));
+
+const insets=readFileSync('app/src/main/java/factory/kit/PdfInsets.java','utf8');
+const adHost=readFileSync('app/src/ad-enabled/java/factory/ads/BannerActivity.java','utf8');
+assert.match(insets,/WindowCompat.enableEdgeToEdge/);
+assert.match(insets,/WindowInsetsCompat.Type.displayCutout/);
+assert.match(adHost,/PdfInsets.attach/);
+assert.doesNotMatch(source+adHost+insets,/setDecorFitsSystemWindows|setStatusBarColor|setNavigationBarColor/);
+assert.match(build,/androidx.activity:activity:1.12.4/);
+assert.match(build,/androidx.fragment:fragment:1.8.9/);
+assert.match(readFileSync('gradle.properties','utf8'),/android.r8.optimizedResourceShrinking=true/);

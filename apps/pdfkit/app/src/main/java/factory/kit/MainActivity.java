@@ -18,7 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import factory.ui.KitUi;
-import factory.ui.SystemInsets;
+
 
 public final class MainActivity extends PdfBannerActivity {
     private FrameLayout scroll;
@@ -316,12 +316,13 @@ public final class MainActivity extends PdfBannerActivity {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        PdfInsets.enable(getWindow());
         // Allow user screenshots while hiding sensitive previews in Recents.
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         // The consent and banner host must stay attached across screen changes.
         scroll=new FrameLayout(this);
         setContentView(scroll);
-        SystemInsets.apply(this,scroll);
+
         ui=new KitUi(this,0xff2757dc,0xffaac3ff);
         home();
     }
