@@ -1,10 +1,14 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#9299FF"
-        android:pathData="M37,57 L47,64 L47,76 L40,73.5 Q37,72.5 37,70 Z" />
+    <!-- Paper, folded corner and lettering share one mask for themed launchers. -->
     <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
-        android:pathData="M37,61 V43 A10,10 0,0 1,47 33 H58 A14.5,14.5 0,0 1,58 62 H47 V68 Z M47,42.5 V52.5 H58 A5,5 0,0 0,58 42.5 Z" />
-    <path android:fillColor="#F1F3FF"
-        android:pathData="M37,61 L47,52.5 V68 Z" />
+        android:pathData="M36,34 Q36,32 38,32 H60 L72,44 V74 Q72,76 70,76 H38 Q36,76 36,74 Z
+            M58,35 L69,46 H60 Q58,46 58,44 Z
+            M40,42 H53 V45 H40 Z
+            M40,53 H45 Q49,53 49,57.5 Q49,62 45,62 H43 V66 H40 Z
+            M43,56 V59 H45 Q46.2,59 46.2,57.5 Q46.2,56 45,56 Z
+            M50.5,53 H54.5 Q60,53 60,59.5 Q60,66 54.5,66 H50.5 Z
+            M53.5,56 V63 H54.5 Q57,63 57,59.5 Q57,56 54.5,56 Z
+            M61.5,53 H69 V56 H64.5 V58.5 H68.5 V61.5 H64.5 V66 H61.5 Z" />
 </vector>
