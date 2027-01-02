@@ -1,4 +1,4 @@
-# PDFKit 1.0.0
+# PDFKit 1.0.1
 
 Merge, extract and render PDF pages; rasterized PDF export.
 
@@ -11,3 +11,5 @@ Standard debug builds stay offline and ad-free. The optional factoryTestAds buil
 Release uses one adaptive AdMob banner after UMP permission checks. Ads use network access and may use advertising identifiers. No PDF content or names are supplied to ad requests. Review privacy disclosures, consent settings, Play data safety and advertising ID declarations before distribution.
 
 User screenshots and screen recording are allowed. Android 13+ hides document previews in Recents. Use sample content when sharing screens.
+
+The home screen opens https://1981-game-studio.github.io/pdfkit-privacy.html in the browser with a Korean, English or Japanese section anchor.
