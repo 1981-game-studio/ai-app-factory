@@ -146,7 +146,7 @@ final class ScanStrip extends HorizontalScrollView {
         Uri uri = sources.get(index);
         pending = worker.submit(() -> {
             if (ticket != generation) return;
-            Bitmap bitmap = thumbnail(uri);
+            Bitmap bitmap = ThumbnailDecoder.decode(ui.context, uri);
             getContext().getMainExecutor().execute(() -> {
                 if (ticket != generation) {
                     if (bitmap != null) bitmap.recycle();
@@ -158,10 +158,15 @@ final class ScanStrip extends HorizontalScrollView {
         });
     }
 
-    private Bitmap thumbnail(Uri uri) {
+}
+
+final class ThumbnailDecoder {
+    private ThumbnailDecoder() {}
+    @androidx.annotation.WorkerThread
+    static Bitmap decode(android.content.Context context, Uri uri) {
         try {
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(
-                    getContext().getContentResolver(), uri), (decoder, info, source) -> {
+                    context.getContentResolver(), uri), (decoder, info, source) -> {
                 int w = info.getSize().getWidth(), h = info.getSize().getHeight();
                 double scale = Math.min(1d, 192d / Math.max(w, h));
                 decoder.setTargetSize(Math.max(1, (int) (w * scale)), Math.max(1, (int) (h * scale)));
