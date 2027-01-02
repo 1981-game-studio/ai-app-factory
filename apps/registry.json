@@ -563,13 +563,15 @@
       ],
       "monetization": {
         "ads": false,
-        "analytics": false
+        "analytics": false,
+        "testBannerPrepared": true
       },
       "buildConfiguration": {
         "path": "apps/pdfkit",
         "testFile": "test.mjs",
         "sharedPackages": [
-          "ui"
+          "ui",
+          "ads"
         ]
       },
       "releaseConfiguration": {

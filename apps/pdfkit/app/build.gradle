@@ -27,3 +27,4 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+apply from: rootProject.file('../../packages/ads/android/banner.gradle')

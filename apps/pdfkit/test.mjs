@@ -17,3 +17,8 @@ assert.match(source, /ACTION_DROP/);
 assert.match(source, /FLAG_GRANT_READ_URI_PERMISSION/);
 assert.match(strip, /ticket == generation/);
 assert.match(strip, /Math.min\(offset \+ BATCH, pages\)/);
+
+assert.match(build, /packages\/ads\/android\/banner\.gradle/);
+assert.match(source, /extends BannerActivity/);
+assert.equal(source.match(/setContentView\(/g)?.length, 1);
+assert.ok(!source.includes('ca-app-pub-'));

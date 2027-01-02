@@ -1,5 +1,5 @@
 package factory.kit;
-import android.app.Activity;
+import factory.ads.BannerActivity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
@@ -22,7 +22,8 @@ import java.util.zip.ZipOutputStream;
 import factory.ui.KitUi;
 import factory.ui.SystemInsets;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends BannerActivity {
+    private FrameLayout scroll;
 
     private static final int PICK=1,SAVE=2;
     private final ArrayList<Uri> selected=new ArrayList<>();
@@ -88,23 +89,23 @@ public final class MainActivity extends Activity {
         previewGeneration++;
         if(preview!=null)displayPreview(null,"");
         preview=null;
-        LinearLayout scroll=column();
-        scroll.setBackgroundColor(ui.background);
+        LinearLayout content=column();
+        content.setBackgroundColor(ui.background);
         body=new ScrollView(this);
         FrameLayout frame=new FrameLayout(this);
         root=page=ui.column();
         frame.addView(page,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         body.addView(frame);
-        scroll.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        content.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         footer=column();
         footer.setPadding(dp(20),0,dp(20),dp(10));
         status=ui.text("",14,false);
         status.setGravity(Gravity.CENTER);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         footer.addView(status);
-        scroll.addView(footer);
-        setContentView(scroll);
-        SystemInsets.apply(this,scroll);
+        content.addView(footer);
+        scroll.removeAllViews();
+        scroll.addView(content,-1,-1);
     }
     private void home(){
         if(busy)return;
@@ -301,6 +302,10 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        // The consent and banner host must stay attached across screen changes.
+        scroll=new FrameLayout(this);
+        setContentView(scroll);
+        SystemInsets.apply(this,scroll);
         ui=new KitUi(this,0xff2757dc,0xffaac3ff);
         home();
     }
