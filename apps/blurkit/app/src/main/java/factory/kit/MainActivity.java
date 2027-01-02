@@ -15,7 +15,6 @@ import android.provider.DocumentsContract;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -59,7 +58,8 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        // Allow user screenshots while hiding sensitive previews in Recents.
+        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         ui = new KitUi(this, 0xff804180, 0xffefb7ec);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);

@@ -3,7 +3,7 @@ const manifest=readFileSync('app/src/main/AndroidManifest.xml','utf8'),source=re
 
 assert.match(source, /new KitUi\(/);
 assert.match(source, /SystemInsets.apply\(this,scroll\)/);
-assert.match(source, /FLAG_SECURE/);
+assert.doesNotMatch(source, /FLAG_SECURE/);
 assert.match(source, /ACCESSIBILITY_LIVE_REGION_POLITE/);
 assert.match(source, /closed\|\|ticket!=previewGeneration/);
 assert.match(source, /DocumentsContract.deleteDocument/);
@@ -12,3 +12,4 @@ assert.match(source, /pageIndex\+1<selected.size\(\)/);
 assert.match(source, /preview.setColorFilter/);
 assert.match(source, /clearCaptured\(\);selected.clear\(\)/);
 assert.match(manifest, /android:authorities="\$\{applicationId\}.capture" android:exported="false"/);
+assert.ok(source.includes('setRecentsScreenshotEnabled(false)'));

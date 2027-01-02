@@ -3,3 +3,5 @@
 Manually obscure private areas and export a flattened image.
 
 Android 11+, English, Korean and Japanese. No network permissions, analytics, live advertising, billing, signing or publication. Development release; GitHub Actions build/lint and real-device testing required. User-selected files only. See the app for limits and unsupported capabilities.
+
+User screenshots and screen recording are allowed. Android 13+ hides document previews in Recents. Use sample content when sharing screens.
