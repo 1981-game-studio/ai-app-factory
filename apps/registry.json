@@ -562,14 +562,16 @@
         "ja"
       ],
       "monetization": {
-        "ads": false,
-        "analytics": false
+        "ads": true,
+        "analytics": false,
+        "testBannerPrepared": true
       },
       "buildConfiguration": {
         "path": "apps/pdfkit",
         "testFile": "test.mjs",
         "sharedPackages": [
-          "ui"
+          "ui",
+          "ads"
         ]
       },
       "releaseConfiguration": {
@@ -578,8 +580,8 @@
       },
       "privacyPolicyUrl": null,
       "privacy": {
-        "dataCollected": [],
-        "notes": "Offline local processing. User-selected document access only; no network, ads or analytics. Temporary exports stored in private cache and removed after use."
+        "dataCollected": ["IP address", "Ad interactions", "Diagnostics", "Device or other identifiers"],
+        "notes": "Documents processed locally. Release uses AdMob with UMP and network access. Standard debug is offline. Temporary exports stored in private cache and removed after use."
       }
     },
     {

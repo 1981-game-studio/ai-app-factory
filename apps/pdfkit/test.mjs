@@ -17,3 +17,16 @@ assert.match(source, /ACTION_DROP/);
 assert.match(source, /FLAG_GRANT_READ_URI_PERMISSION/);
 assert.match(strip, /ticket == generation/);
 assert.match(strip, /Math.min\(offset \+ BATCH, pages\)/);
+
+assert.match(build, /packages\/ads\/android\/banner\.gradle/);
+assert.match(source, /extends PdfBannerActivity/);
+assert.equal(source.match(/setContentView\(/g)?.length, 1);
+assert.ok(!source.includes('ca-app-pub-'));
+
+const release = readFileSync('app/src/release/AndroidManifest.xml','utf8');
+const host = variant => readFileSync('app/src/'+variant+'/java/factory/kit/PdfBannerActivity.java','utf8');
+assert.ok(release.includes('ca-app-pub-5463928766941402~5561648828'));
+assert.ok(host('release').includes('ca-app-pub-5463928766941402/8578072286'));
+assert.doesNotMatch(host('debug')+manifest+build, /ca-app-pub-5463928766941402/);
+assert.doesNotMatch(manifest+release, /READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|READ_MEDIA_|MANAGE_EXTERNAL_STORAGE|ACCESS_FINE_LOCATION|CAMERA|RECORD_AUDIO/);
+assert.match(build, /releaseImplementation 'com.google.android.gms:play-services-ads/);
