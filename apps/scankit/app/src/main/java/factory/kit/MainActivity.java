@@ -35,51 +35,254 @@ public final class MainActivity extends Activity {
     private Uri captureUri;
     private String t(String en,String ko,String ja){String lang=getResources().getConfiguration().getLocales().get(0).getLanguage();return "ko".equals(lang)?ko:"ja".equals(lang)?ja:en;}
     private int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+0.5f);}
-    private void setup(String intro){
-        ui=new KitUi(this,0xff3155b7,0xffa9bfff);
-        ScrollView scroll=new ScrollView(this);
-        scroll.setFillViewport(true);
+    private ScanStrip strip;
+    private LinearLayout landing, editor;
+    private ScrollView body;
+    private Button save, color, mono, earlier, later, addPhoto, addCamera;
+    private boolean grayscale;
+    private Runnable unregisterBack;
+    private static final int LIMIT=20;
+
+    private Button action(String text,boolean primary,Runnable run){
+        Button button=new Button(this);
+        ui.button(button,primary);
+        button.setText(text);
+        button.setOnClickListener(v->{if(!busy)run.run();});
+        return button;
+    }
+
+    private LinearLayout row(LinearLayout parent){
+        LinearLayout line=new LinearLayout(this);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        parent.addView(line,ui.space(-2,4,4));
+        return line;
+    }
+
+    private void pair(LinearLayout parent,Button a,Button b){
+        LinearLayout line=row(parent);
+        line.addView(a,new LinearLayout.LayoutParams(0,-2,1));
+        line.addView(new View(this),dp(8),1);
+        line.addView(b,new LinearLayout.LayoutParams(0,-2,1));
+    }
+
+    private TextView heading(LinearLayout parent,String text,int size){
+        TextView title=ui.text(text,size,true);
+        title.setAccessibilityHeading(true);
+        parent.addView(title);
+        return title;
+    }
+
+    private void startButton(String text,int icon,boolean primary,Runnable handler){
+        Button b=action(text,primary,handler);
+        b.setCompoundDrawablesRelativeWithIntrinsicBounds(icon,0,0,0);
+        b.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(primary?ui.onAccent:ui.accent));
+        b.setPadding(dp(20),dp(16),dp(44),dp(16));
+        b.setTextSize(17);
+        landing.addView(b,ui.space(-2,12,0));
+    }
+
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        if(android.os.Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false);
+        ui=new KitUi(this,0xff6436d9,0xffc5b6ff);
+        LinearLayout scroll=new LinearLayout(this);
+        scroll.setOrientation(LinearLayout.VERTICAL);
         scroll.setBackgroundColor(ui.background);
+        body=new ScrollView(this);
         FrameLayout frame=new FrameLayout(this);
         page=ui.column();
         frame.addView(page,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
-        scroll.addView(frame);
-        root=page;
-        TextView title=ui.text(getString(R.string.app_name),30,true);
+        body.addView(frame);
+        scroll.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        landing=new LinearLayout(this);
+        landing.setOrientation(LinearLayout.VERTICAL);
+        page.addView(landing);
+        heading(landing,"ScanKit",22).setTextColor(ui.accent);
+        ImageView hero=new ImageView(this);
+        hero.setImageResource(R.drawable.scan_hero);
+        hero.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        hero.setBackground(ui.shape(ui.tint,28,0));
+        landing.addView(hero,ui.space(dp(206),18,18));
+        heading(landing,t("Turn photos into a PDF","사진을 한 권의 PDF로","写真を1つのPDFに"),27);
+        landing.addView(ui.text(t("Take a photo or add up to 20 pages from your gallery.",
+            "문서를 촬영하거나 사진을 골라 최대 20장까지 한 파일로 묶어 보세요.",
+            "書類を撮影するか、写真を選んで最大20枚までまとめられます。"),16,false));
+        startButton(t("Scan with camera","문서 촬영","書類を撮影"),R.drawable.scan_camera,true,this::capturePage);
+        startButton(t("Choose photos","사진 불러오기","写真を選択"),R.drawable.scan_gallery,false,()->pick("image/*",true));
+        TextView privacy=ui.text(t("Processed on this device","사진은 이 기기에서만 처리돼요","端末内で処理します"),14,false);
+        privacy.setGravity(Gravity.CENTER);
+        landing.addView(privacy,ui.space(-2,16,0));
+
+        editor=new LinearLayout(this);
+        editor.setOrientation(LinearLayout.VERTICAL);
+        page.addView(editor);
+        LinearLayout nav=row(editor);
+        TextView title=ui.text(t("Review pages","페이지 편집","ページの編集"),22,true);
         title.setAccessibilityHeading(true);
-        page.addView(title,ui.space(-2,0,0));
-        label(intro);
-        status=label(t("Ready","준비 완료","準備完了"));
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        setContentView(scroll);
-        SystemInsets.apply(this,scroll);
-        // Allow user screenshots while hiding sensitive previews in Recents.
-        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
-        root=ui.card(page);
-        TextView heading=ui.text(t("Preview","미리보기","プレビュー"),20,true);
-        heading.setAccessibilityHeading(true);
-        root.addView(heading,ui.space(-2,0,2));
+        nav.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        nav.addView(action(t("Start over","처음으로","最初から"),false,this::confirmReset));
+        LinearLayout sheet=ui.card(editor);
         preview=new ImageView(this);
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        preview.setPadding(dp(8),dp(8),dp(8),dp(8));
         ui.preview(preview);
-        root.addView(preview,ui.space(dp(280),4,4));
-        previewText=label(t("Choose a file to preview","미리 볼 파일을 선택하세요","プレビューするファイルを選択"));
+        sheet.addView(preview,ui.space(dp(248),0,6));
+        LinearLayout controls=row(sheet);
+        back=action("‹",false,()->selectPage(pageIndex-1));
+        next=action("›",false,()->selectPage(pageIndex+1));
+        back.setContentDescription(t("Previous page","이전 페이지","前のページ"));
+        next.setContentDescription(t("Next page","다음 페이지","次のページ"));
+        back.setTextSize(24);
+        next.setTextSize(24);
+        controls.addView(back,dp(52),-2);
+        previewText=ui.text("",15,true);
+        previewText.setGravity(Gravity.CENTER);
         previewText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        controls.addView(previewText,new LinearLayout.LayoutParams(0,-2,1));
+        controls.addView(next,dp(52),-2);
+        strip=new ScanStrip(ui,worker);
+        sheet.addView(strip,ui.space(dp(80),6,4));
+        color=action(t("Color","컬러","カラー"),true,()->setStyle(false));
+        mono=action(t("Grayscale","흑백","白黒"),false,()->setStyle(true));
+        heading(editor,t("All pages","전체 페이지 색상","全ページの色"),16);
+        pair(editor,color,mono);
+        heading(editor,t("Selected page","선택한 페이지","選択したページ"),16);
+        earlier=action(t("Move left","앞으로","前へ移動"),false,()->move(-1));
+        later=action(t("Move right","뒤로","後ろへ移動"),false,()->move(1));
+        pair(editor,earlier,later);
+        editor.addView(action(t("Remove page","선택한 페이지 삭제","ページを削除"),false,this::confirmRemove),ui.space(-2,4,12));
+
+        root=ui.column();
+        root.setPadding(dp(20),0,dp(20),dp(10));
+        LinearLayout.LayoutParams foot=new LinearLayout.LayoutParams(-1,-2);
+        foot.gravity=Gravity.CENTER_HORIZONTAL;
+        scroll.addView(root,foot);
+        status=ui.text("",14,false);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        status.setGravity(Gravity.CENTER);
+        root.addView(status);
+        addCamera=action(t("+ Camera","＋ 촬영","＋ 撮影"),false,this::capturePage);
+        addPhoto=action(t("+ Photos","＋ 사진","＋ 写真"),false,()->pick("image/*",true));
+        pair(root,addCamera,addPhoto);
+        save=action(t("Save PDF","PDF 저장","PDFを保存"),true,this::savePdf);
+        root.addView(save,ui.space(-2,4,0));
+        setContentView(scroll);
+        SystemInsets.apply(this,scroll);
+        selectedChanged();
     }
-    private TextView label(String text){
-        TextView view=ui.text(text,16,false);
-        root.addView(view,ui.space(-2,0,2));
-        return view;
+
+    private void setStyle(boolean gray){
+        grayscale=gray;
+        ui.button(color,!gray);
+        ui.button(mono,gray);
+        color.setSelected(!gray);
+        mono.setSelected(gray);
+        applyPreviewStyle();
+        strip.show(selected,pageIndex,gray,this::selectPage);
     }
-    private Button button(String text,boolean primary,Runnable action){
-        Button view=new Button(this);
-        view.setText(text);
-        ui.button(view,primary);
-        view.setOnClickListener(v->action.run());
-        root.addView(view,ui.space(-2,3,4));
-        return view;
+
+    private void selectPage(int index){
+        if(busy||index<0||index>=selected.size())return;
+        pageIndex=index;
+        selectedChanged();
     }
+
+    private void move(int delta){
+        int target=pageIndex+delta;
+        if(target<0||target>=selected.size())return;
+        java.util.Collections.swap(selected,pageIndex,target);
+        selectPage(target);
+    }
+
+    private void selectedChanged(){
+        boolean empty=selected.isEmpty();
+        landing.setVisibility(empty?View.VISIBLE:View.GONE);
+        editor.setVisibility(empty?View.GONE:View.VISIBLE);
+        ((View)addPhoto.getParent()).setVisibility(empty||selected.size()>=LIMIT?View.GONE:View.VISIBLE);
+        save.setVisibility(empty?View.GONE:View.VISIBLE);
+        earlier.setEnabled(pageIndex>0);
+        later.setEnabled(pageIndex+1<selected.size());
+        status.setText(selected.size()==LIMIT?limitMessage():"");
+        if(empty && unregisterBack!=null){unregisterBack.run();unregisterBack=null;}
+        if(!empty && unregisterBack==null && android.os.Build.VERSION.SDK_INT>=33)registerBack();
+        refreshPreview();
+        setStyle(!empty&&grayscale);
+        body.post(()->body.scrollTo(0,0));
+    }
+
+    private String limitMessage(){return t("Up to 20 pages","최대 20장까지 추가할 수 있어요","最大20ページまでです");}
+
+    private void appendPhotos(Intent data){
+        ArrayList<Uri> added=new ArrayList<>();
+        ClipData clip=data.getClipData();
+        for(int i=0;i<(clip==null?1:clip.getItemCount());i++){
+            Uri u=clip==null?data.getData():clip.getItemAt(i).getUri();
+            if(u!=null&&"content".equals(u.getScheme())&&!selected.contains(u)&&!added.contains(u))added.add(u);
+            if(selected.size()+added.size()>LIMIT){status.setText(limitMessage());return;}
+        }
+        if(added.isEmpty()){status.setText(t("No new photos","새로 추가할 사진이 없어요","新しい写真がありません"));return;}
+        pageIndex=selected.size();
+        selected.addAll(added);
+        selectedChanged();
+    }
+
+    private void reset(){
+        clearCaptured();selected.clear();
+        pageIndex=0;
+        selectedChanged();
+    }
+
+    private void confirmReset(){
+        if(busy)return;
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(t("Discard this scan?","작업을 종료할까요?","作業を終了しますか？"))
+            .setMessage(t("Unsaved scans will be removed.","저장하지 않은 촬영본은 삭제돼요.","未保存の撮影データが削除されます。"))
+            .setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(t("Discard","종료","終了"),(d,w)->reset()).show();
+    }
+
+    private void confirmRemove(){
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(t("Remove this page?","이 페이지를 삭제할까요?","このページを削除しますか？"))
+            .setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(t("Remove","삭제","削除"),(d,w)->{
+                Uri removed=selected.remove(pageIndex);
+                File own=captured.remove(removed);
+                if(own!=null)own.delete();
+                pageIndex=Math.max(0,Math.min(pageIndex,selected.size()-1));
+                selectedChanged();
+            }).show();
+    }
+
+    @android.annotation.TargetApi(33)
+    private void registerBack(){
+        android.window.OnBackInvokedCallback callback=this::confirmReset;
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,callback);
+        unregisterBack=()->getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(callback);
+    }
+
+    @SuppressWarnings("deprecation")
+    @android.annotation.SuppressLint("GestureBackNavigation")
+    @Override public void onBackPressed(){
+        if(!selected.isEmpty())confirmReset();else super.onBackPressed();
+    }
+
+    private void saved(Uri dest){
+        if(closed||isFinishing())return;
+        status.setText(t("PDF saved","PDF 저장 완료","PDFを保存しました"));
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(status.getText())
+            .setItems(new String[]{t("Open","열기","開く"),t("Share","공유","共有"),t("New scan","새 스캔","新規スキャン")},(d,i)->{
+                if(i==2){reset();return;}
+                Intent intent=new Intent(i==0?Intent.ACTION_VIEW:Intent.ACTION_SEND);
+                if(i==0)intent.setDataAndType(dest,"application/pdf");
+                else intent.setType("application/pdf").putExtra(Intent.EXTRA_STREAM,dest);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try{startActivity(i==0?intent:Intent.createChooser(intent,null));}
+                catch(RuntimeException e){status.setText(t("No compatible app","호환되는 앱이 없어요","対応アプリがありません"));}
+            }).show();
+    }
+    private void capturePage(){if(busy||capture!=null)return;if(selected.size()>=20){status.setText(t("Up to 20 pages","최대 20페이지","最大20ページ"));return;}try{File dir=new File(getCacheDir(),"scan-capture");if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("cache");capture=File.createTempFile("scan-",".jpg",dir);captureUri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".capture",capture);Intent i=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,captureUri);i.setClipData(ClipData.newRawUri("scan",captureUri));i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,CAMERA);}catch(Exception e){releaseCapture();status.setText(t("Camera unavailable","카메라 사용 불가","カメラ利用不可"));}}
+    private void savePdf(){try{ArrayList<Uri> list=inputs();boolean gray=grayscale;export("application/pdf","ScanKit.pdf",file->{PdfDocument doc=new PdfDocument();try(OutputStream out=new FileOutputStream(file)){int n=0;for(Uri u:list){Bitmap b=image(u,2400);try{boolean landscape=b.getWidth()>b.getHeight();int w=landscape?842:595,h=landscape?595:842;PdfDocument.Page page=doc.startPage(new PdfDocument.PageInfo.Builder(w,h,++n).create());Canvas c=page.getCanvas();c.drawColor(Color.WHITE);float scale=Math.min((w-32f)/b.getWidth(),(h-32f)/b.getHeight());float bw=b.getWidth()*scale,bh=b.getHeight()*scale;Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);if(gray){ColorMatrix matrix=new ColorMatrix();matrix.setSaturation(0);paint.setColorFilter(new ColorMatrixColorFilter(matrix));}c.drawBitmap(b,null,new RectF((w-bw)/2,(h-bh)/2,(w+bw)/2,(h+bh)/2),paint);doc.finishPage(page);}finally{b.recycle();}}doc.writeTo(out);}finally{doc.close();}});}catch(Exception e){fail(e);}}
     private void displayPreview(Bitmap image,String description){
         preview.setImageBitmap(image);
         preview.setContentDescription(image==null?null:description);
@@ -88,12 +291,10 @@ public final class MainActivity extends Activity {
         shownPreview=image;
         previewText.setText(description);
     }
-    private Spinner options(String name,String... items){label(name);Spinner s=new Spinner(this);s.setContentDescription(name);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,items);s.setAdapter(a);ui.field(s);root.addView(s,ui.space(-2,0,6));return s;}
     private void pick(String mime,boolean multiple){if(busy)return;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType(mime);i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,multiple);try{startActivityForResult(i,PICK);}catch(ActivityNotFoundException e){status.setText(t("No file picker","파일 선택기 없음","ファイル選択不可"));}}
-    private void selectedChanged(){status.setText(t("Selected: ","선택: ","選択: ")+selected.size());refreshPreview();}
     @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);
-        if(req==PICK&&result==RESULT_OK&&data!=null){clearCaptured();selected.clear();if(data.getClipData()!=null){ClipData clip=data.getClipData();for(int n=0;n<Math.min(clip.getItemCount(),20);n++){Uri u=clip.getItemAt(n).getUri();if(u!=null&&!selected.contains(u))selected.add(u);}}else if(data.getData()!=null)selected.add(data.getData());pageIndex=0;selectedChanged();}
-        if(req==SAVE){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&output!=null){final Uri dest=data.getData();final File source=output;busy=true;worker.execute(()->{try{try(InputStream in=new FileInputStream(source);OutputStream out=getContentResolver().openOutputStream(dest,"wt")){if(out==null)throw new IOException("output");copy(in,out);}post(t("Saved successfully","저장 완료","保存完了"));}catch(Exception e){try{DocumentsContract.deleteDocument(getContentResolver(),dest);}catch(IOException|RuntimeException ignored){}post(t("Save failed","저장 실패","保存失敗"));}finally{source.delete();runOnUiThread(()->{output=null;busy=false;});}});}else{if(output!=null)output.delete();output=null;busy=false;}}
+        if(req==PICK&&result==RESULT_OK&&data!=null)appendPhotos(data);
+        if(req==SAVE){if(result==RESULT_OK&&data!=null&&data.getData()!=null&&output!=null){final Uri dest=data.getData();final File source=output;busy=true;worker.execute(()->{try{try(InputStream in=new FileInputStream(source);OutputStream out=getContentResolver().openOutputStream(dest,"wt")){if(out==null)throw new IOException("output");copy(in,out);}runOnUiThread(()->saved(dest));}catch(Exception e){try{DocumentsContract.deleteDocument(getContentResolver(),dest);}catch(IOException|RuntimeException ignored){}post(t("Save failed","저장 실패","保存失敗"));}finally{source.delete();runOnUiThread(()->{output=null;busy=false;});}});}else{if(output!=null)output.delete();output=null;busy=false;status.setText("");}}
         if(req==CAMERA)cameraResult(result);
     }
     private void post(String message){runOnUiThread(()->{if(!closed)status.setText(message);});}
@@ -101,7 +302,7 @@ public final class MainActivity extends Activity {
     private ArrayList<Uri> inputs(){if(selected.isEmpty())throw new IllegalArgumentException(t("Select files first","파일을 먼저 선택하세요","ファイルを選択してください"));return new ArrayList<>(selected);}
     private void fail(Exception e){status.setText(t("Check selection or numeric limits: ","선택 및 입력 범위를 확인하세요: ","選択・入力範囲を確認: ")+(e instanceof IllegalArgumentException?e.getMessage():""));}
     interface Producer{void write(File file)throws Exception;}
-    private void export(String mime,String name,Producer task){if(busy)return;busy=true;status.setText(t("Processing…","처리 중…","処理中…"));worker.execute(()->{File f=null;try{f=File.createTempFile("kit-export-",".tmp",getCacheDir());task.write(f);if(f.length()==0)throw new IOException("empty");final File completed=f;runOnUiThread(()->{if(closed){completed.delete();return;}output=completed;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime);i.putExtra(Intent.EXTRA_TITLE,name);try{startActivityForResult(i,SAVE);}catch(ActivityNotFoundException e){completed.delete();output=null;busy=false;status.setText(t("No save picker","저장 앱 없음","保存アプリなし"));}});}catch(Exception|OutOfMemoryError e){if(f!=null)f.delete();runOnUiThread(()->{busy=false;if(!closed)status.setText(t("Could not process files or meet the requested limit","파일 처리 또는 목표 용량 충족 실패","処理または指定サイズに失敗"));});}});}
+    private void export(String mime,String name,Producer task){if(busy)return;busy=true;status.setText(t("Processing…","처리 중…","処理中…"));worker.execute(()->{File f=null;try{f=File.createTempFile("kit-export-",".tmp",getCacheDir());task.write(f);if(f.length()==0)throw new IOException("empty");final File completed=f;runOnUiThread(()->{if(closed){completed.delete();return;}output=completed;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime);i.putExtra(Intent.EXTRA_TITLE,name);try{startActivityForResult(i,SAVE);}catch(ActivityNotFoundException e){completed.delete();output=null;busy=false;status.setText(t("No save picker","저장 앱 없음","保存アプリなし"));}});}catch(Exception|OutOfMemoryError e){if(f!=null)f.delete();runOnUiThread(()->{busy=false;if(!closed)status.setText(t("Check that each page can be opened","사진을 읽지 못했어요. 각 페이지를 확인해 주세요.","各ページを確認してください"));});}});}
     private Bitmap image(Uri uri,int max)throws IOException{return ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,info,src)->{int w=info.getSize().getWidth(),h=info.getSize().getHeight();double scale=Math.min(1d,max/(double)Math.max(w,h));decoder.setTargetSize(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)));decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);});}
     private void dispose(){
         closed=true;
@@ -111,25 +312,9 @@ public final class MainActivity extends Activity {
         if(output!=null)output.delete();
     }
 
-    @Override public void onCreate(Bundle state){super.onCreate(state);setup(t("Capture documents or select photos, then create a PDF.","문서를 촬영하거나 사진을 선택해 PDF로 저장하세요.","文書を撮影・選択してPDFに保存します。"));
-      back=button(t("Previous page","이전 페이지","前のページ"),false,()->{if(!busy&&pageIndex>0){pageIndex--;refreshPreview();}});
-      next=button(t("Next page","다음 페이지","次のページ"),false,()->{if(!busy&&pageIndex+1<selected.size()){pageIndex++;refreshPreview();}});
-      root=ui.card(page);
-      button(t("Capture page","페이지 촬영","ページ撮影"),false,()->{if(busy||capture!=null)return;if(selected.size()>=20){status.setText(t("Up to 20 pages","최대 20페이지","最大20ページ"));return;}try{File dir=new File(getCacheDir(),"scan-capture");if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("cache");capture=File.createTempFile("scan-",".jpg",dir);captureUri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".capture",capture);Intent i=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);i.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,captureUri);i.setClipData(ClipData.newRawUri("scan",captureUri));i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(i,CAMERA);}catch(Exception e){releaseCapture();status.setText(t("Camera unavailable","카메라 사용 불가","カメラ利用不可"));}});
-      button(t("Choose photos (replaces selection)","사진 선택 (기존 선택 교체)","写真を選択（置換）"),false,()->pick("image/*",true));
-      documentStyle=options(t("Document style","문서 스타일","文書スタイル"),t("Color","컬러","カラー"),t("Grayscale","흑백","グレースケール"));
-      documentStyle.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
-          @Override public void onNothingSelected(AdapterView<?> parent){applyPreviewStyle();}
-          @Override public void onItemSelected(AdapterView<?> parent,View view,int position,long id){applyPreviewStyle();}
-      });
-      button(t("Clear pages","페이지 초기화","ページをクリア"),false,()->{if(!busy){clearCaptured();selected.clear();pageIndex=0;selectedChanged();}});
-      button(t("Save PDF","PDF 저장","PDF保存"),true,()->{try{ArrayList<Uri> list=inputs();boolean gray=documentStyle.getSelectedItemPosition()==1;export("application/pdf","ScanKit.pdf",file->{PdfDocument doc=new PdfDocument();try(OutputStream out=new FileOutputStream(file)){int n=0;for(Uri u:list){Bitmap b=image(u,2400);try{boolean landscape=b.getWidth()>b.getHeight();int w=landscape?842:595,h=landscape?595:842;PdfDocument.Page page=doc.startPage(new PdfDocument.PageInfo.Builder(w,h,++n).create());Canvas c=page.getCanvas();c.drawColor(Color.WHITE);float scale=Math.min((w-32f)/b.getWidth(),(h-32f)/b.getHeight());float bw=b.getWidth()*scale,bh=b.getHeight()*scale;Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);if(gray){ColorMatrix matrix=new ColorMatrix();matrix.setSaturation(0);paint.setColorFilter(new ColorMatrixColorFilter(matrix));}c.drawBitmap(b,null,new RectF((w-bw)/2,(h-bh)/2,(w+bw)/2,(h+bh)/2),paint);doc.finishPage(page);}finally{b.recycle();}}doc.writeTo(out);}finally{doc.close();}});}catch(Exception e){fail(e);}});
-      refreshPreview();
-      label(t("Up to 20 pages. Perspective correction and OCR are not included.","최대 20페이지. 자동 원근 보정과 OCR은 미포함입니다.","最大20ページ。自動台形補正・OCRは非対応です。"));
-    }
-    private final ArrayList<File> captured=new ArrayList<>();
+    private final java.util.Map<Uri,File> captured=new java.util.HashMap<>();
     protected void cameraResult(int result){if(capture==null)return;if(result==RESULT_OK&&capture.length()>0){
-        captured.add(capture);
+        captured.put(captureUri,capture);
         selected.add(captureUri);
         capture=null;
         pageIndex=selected.size()-1;
@@ -145,7 +330,7 @@ public final class MainActivity extends Activity {
         captureUri=null;
     }
     private void clearCaptured(){
-        for(File file:captured)file.delete();
+        for(File file:captured.values())file.delete();
         captured.clear();
     }
     @Override protected void onDestroy(){
@@ -157,7 +342,7 @@ public final class MainActivity extends Activity {
 
 
     private void applyPreviewStyle(){
-        if(documentStyle==null||documentStyle.getSelectedItemPosition()!=1){
+        if(!grayscale){
             preview.clearColorFilter();
             return;
         }
@@ -168,7 +353,7 @@ public final class MainActivity extends Activity {
 
     private int pageIndex;
     private Button back,next;
-    private Spinner documentStyle;
+
     private void refreshPreview(){
         int ticket=++previewGeneration;
         back.setEnabled(pageIndex>0);

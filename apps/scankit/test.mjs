@@ -13,3 +13,13 @@ assert.match(source, /preview.setColorFilter/);
 assert.match(source, /clearCaptured\(\);selected.clear\(\)/);
 assert.match(manifest, /android:authorities="\$\{applicationId\}.capture" android:exported="false"/);
 assert.ok(source.includes('setRecentsScreenshotEnabled(false)'));
+
+const strip = readFileSync('app/src/main/java/factory/kit/ScanStrip.java', 'utf8');
+assert.match(source, /this::savePdf/);
+assert.match(source, /private void savePdf\(\)\{[^]*?export\("application\/pdf","ScanKit.pdf"/);
+assert.match(source, /selected.addAll\(added\)/);
+assert.match(source, /selected.size\(\)\+added.size\(\)>LIMIT/);
+assert.match(source, /Collections.swap\(selected/);
+assert.match(source, /boolean gray=grayscale/);
+assert.match(strip, /ImageDecoder.decodeBitmap/);
+assert.match(source, /setRecentsScreenshotEnabled\(false\)/);
